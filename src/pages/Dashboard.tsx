@@ -127,6 +127,7 @@ const Dashboard = () => {
     proprietaireParcelles: 0,
     beneficiaries: 0,
     activeContracts: 0,
+    preActivationContracts: 0,
     installationContracts: 0,
     productionContracts: 0,
     avgProgress: 0,
@@ -563,7 +564,8 @@ const Dashboard = () => {
         proprietaireParcelles: parcelles.filter((p: any) => Boolean(p.proprietaire_id)).length,
         beneficiaries: allExternalClients.filter((c: any) => String(c.type_client || "").toLowerCase() === "beneficiaire_particulier").length,
         activeContracts: activeContracts.length,
-        installationContracts: activeContracts.filter((r: any) => r.phase_actuelle === "installation").length,
+        preActivationContracts: activeContracts.filter((r: any) => r.phase_actuelle === "pre_activation").length,
+        installationContracts: activeContracts.filter((r: any) => ["installation", "plantation"].includes(String(r.phase_actuelle || "").toLowerCase())).length,
         productionContracts: activeContracts.filter((r: any) => r.phase_actuelle === "production").length,
         avgProgress,
         avgDaysRemaining,
@@ -1031,17 +1033,18 @@ const Dashboard = () => {
 
               {(canClients || canFinance) && stats.activeContracts > 0 && (
                 <Card>
-                  <CardHeader className="px-3 pb-1 pt-3"><CardTitle className="text-sm flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" />État des dossiers</CardTitle></CardHeader>
+                  <CardHeader className="px-3 pb-1 pt-3"><CardTitle className="text-sm flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" />Suivi des contrats</CardTitle></CardHeader>
                   <CardContent className="p-3 pt-1">
-                    <div className={canFinance ? "grid grid-cols-2 md:grid-cols-4 gap-2" : "grid grid-cols-3 gap-2"}>
+                    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
                       {canClients && <>
-                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">Actifs</p><p className="mt-1 text-lg font-bold leading-tight">{stats.activeContracts}</p></div>
-                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">En installation</p><p className="mt-1 text-lg font-bold leading-tight">{stats.installationContracts}</p></div>
-                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">En production</p><p className="mt-1 text-lg font-bold leading-tight">{stats.productionContracts}</p></div>
+                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">Contrats actifs</p><p className="mt-1 text-lg font-bold leading-tight">{stats.activeContracts}</p></div>
+                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">En préactivation</p><p className="mt-1 text-lg font-bold leading-tight">{stats.preActivationContracts}</p></div>
+                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">En plantation</p><p className="mt-1 text-lg font-bold leading-tight">{stats.installationContracts}</p></div>
+                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">Phase « production » déclarée</p><p className="mt-1 text-lg font-bold leading-tight">{stats.productionContracts}</p></div>
                       </>}
                       {canFinance && <>
                         
-                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">Paiement moyen</p><p className="mt-1 text-lg font-bold leading-tight">{stats.avgDaysRemaining == null && stats.avgProgress === 0 ? "—" : stats.avgProgress + "%"}</p></div>
+                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">Taux moyen encaissé par contrat</p><p className="mt-1 text-lg font-bold leading-tight">{stats.avgDaysRemaining == null && stats.avgProgress === 0 ? "—" : stats.avgProgress + "%"}</p></div>
                       </>}
                     </div>
                   </CardContent>
