@@ -538,7 +538,7 @@ const Clients = () => {
                             {client.id_unique}
                           </TableCell>
                           <TableCell className="font-medium text-xs whitespace-nowrap">
-                            {formatStructuredPersonName(client.nom, client.prenoms)}
+                            {formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}
                           </TableCell>
                           <TableCell className="whitespace-nowrap text-xs" onClick={(event) => event.stopPropagation()}><ContactLauncher phone={client.telephone} whatsapp={client.whatsapp} email={client.email} name={formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)} kind="client" status={client.statut || client.status || ""}/></TableCell>
                           <TableCell>
