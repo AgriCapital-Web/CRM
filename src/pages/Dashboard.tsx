@@ -1097,7 +1097,7 @@ const Dashboard = () => {
 
               {((canPayments || canTechnical || canLeads || canClients) || (canPlantations && regional.length > 0)) && (
               <div className="rounded-xl border border-emerald-600/50 p-2.5 sm:p-3">
-                <h3 className="mb-2 text-sm font-extrabold uppercase tracking-wide">À traiter et indicateurs terrain</h3>
+                <h3 className="mb-2 text-sm font-extrabold uppercase tracking-wide">À traiter et répartition géographique</h3>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
                 {(canPayments || canTechnical || canLeads || canClients) && (
                   <Card className="lg:col-span-1">
