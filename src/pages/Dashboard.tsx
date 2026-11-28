@@ -883,6 +883,16 @@ const Dashboard = () => {
         {label:"Surface restante",value:num(stats.partnershipRemainingHa)+" ha",href:"/parcelles"},
       ] : []),
     ]},
+    { label:"Exploitation agricole", icon:Sprout, href:"/plantations", show:canPlantations || canTechnical, metrics:[
+      {label:"Plantations suivies",shortLabel:"Plantations",value:stats.plantations,href:"/plantations"},
+      {label:"Surface contractualisée",shortLabel:"Contractualisée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
+      {label:"Objectif de plantation",shortLabel:"Objectif",value:num(stats.plantingTargetHa)+" ha",href:"/plantations"},
+      {label:"Surface réellement plantée",shortLabel:"Surface plantée",value:num(stats.patrimoineTotalHa)+" ha",href:"/plantations"},
+      {label:"Surface restant à planter",shortLabel:"À planter",value:num(stats.remainingHa)+" ha",href:"/plantations"},
+      {label:"Plants mis en terre / prévus",shortLabel:"Plants en terre",value:technicalMetrics.plantsInstalled.toLocaleString("fr-FR")+" / "+technicalMetrics.plantsPlanned.toLocaleString("fr-FR"),href:"/plantations"},
+      {label:"Interventions réalisées / total",shortLabel:"Interventions",value:technicalMetrics.interventionsDone+" / "+technicalMetrics.interventionsTotal,href:"/terrain"},
+      {label:"Interventions en retard",shortLabel:"En retard",value:technicalMetrics.interventionsLate,href:"/terrain"},
+    ]},
   ];
 
   return (
@@ -1025,51 +1035,7 @@ const Dashboard = () => {
                 <CardContent className="px-2 pb-2 pt-0"><ResponsiveContainer width="100%" height={Math.max(105, Math.min(155, offerPerformance.length * 25))}><BarChart data={offerPerformance} layout="vertical" margin={{ left: 0, right: 4, top: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" allowDecimals={false} /><YAxis type="category" dataKey="name" width={74} tick={{ fontSize: 9 }} /><Tooltip /><Bar dataKey="clients" name="Clients" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer></CardContent>
               </Card>}
 
-              {(canPlantations || canTechnical) && (
-                <Card>
-                  <CardHeader className="px-3 pb-1 pt-3">
-                    <CardTitle className="text-sm flex items-center gap-2"><Sprout className="h-4 w-4 text-primary" />État du portefeuille agricole</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-3 pt-1">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                      <div className="rounded-lg bg-muted/50 p-2">
-                        <p className="text-[11px] leading-tight text-muted-foreground">Plantations suivies</p>
-                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.plantationsTotal}</p>
-                      </div>
-                      <div className="rounded-lg bg-muted/50 p-2">
-                        <p className="text-[11px] leading-tight text-muted-foreground">Superficie enregistrée</p>
-                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.contractedHa.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</p>
-                      </div>
-                      <div className="rounded-lg bg-muted/50 p-2">
-                        <p className="text-[11px] leading-tight text-muted-foreground">Surface réellement plantée</p>
-                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.plantedHa.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</p>
-                      </div>
-                      <div className="rounded-lg bg-muted/50 p-2">
-                        <p className="text-[11px] leading-tight text-muted-foreground">Surface restant à planter</p>
-                        <p className="mt-1 text-lg font-bold leading-tight">{Math.max(0, technicalMetrics.contractedHa - technicalMetrics.plantedHa).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</p>
-                      </div>
-                      <div className="rounded-lg bg-muted/50 p-2">
-                        <p className="text-[11px] leading-tight text-muted-foreground">Plants mis en terre</p>
-                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.plantsInstalled.toLocaleString("fr-FR")} <span className="text-xs font-medium text-muted-foreground">/ {technicalMetrics.plantsPlanned.toLocaleString("fr-FR")} prévus</span></p>
-                      </div>
-                      <div className="rounded-lg bg-muted/50 p-2">
-                        <p className="text-[11px] leading-tight text-muted-foreground">Interventions réalisées</p>
-                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.interventionsDone} <span className="text-xs font-medium text-muted-foreground">/ {technicalMetrics.interventionsTotal}</span></p>
-                      </div>
-                      <div className="rounded-lg bg-muted/50 p-2">
-                        <p className="text-[11px] leading-tight text-muted-foreground">Interventions en retard</p>
-                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.interventionsLate}</p>
-                      </div>
-                      <div className="rounded-lg bg-muted/50 p-2">
-                        <p className="text-[11px] leading-tight text-muted-foreground">Taux de reprise déclaré</p>
-                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.successRateReported > 0 ? `${technicalMetrics.successRateAverage}%` : "—"}</p>
-                        <p className="text-[10px] text-muted-foreground">{technicalMetrics.successRateReported} plantation(s) renseignée(s)</p>
-                      </div>
-                    </div>
-                    <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Indicateurs calculés à partir des fiches plantations et des interventions enregistrées. La production agricole (récoltes et volumes) n’est pas comptabilisée tant que ces données ne sont pas renseignées.</p>
-                  </CardContent>
-                </Card>
-              )}
+
 
               </section>
 
@@ -1161,37 +1127,7 @@ const Dashboard = () => {
 
               </div>
 
-              {canTechnical && technicalMetrics.plantationsTotal > 0 && (
-                <Card>
-                  <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Tractor className="h-5 w-5 text-primary" />Contrôles techniques complémentaires</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4">
-                      <Link to="/terrain" className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
-                        <p className="text-[11px] font-medium leading-tight text-muted-foreground">Visites réalisées</p>
-                        <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{technicalMetrics.visitReports}</p>
-                        <div className="mt-1.5"><Progress value={(technicalMetrics.visitReports + technicalMetrics.visitsDue) > 0 ? (technicalMetrics.visitReports / (technicalMetrics.visitReports + technicalMetrics.visitsDue)) * 100 : 0} className="h-1.5" /><p className="mt-1 text-[10px] leading-tight text-muted-foreground">{technicalMetrics.visitsDue} à faire · {technicalMetrics.followupsOverdue} en retard</p></div>
-                      </Link>
-                      <Link to="/plantations" className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
-                        <p className="text-[11px] font-medium leading-tight text-muted-foreground">GPS renseignés</p>
-                        <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{Math.max(0, technicalMetrics.plantationsTotal - technicalMetrics.gpsMissing)} <span className="text-[11px] font-medium text-muted-foreground">/ {technicalMetrics.plantationsTotal}</span></p>
-                        <div className="mt-1.5"><Progress value={technicalMetrics.plantationsTotal > 0 ? ((technicalMetrics.plantationsTotal - technicalMetrics.gpsMissing) / technicalMetrics.plantationsTotal) * 100 : 0} className="h-1.5" /><p className="mt-1 text-[10px] leading-tight text-muted-foreground">{technicalMetrics.gpsMissing} sans GPS complet</p></div>
-                      </Link>
-                      {(canTickets || canTechnical) && (
-                        <Link to={canTickets ? "/support" : "/terrain"} className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
-                          <p className="text-[11px] font-medium leading-tight text-muted-foreground">Tickets ouverts</p>
-                          <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{technicalMetrics.openTickets}</p>
-                          <div className="mt-1.5"><Progress value={technicalMetrics.openTickets > 0 ? (technicalMetrics.criticalTickets / technicalMetrics.openTickets) * 100 : 0} className="h-1.5" /><p className="mt-1 text-[10px] leading-tight text-muted-foreground">{technicalMetrics.criticalTickets} critique(s) sur {technicalMetrics.openTickets}</p></div>
-                        </Link>
-                      )}
-                      <Link to="/terrain" className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
-                        <p className="text-[11px] font-medium leading-tight text-muted-foreground">Écarts techniques</p>
-                        <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{technicalMetrics.nonconformingStages}</p>
-                        <div className="mt-1.5"><Progress value={technicalMetrics.interventionsTotal > 0 ? Math.max(0, 100 - (technicalMetrics.nonconformingStages / technicalMetrics.interventionsTotal) * 100) : 100} className="h-1.5" /><p className="mt-1 text-[10px] leading-tight text-muted-foreground">Conformité du suivi technique</p></div>
-                      </Link>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+
               </div>
               )}
               </section>
