@@ -883,12 +883,6 @@ const Dashboard = () => {
         {label:"Surface restante",value:num(stats.partnershipRemainingHa)+" ha",href:"/parcelles"},
       ] : []),
     ]},
-    { label:"Exploitation agricole", icon:Sprout, href:"/plantations", show:canPlantations, metrics:[
-      {label:"Plantations",shortLabel:"Plantations",value:stats.plantations,href:"/plantations"},
-      {label:"Surface engagée",shortLabel:"Engagée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
-      {label:"À planter",shortLabel:"À planter",value:num(stats.plantingTargetHa)+" ha",href:"/plantations"},
-      {label:"Surface plantée",shortLabel:"Plantée",value:num(stats.patrimoineTotalHa)+" ha",href:"/plantations"},
-    ]},
   ];
 
   return (
@@ -1169,24 +1163,9 @@ const Dashboard = () => {
 
               {canTechnical && technicalMetrics.plantationsTotal > 0 && (
                 <Card>
-                  <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Tractor className="h-5 w-5 text-primary" />Pilotage technique</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Tractor className="h-5 w-5 text-primary" />Contrôles techniques complémentaires</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4">
-                      <Link to="/plantations" className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
-                        <p className="text-[11px] font-medium leading-tight text-muted-foreground">Surface plantée</p>
-                        <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{num(technicalMetrics.plantedHa)} / {num(technicalMetrics.contractedHa)} <span className="text-[11px] font-medium text-muted-foreground">ha</span></p>
-                        <div className="mt-1.5"><Progress value={technicalMetrics.surfaceRate} className="h-1.5" /><p className="mt-1 text-[10px] leading-tight text-muted-foreground">{technicalMetrics.surfaceRate}% réalisé</p></div>
-                      </Link>
-                      <Link to="/plantations" className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
-                        <p className="text-[11px] font-medium leading-tight text-muted-foreground">Plants en terre</p>
-                        <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{technicalMetrics.plantsInstalled.toLocaleString("fr-FR")} <span className="text-[11px] font-medium text-muted-foreground">/ {technicalMetrics.plantsPlanned.toLocaleString("fr-FR")}</span></p>
-                        <div className="mt-1.5"><Progress value={technicalMetrics.plantRate} className="h-1.5" /><p className="mt-1 text-[10px] leading-tight text-muted-foreground">{technicalMetrics.plantRate}% réalisé</p></div>
-                      </Link>
-                      <Link to="/terrain" className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
-                        <p className="text-[11px] font-medium leading-tight text-muted-foreground">Interventions</p>
-                        <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{technicalMetrics.interventionsDone} <span className="text-[11px] font-medium text-muted-foreground">/ {technicalMetrics.interventionsTotal}</span></p>
-                        <div className="mt-1.5"><Progress value={technicalMetrics.interventionsTotal > 0 ? (technicalMetrics.interventionsDone / technicalMetrics.interventionsTotal) * 100 : 0} className="h-1.5" /><p className="mt-1 text-[10px] leading-tight text-muted-foreground">{technicalMetrics.interventionsLate} en retard</p></div>
-                      </Link>
                       <Link to="/terrain" className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
                         <p className="text-[11px] font-medium leading-tight text-muted-foreground">Visites réalisées</p>
                         <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{technicalMetrics.visitReports}</p>
@@ -1204,11 +1183,6 @@ const Dashboard = () => {
                           <div className="mt-1.5"><Progress value={technicalMetrics.openTickets > 0 ? (technicalMetrics.criticalTickets / technicalMetrics.openTickets) * 100 : 0} className="h-1.5" /><p className="mt-1 text-[10px] leading-tight text-muted-foreground">{technicalMetrics.criticalTickets} critique(s) sur {technicalMetrics.openTickets}</p></div>
                         </Link>
                       )}
-                      <Link to="/plantations" className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
-                        <p className="text-[11px] font-medium leading-tight text-muted-foreground">Taux de réussite</p>
-                        <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{technicalMetrics.successRateReported ? `${technicalMetrics.successRateAverage}%` : "—"}</p>
-                        <div className="mt-1.5"><Progress value={technicalMetrics.successRateReported ? technicalMetrics.successRateAverage : 0} className="h-1.5" /><p className="mt-1 text-[10px] leading-tight text-muted-foreground">{technicalMetrics.successRateReported} plantation(s) renseignée(s)</p></div>
-                      </Link>
                       <Link to="/terrain" className="flex min-h-[82px] min-w-0 flex-col justify-between rounded-lg border bg-card/70 p-2.5 transition-colors hover:bg-muted/50">
                         <p className="text-[11px] font-medium leading-tight text-muted-foreground">Écarts techniques</p>
                         <p className="mt-1 break-words text-base font-bold leading-tight tabular-nums">{technicalMetrics.nonconformingStages}</p>
