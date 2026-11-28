@@ -1031,25 +1031,51 @@ const Dashboard = () => {
                 <CardContent className="px-2 pb-2 pt-0"><ResponsiveContainer width="100%" height={Math.max(105, Math.min(155, offerPerformance.length * 25))}><BarChart data={offerPerformance} layout="vertical" margin={{ left: 0, right: 4, top: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" allowDecimals={false} /><YAxis type="category" dataKey="name" width={74} tick={{ fontSize: 9 }} /><Tooltip /><Bar dataKey="clients" name="Clients" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer></CardContent>
               </Card>}
 
-              {(canClients || canFinance) && stats.activeContracts > 0 && (
+              {(canPlantations || canTechnical) && (
                 <Card>
-                  <CardHeader className="px-3 pb-1 pt-3"><CardTitle className="text-sm flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" />Suivi des contrats</CardTitle></CardHeader>
+                  <CardHeader className="px-3 pb-1 pt-3">
+                    <CardTitle className="text-sm flex items-center gap-2"><Sprout className="h-4 w-4 text-primary" />État du portefeuille agricole</CardTitle>
+                  </CardHeader>
                   <CardContent className="p-3 pt-1">
-                    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
-                      {canClients && <>
-                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">Contrats actifs</p><p className="mt-1 text-lg font-bold leading-tight">{stats.activeContracts}</p></div>
-                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">En préactivation</p><p className="mt-1 text-lg font-bold leading-tight">{stats.preActivationContracts}</p></div>
-                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">En plantation</p><p className="mt-1 text-lg font-bold leading-tight">{stats.installationContracts}</p></div>
-                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">Phase « production » déclarée</p><p className="mt-1 text-lg font-bold leading-tight">{stats.productionContracts}</p></div>
-                      </>}
-                      {canFinance && <>
-                        
-                        <div className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] leading-tight text-muted-foreground">Taux moyen encaissé par contrat</p><p className="mt-1 text-lg font-bold leading-tight">{stats.avgDaysRemaining == null && stats.avgProgress === 0 ? "—" : stats.avgProgress + "%"}</p></div>
-                      </>}
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="text-[11px] leading-tight text-muted-foreground">Plantations suivies</p>
+                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.plantationsTotal}</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="text-[11px] leading-tight text-muted-foreground">Superficie enregistrée</p>
+                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.contractedHa.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="text-[11px] leading-tight text-muted-foreground">Surface réellement plantée</p>
+                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.plantedHa.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="text-[11px] leading-tight text-muted-foreground">Surface restant à planter</p>
+                        <p className="mt-1 text-lg font-bold leading-tight">{Math.max(0, technicalMetrics.contractedHa - technicalMetrics.plantedHa).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="text-[11px] leading-tight text-muted-foreground">Plants mis en terre</p>
+                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.plantsInstalled.toLocaleString("fr-FR")} <span className="text-xs font-medium text-muted-foreground">/ {technicalMetrics.plantsPlanned.toLocaleString("fr-FR")} prévus</span></p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="text-[11px] leading-tight text-muted-foreground">Interventions réalisées</p>
+                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.interventionsDone} <span className="text-xs font-medium text-muted-foreground">/ {technicalMetrics.interventionsTotal}</span></p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="text-[11px] leading-tight text-muted-foreground">Interventions en retard</p>
+                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.interventionsLate}</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="text-[11px] leading-tight text-muted-foreground">Taux de reprise déclaré</p>
+                        <p className="mt-1 text-lg font-bold leading-tight">{technicalMetrics.successRateReported > 0 ? `${technicalMetrics.successRateAverage}%` : "—"}</p>
+                        <p className="text-[10px] text-muted-foreground">{technicalMetrics.successRateReported} plantation(s) renseignée(s)</p>
+                      </div>
                     </div>
+                    <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Indicateurs calculés à partir des fiches plantations et des interventions enregistrées. La production agricole (récoltes et volumes) n’est pas comptabilisée tant que ces données ne sont pas renseignées.</p>
                   </CardContent>
                 </Card>
-              )}
+              )}}
 
               </section>
 
