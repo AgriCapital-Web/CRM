@@ -1075,7 +1075,7 @@ const Dashboard = () => {
                     <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Indicateurs calculés à partir des fiches plantations et des interventions enregistrées. La production agricole (récoltes et volumes) n’est pas comptabilisée tant que ces données ne sont pas renseignées.</p>
                   </CardContent>
                 </Card>
-              )}}
+              )}
 
               </section>
 
