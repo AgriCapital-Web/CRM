@@ -298,7 +298,6 @@ const Plantations = () => {
                       ) : plantation.nom_plantation || plantation.nom ? (
                         <span title={plantation.nom_plantation || plantation.nom}>
                           <span className="block max-w-[12rem] truncate">{String(plantation.nom_plantation || plantation.nom).replace(/^.*propriété directe\s*[—-]\s*/i, "")}</span>
-                          <span className="text-[10px] text-muted-foreground">Propriété directe</span>
                         </span>
                       ) : "—"}
                     </TableCell>
