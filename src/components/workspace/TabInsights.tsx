@@ -35,7 +35,7 @@ async function compute(mode: InsightMode): Promise<{ kpis: Kpi[]; chartTitle: st
       kpis: [
         { label: "Conversations", value: conv.length, tone: "neutral" },
         { label: "Groupes et canaux", value: conv.filter(c => c.conversation_type !== "direct").length, tone: "neutral" },
-        { label: "Messages (7 jours)", value: msgs.length, tone: msgs.length ? "good" : "warn", hint: msgs.length ? undefined : "Aucun échange récent" },
+        { label: "Messages (7 jours)", value: msgs.length, tone: msgs.length ? "good" : "neutral" },
         { label: "Messages aujourd'hui", value: today, tone: "neutral" },
       ],
       chartTitle: "Messages échangés sur 7 jours", chart,
@@ -132,13 +132,13 @@ export default function TabInsights({ mode }: { mode: InsightMode }) {
   useEffect(() => { let alive = true; void compute(mode).then(r => alive && setState(r)).catch(() => alive && setState(null)); return () => { alive = false; }; }, [mode]);
   if (!state) return null;
   return (
-    <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid min-w-0 gap-2 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4">
         {state.kpis.map(k => (
           <Card key={k.label} className={`border-l-4 ${BORDER[k.tone]}`}>
-            <CardContent className="p-3">
+            <CardContent className="p-2">
               <p className="truncate text-xs text-muted-foreground">{k.label}</p>
-              <p className="whitespace-nowrap text-xl font-bold tabular-nums">{k.value}</p>
+              <p className="whitespace-nowrap text-lg font-bold leading-tight tabular-nums">{k.value}</p>
               {k.hint && <p className="truncate text-[11px] text-muted-foreground">{k.hint}</p>}
             </CardContent>
           </Card>
