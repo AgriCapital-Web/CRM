@@ -349,7 +349,7 @@ export default function AgriCapitalConnect() {
   return (
     <ProtectedRoute>
       <MainLayout>
-        <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-4 overflow-x-clip p-3 pb-8 pt-16 sm:p-4 md:p-6 md:pt-6">
+        <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-3 overflow-x-clip p-3 pb-8 pt-0 sm:p-4 md:p-5 md:pt-0">
           <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <div className="flex items-center gap-2"><MessageCircle className="h-6 w-6 text-primary" /><h1 className="text-2xl font-bold sm:text-3xl">AgriCapital 360</h1></div>
