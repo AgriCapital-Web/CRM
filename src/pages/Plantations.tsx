@@ -254,7 +254,7 @@ const Plantations = () => {
             </CardContent>
           </Card>}
 
-          <MetricProgressList items={[
+          <MetricProgressList className="metric-progress-two-mobile" items={[
             { label:"Plantations", value:nombreTotal, progress:100 },
             { label:"Surface", value:superficieTotale.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:100, color:"bg-sky-600" },
             { label:"Plantée", value:superficiePlantee.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:superficieTotale ? superficiePlantee / superficieTotale * 100 : 0 },
