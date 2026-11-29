@@ -1664,3 +1664,75 @@ button > span, [role="button"] > span {
     min-height: 4rem;
   }
 }
+
+
+/* AgriCapital 360 — refonte visuelle transversale */
+@layer components {
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: .65rem;
+    align-items: stretch;
+  }
+  .kpi-grid > * {
+    min-width: 0;
+    min-height: 0 !important;
+    border-radius: 1rem !important;
+    border: 1px solid hsl(var(--border) / .78) !important;
+    background: hsl(var(--card)) !important;
+    box-shadow: 0 2px 10px hsl(var(--foreground) / .035) !important;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  .kpi-grid > *:hover {
+    border-color: hsl(var(--primary) / .34) !important;
+    box-shadow: 0 8px 24px hsl(var(--foreground) / .075) !important;
+  }
+  .kpi-grid [data-slot="card-header"],
+  .kpi-grid [data-slot="card-content"] {
+    padding: .7rem .8rem;
+  }
+  .kpi-grid [data-slot="card-content"] { padding-top: 0; }
+  .kpi-grid p:empty { display: none; }
+  .kpi-grid [class*="text-[10px]"] { display: none; }
+  .kpi-grid strong, .kpi-grid .text-xl, .kpi-grid .text-2xl {
+    letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums;
+  }
+  main .page-section { gap: 1rem; }
+  main .page-header { margin-bottom: .25rem; }
+  main [data-slot="card"] {
+    border-color: hsl(var(--border) / .82);
+    border-radius: 1rem;
+    box-shadow: 0 2px 12px hsl(var(--foreground) / .035);
+  }
+  main [data-slot="card-header"] { padding: .9rem 1rem .55rem; }
+  main [data-slot="card-content"] { padding: .65rem 1rem 1rem; }
+  main .page-section > section { min-width: 0; }
+}
+@media (min-width: 1280px) {
+  .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: .45rem !important;
+  }
+  .kpi-grid > * { border-radius: .8rem !important; }
+  .kpi-grid [data-slot="card-header"],
+  .kpi-grid [data-slot="card-content"] { padding: .55rem .55rem; }
+  .kpi-grid [data-slot="card-content"] { padding-top: 0; }
+  .kpi-grid [class*="text-xl"], .kpi-grid [class*="text-2xl"] {
+    font-size: clamp(1rem, 4.2vw, 1.35rem) !important;
+    line-height: 1.1;
+  }
+  .kpi-grid [data-slot="card-title"] {
+    font-size: .68rem !important;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  main [data-slot="card-header"] { padding: .75rem .75rem .45rem; }
+  main [data-slot="card-content"] { padding: .55rem .75rem .75rem; }
+}
