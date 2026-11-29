@@ -99,7 +99,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     </DropdownMenu>
   );
   const SidebarContent = () => (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[#123c2b] text-primary-foreground shadow-xl">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[#00643C] text-primary-foreground shadow-xl">
       <div className="shrink-0 border-b border-primary-foreground/10 px-4 py-3 bg-white/95 backdrop-blur">
         <button onClick={() => navigate('/dashboard')} className="flex w-full items-center justify-center">
           <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital 360 — La plateforme métier intelligente d’AgriCapital" className="w-full max-w-[220px] h-auto object-contain" />
@@ -117,14 +117,14 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         )}
         {navigationGroups.map((group) => (
           <div key={group.label} className="mb-2">
-            <p className="px-3 pb-1 pt-3 text-[10px] font-bold tracking-[0.16em] text-primary-foreground/50">{group.label}</p>
+            <p className="px-3 pb-1 pt-3 text-[10px] font-bold tracking-[0.16em] text-[#E89C31]/90">{group.label}</p>
             {group.items.map((item) => {
               const active = location.pathname === item.path.split("?")[0];
               return (
                 <div key={item.path} className="w-full shrink-0">
                   <Button asChild variant="ghost" className={cn(
-                    "h-10 w-full min-w-0 justify-start gap-3 rounded-lg px-3 mb-1 text-primary-foreground/75 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors",
-                    active && "bg-primary-foreground text-primary shadow-sm hover:bg-primary-foreground hover:text-primary"
+                    "h-10 w-full min-w-0 justify-start gap-3 rounded-lg px-3 mb-1 text-primary-foreground/75 hover:bg-[#E89C31]/15 hover:text-white transition-colors",
+                    active && "bg-[#E89C31] text-[#123B2A] font-semibold shadow-sm hover:bg-[#E89C31] hover:text-[#123B2A]"
                   )} title={item.label}>
                     <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-10 w-full min-w-0 items-center gap-3" aria-label={item.label}>
                       <item.icon className="h-[18px] w-[18px] flex-shrink-0" />
@@ -150,11 +150,11 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           </div>
         </div>
         <div className="space-y-0">
-          <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/profil" && "bg-primary-foreground/15 text-primary-foreground")} onClick={() => { navigate("/profil"); setOpen(false); }}>
+          <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
             <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Profil</span>
           </Button>
           {can("parametres.view") && (
-            <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-primary-foreground/15 text-primary-foreground")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
+            <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
               <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Paramètres</span>
             </Button>
           )}
@@ -162,6 +162,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
           </Button>
         </div>
+        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version 1.9.4</p>
       </div>
     </div>
   );
