@@ -220,9 +220,7 @@ export default function Portefeuilles(){
           { label:"Total des commissions", value:money(stats.gagne), progress:stats.gagne ? stats.solde / stats.gagne * 100 : 0, color:"bg-sky-600" },
           { label:"Total versé", value:money(stats.verse), progress:stats.gagne ? stats.verse / stats.gagne * 100 : 0, color:"bg-emerald-600" },
           { label:"Versements à traiter", value:money(stats.pending), progress:stats.gagne ? stats.pending / stats.gagne * 100 : 0, color:"bg-amber-500" },
-        ]} /></div></CardContent></Card>
-          )}
-        </div>
+         ]} />
 
         <Card>
           <CardContent className="grid min-w-0 grid-cols-2 items-end gap-x-2 gap-y-2 p-3 sm:grid-cols-[minmax(125px,150px)_minmax(125px,150px)_auto] sm:gap-2 sm:p-3">
