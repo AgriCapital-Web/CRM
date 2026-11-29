@@ -67,12 +67,14 @@ serve(async (req) => {
 
     const {data:clients,error:clientErr}=await supabase
       .from("clients")
-      .select("id,nom_complet,nom,prenoms,telephone,user_id,paiement_personnalise,prochaine_echeance")
+      .select("id,nom_complet,nom,prenoms,telephone,user_id,paiement_personnalise,prochaine_echeance,is_internal")
       .eq("compte_actif",true)
+      .or("is_internal.is.null,is_internal.eq.false")
       .in("statut_global",["actif","active"]);
     if(clientErr) throw clientErr;
 
     for(const client of clients||[]) {
+      if(client.is_internal===true || /agricapital/i.test(String(client.nom_complet||client.nom||""))) continue;
       if(!client.telephone) continue;
       const custom=client.paiement_personnalise||{};
       const monthly=custom.mensualite||{};
