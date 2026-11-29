@@ -43,7 +43,7 @@ export default function Commissions() {
     try {
       const { data, error } = await (supabase as any)
         .from("commissions")
-        .select("*,profile:profiles!commissions_profile_id_fkey(id,nom_complet,telephone,equipe_id,equipe:equipes!profiles_equipe_id_fkey(id,nom,type_equipe)),plantation:plantations(id_unique,nom_plantation),client:clients(id,id_unique,nom_complet,nom,prenoms,famille_offre,formule_code,formule_nom),payment_allocations:commission_payment_allocations(amount)")
+        .select("*,profile:profiles!commissions_profile_id_fkey(id,nom_complet,telephone,equipe_id,equipe:equipes!profiles_equipe_id_fkey(id,nom,type_equipe)),plantation:plantations(id_unique,nom_plantation),client:clients(id,id_unique,nom_complet,nom,prenoms,famille_offre,formule_code,formule_nom,total_hectares),payment_allocations:commission_payment_allocations(amount)")
         .order("created_at", { ascending: false })
         .limit(2000);
       if (error) throw error;
@@ -286,10 +286,10 @@ export default function Commissions() {
                       <TableBody>{selected.details.map((d: any) =>
                         <TableRow key={d.id}>
                           <TableCell>{d.type_commission === "bonus_palier" ? "Bonus mensuel" : formatTableRecipientName(d.client?.nom_complet,"client",d.client?.nom,d.client?.prenoms)}</TableCell>
-                          <TableCell>{d.type_commission === "bonus_palier" ? ({ PALMINVEST: "PalmInvest", TERRAPALM: "TerraPalm", PALMTERROIR_ESSENTIELLE: "PalmTerroir — Essentielle", PALMTERROIR_FLEXIBLE: "PalmTerroir — Flexible" } as Record<string, string>)[d.offre_code] || d.offre_code || "—" : d.client?.famille_offre || d.client?.formule_code || "—"}{d.client?.formule_nom ? ` · ${d.client.formule_nom}` : ""}</TableCell>
+                          <TableCell>{d.type_commission === "bonus_palier" ? d.offre_code === "GLOBAL" ? "Toutes offres" : ({ PALMINVEST: "PalmInvest", TERRAPALM: "TerraPalm", PALMTERROIR_ESSENTIELLE: "PalmTerroir — Essentielle", PALMTERROIR_FLEXIBLE: "PalmTerroir — Flexible" } as Record<string, string>)[d.offre_code] || d.offre_code || "—" : d.client?.famille_offre || d.client?.formule_code || "—"}{d.client?.formule_nom ? ` · ${d.client.formule_nom}` : ""}</TableCell>
                           <TableCell><Badge variant="outline">{typeLabel(d.type_commission)}</Badge></TableCell>
-                          <TableCell>{money(d.montant_base)}</TableCell>
-                          <TableCell>{Number(d.taux_commission || 0) > 0 ? `${d.taux_commission}%` : "—"}</TableCell>
+                          <TableCell>{d.type_commission === "acquisition" && d.client?.famille_offre === "PALMINVEST" ? money(d.montant_base) + " ha" : money(d.montant_base)}</TableCell>
+                          <TableCell>{d.type_commission === "acquisition" && d.client?.famille_offre === "PALMINVEST" ? money(d.taux_commission) + " FCFA/ha" : Number(d.taux_commission || 0) > 0 ? `${d.taux_commission}%` : "—"}</TableCell>
                           <TableCell className="font-semibold">{money(d.montant_commission)}</TableCell>
                           <TableCell>{money(d.paidAmount || 0)}</TableCell>
                           <TableCell className="font-semibold">{money(d.remainingAmount || 0)}</TableCell>
