@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -523,46 +524,14 @@ const Equipes = () => {
         </Dialog>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-        <Card>
-          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <div className="p-2 sm:p-3 bg-primary/10 rounded-lg shrink-0"><Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" /></div>
-            <div>
-              <div className="text-xl sm:text-2xl font-bold leading-tight">{equipes.length}</div>
-              <div className="text-xs sm:text-sm text-muted-foreground leading-tight">Total</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <div className="p-2 sm:p-3 bg-green-100 rounded-lg shrink-0"><Briefcase className="h-4 w-4 sm:h-5 sm:w-5 text-green-600" /></div>
-            <div>
-              <div className="text-xl sm:text-2xl font-bold leading-tight">{commercialCount}</div>
-              <div className="text-xs sm:text-sm text-muted-foreground leading-tight">Commerciales</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <div className="p-2 sm:p-3 bg-teal-100 rounded-lg shrink-0"><Wrench className="h-4 w-4 sm:h-5 sm:w-5 text-teal-600" /></div>
-            <div>
-              <div className="text-xl sm:text-2xl font-bold leading-tight">{techniqueCount}</div>
-              <div className="text-xs sm:text-sm text-muted-foreground leading-tight">Techniques</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <div className="p-2 sm:p-3 bg-green-100 rounded-lg shrink-0"><CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-green-600" /></div>
-            <div>
-              <div className="text-xl sm:text-2xl font-bold leading-tight">{equipes.filter(e => e.actif).length}</div>
-              <div className="text-xs sm:text-sm text-muted-foreground leading-tight">Actives</div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
+      {/* Indicateurs en barres de progression compactes */}
+      <MetricProgressList items={[
+        { label: "Équipes au total", value: equipes.length, color: "bg-emerald-600" },
+        { label: "Équipes commerciales", value: commercialCount, color: "bg-green-700" },
+        { label: "Équipes techniques", value: techniqueCount, color: "bg-teal-600" },
+        { label: "Équipes actives", value: equipes.filter(e => e.actif).length, color: "bg-amber-600" },
+      ]} />
+      
       {/* Search */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
