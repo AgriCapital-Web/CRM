@@ -449,7 +449,7 @@ const Clients = () => {
             <Link to="/acquisitions/prestations-independantes" className="inline-flex h-9 items-center justify-center rounded-md border border-primary/30 bg-primary/5 px-3 text-sm font-medium text-primary hover:bg-primary/10">Prestations indépendantes</Link>
           </div>
 
-          <MetricProgressList items={[
+          <MetricProgressList className="metric-progress-three-mobile" items={[
             { label:"Clients", value:stats.total, progress:100 },
             { label:"Actifs", value:stats.actifs, progress:stats.total ? stats.actifs / stats.total * 100 : 0 },
             { label:"Inactifs", value:stats.inactifs, progress:stats.total ? stats.inactifs / stats.total * 100 : 0, color:"bg-amber-500" },
