@@ -886,7 +886,7 @@ const Dashboard = () => {
   return (
     <ProtectedRoute>
       <MainLayout>
-        <div className="min-w-0 space-y-5 animate-fade-in">
+        <div className="min-w-0 space-y-3 animate-fade-in">
           <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary via-primary/95 to-emerald-900 p-3 text-primary-foreground shadow-lg sm:p-6">
             <div className="flex flex-row items-center gap-2 sm:gap-4">
               <div className="relative shrink-0">
@@ -935,29 +935,47 @@ const Dashboard = () => {
             <section aria-label="Vue d’ensemble AgriCapital 360" className="space-y-2">
               <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">AgriCapital 360</p><h2 className="text-base font-bold tracking-tight text-foreground">Vue d’ensemble</h2></div><span className="text-xs text-muted-foreground">Actualisé à {connectionTime}</span></div>
               {canDashboardExecutiveFinance && (
-                <div className="rounded-md border border-border bg-card px-3 py-2 sm:px-3">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">Synthèse financière</h3>
-                    <Link to="/finance" className="text-xs font-medium text-primary hover:underline">Voir les finances</Link>
-                  </div>
-                  <div className="grid min-w-0 grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-4">
-                    {[
-                      { label:"Chiffre d'affaires prévisionnel", value:stats.forecastRevenue, pct:100, color:"bg-slate-700" },
-                      { label:"Total encaissé", value:stats.collected, pct:stats.forecastRevenue > 0 ? Math.min(100, stats.collected / stats.forecastRevenue * 100) : 0, color:"bg-emerald-600" },
-                      { label:"Reste à encaisser", value:stats.dueAmount, pct:stats.forecastRevenue > 0 ? Math.min(100, stats.dueAmount / stats.forecastRevenue * 100) : 0, color:"bg-amber-500" },
-                      { label:"Taux d'encaissement", value:num(stats.recoveryRate)+" %", pct:stats.recoveryRate, color:"bg-sky-600", formatted:true },
-                      { label:"Mensualité prévisionnelle (" + currentMonthLabel + ")", value:stats.monthlyForecast, pct:100, color:"bg-slate-700" },
-                      { label:"Mensualité encaissée (" + currentMonthLabel + ")", value:stats.monthlyCollected, pct:stats.monthlyForecast > 0 ? Math.min(100, stats.monthlyCollected / stats.monthlyForecast * 100) : 0, color:"bg-emerald-600" },
-                      { label:"Taux d'encaissement mensuel", value:num(stats.monthlyCollectionRate)+" %", pct:stats.monthlyCollectionRate, color:"bg-sky-600", formatted:true },
-                    ].map((item) => (
-                      <div key={item.label} className="min-w-0 border-b border-border/70 py-1.5">
-                        <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
-                          <span className="min-w-0 truncate text-[11px] font-semibold text-slate-800" title={item.label}>{item.label}</span>
-                          <strong className="shrink-0 whitespace-nowrap text-[11px] font-bold tabular-nums text-foreground">{loading ? "…" : item.formatted ? item.value : money(Number(item.value))}</strong>
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold">Synthèse financière</h3>
+                      <Link to="/finance" className="text-xs font-semibold text-primary hover:underline">Voir les finances</Link>
+                    </div>
+                    <div className="grid min-w-0 grid-cols-2 gap-2 xl:grid-cols-4">
+                      {[
+                        { label:"Chiffre d'affaires prévisionnel", value:money(stats.forecastRevenue), tone:"border-slate-200 bg-slate-50", accent:"text-slate-800", note:"Objectif global" },
+                        { label:"Total encaissé", value:money(stats.collected), tone:"border-emerald-200 bg-emerald-50", accent:"text-emerald-800", note:"Montant reçu" },
+                        { label:"Reste à encaisser", value:money(stats.dueAmount), tone:"border-amber-200 bg-amber-50", accent:"text-amber-800", note:"Solde à recouvrer" },
+                        { label:"Taux d'encaissement", value:num(stats.recoveryRate)+" %", tone:"border-sky-200 bg-sky-50", accent:"text-sky-800", note:"Part déjà encaissée" },
+                      ].map(item => (
+                        <div key={item.label} className={"min-w-0 rounded-lg border px-3 py-3 "+item.tone}>
+                          <p className="text-[11px] font-semibold leading-snug text-slate-700">{item.label}</p>
+                          <p className={"mt-1 text-lg font-extrabold leading-tight tabular-nums sm:text-xl "+item.accent}>{loading ? "…" : item.value}{item.label.includes("Taux") ? "" : " FCFA"}</p>
+                          <p className="mt-1 text-[10px] text-slate-500">{item.note}</p>
                         </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className={item.color+" h-full rounded-full transition-all"} style={{width:Math.max(0,Math.min(100,Number(item.pct)||0))+"%"}} /></div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 sm:p-4">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold">Suivi des encaissements mensuels</h3>
+                      <span className="text-[11px] font-semibold text-indigo-700">{currentMonthLabel}</span>
+                    </div>
+                    <div className="grid min-w-0 gap-3 md:grid-cols-3">
+                      {[
+                        { label:"Mensualité prévisionnelle", value:stats.monthlyForecast, pct:100, color:"bg-violet-600" },
+                        { label:"Mensualité encaissée", value:stats.monthlyCollected, pct:stats.monthlyForecast > 0 ? stats.monthlyCollected / stats.monthlyForecast * 100 : 0, color:"bg-emerald-600" },
+                        { label:"Taux d'encaissement mensuel", value:num(stats.monthlyCollectionRate)+" %", pct:stats.monthlyCollectionRate, color:"bg-rose-600", formatted:true },
+                      ].map(item => (
+                        <div key={item.label} className="min-w-0 rounded-lg border border-white/80 bg-white/80 p-2.5">
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <span className="min-w-0 text-[11px] font-semibold text-slate-700">{item.label}</span>
+                            <strong className="shrink-0 text-xs font-bold tabular-nums text-slate-900">{loading ? "…" : item.formatted ? item.value : money(Number(item.value))+" FCFA"}</strong>
+                          </div>
+                          <div className="h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={item.color+" h-full rounded-full transition-all"} style={{width:Math.max(0,Math.min(100,Number(item.pct)||0))+"%"}} /></div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}
@@ -972,23 +990,29 @@ const Dashboard = () => {
                   <section key={k.label} className="min-w-0 rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
                     <h2 className="mb-3 text-sm font-bold text-foreground sm:text-base">{k.label}</h2>
                     {k.label === "Pilotage foncier et agricole" ? (
-                      <div className="grid min-w-0 gap-4 md:grid-cols-3">
-                        {["Patrimoine foncier", "Domaine agricole", "Avancement des plantations"].map((group) => {
+                      <div className="grid min-w-0 gap-3 md:grid-cols-3">
+                        {["Patrimoine foncier", "Domaine agricole", "Avancement des plantations"].map((group, groupIndex) => {
                           const rows = k.metrics.filter((metric: any) => metric.group === group);
                           if (!rows.length) return null;
-                          return <div key={group} className="min-w-0">
-                            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">{group}</h3>
-                            <div className="space-y-1">
+                          const tones = [
+                            { panel:"border-sky-200 bg-sky-50/70", bar:"bg-sky-600" },
+                            { panel:"border-emerald-200 bg-emerald-50/70", bar:"bg-emerald-600" },
+                            { panel:"border-amber-200 bg-amber-50/70", bar:"bg-amber-500" },
+                          ];
+                          const tone = tones[groupIndex];
+                          return <div key={group} className={"min-w-0 rounded-xl border p-3 shadow-sm "+tone.panel}>
+                            <h3 className="mb-2 border-b border-black/10 pb-2 text-xs font-bold uppercase tracking-wide">{group}</h3>
+                            <div className="space-y-1.5">
                               {rows.map((metric: any) => {
                                 const raw = Number(String(metric.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0;
                                 const max = Math.max(1, ...rows.map((item: any) => Number(String(item.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0));
                                 const pct = Math.min(100, raw / max * 100);
-                                return <Link key={metric.label} to={metric.href || k.href} className="block min-w-0 border-b border-border/60 py-1.5 last:border-0">
+                                return <Link key={metric.label} to={metric.href || k.href} className="block min-w-0 rounded-md border border-white/80 bg-white/75 px-2.5 py-2 hover:bg-white">
                                   <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
                                     <span className="min-w-0 truncate text-[11px] font-semibold text-slate-800" title={metric.label}>{metric.label}</span>
-                                    <span className="shrink-0 whitespace-nowrap text-xs font-bold tabular-nums text-foreground">{loading ? "…" : metric.value}</span>
+                                    <span className="shrink-0 whitespace-nowrap text-xs font-bold tabular-nums text-slate-900">{loading ? "…" : metric.value}</span>
                                   </div>
-                                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:pct+"%"}} /></div>
+                                  <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className={"h-full rounded-full "+tone.bar} style={{width:pct+"%"}} /></div>
                                 </Link>;
                               })}
                             </div>
