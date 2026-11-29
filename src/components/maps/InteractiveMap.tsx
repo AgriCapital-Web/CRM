@@ -70,10 +70,11 @@ interface MapMarker {
   info?: string;
   color?: string;
   members?: MapMarkerMember[];
+  alert?: boolean;
 }
-const createColoredMarkerIcon = (color: string) => L.divIcon({
-  className: 'agricapital-colored-marker',
-  html: '<span style="display:block;width:30px;height:30px;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:' + color + ';box-shadow:0 2px 6px rgba(0,0,0,.35)"><i style="display:block;width:7px;height:7px;border-radius:50%;background:#fff;margin:8px auto"></i></span>',
+const createColoredMarkerIcon = (color: string, alert = false) => L.divIcon({
+  className: alert ? 'agricapital-alert-marker' : 'agricapital-colored-marker',
+  html: '<span class="' + (alert ? 'agricapital-alert-pulse' : '') + '" style="display:block;width:30px;height:30px;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:' + color + ';box-shadow:0 2px 6px rgba(0,0,0,.35)"><i style="display:block;width:7px;height:7px;border-radius:50%;background:#fff;margin:8px auto"></i></span>',
   iconSize: [30, 30],
   iconAnchor: [15, 30],
   popupAnchor: [0, -28],
@@ -221,7 +222,7 @@ const InteractiveMapComponent = ({
         )}
 
         {mode === 'view' && markers.filter((marker) => Number.isFinite(marker.lat) && Number.isFinite(marker.lng) && marker.lat >= -90 && marker.lat <= 90 && marker.lng >= -180 && marker.lng <= 180).map((marker) => (
-          <Marker key={marker.id} position={[marker.lat, marker.lng]} icon={marker.members && marker.members.length > 1 ? createClusterIcon(marker.members.length) : marker.color ? createColoredMarkerIcon(marker.color) : redIcon} zIndexOffset={2000} riseOnHover>
+          <Marker key={marker.id} position={[marker.lat, marker.lng]} icon={marker.members && marker.members.length > 1 ? createClusterIcon(marker.members.length) : marker.alert ? createColoredMarkerIcon('#dc2626', true) : redIcon} zIndexOffset={2000} riseOnHover>
             <Tooltip direction="top" offset={[0, -10]} opacity={1} sticky>
               <div className="min-w-[180px] max-w-[260px]">
                 <p className="font-semibold">{marker.label}</p>
