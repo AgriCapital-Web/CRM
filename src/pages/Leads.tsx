@@ -693,7 +693,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
                   <p className="block text-[10px] leading-tight text-muted-foreground 2xl:hidden">{item.short}</p>
                   <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums">{item.v}</p>
                 </div>
-                <item.i className="hidden h-4 w-4 shrink-0 text-primary/60 sm:block"/>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><item.i className="h-4 w-4"/></span>
               </CardContent>
             </Card>
           ))}
