@@ -823,7 +823,7 @@ async function fallbackAfterVerifiedPhoneFailure(deliveryId: string): Promise<{s
   const fallbackContact:Contact={
     ...contact,telephone:secondary,telephone_local:null,telephone_indicatif:null,
     telephone_secondaire:null,telephone_secondaire_local:null,telephone_secondaire_indicatif:null,
-    telephone_candidates:[secondary],whatsapp_candidates:[],
+    whatsapp:secondary,telephone_candidates:[secondary],whatsapp_candidates:[secondary],
   };
   const result=await deliver({
     campaignId:primary.campaign_id||null,automationId:primary.automation_id||null,
@@ -856,6 +856,11 @@ async function deliver(args: {
   );
   const preparedMedia = args.mediaAttachments?.length && needsSenndoMedia ? await prepareMedia(args.mediaAttachments) : [];
   for (const contact of contacts) {
+    if(args.campaignId){
+      const {data:campaignState,error:campaignStateError}=await admin.from("notification_campaigns").select("statut").eq("id",args.campaignId).maybeSingle();
+      if(campaignStateError)throw campaignStateError;
+      if(!campaignState||["suspendue","annule"].includes(String(campaignState.statut)))break;
+    }
     const phoneChannel = resolveAutomaticChannel(contact, routingPolicy);
     const channels = args.canal === "auto"
       ? (phoneChannel ? [phoneChannel] : [])
@@ -872,6 +877,11 @@ async function deliver(args: {
       continue;
     }
     for (const channel of [...new Set(channels)]) {
+      if(args.campaignId){
+        const {data:campaignState,error:campaignStateError}=await admin.from("notification_campaigns").select("statut").eq("id",args.campaignId).maybeSingle();
+        if(campaignStateError)throw campaignStateError;
+        if(!campaignState||["suspendue","annule"].includes(String(campaignState.statut)))break;
+      }
       if (channel === "app" && !contact.user_id && contact.source_type === "equipe") continue;
       // A campaign/automation can contain the same person more than once in CRM
       // (for example, separate prospect rows sharing one phone). Deduplicate on the
@@ -1200,10 +1210,11 @@ async function runCampaign(campaignId: string) {
   if (!contacts.length) {
     throw new Error("Campagne bloquée : aucun destinataire actif n’a été trouvé pour l’audience enregistrée. Vérifiez les filtres et les fiches contacts.");
   }
-  const { error: startError } = await admin.from("notification_campaigns").update({
+  const { data: startedCampaign, error: startError } = await admin.from("notification_campaigns").update({
     statut: "en_cours", demarre_le: new Date().toISOString(), total_destinataires: contacts.length,
-  }).eq("id", campaign.id);
+  }).eq("id", campaign.id).eq("statut", campaign.statut).in("statut", ["active","programme"]).select("id").maybeSingle();
   if (startError) throw new Error("Impossible d’enregistrer le démarrage de la campagne en base : " + startError.message);
+  if(!startedCampaign)return {skipped:true,reason:"Campagne suspendue ou modifiée avant le démarrage."};
   try {
     const result = await deliver({
       campaignId: campaign.id, canal: campaign.canal, subject: campaign.sujet,
@@ -1216,7 +1227,7 @@ async function runCampaign(campaignId: string) {
     const states=[...grouped.values()],accepted=states.filter(v=>v.some(x=>["envoye","livre","lu"].includes(x))).length;
     const failures=states.filter(v=>!v.some(x=>["envoye","livre","lu"].includes(x))&&v.some(x=>["echoue","incertain"].includes(x))).length;
     const finalStatus=failures?(accepted?"partiel":"echoue"):"termine";
-    const {error:finishError}=await admin.from("notification_campaigns").update({statut:finalStatus,total_destinataires:contacts.length,total_envoyes:accepted,total_echecs:failures,termine_le:new Date().toISOString()}).eq("id",campaign.id);
+    const {error:finishError}=await admin.from("notification_campaigns").update({statut:finalStatus,total_destinataires:contacts.length,total_envoyes:accepted,total_echecs:failures,termine_le:new Date().toISOString()}).eq("id",campaign.id).eq("statut","en_cours");
     if (finishError) throw new Error("Les livraisons ont été traitées, mais le résultat n’a pas pu être enregistré en base : " + finishError.message);
     return { campaign_id: campaign.id, contacts: contacts.length, ...result };
   } catch (error) {
