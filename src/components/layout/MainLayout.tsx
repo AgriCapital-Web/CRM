@@ -60,6 +60,13 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     ? (can("messagerie.view") || can("finance.view") || can("documents.view") || can("decision_center.view"))
     : item.path === "/finance" ? (can("finance.view") || can("finance.payroll"))
     : can(item.permission));
+  const navigationGroups = [
+    { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/connect"].includes(item.path)) },
+    { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
+    { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/plantations", "/terrain"].includes(item.path)) },
+    { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
+    { label: "ORGANISATION", items: visibleMenuItems.filter(item => ["/parametres?tab=equipes", "/support", "/synchronisation"].includes(item.path)) },
+  ].filter(group => group.items.length > 0);
   const handleLogout = async () => { await signOut(); navigate("/"); };
   const getInitials = (name: string) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'AG';
 
@@ -92,7 +99,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     </DropdownMenu>
   );
   const SidebarContent = () => (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-primary text-primary-foreground shadow-xl">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[#123c2b] text-primary-foreground shadow-xl">
       <div className="shrink-0 border-b border-primary-foreground/10 px-4 py-3 bg-white/95 backdrop-blur">
         <button onClick={() => navigate('/dashboard')} className="flex w-full items-center justify-center">
           <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital 360 — La plateforme métier intelligente d’AgriCapital" className="w-full max-w-[220px] h-auto object-contain" />
@@ -101,35 +108,34 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         <p className="mt-2 text-center text-[10px] leading-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>
       </div>
 
-      <nav aria-label="Navigation principale" className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-2 py-1 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+      <nav aria-label="Navigation principale" className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-3 py-2 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
         {visibleMenuItems.length === 0 && (
           <div className="rounded-md bg-primary-foreground/10 px-3 py-4 text-xs text-primary-foreground/90">
             Aucun rôle attribué à votre compte. Contactez un administrateur ou reconnectez-vous.
             <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={handleLogout}>Se reconnecter</Button>
           </div>
         )}
-        {visibleMenuItems.map((item) => {
-          const active = location.pathname === (item.path.split("?")[0]);
-          const isFinance = item.path === "/finance";
-          return (
-            <div key={item.path} className="w-full shrink-0">
-              <Button
-                asChild
-                variant="ghost"
-                className={cn(
-                  "!h-8 w-full min-w-0 shrink-0 justify-start gap-2 rounded-md px-2 mb-[2px] text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors duration-150",
-                  active && "bg-primary-foreground text-primary shadow-sm hover:bg-primary-foreground hover:text-primary"
-                )}
-                title={item.label}
-              >
-                <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-8 w-full min-w-0 items-center gap-2" aria-label={item.label}>
-                  <item.icon className="h-4 w-4 flex-shrink-0" />
-                  <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium">{item.label}</span>
-                </Link>
-              </Button>
-            </div>
-          );
-        })}
+        {navigationGroups.map((group) => (
+          <div key={group.label} className="mb-2">
+            <p className="px-3 pb-1 pt-3 text-[10px] font-bold tracking-[0.16em] text-primary-foreground/50">{group.label}</p>
+            {group.items.map((item) => {
+              const active = location.pathname === item.path.split("?")[0];
+              return (
+                <div key={item.path} className="w-full shrink-0">
+                  <Button asChild variant="ghost" className={cn(
+                    "h-10 w-full min-w-0 justify-start gap-3 rounded-lg px-3 mb-1 text-primary-foreground/75 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors",
+                    active && "bg-primary-foreground text-primary shadow-sm hover:bg-primary-foreground hover:text-primary"
+                  )} title={item.label}>
+                    <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-10 w-full min-w-0 items-center gap-3" aria-label={item.label}>
+                      <item.icon className="h-[18px] w-[18px] flex-shrink-0" />
+                      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium">{item.label}</span>
+                    </Link>
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="shrink-0 border-t border-primary-foreground/10 p-3">
@@ -197,7 +203,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <Avatar className="h-9 w-9 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
           </div>
         </header>
-        <div className="min-w-0 w-full max-w-none p-3 sm:p-5 lg:p-7">{children}</div>
+        <div className="min-w-0 w-full max-w-[1680px] mx-auto p-3 sm:p-6 lg:p-8">{children}</div>
       </main>
 
 
