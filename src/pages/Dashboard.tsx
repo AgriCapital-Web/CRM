@@ -344,7 +344,8 @@ const Dashboard = () => {
       const validPayments = payments.filter((p: any) => p.statut === "valide" && Number(p.montant_paye ?? p.montant ?? 0) > 0);
       const commercialValidPayments = validPayments.filter((p: any) => commercialClients.some((client: any) => client.id === p.client_id));
       const collected = commercialValidPayments.reduce((s: number, p: any) => s + Number(p.montant_paye ?? p.montant ?? 0), 0);
-      const currentMonth = new Date().toISOString().slice(0, 7);
+      const nowForFinance = new Date();
+      const currentMonth = String(nowForFinance.getFullYear()) + "-" + String(nowForFinance.getMonth()+1).padStart(2,"0");
       const monthlyCollected = commercialValidPayments
         .filter((p: any) =>
           String(p.date_paiement || p.created_at || "").slice(0, 7) === currentMonth &&
@@ -774,27 +775,27 @@ const Dashboard = () => {
       });
       setRegional([...regionCounts.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 8));
 
-      const months: any[] = [];
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date();
-        d.setMonth(d.getMonth() - i, 1);
-        d.setHours(0, 0, 0, 0);
-        const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
-        const mPlant = scopedPlantations.filter((p: any) => {
-          const dt = new Date(p.date_plantation || p.date_activation || p.created_at);
-          return dt >= d && dt <= end;
-        }).reduce((s: number, p: any) => s + Number(p.surface_reellement_plantee ?? p.superficie_activee ?? 0), 0);
-        const mPay = commercialValidPayments.filter((p: any) => {
-          const dt = new Date(p.date_paiement || p.created_at);
-          return dt >= d && dt <= end;
-        }).reduce((s: number, p: any) => s + Number(p.montant_paye ?? p.montant ?? 0), 0);
-        months.push({
-          mois: d.toLocaleDateString("fr-FR", { month: "short" }),
-          hectares: mPlant,
-          paiements: mPay / 1000000,
+      const quarterStartMonth = Math.floor(nowForFinance.getMonth() / 3) * 3;
+      const quarterMonths: any[] = [];
+      for (let offset = 0; offset < 3; offset++) {
+        const monthDate = new Date(nowForFinance.getFullYear(), quarterStartMonth + offset, 1);
+        const monthKey = String(monthDate.getFullYear()) + "-" + String(monthDate.getMonth()+1).padStart(2,"0");
+        const monthCollected = commercialValidPayments
+          .filter((p: any) => String(p.date_paiement || p.created_at || "").slice(0, 7) === monthKey &&
+            String(p.type_paiement || "").toUpperCase() === "MENSUALITE" && p.est_paiement_initial !== true)
+          .reduce((sum: number, p: any) => sum + Number(p.montant_paye ?? p.montant ?? 0), 0);
+        const monthForecast = monthlyForecast;
+        const monthGap = Math.max(0, monthForecast - monthCollected);
+        quarterMonths.push({
+          mois: monthDate.toLocaleDateString("fr-FR", { month: "long" }),
+          prevision: monthForecast,
+          encaisse: monthCollected,
+          ecart: monthGap,
+          encaissePct: monthForecast > 0 ? Math.min(100, monthCollected / monthForecast * 100) : 0,
+          ecartPct: monthForecast > 0 ? Math.min(100, monthGap / monthForecast * 100) : 0,
         });
       }
-      setMonthly(months);
+      setMonthly(quarterMonths);
 
       const newAlerts: any[] = [];
       if (canPayments && overdue.length) newAlerts.push({ type: "error", message: `${overdue.length} paiement(s) arrivé(s) à échéance et non réglé(s) — ${money(overdueAmount)}`, href: "/paiements" });
@@ -851,47 +852,42 @@ const Dashboard = () => {
   const progress = stats.plantingTargetHa > 0 ? Math.min(100, Math.round((stats.plantedHa / stats.plantingTargetHa) * 100)) : 0;
   const roleLabel = userRoles.map((r) => ROLE_SHORT_LABELS[r] || r).join(" / ");
 
+  const currentMonthLabel = new Date().toLocaleDateString("fr-FR", { month: "long" });
   const kpis: any[] = [
-    { label:"Pilotage financier", icon:Wallet, href:"/finance", show:canDashboardExecutiveFinance, metrics:[
-      {label:"CA prévisionnel",value:money(stats.forecastRevenue),href:"/finance"},
-      {label:"Mens Prévisionnel",value:money(stats.monthlyForecast),href:"/finance"},
-      {label:"Mens. encaissées",value:money(stats.monthlyCollected),href:"/finance"},
-      {label:"Taux mensuel",value:num(stats.monthlyCollectionRate)+" %",href:"/finance"},
-      {label:"Total encaissé",value:money(stats.collected),href:"/finance"},
-      {label:"Reste à encaisser",value:money(stats.dueAmount),href:"/finance"},
-      {label:"Monnaie client",value:money(stats.clientCredit),href:"/finance"},
-      ...(canViewIndependentServiceProformas ? [{label:"Prestations",value:money(stats.independentServicePipelineAmount),href:"/acquisitions/prestations-independantes"}] : []),
-      {label:"Retards",value:stats.overdueCount,href:"/finance"},
-    ]},
     { label:"Développement commercial", icon:Target, href:canLeads ? "/leads" : "/acquisitions", show:canClients || canLeads, metrics:[
       ...(canClients ? [
-        {group:"Clients",label:"Clients",shortLabel:"Clients",value:stats.clients,href:"/acquisitions"},
-        {group:"Clients",label:"Clients actifs (sur "+stats.clients+" clients)",shortLabel:"Actifs / "+stats.clients,value:stats.clientsActive,href:"/clients"},
-        {group:"Clients",label:"Clients en retard",shortLabel:"En retard",value:stats.clientsOverdue,href:canPayments ? "/paiements" : "/clients"},
-        {group:"Clients",label:"Clients suspendus",shortLabel:"Suspendus",value:stats.clientsSuspended,href:"/clients"},
-        {group:"Clients",label:"Clients soldés",shortLabel:"Soldés",value:stats.settledClients,href:canPayments ? "/paiements" : "/clients"},
+        {group:"Clients",label:"Clients",value:stats.clients,href:"/acquisitions"},
+        {group:"Clients",label:"Clients actifs",value:stats.clientsActive,href:"/clients"},
+        {group:"Clients",label:"Clients en retard",value:stats.clientsOverdue,href:canPayments ? "/paiements" : "/clients"},
+        {group:"Clients",label:"Clients suspendus",value:stats.clientsSuspended,href:"/clients"},
+        {group:"Clients",label:"Clients soldés",value:stats.settledClients,href:canPayments ? "/paiements" : "/clients"},
       ] : []),
-      ...(canViewIndependentServiceProformas ? [{group:"Prestations",label:"Prest. indép.",shortLabel:"Prest. indép.",value:stats.independentAcceptedProformas,href:"/acquisitions/prestations-independantes"}] : []),
+      ...(canLeads ? [
+        {group:"Prospection",label:"Leads",value:stats.leads,href:"/leads"},
+        {group:"Prospection",label:"Prospects",value:stats.prospects,href:"/leads"},
+        {group:"Prospection",label:"Leads convertis",value:stats.leadsConverted,href:"/leads"},
+        {group:"Prospection",label:"Prospects convertis",value:stats.prospectsConverted,href:"/leads"},
+      ] : []),
+      ...(canViewIndependentServiceProformas ? [{group:"Prestations",label:"Prestations indépendantes",value:stats.independentAcceptedProformas,href:"/acquisitions/prestations-independantes"}] : []),
     ]},
-    { label:"Domaine foncier et partenariat", icon:LandPlot, href:"/proprietaires-terres", show:canOwners || canParcelles || canPlantations, metrics:[
-      ...(canOwners ? [{label:"Propriétaires",value:stats.proprietaires,href:"/proprietaires-terres"}] : []),
+    { label:"Pilotage foncier et agricole", icon:LandPlot, href:"/parcelles", show:canOwners || canParcelles || canPlantations || canTechnical, metrics:[
+      ...(canOwners ? [{group:"Patrimoine foncier",label:"Propriétaires",value:stats.proprietaires,href:"/proprietaires-terres"}] : []),
       ...(canParcelles || canPlantations ? [
-        {label:"Surface conventionnée",value:num(stats.partnershipTotalHa)+" ha",href:"/parcelles"},
-        {label:"Part AgriCapital",value:num(stats.agriCapitalAreaHa)+" ha",href:"/parcelles"},
-        {label:"Attribuée clients",value:num(stats.agriCapitalSoldToClientsHa)+" ha",href:"/parcelles"},
-        {label:"Surface plantée en partenariat",value:num(stats.partnershipPlantedHa)+" ha",href:"/plantations"},
-        {label:"Surface restante",value:num(stats.partnershipRemainingHa)+" ha",href:"/parcelles"},
+        {group:"Patrimoine foncier",label:"Surface conventionnée",value:num(stats.partnershipTotalHa)+" ha",href:"/parcelles"},
+        {group:"Patrimoine foncier",label:"Part AgriCapital",value:num(stats.agriCapitalAreaHa)+" ha",href:"/parcelles"},
+        {group:"Patrimoine foncier",label:"Attribuée aux clients",value:num(stats.agriCapitalSoldToClientsHa)+" ha",href:"/parcelles"},
+        {group:"Patrimoine foncier",label:"Surface restante",value:num(stats.partnershipRemainingHa)+" ha",href:"/parcelles"},
       ] : []),
-    ]},
-    { label:"Exploitation agricole", icon:Sprout, href:"/plantations", show:canPlantations || canTechnical, metrics:[
-      {label:"Plantations suivies",shortLabel:"Plantations",value:stats.plantations,href:"/plantations"},
-      {label:"Surface contractualisée",shortLabel:"Contractualisée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
-      {label:"Objectif de plantation",shortLabel:"Objectif",value:num(stats.plantingTargetHa)+" ha",href:"/plantations"},
-      {label:"Surface réellement plantée",shortLabel:"Surface plantée",value:num(stats.patrimoineTotalHa)+" ha",href:"/plantations"},
-      {label:"Surface restant à planter",shortLabel:"À planter",value:num(stats.remainingHa)+" ha",href:"/plantations"},
-      {label:"Plants mis en terre / prévus",shortLabel:"Plants en terre",value:technicalMetrics.plantsInstalled.toLocaleString("fr-FR")+" / "+technicalMetrics.plantsPlanned.toLocaleString("fr-FR"),href:"/plantations"},
-      {label:"Interventions réalisées / total",shortLabel:"Interventions",value:technicalMetrics.interventionsDone+" / "+technicalMetrics.interventionsTotal,href:"/terrain"},
-      {label:"Interventions en retard",shortLabel:"En retard",value:technicalMetrics.interventionsLate,href:"/terrain"},
+      ...(canPlantations || canTechnical ? [
+        {group:"Domaine agricole",label:"Plantations suivies",value:stats.plantations,href:"/plantations"},
+        {group:"Domaine agricole",label:"Surface contractualisée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
+        {group:"Domaine agricole",label:"Objectif de plantation",value:num(stats.plantingTargetHa)+" ha",href:"/plantations"},
+        {group:"Domaine agricole",label:"Surface réellement plantée",value:num(stats.patrimoineTotalHa)+" ha",href:"/plantations"},
+        {group:"Domaine agricole",label:"Surface restant à planter",value:num(stats.remainingHa)+" ha",href:"/plantations"},
+        {group:"Avancement des plantations",label:"Plants mis en terre / prévus",value:technicalMetrics.plantsInstalled.toLocaleString("fr-FR")+" / "+technicalMetrics.plantsPlanned.toLocaleString("fr-FR"),href:"/plantations"},
+        {group:"Avancement des plantations",label:"Interventions réalisées / total",value:technicalMetrics.interventionsDone+" / "+technicalMetrics.interventionsTotal,href:"/terrain"},
+        {group:"Avancement des plantations",label:"Interventions en retard",value:technicalMetrics.interventionsLate,href:"/terrain"},
+      ] : []),
     ]},
   ];
 
@@ -934,13 +930,37 @@ const Dashboard = () => {
           {!isClientOnly && (
             <section aria-label="Vue d’ensemble AgriCapital 360" className="space-y-3">
               <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">AgriCapital 360</p><h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Vue d’ensemble</h2></div><span className="text-xs text-muted-foreground">Actualisé à {connectionTime}</span></div>
-              <div className="kpi-grid grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-                {canClients && <Link to="/clients" className="group min-h-[104px] min-w-0 rounded-xl border border-border/80 bg-card p-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md sm:p-4"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Users className="h-5 w-5" /></span><span className="mt-2 block truncate whitespace-nowrap text-xs font-medium text-muted-foreground">Clients actifs</span><strong className="mt-1 block truncate whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{loading ? "…" : num(stats.clientsActive)}</strong></Link>}
-                {canLeads && <Link to="/leads" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-700"><Target className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Leads & prospects</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.leads + stats.prospects)}</strong></Link>}
-                {canFinance && <Link to="/finance" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700"><Wallet className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Montant encaissé</span><strong className="mt-1 block text-lg font-bold tabular-nums sm:text-xl">{loading ? "…" : money(stats.collected)}</strong></Link>}
-                {canPayments && <Link to="/paiements" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-700"><AlertCircle className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Échéances en retard</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.overdueCount)}</strong></Link>}
-                {(canParcelles || canOwners) && <Link to="/parcelles" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 text-orange-700"><LandPlot className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Patrimoine foncier</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.patrimoineTotalHa)} <small className="text-sm font-semibold">ha</small></strong></Link>}
-                {canPlantations && <Link to="/plantations" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-lime-500/10 text-lime-700"><Sprout className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Plantations suivies</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.plantations)}</strong></Link>}
+              {canDashboardExecutiveFinance && (
+                <div className="rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-foreground">Synthèse financière</h3>
+                    <Link to="/finance" className="text-xs font-medium text-primary hover:underline">Voir les finances</Link>
+                  </div>
+                  <div className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                    {[
+                      { label:"Chiffre d'affaires prévisionnel", value:money(stats.forecastRevenue) },
+                      { label:"Total encaissé", value:money(stats.collected) },
+                      { label:"Reste à encaisser", value:money(stats.dueAmount) },
+                      { label:"Taux d'encaissement", value:num(stats.recoveryRate)+" %" },
+                      { label:"Mensualité prévisionnelle (" + currentMonthLabel + ")", value:money(stats.monthlyForecast) },
+                      { label:"Mensualité encaissée (" + currentMonthLabel + ")", value:money(stats.monthlyCollected) },
+                      { label:"Taux d'encaissement mensuel", value:num(stats.monthlyCollectionRate)+" %" },
+                    ].map((item) => (
+                      <div key={item.label} className="min-w-0 border-b border-border/70 pb-2 last:border-0">
+                        <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs" title={item.label}>{item.label}</p>
+                        <p className="mt-1 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground sm:text-base" title={item.value}>{loading ? "…" : item.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-3 py-3 sm:grid-cols-4 sm:px-4">
+                {canClients && <Link to="/clients" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Clients actifs</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.clientsActive)}</strong></Link>}
+                {canLeads && <Link to="/leads" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Leads et prospects</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.leads + stats.prospects)}</strong></Link>}
+                {canPayments && <Link to="/paiements" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Échéances en retard</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.overdueCount)}</strong></Link>}
+                {(canParcelles || canOwners) && <Link to="/parcelles" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Patrimoine foncier planté</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.patrimoineTotalHa)} ha</strong></Link>}
+                {canPlantations && <Link to="/plantations" className="min-w-0"><span className="block truncate text-xs text-muted-foreground">Plantations suivies</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.plantations)}</strong></Link>}
+              </div>
               </div>
             </section>
           )}
@@ -958,39 +978,38 @@ const Dashboard = () => {
 
           {!isClientOnly && (
             <>
-              <section aria-label="Indicateurs de pilotage" className="min-w-0 space-y-5">
-                {kpis.filter((k) => k.show && k.metrics.length > 0).map((k) => {
-                  const Icon = k.icon;
-                  return (
-                    <div key={k.label} className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
-                      <h2 className="mb-4 flex items-center gap-3 text-base font-bold tracking-tight text-foreground sm:text-lg">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                          <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </span>
-                        {k.label}
-                      </h2>
-                      {k.label === "Développement commercial" ? (
-                        <div className="kpi-grid grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                          {k.metrics.map((metric: any) => (
-                            <Link key={metric.label} to={metric.href || k.href} className="group flex min-h-[76px] min-w-0 flex-col justify-between rounded-xl border border-border bg-background p-3 transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                              <span className="mb-1 flex min-w-0 items-center gap-1.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5"/></span><span title={metric.label} className="block min-w-0 truncate whitespace-nowrap text-[11px] font-medium text-muted-foreground sm:text-xs">{metric.shortLabel || metric.label}</span></span>
-                              <span className="mt-1 block min-w-0 truncate whitespace-nowrap text-sm font-bold leading-tight tabular-nums text-foreground sm:text-base" title={String(metric.value)}>{loading ? "…" : metric.value}</span>
-                            </Link>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="kpi-grid grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                          {k.metrics.map((metric: any) => (
-                            <div key={metric.label} className="flex min-h-[76px] min-w-0 flex-col justify-between rounded-xl border border-border bg-background p-3">
-                              <span className="mb-1 flex min-w-0 items-center gap-1.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5"/></span><span title={metric.label} className="min-w-0 truncate whitespace-nowrap text-[11px] font-medium text-muted-foreground sm:text-xs">{metric.shortLabel || metric.label}</span></span>
-                              <span className="mt-1 block min-w-0 truncate whitespace-nowrap text-sm font-bold leading-tight tabular-nums text-foreground sm:text-base" title={String(metric.value)}>{loading ? "…" : metric.value}</span>
+              <section aria-label="Pilotage commercial, foncier et agricole" className="min-w-0 space-y-4">
+                {kpis.filter((k) => k.show && k.metrics.length > 0).map((k) => (
+                  <section key={k.label} className="min-w-0 rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
+                    <h2 className="mb-3 text-sm font-bold text-foreground sm:text-base">{k.label}</h2>
+                    {k.label === "Pilotage foncier et agricole" ? (
+                      <div className="grid min-w-0 gap-4 md:grid-cols-3">
+                        {["Patrimoine foncier", "Domaine agricole", "Avancement des plantations"].map((group) => {
+                          const rows = k.metrics.filter((metric: any) => metric.group === group);
+                          if (!rows.length) return null;
+                          return <div key={group} className="min-w-0">
+                            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">{group}</h3>
+                            <div className="space-y-2">
+                              {rows.map((metric: any) => <Link key={metric.label} to={metric.href || k.href} className="flex min-w-0 items-center justify-between gap-3 border-b border-border/60 pb-2 last:border-0">
+                                <span className="min-w-0 truncate text-xs text-muted-foreground" title={metric.label}>{metric.label}</span>
+                                <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{loading ? "…" : metric.value}</span>
+                              </Link>)}
                             </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                          </div>;
+                        })}
+                      </div>
+                    ) : (
+                      <div className="grid min-w-0 gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {k.metrics.map((metric: any) => (
+                          <Link key={metric.label} to={metric.href || k.href} className="flex min-w-0 items-center justify-between gap-3 border-b border-border/60 pb-2 last:border-0">
+                            <span className="min-w-0 truncate text-xs text-muted-foreground" title={metric.label}>{metric.label}</span>
+                            <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{loading ? "…" : metric.value}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                ))}
               </section>
 
               {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
@@ -1013,22 +1032,32 @@ const Dashboard = () => {
                     </CardContent>
                   </Card>
 
-                  <Card>
-                    <CardHeader><CardTitle className="text-base flex items-center gap-2"><TrendingUp className="h-5 w-5 text-primary" />Évolution agricole et financière</CardTitle></CardHeader>
-                    <CardContent>
-                      <ResponsiveContainer width="100%" height={260}>
-                        <LineChart data={monthly}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="mois" tick={{ fontSize: 11 }} />
-                          <YAxis yAxisId="left" tick={{ fontSize: 10 }} />
-                          <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickFormatter={(v) => Number(v).toFixed(2) + " M"} />
-                          <Tooltip formatter={(value: any, name: any) => name === "Paiements encaissés (M XOF)" ? [Number(value).toFixed(2) + " M XOF", name] : [value, name]} />
-                          <Line yAxisId="left" type="monotone" dataKey="hectares" name="Hectares plantés" stroke="hsl(var(--primary))" strokeWidth={2} />
-                          <Line yAxisId="right" type="monotone" dataKey="paiements" name="Paiements encaissés (M XOF)" stroke="hsl(var(--foreground))" strokeWidth={2} />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </CardContent>
-                  </Card>
+                  <div className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold">Évolution financière</h3>
+                      <span className="text-[11px] text-muted-foreground">Trimestre en cours</span>
+                    </div>
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-3">
+                      {monthly.map((month: any) => (
+                        <div key={month.mois} className="min-w-0 space-y-2">
+                          <p className="text-xs font-bold capitalize text-foreground">{month.mois}</p>
+                          {[
+                            { label:"Prévision", amount:month.prevision, width:100, color:"bg-emerald-600" },
+                            { label:"Encaissé", amount:month.encaisse, width:month.encaissePct, color:"bg-sky-600" },
+                            { label:"Écart", amount:month.ecart, width:month.ecartPct, color:"bg-amber-500" },
+                          ].map((row) => (
+                            <div key={row.label} className="grid min-w-0 grid-cols-[58px_minmax(24px,1fr)_auto] items-center gap-2">
+                              <span className="whitespace-nowrap text-[10px] text-muted-foreground sm:text-[11px]">{row.label}</span>
+                              <div className="h-2 min-w-0 overflow-hidden rounded-full bg-muted">
+                                <div className={row.color} style={{ width: String(Math.max(0, Math.min(100, row.width))) + "%" }} />
+                              </div>
+                              <span className="whitespace-nowrap text-[10px] font-medium tabular-nums text-foreground sm:text-[11px]" title={money(row.amount)}>{money(row.amount)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
                 </section>
               )}
