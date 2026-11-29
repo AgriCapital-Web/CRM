@@ -30,8 +30,16 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     document.body.classList.add("agricapital-has-sidebar");
-    return () => document.body.classList.remove("agricapital-has-sidebar");
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    return () => {
+      document.body.classList.remove("agricapital-has-sidebar");
+      window.history.scrollRestoration = previousRestoration;
+    };
   }, []);
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [location.pathname]);
   const { isOnline, isSyncing, syncNow, pendingCount, pendingFiles, networkQuality } = useOfflineSync();
   const queueCount = pendingCount + pendingFiles;
   const photoUrl = useSignedUrl('photos-profils', profile?.photo_url);
