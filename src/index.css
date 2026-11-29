@@ -2241,3 +2241,5 @@ main h1, main h2, main h3, main h4, main [data-slot="card-title"] { color:#11182
 .agricapital-alert-marker .agricapital-alert-pulse { animation:agricapital-alert-pulse 1s ease-in-out infinite; transform-origin:center; }
 
 @media (min-width:768px) { .metric-progress-item > div:last-child { height:.65rem; } }
+
+@media (min-width:768px) { .metric-progress-item > div:last-child { height:.65rem; } }
