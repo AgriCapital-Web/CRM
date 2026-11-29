@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSystemReferences } from "@/hooks/useSystemReferences";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,11 +89,11 @@ export default function IdentitesCentrales() {
           </div>
           {!canView && <Card><CardContent className="p-5 text-sm text-muted-foreground">Votre rôle ne dispose d’aucune permission de consultation des identités CRM.</CardContent></Card>}
           {canView && <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Card><CardContent className="flex items-center gap-3 p-4"><Users className="h-5 w-5 text-primary"/><div><p className="text-xs text-muted-foreground">Fiches centrales</p><p className="text-xl font-bold">{parties.length}</p></div></CardContent></Card>
-              <Card><CardContent className="flex items-center gap-3 p-4"><Link2 className="h-5 w-5 text-primary"/><div><p className="text-xs text-muted-foreground">Liens vers les modules</p><p className="text-xl font-bold">{links.length}</p></div></CardContent></Card>
-              <Card><CardContent className="flex items-center gap-3 p-4"><AlertTriangle className="h-5 w-5 text-amber-600"/><div><p className="text-xs text-muted-foreground">Doublons à examiner</p><p className="text-xl font-bold">{duplicateRows.length}</p></div></CardContent></Card>
-            </div>
+            <MetricProgressList items={[
+              { label: "Fiches centrales", value: parties.length, color: "bg-emerald-600" },
+              { label: "Liens vers les modules", value: links.length, color: "bg-green-700" },
+              { label: "Doublons à examiner", value: duplicateRows.length, color: "bg-amber-600" },
+            ]} />
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"/><Input className="pl-9" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher un nom, une organisation, un téléphone ou un e-mail"/></div>
               <Button type="button" variant={showDuplicates ? "default" : "outline"} onClick={()=>setShowDuplicates(v=>!v)}>{showDuplicates ? "Masquer les doublons" : "Examiner les doublons"}</Button>
