@@ -853,18 +853,12 @@ const Dashboard = () => {
   const currentMonthLabel = new Date().toLocaleDateString("fr-FR", { month: "long" });
   const kpis: any[] = [
     { label:"Développement commercial", icon:Target, href:canLeads ? "/leads" : "/acquisitions", show:canClients || canLeads, metrics:[
-      ...(canClients ? [
-        {group:"Clients",label:"Clients",value:stats.clients,href:"/acquisitions"},
-        {group:"Clients",label:"Clients actifs",value:stats.clientsActive,href:"/clients"},
-        {group:"Clients",label:"Clients en retard",value:stats.clientsOverdue,href:canPayments ? "/paiements" : "/clients"},
-        {group:"Clients",label:"Clients suspendus",value:stats.clientsSuspended,href:"/clients"},
-        {group:"Clients",label:"Clients soldés",value:stats.settledClients,href:canPayments ? "/paiements" : "/clients"},
-      ] : []),
       ...(canLeads ? [
-        {group:"Prospection",label:"Leads",value:stats.leads,href:"/leads"},
-        {group:"Prospection",label:"Prospects",value:stats.prospects,href:"/leads"},
-        {group:"Prospection",label:"Leads convertis",value:stats.leadsConverted,href:"/leads"},
-        {group:"Prospection",label:"Prospects convertis",value:stats.prospectsConverted,href:"/leads"},
+        {group:"Pipeline",label:"Leads",value:stats.leads,href:"/leads"},
+        {group:"Pipeline",label:"Prospects",value:stats.prospects,href:"/leads"},
+      ] : []),
+      ...(canClients ? [
+        {group:"Pipeline",label:"Clients",value:stats.commercialClients,href:"/acquisitions"},
       ] : []),
       ...(canViewIndependentServiceProformas ? [{group:"Prestations",label:"Prestations indépendantes",value:stats.independentAcceptedProformas,href:"/acquisitions/prestations-independantes"}] : []),
     ]},
@@ -926,43 +920,6 @@ const Dashboard = () => {
           </div>
 
           {!isClientOnly && (
-            <section aria-label="Vue d’ensemble AgriCapital 360" className="space-y-3">
-              <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">AgriCapital 360</p><h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Vue d’ensemble</h2></div><span className="text-xs text-muted-foreground">Actualisé à {connectionTime}</span></div>
-              {canDashboardExecutiveFinance && (
-                <div className="rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">Synthèse financière</h3>
-                    <Link to="/finance" className="text-xs font-medium text-primary hover:underline">Voir les finances</Link>
-                  </div>
-                  <div className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-                    {[
-                      { label:"Chiffre d'affaires prévisionnel", value:money(stats.forecastRevenue) },
-                      { label:"Total encaissé", value:money(stats.collected) },
-                      { label:"Reste à encaisser", value:money(stats.dueAmount) },
-                      { label:"Taux d'encaissement", value:num(stats.recoveryRate)+" %" },
-                      { label:"Mensualité prévisionnelle (" + currentMonthLabel + ")", value:money(stats.monthlyForecast) },
-                      { label:"Mensualité encaissée (" + currentMonthLabel + ")", value:money(stats.monthlyCollected) },
-                      { label:"Taux d'encaissement mensuel", value:num(stats.monthlyCollectionRate)+" %" },
-                    ].map((item) => (
-                      <div key={item.label} className="min-w-0 border-b border-border/70 pb-2 last:border-0">
-                        <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs" title={item.label}>{item.label}</p>
-                        <p className="mt-1 whitespace-nowrap text-[11px] font-semibold tabular-nums text-foreground sm:text-sm" title={item.value}>{loading ? "…" : item.value}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-3 py-3 sm:grid-cols-4 sm:px-4">
-                {canClients && <Link to="/clients" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Clients actifs</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.clientsActive)}</strong></Link>}
-                {canLeads && <Link to="/leads" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Leads et prospects</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.leads + stats.prospects)}</strong></Link>}
-                {canPayments && <Link to="/paiements" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Échéances en retard</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.overdueCount)}</strong></Link>}
-                {(canParcelles || canOwners) && <Link to="/parcelles" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Patrimoine foncier planté</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.patrimoineTotalHa)} ha</strong></Link>}
-                {canPlantations && <Link to="/plantations" className="min-w-0"><span className="block truncate text-xs text-muted-foreground">Plantations suivies</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.plantations)}</strong></Link>}
-              </div>
-            </section>
-          )}
-
-          {!isClientOnly && (
             <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-6">
               {canCreateAcquisition && <Button asChild className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/nouvelle-acquisition"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau client</span></Link></Button>}
               <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/leads?new=1&type=prospect"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau prospect</span></Link></Button>
@@ -972,6 +929,48 @@ const Dashboard = () => {
               {canValidateDocuments && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/acquisitions/validation"><FileCheck className="h-4 w-4 shrink-0" /><span>Ventes à valider</span></Link></Button>}
             </div>
           )}
+
+
+          {!isClientOnly && (
+            <section aria-label="Vue d’ensemble AgriCapital 360" className="space-y-2">
+              <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">AgriCapital 360</p><h2 className="text-base font-bold tracking-tight text-foreground">Vue d’ensemble</h2></div><span className="text-xs text-muted-foreground">Actualisé à {connectionTime}</span></div>
+              {canDashboardExecutiveFinance && (
+                <div className="rounded-md border border-border bg-card px-3 py-2 sm:px-3">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-foreground">Synthèse financière</h3>
+                    <Link to="/finance" className="text-xs font-medium text-primary hover:underline">Voir les finances</Link>
+                  </div>
+                  <div className="grid min-w-0 grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-4">
+                    {[
+                      { label:"Chiffre d'affaires prévisionnel", value:stats.forecastRevenue, pct:100, color:"bg-slate-700" },
+                      { label:"Total encaissé", value:stats.collected, pct:stats.forecastRevenue > 0 ? Math.min(100, stats.collected / stats.forecastRevenue * 100) : 0, color:"bg-emerald-600" },
+                      { label:"Reste à encaisser", value:stats.dueAmount, pct:stats.forecastRevenue > 0 ? Math.min(100, stats.dueAmount / stats.forecastRevenue * 100) : 0, color:"bg-amber-500" },
+                      { label:"Taux d'encaissement", value:num(stats.recoveryRate)+" %", pct:stats.recoveryRate, color:"bg-sky-600", formatted:true },
+                      { label:"Mensualité prévisionnelle (" + currentMonthLabel + ")", value:stats.monthlyForecast, pct:100, color:"bg-slate-700" },
+                      { label:"Mensualité encaissée (" + currentMonthLabel + ")", value:stats.monthlyCollected, pct:stats.monthlyForecast > 0 ? Math.min(100, stats.monthlyCollected / stats.monthlyForecast * 100) : 0, color:"bg-emerald-600" },
+                      { label:"Taux d'encaissement mensuel", value:num(stats.monthlyCollectionRate)+" %", pct:stats.monthlyCollectionRate, color:"bg-sky-600", formatted:true },
+                    ].map((item) => (
+                      <div key={item.label} className="min-w-0 border-b border-border/70 py-1.5">
+                        <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
+                          <span className="min-w-0 truncate text-[11px] font-semibold text-slate-800" title={item.label}>{item.label}</span>
+                          <strong className="shrink-0 whitespace-nowrap text-[11px] font-bold tabular-nums text-foreground">{loading ? "…" : item.formatted ? item.value : money(item.value)}</strong>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className={item.color+" h-full rounded-full transition-all"} style={{width:Math.max(0,Math.min(100,Number(item.pct)||0))+"%"}} /></div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 rounded-md border border-border bg-card px-3 py-2 sm:grid-cols-4 sm:px-3">
+                {canClients && <Link to="/clients" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Clients actifs</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.clientsActive)}</strong></Link>}
+                {canLeads && <Link to="/leads" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Leads et prospects</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.leads + stats.prospects)}</strong></Link>}
+                {canPayments && <Link to="/paiements" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Échéances en retard</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.overdueCount)}</strong></Link>}
+                {(canParcelles || canOwners) && <Link to="/parcelles" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Patrimoine foncier planté</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.patrimoineTotalHa)} ha</strong></Link>}
+                {canPlantations && <Link to="/plantations" className="min-w-0"><span className="block truncate text-xs text-muted-foreground">Plantations suivies</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.plantations)}</strong></Link>}
+              </div>
+            </section>
+          )}
+
 
           {!isClientOnly && (
             <>
@@ -995,10 +994,21 @@ const Dashboard = () => {
                           </div>;
                         })}
                       </div>
+                    ) : k.label === "Développement commercial" ? (
+                      <div className="grid min-w-0 gap-x-5 gap-y-2 sm:grid-cols-3">
+                        {k.metrics.map((metric: any) => {
+                          const max = Math.max(1, ...k.metrics.map((item: any) => Number(item.value) || 0));
+                          const pct = Math.min(100, (Number(metric.value) || 0) / max * 100);
+                          return <Link key={metric.label} to={metric.href || k.href} className="min-w-0 border-b border-border/60 py-1.5">
+                            <div className="mb-1 flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-800">{metric.label}</span><strong className="text-xs tabular-nums text-foreground">{loading ? "…" : num(metric.value)}</strong></div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:pct+"%"}} /></div>
+                          </Link>;
+                        })}
+                      </div>
                     ) : (
-                      <div className="grid min-w-0 gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="grid min-w-0 gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
                         {k.metrics.map((metric: any) => (
-                          <Link key={metric.label} to={metric.href || k.href} className="flex min-w-0 items-center justify-between gap-3 border-b border-border/60 pb-2 last:border-0">
+                          <Link key={metric.label} to={metric.href || k.href} className="flex min-w-0 items-center justify-between gap-3 border-b border-border/60 py-1 last:border-0">
                             <span className="min-w-0 truncate text-xs text-muted-foreground" title={metric.label}>{metric.label}</span>
                             <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{loading ? "…" : metric.value}</span>
                           </Link>
@@ -1011,15 +1021,15 @@ const Dashboard = () => {
 
               {canDashboardExecutiveFinance && (
                 <section aria-label="Activité financière" className="min-w-0">
-                                    <div className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
-                    <div className="mb-3 flex items-center justify-between gap-2">
+                                    <div className="min-w-0 rounded-md border border-border bg-card p-2.5 sm:p-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
                       <h3 className="text-sm font-semibold">Activité financière</h3>
                       <span className="text-[11px] text-muted-foreground">Trimestre en cours</span>
                     </div>
-                    <div className="grid min-w-0 gap-3 sm:grid-cols-3">
+                    <div className="grid min-w-0 gap-2 sm:grid-cols-3">
                       {monthly.map((month: any) => (
-                        <div key={month.mois} className="min-w-0 space-y-2">
-                          <p className="text-xs font-bold capitalize text-foreground">{month.mois}</p>
+                        <div key={month.mois} className="min-w-0 space-y-1 border-r border-border/60 pr-2 last:border-0">
+                          <p className="text-[11px] font-bold capitalize text-slate-900">{month.mois}</p>
                           {[
                             { label:"Prévision", amount:month.prevision, width:100, color:"bg-emerald-600" },
                             { label:"Encaissé", amount:month.encaisse, width:month.encaissePct, color:"bg-sky-600" },
@@ -1027,8 +1037,8 @@ const Dashboard = () => {
                           ].map((row) => (
                             <div key={row.label} className="grid min-w-0 grid-cols-[58px_minmax(24px,1fr)_auto] items-center gap-2">
                               <span className="whitespace-nowrap text-[10px] text-muted-foreground sm:text-[11px]">{row.label}</span>
-                              <div className="h-2 min-w-0 overflow-hidden rounded-full bg-muted">
-                                <div className={row.color} style={{ width: String(Math.max(0, Math.min(100, row.width))) + "%" }} />
+                              <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-muted">
+                                <div className={row.color+" h-full rounded-full"} style={{ width: String(Math.max(0, Math.min(100, row.width))) + "%" }} />
                               </div>
                               <span className="whitespace-nowrap text-[10px] font-medium tabular-nums text-foreground sm:text-[11px]" title={money(row.amount)}>{money(row.amount)}</span>
                             </div>
