@@ -301,7 +301,7 @@ const ProprietaireTerreDetail = () => {
             </CardContent>
           </Card>}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="kpi-grid grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Parcelles</p><p className="mt-1 text-2xl font-bold">{totals.count}</p></CardContent></Card>
             <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Surface totale</p><p className="mt-1 text-2xl font-bold">{totals.total.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</p></CardContent></Card>
             <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Surface disponible</p><p className="mt-1 text-2xl font-bold">{totals.available.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</p></CardContent></Card>
