@@ -1735,3 +1735,44 @@ button > span, [role="button"] > span {
   main [data-slot="card-header"] { padding: .75rem .75rem .45rem; }
   main [data-slot="card-content"] { padding: .55rem .75rem .75rem; }
 }
+
+
+/* Dashboard: hiérarchie visuelle neutre et cohérente avec le reste du CRM */
+@layer components {
+  main [aria-labelledby="dashboard-operations"],
+  main [aria-labelledby="dashboard-performance"] {
+    border: 1px solid hsl(var(--border)) !important;
+    border-radius: 1.25rem;
+    background: hsl(var(--card)) !important;
+    padding: clamp(.75rem, 1.5vw, 1.25rem);
+    box-shadow: 0 3px 18px hsl(var(--foreground) / .035);
+  }
+  main [aria-labelledby="dashboard-operations"] > h2,
+  main [aria-labelledby="dashboard-performance"] > h2,
+  main [aria-labelledby="dashboard-operations"] h2,
+  main [aria-labelledby="dashboard-performance"] h2 {
+    color: hsl(var(--foreground));
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: -.02em;
+    text-transform: none;
+  }
+  main [data-slot="card"] {
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  main [data-slot="card"]:hover {
+    border-color: hsl(var(--primary) / .28);
+    box-shadow: 0 7px 22px hsl(var(--foreground) / .06);
+  }
+  main .page-header h1 {
+    letter-spacing: -.04em;
+    line-height: 1.12;
+  }
+}
+@media (max-width: 767px) {
+  main [aria-labelledby="dashboard-operations"],
+  main [aria-labelledby="dashboard-performance"] {
+    padding: .7rem;
+    border-radius: 1rem;
+  }
+}
