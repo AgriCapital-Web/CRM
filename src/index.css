@@ -1862,3 +1862,81 @@ button > span, [role="button"] > span {
   main .page-header > div:first-child { flex: 1 1 100%; }
   main .data-toolbar { padding: .55rem; gap: .45rem; }
 }
+
+
+/* Ajustement demandé : titres de cartes sur une seule ligne et valeurs toujours contenues. */
+@layer components {
+  main [data-slot="card"] {
+    min-width: 0 !important;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  main [data-slot="card-header"] {
+    display: flex;
+    align-items: center;
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+  main [data-slot="card-title"] {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0 !important;
+    max-width: 100%;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    hyphens: none !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: clamp(.62rem, .78vw, .78rem) !important;
+    line-height: 1.15 !important;
+    letter-spacing: -.025em;
+  }
+  main [data-slot="card-content"],
+  main [data-slot="card-content"] > *,
+  main [data-slot="card-content"] p,
+  main [data-slot="card-content"] strong,
+  main [data-slot="card-content"] span {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* Les nombres longs se réduisent avant de déborder de leur carte. */
+  main [data-slot="card-content"] .text-2xl,
+  main [data-slot="card-content"] .text-xl,
+  main [data-slot="card-content"] .text-3xl,
+  main [data-slot="card-content"] [class*="text-[2"],
+  main [data-slot="card-content"] [class*="text-[3"] {
+    font-size: clamp(.72rem, 1.45vw, 1.35rem) !important;
+    line-height: 1.08 !important;
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  main [data-slot="card-content"] .tabular-nums,
+  main [data-slot="card-content"] [data-money="true"],
+  main [data-slot="card-content"] [data-currency],
+  main [data-slot="card-content"] [data-amount] {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (max-width: 767px) {
+  main [data-slot="card-title"] {
+    font-size: clamp(.55rem, 2.15vw, .68rem) !important;
+    letter-spacing: -.035em;
+  }
+  main [data-slot="card-content"] .text-2xl,
+  main [data-slot="card-content"] .text-xl,
+  main [data-slot="card-content"] .text-3xl,
+  main [data-slot="card-content"] [class*="text-[2"],
+  main [data-slot="card-content"] [class*="text-[3"] {
+    font-size: clamp(.68rem, 3.2vw, 1rem) !important;
+    line-height: 1.05 !important;
+  }
+}
