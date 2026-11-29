@@ -179,7 +179,9 @@ const Parcelles = () => {
             { label:"Surface", value:totalSurface.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:100, color:"bg-sky-600" },
             { label:"Part AgriCapital", value:totalAgri.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:totalSurface ? totalAgri / totalSurface * 100 : 0 },
             { label:"Lots disponibles", value:totalLots, progress:parcelles.length ? Math.min(100,totalLots / Math.max(1,parcelles.length) * 100) : 0, color:"bg-amber-500" },
-          ]} />sName="relative">
+          ]} />
+
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Rechercher une parcelle, un propriétaire, un client ou un village…" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10" />
           </div>
