@@ -425,9 +425,8 @@ async function finishGlobalSend(recipient: string, channel: string, content: str
 }
 
 async function sendSms(contact: Contact, content: string, dedupeKey: string, dedupeScope?: string) {
-  // A campaign sends to one contact number only: the primary number.
-  // The secondary number is never used as a fallback, even if the provider rejects
-  // the primary number, to prevent one person receiving the same campaign twice.
+  // Use the primary number first. A secondary number is only attempted by the
+  // verified-failure fallback flow after provider confirmation and cross-channel checks.
   const candidates = contact.telephone_candidates?.length ? contact.telephone_candidates : phoneCandidates(contact);
   const to = candidates[0];
   if (!to) throw new Error("Aucun numéro de téléphone principal disponible");
@@ -777,11 +776,21 @@ async function resolveContacts(criteria: Record<string,unknown>){
 function dedupeNotificationContacts(input: Contact[]): Contact[] {
   const priority=(c:Contact)=>c.source_type==="client"||c.source_type==="beneficiaire_particulier"?0:c.source_type==="lead"?1:c.source_type==="prospect"?2:c.source_type.includes("proprietaire_foncier")?3:c.source_type.startsWith("cotitulaire")?4:c.source_type==="equipe"?5:c.source_type==="utilisateur"?6:7;
   const ordered=[...input].sort((a,b)=>priority(a)-priority(b));
-  const unique=new Map<string,Contact>();
-  for(const contact of ordered){
-    const key=contact.crm_party_id||contact.user_id||contact.email?.trim().toLowerCase()||phoneCandidates(contact)[0]||contact.source_type+":"+contact.source_id;
-    if(!unique.has(key))unique.set(key,contact);
-  }
+  const parent=ordered.map((_,index)=>index);
+  const find=(index:number):number=>parent[index]===index?index:(parent[index]=find(parent[index]));
+  const union=(a:number,b:number)=>{const ra=find(a),rb=find(b);if(ra!==rb)parent[rb]=ra;};
+  const ownerByAlias=new Map<string,number>();
+  ordered.forEach((contact,index)=>{
+    const aliases:string[]=[];
+    if(contact.crm_party_id)aliases.push("party:"+contact.crm_party_id);
+    if(contact.user_id)aliases.push("user:"+contact.user_id);
+    if(contact.email?.trim())aliases.push("email:"+contact.email.trim().toLowerCase());
+    for(const phone of [...phoneCandidates(contact),...whatsappCandidates(contact)])aliases.push("phone:"+phone);
+    if(!aliases.length)aliases.push("record:"+contact.source_type+":"+contact.source_id);
+    for(const alias of aliases){const owner=ownerByAlias.get(alias);if(owner===undefined)ownerByAlias.set(alias,index);else union(index,owner);}
+  });
+  const unique=new Map<number,Contact>();
+  ordered.forEach((contact,index)=>{const root=find(index);if(!unique.has(root))unique.set(root,contact);});
   return [...unique.values()];
 }
 
