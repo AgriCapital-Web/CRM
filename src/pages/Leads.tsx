@@ -676,7 +676,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
 
         <div className={view === "prospects"
           ? "crm-prospects-stat-grid flex min-w-0 flex-wrap gap-2"
-          : "grid min-w-0 grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 xl:grid-cols-7"
+          : "kpi-grid grid min-w-0 grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 xl:grid-cols-7"
         }>
           {[
             {l:"Leads",short:"Leads",v:totalLeads,i:Target},
