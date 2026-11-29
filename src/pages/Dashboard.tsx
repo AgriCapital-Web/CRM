@@ -858,7 +858,7 @@ const Dashboard = () => {
         {group:"Pipeline",label:"Prospects",value:stats.prospects,href:"/leads"},
       ] : []),
       ...(canClients ? [
-        {group:"Pipeline",label:"Clients",value:stats.commercialClients,href:"/acquisitions"},
+        {group:"Pipeline",label:"Clients",value:stats.clients,href:"/acquisitions"},
       ] : []),
       ...(canViewIndependentServiceProformas ? [{group:"Prestations",label:"Prestations indépendantes",value:stats.independentAcceptedProformas,href:"/acquisitions/prestations-independantes"}] : []),
     ]},
@@ -961,13 +961,6 @@ const Dashboard = () => {
                   </div>
                 </div>
               )}
-              <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 rounded-md border border-border bg-card px-3 py-2 sm:grid-cols-4 sm:px-3">
-                {canClients && <Link to="/clients" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Clients actifs</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.clientsActive)}</strong></Link>}
-                {canLeads && <Link to="/leads" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Leads et prospects</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.leads + stats.prospects)}</strong></Link>}
-                {canPayments && <Link to="/paiements" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Échéances en retard</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.overdueCount)}</strong></Link>}
-                {(canParcelles || canOwners) && <Link to="/parcelles" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Patrimoine foncier planté</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.patrimoineTotalHa)} ha</strong></Link>}
-                {canPlantations && <Link to="/plantations" className="min-w-0"><span className="block truncate text-xs text-muted-foreground">Plantations suivies</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.plantations)}</strong></Link>}
-              </div>
             </section>
           )}
 
@@ -985,11 +978,19 @@ const Dashboard = () => {
                           if (!rows.length) return null;
                           return <div key={group} className="min-w-0">
                             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">{group}</h3>
-                            <div className="space-y-2">
-                              {rows.map((metric: any) => <Link key={metric.label} to={metric.href || k.href} className="flex min-w-0 items-center justify-between gap-3 border-b border-border/60 pb-2 last:border-0">
-                                <span className="min-w-0 truncate text-xs text-muted-foreground" title={metric.label}>{metric.label}</span>
-                                <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{loading ? "…" : metric.value}</span>
-                              </Link>)}
+                            <div className="space-y-1">
+                              {rows.map((metric: any) => {
+                                const raw = Number(String(metric.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0;
+                                const max = Math.max(1, ...rows.map((item: any) => Number(String(item.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0));
+                                const pct = Math.min(100, raw / max * 100);
+                                return <Link key={metric.label} to={metric.href || k.href} className="block min-w-0 border-b border-border/60 py-1.5 last:border-0">
+                                  <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
+                                    <span className="min-w-0 truncate text-[11px] font-semibold text-slate-800" title={metric.label}>{metric.label}</span>
+                                    <span className="shrink-0 whitespace-nowrap text-xs font-bold tabular-nums text-foreground">{loading ? "…" : metric.value}</span>
+                                  </div>
+                                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:pct+"%"}} /></div>
+                                </Link>;
+                              })}
                             </div>
                           </div>;
                         })}
@@ -1079,22 +1080,33 @@ const Dashboard = () => {
                     <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(70px,.6fr)_minmax(90px,.8fr)_minmax(90px,.8fr)] gap-3 border-b pb-2 text-[11px] font-semibold text-muted-foreground sm:grid">
                       <span>Équipe</span><span>Membres</span><span>Activité réalisée</span><span>Surface suivie</span>
                     </div>
-                    {teamPerformance.map((team) => (
-                      <div key={team.key} className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 border-b border-border/60 pb-2 last:border-0 sm:grid-cols-[minmax(0,1.5fr)_minmax(70px,.6fr)_minmax(90px,.8fr)_minmax(90px,.8fr)] sm:items-center">
-                        <div className="col-span-2 min-w-0 sm:col-span-1"><p className="truncate text-xs font-semibold" title={team.nom}>{team.nom}</p><p className="text-[10px] text-muted-foreground">{team.type === "commercial" ? "Équipe commerciale" : "Équipe technique"}</p></div>
+                    {teamPerformance.map((team) => {
+                      const activity = team.type === "commercial" ? Number(team.clients) : Number(team.interventions);
+                      const surface = Number(team.hectares) || 0;
+                      const maxActivity = Math.max(1, ...teamPerformance.map((item) => item.type === "commercial" ? Number(item.clients) : Number(item.interventions)));
+                      const maxSurface = Math.max(1, ...teamPerformance.map((item) => Number(item.hectares) || 0));
+                      return <div key={team.key} className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-1 border-b border-border/60 py-1.5 last:border-0 sm:grid-cols-[minmax(0,1.2fr)_minmax(55px,.45fr)_minmax(110px,1fr)_minmax(110px,1fr)] sm:items-center">
+                        <div className="min-w-0"><p className="truncate text-xs font-semibold" title={team.nom}>{team.nom}</p><p className="text-[10px] text-muted-foreground">{team.type === "commercial" ? "Équipe commerciale" : "Équipe technique"}</p></div>
                         <div className="flex items-center justify-between text-xs sm:block"><span className="text-muted-foreground sm:hidden">Membres</span><span className="font-semibold tabular-nums">{team.members}</span></div>
-                        <div className="flex items-center justify-between text-xs sm:block"><span className="text-muted-foreground sm:hidden">Activité réalisée</span><span className="font-semibold tabular-nums">{team.type === "commercial" ? team.clients+" client(s)" : team.interventions+" intervention(s)"}</span></div>
-                        <div className="col-span-2 flex items-center justify-between text-xs sm:col-span-1 sm:block"><span className="text-muted-foreground sm:hidden">Surface suivie</span><span className="font-semibold tabular-nums">{team.type === "commercial" ? num(team.hectares)+" ha" : "—"}</span></div>
-                      </div>
-                    ))}
+                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Activité réalisée</span><strong className="tabular-nums">{team.type === "commercial" ? team.clients+" client(s)" : team.interventions+" intervention(s)"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-sky-600" style={{width:Math.min(100,activity/maxActivity*100)+"%"}} /></div></div>
+                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Surface suivie</span><strong className="tabular-nums">{team.type === "commercial" ? num(team.hectares)+" ha" : "—"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:Math.min(100,surface/maxSurface*100)+"%"}} /></div></div>
+                      </div>;
+                    })}
                   </div>
                 </div>
               )}
 
-              {offerPerformance.length > 0 && canClients && <Card>
-                <CardHeader className="px-3 pb-1 pt-3"><CardTitle className="text-sm flex items-center gap-2"><Award className="h-4 w-4 text-primary" />Par offre</CardTitle></CardHeader>
-                <CardContent className="px-2 pb-2 pt-0"><ResponsiveContainer width="100%" height={Math.max(105, Math.min(155, offerPerformance.length * 25))}><BarChart data={offerPerformance} layout="vertical" margin={{ left: 0, right: 4, top: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" allowDecimals={false} /><YAxis type="category" dataKey="name" width={74} tick={{ fontSize: 9 }} /><Tooltip /><Bar dataKey="clients" name="Clients" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer></CardContent>
-              </Card>}
+              {offerPerformance.length > 0 && canClients && <div className="min-w-0 rounded-md border border-border bg-card p-2.5">
+                <h3 className="mb-2 text-xs font-semibold">Répartition par offre</h3>
+                <div className="space-y-1.5">{offerPerformance.map((item: any) => {
+                  const max = Math.max(1, ...offerPerformance.map((row: any) => Number(row.clients) || 0));
+                  const pct = Math.min(100, (Number(item.clients) || 0) / max * 100);
+                  return <div key={item.name} className="border-b border-border/60 pb-1 last:border-0">
+                    <div className="mb-0.5 flex justify-between gap-2 text-[11px]"><span className="truncate font-medium">{item.name}</span><strong className="tabular-nums">{item.clients}</strong></div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:pct+"%"}} /></div>
+                  </div>;
+                })}</div>
+              </div>}
 
 
 
