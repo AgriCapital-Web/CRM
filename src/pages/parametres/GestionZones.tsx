@@ -240,12 +240,12 @@ const GestionZones = () => {
 
             <Dialog open={isFormOpen} onOpenChange={(open) => { setIsFormOpen(open); if (!open) setEditingAssignment(null); }}>
               <DialogTrigger asChild>
-                <Button disabled={!selectedRole} onClick={() => setEditingAssignment(null)}>
+                <Button disabled={!selectedRole} onClick={() => { setEditingAssignment(null); setSelectedUser(""); setSelectedZone(""); setSelectedZones([]); setZones([]); }}>
                   <Plus className="mr-2 h-4 w-4" />
                   Assigner une zone
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="max-h-[90dvh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{editingAssignment ? "Modifier l'assignation" : "Assigner une zone"}</DialogTitle>
                 </DialogHeader>
