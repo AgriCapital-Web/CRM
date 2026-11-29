@@ -158,7 +158,7 @@ export default function PrestationsIndependantes({embedded=false}:{embedded?:boo
  const content = <div className="mx-auto max-w-7xl space-y-5 p-3 sm:p-6">
   <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">Prestations indépendantes</h1></div><div className="flex gap-2"><Button variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>{canWrite&&<Button onClick={()=>setDialogOpen(true)}><Plus className="mr-2 h-4 w-4"/>Nouveau devis</Button>}</div></div>
   <div className="space-y-4">
-   <div className="grid grid-cols-3 gap-2">
+   <div className="kpi-grid grid grid-cols-3 gap-2">
     <Card className="min-w-0"><CardContent className="flex min-h-[76px] flex-col justify-center p-2 sm:p-3"><span className="truncate text-[10px] text-muted-foreground sm:text-xs">Devis</span><strong className="text-lg leading-tight sm:text-xl">{rows.length}</strong></CardContent></Card>
     <Card className="min-w-0"><CardContent className="flex min-h-[76px] flex-col justify-center p-2 sm:p-3"><span className="truncate text-[10px] text-muted-foreground sm:text-xs">Émises</span><strong className="text-lg leading-tight sm:text-xl">{rows.filter(r=>r.status!=="brouillon").length}</strong></CardContent></Card>
     <Card className="min-w-0"><CardContent className="flex min-h-[76px] flex-col justify-center p-2 sm:p-3"><span className="truncate text-[10px] text-muted-foreground sm:text-xs">Montant émis</span><strong className="truncate text-sm leading-tight sm:text-lg">{money(rows.filter(r=>r.status!=="brouillon").reduce((s,r)=>s+Number(r.total_amount||0),0))}</strong></CardContent></Card>
