@@ -17,9 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Users, Sprout, TrendingUp, CreditCard, AlertCircle, MapPin, Calendar,
-  Bell, Award, DollarSign, FileText, Plus, FileCheck, Wallet, RefreshCw,
-  Target, Tractor, LandPlot, UserRound, CheckCircle2, ChevronRight
+  Users, Sprout, CreditCard, AlertCircle, MapPin, Bell, Award, Plus,
+  FileCheck, RefreshCw, Target, Tractor, LandPlot, CheckCircle2, ChevronRight
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
