@@ -775,10 +775,10 @@ function dedupeNotificationContacts(input: Contact[]): Contact[] {
   return [...unique.values()];
 }
 
-async function fallbackSmsAfterVerifiedFailure(deliveryId: string): Promise<{sent:number;skipped?:string;errors?:string[]}> {
+async function fallbackAfterVerifiedPhoneFailure(deliveryId: string): Promise<{sent:number;skipped?:string;errors?:string[]}> {
   const {data:primary,error}=await admin.from("notification_deliveries").select("*").eq("id",deliveryId).maybeSingle();
   if(error)throw error;
-  if(!primary||primary.canal!=="sms"||primary.statut!=="echoue")return{sent:0,skipped:"Échec SMS non confirmé."};
+  if(!primary||!["sms","whatsapp"].includes(String(primary.canal))||primary.statut!=="echoue")return{sent:0,skipped:"Échec du canal principal non confirmé."};
   const meta=primary.metadata&&typeof primary.metadata==="object"?primary.metadata:{};
   if(meta.failure_verified!==true||meta.fallback_of_delivery_id)return{sent:0,skipped:"Échec définitif non établi ou relais déjà utilisé."};
   const contactRows=await hydrateContacts([{
@@ -787,8 +787,9 @@ async function fallbackSmsAfterVerifiedFailure(deliveryId: string): Promise<{sen
   }]);
   const contact=contactRows[0];
   if(!contact)return{sent:0,skipped:"Fiche destinataire introuvable."};
-  const candidates=phoneCandidates(contact);
+  const candidates=primary.canal==="whatsapp"?whatsappCandidates(contact):phoneCandidates(contact);
   const failedPrimary=normalizeWhatsAppRecipient(primary.recipient_phone,null);
+  if(!failedPrimary||candidates[0]!==failedPrimary)return{sent:0,skipped:"Le numéro secondaire a déjà été essayé ou le numéro principal n'est pas identifié."};
   const secondary=candidates.find((phone)=>phone!==failedPrimary);
   if(!secondary)return{sent:0,skipped:"Aucun numéro secondaire valide."};
   const identity=String(meta.crm_party_id||contact.crm_party_id||"");
@@ -1112,8 +1113,8 @@ async function deliver(args: {
         }).eq("id", attemptId);
         // En mode automatique, un résultat de livraison incertain interdit le repli vers un autre canal :
         // le premier message a peut-être été délivré malgré le timeout.
-        if (channel === "sms" && verifiedProviderFailure && !args.context?.fallback_of_delivery_id) {
-          const fallback = await fallbackSmsAfterVerifiedFailure(delivery.id);
+        if (["sms","whatsapp"].includes(channel) && verifiedProviderFailure && !args.context?.fallback_of_delivery_id) {
+          const fallback = await fallbackAfterVerifiedPhoneFailure(delivery.id);
           if (fallback.sent > 0) { failed = Math.max(0, failed - 1); sent += fallback.sent; }
         }
         if (args.canal === "auto" && outcomeUncertain) break;
@@ -1632,11 +1633,11 @@ serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const mode = body.mode || "status";
-    if (mode === "fallback_sms") {
+    if (mode === "fallback_phone") {
       if (!(await internalAuthorized(req))) return json(req, { error: "Non autorise" }, 401);
       const deliveryId=String(body.delivery_id||"").trim();
       if(!deliveryId)return json(req,{error:"delivery_id requis"},400);
-      return json(req,{ok:true,result:await fallbackSmsAfterVerifiedFailure(deliveryId)});
+      return json(req,{ok:true,result:await fallbackAfterVerifiedPhoneFailure(deliveryId)});
     }
     if (mode === "run_automations") {
       if (!(await internalAuthorized(req))) return json(req, { error: "Non autorise" }, 401);
@@ -1809,9 +1810,11 @@ serve(async (req) => {
         nom_complet: [lead.prenoms, lead.nom].filter(Boolean).join(" ").trim() || "Contact AgriCapital",
         email: lead.email || null, telephone: lead.telephone || null, whatsapp: lead.whatsapp || null,
       };
+      const hydratedManualContacts=await hydrateContacts([contact]);
+      const hydratedContact=hydratedManualContacts[0]||contact;
       const routingPolicy = await getNotificationRoutingPolicy();
       if (channel === "sms" || channel === "whatsapp") {
-        const routedChannel = resolveAutomaticChannel(contact, routingPolicy);
+        const routedChannel = resolveAutomaticChannel(hydratedContact, routingPolicy);
         if (!routedChannel) return json(req, { error: "Numéro international invalide pour appliquer la règle SMS/WhatsApp." }, 400);
         channel = routedChannel;
         normalizedContent = brandAutomatedMessage(content, channel, routingPolicy.sms_max_characters);
@@ -1822,28 +1825,32 @@ serve(async (req) => {
         }
       }
       if (channel === "sms" && rawAttachments.length) return json(req, { error: "Les SMS ne prennent pas en charge les pièces jointes." }, 400);
-      const routedContact = channel === "whatsapp" ? routedWhatsAppContact(contact, routingPolicy) : contact;
-      if (channel === "whatsapp" && !(contact.whatsapp || contact.telephone)) return json(req, { error: "Numéro WhatsApp absent" }, 400);
-      if (channel === "sms" && !contact.telephone) return json(req, { error: "Numéro de téléphone absent" }, 400);
-      if (channel === "email" && !contact.email) return json(req, { error: "Adresse email absente" }, 400);
+      const routedContact = channel === "whatsapp" ? routedWhatsAppContact(hydratedContact, routingPolicy) : hydratedContact;
+      if (channel === "whatsapp" && !selectedWhatsAppNumber(routedContact)) return json(req, { error: "Numéro WhatsApp absent" }, 400);
+      if (channel === "sms" && !phoneCandidates(hydratedContact).length) return json(req, { error: "Numéro de téléphone absent" }, 400);
+      if (channel === "email" && !hydratedContact.email) return json(req, { error: "Adresse email absente" }, 400);
       const requestBucket = Math.floor(Date.now() / (5 * 60 * 1000));
       const dedupeKey = `manual-contact:${lead.id}:${channel}:${requestId || requestBucket + ":" + (await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalizedContent)).then(hash => Array.from(new Uint8Array(hash)).map(byte => byte.toString(16).padStart(2, "0")).join("").slice(0, 20)))}`;
-      let result: { provider: string; messageId: string | null };
-      if (channel === "whatsapp") {
-        assertWhatsAppLength(normalizedContent);
-        const prepared = mediaAttachments.length ? await prepareMedia(mediaAttachments) : [];
-        result = await sendWhatsApp(routedContact, normalizedContent, dedupeKey, prepared[0]?.ref);
-        for (let i = 1; i < prepared.length; i++) {
-          await sendWhatsApp(routedContact, "", `${dedupeKey}:media:${i}`, prepared[i].ref);
-        }
-      } else if (channel === "email") {
-        result = await sendEmail(contact, subject, normalizedContent, dedupeKey, mediaAttachments);
-      } else if (channel === "sms") {
-        result = await sendSms(contact, normalizedContent, dedupeKey);
-      } else {
-        return json(req, { error: "Canal non pris en charge pour un contact manuel." }, 400);
-      }
-      return json(req, { ok: true, channel, messageId: result.messageId || null, characterCount: Array.from(normalizedContent).length, attachmentsSent: mediaAttachments.length });
+      if (channel === "whatsapp") assertWhatsAppLength(normalizedContent);
+      if (!["whatsapp","email","sms"].includes(channel)) return json(req, { error: "Canal non pris en charge pour un contact manuel." }, 400);
+      const eventKey="manual-contact:"+dedupeKey;
+      const result=await deliver({
+        canal:channel,subject,content:normalizedContent,contacts:[hydratedContact],
+        eventKey,mediaAttachments,
+        context:{source:"manual_contact",request_id:requestId||null},
+      });
+      const destination=channel==="sms"?phoneCandidates(hydratedContact)[0]
+        :channel==="whatsapp"?selectedWhatsAppNumber(routedContact):hydratedContact.email;
+      const destinationKey=["sms","whatsapp"].includes(channel)?String(destination||"").replace(/\\D/g,"")
+        :String(destination||"").trim().toLowerCase();
+      const deliveryKey="event:"+eventKey+":"+destinationKey+":"+channel;
+      const {data:deliveryRow}=await admin.from("notification_deliveries").select("provider_message_id")
+        .eq("dedupe_key",deliveryKey).maybeSingle();
+      return json(req, {
+        ok:result.sent>0,channel,messageId:deliveryRow?.provider_message_id||null,
+        characterCount:Array.from(normalizedContent).length,attachmentsSent:mediaAttachments.length,
+        result,
+      },result.sent>0?200:502);
     }
     if (mode === "preview") {
       const contacts = await resolveContacts(body.criteria || {});
