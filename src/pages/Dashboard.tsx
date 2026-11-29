@@ -960,7 +960,6 @@ const Dashboard = () => {
                 {(canParcelles || canOwners) && <Link to="/parcelles" className="min-w-0 border-b border-border/70 pb-2 sm:border-0"><span className="block truncate text-xs text-muted-foreground">Patrimoine foncier planté</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.patrimoineTotalHa)} ha</strong></Link>}
                 {canPlantations && <Link to="/plantations" className="min-w-0"><span className="block truncate text-xs text-muted-foreground">Plantations suivies</span><strong className="mt-1 block text-base font-semibold tabular-nums">{loading ? "…" : num(stats.plantations)}</strong></Link>}
               </div>
-              </div>
             </section>
           )}
 
