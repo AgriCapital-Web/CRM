@@ -683,7 +683,6 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
             {l:"Leads convertis",short:"Leads conv.",v:leadsConverted,i:TrendingUp},
             {l:"Taux de conversion leads",short:"Conv. leads",v:tauxConversion+"%",i:TrendingUp},
             {l:"Prospects",short:"Prospects",v:totalProspects,i:Users},
-            {l:"Prospects convertis",short:"Prospects conv.",v:prospectsConverted,i:TrendingUp},
             {l:"Taux de conversion prospects",short:"Conv. prospects",v:tauxConversionProspects+"%",i:TrendingUp},
             {l:"À relancer",short:"À relancer",v:stats.aRelancer,i:PhoneCall}
           ].map(item=>(
