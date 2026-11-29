@@ -262,13 +262,13 @@ const Plantations = () => {
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Rechercher par nom, ID ou client..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+            <Input placeholder="Rechercher par nom, ID ou bénéficiaire..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
           </div>
 
           <div className="border rounded-lg overflow-x-auto">
             <Table searchable={false} paginate={false} className="responsive-data-table">
               <TableHeader><TableRow>
-                <TableHead>Plantation</TableHead><TableHead>Client / dossier</TableHead><TableHead>Parcelle</TableHead><TableHead>Lot</TableHead><TableHead>Superficie</TableHead><TableHead>Région</TableHead><TableHead>Statut</TableHead><TableHead>Actions</TableHead>
+                <TableHead>Plantation</TableHead><TableHead>Bénéficiaire / propriétaire</TableHead><TableHead>Parcelle</TableHead><TableHead>Lot</TableHead><TableHead>Superficie</TableHead><TableHead>Région</TableHead><TableHead>Statut</TableHead><TableHead>Actions</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {loading ? <TableRow><TableCell colSpan={8} className="text-center py-8">Chargement…</TableCell></TableRow>
