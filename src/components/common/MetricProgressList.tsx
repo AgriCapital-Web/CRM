@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
 
 export interface MetricProgressItem {
   label: string;
-  value: React.ReactNode;
+  value: ReactNode;
   progress?: number;
   color?: string;
   href?: string;
