@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Badge } from "@/components/ui/badge";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { formatRecipientName, formatTableRecipientName } from "@/lib/utils";
@@ -253,14 +254,12 @@ const Plantations = () => {
             </CardContent>
           </Card>}
 
-          <div className="kpi-grid crm-two-col-mobile crm-indicator-grid grid min-w-0 grid-cols-2 gap-1 sm:grid-cols-4 sm:gap-2">
-            <Card className="crm-indicator-card min-w-0"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Sprout className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">Plantations</p><div className="crm-indicator-value">{nombreTotal}</div></div></CardContent></Card>
-            <Card className="crm-indicator-card min-w-0"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><MapPin className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">Surface</p><div className="crm-indicator-value">{superficieTotale.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</div></div></CardContent></Card>
-            <Card className="crm-indicator-card min-w-0"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Sprout className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">Plantée</p><div className="crm-indicator-value">{superficiePlantee.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</div></div></CardContent></Card>
-            <Card className="crm-indicator-card min-w-0"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><TrendingUp className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">Production</p><div className="crm-indicator-value">{nombreEnProduction}</div></div></CardContent></Card>
-          </div>
-
-          <div className="relative">
+          <MetricProgressList items={[
+            { label:"Plantations", value:nombreTotal, progress:100 },
+            { label:"Surface", value:superficieTotale.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:100, color:"bg-sky-600" },
+            { label:"Plantée", value:superficiePlantee.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:superficieTotale ? superficiePlantee / superficieTotale * 100 : 0 },
+            { label:"Production", value:nombreEnProduction, progress:nombreTotal ? nombreEnProduction / nombreTotal * 100 : 0, color:"bg-emerald-600" },
+          ]} />sName="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Rechercher par nom, ID ou bénéficiaire..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
           </div>
