@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -488,40 +489,12 @@ const GestionPaiements = () => {
 
           {canFinancialOverview && (
           <>
-          <div className="kpi-grid crm-two-col-mobile crm-indicator-grid grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
-                  <div className="shrink-0 p-2 bg-blue-100 rounded-lg"><TrendingUp className="h-5 w-5 text-blue-600" /></div>
-                  <div className="min-w-0 flex-1"><p className="text-xs leading-snug text-muted-foreground">Chiffre d'affaires prévisionnel</p><p className="whitespace-nowrap text-[clamp(0.58rem,2.8vw,0.875rem)] font-bold leading-snug tracking-tight tabular-nums">{formatMontant(stats.caPrevisionnel)}</p></div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
-                  <div className="shrink-0 p-2 bg-green-100 rounded-lg"><CheckCircle className="h-5 w-5 text-green-600" /></div>
-                  <div className="min-w-0 flex-1"><p className="text-xs leading-snug text-muted-foreground">Montant encaissé</p><p className="whitespace-nowrap text-[clamp(0.58rem,2.8vw,0.875rem)] font-bold leading-snug tracking-tight tabular-nums">{formatMontant(stats.montantTotal)}</p></div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
-                  <div className="shrink-0 p-2 bg-orange-100 rounded-lg"><ArrowUpRight className="h-5 w-5 text-orange-600" /></div>
-                  <div className="min-w-0 flex-1"><p className="text-xs leading-snug text-muted-foreground">Montant restant à encaisser</p><p className="whitespace-nowrap text-[clamp(0.58rem,2.8vw,0.875rem)] font-bold leading-snug tracking-tight tabular-nums">{formatMontant(stats.montantRestant)}</p></div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="bg-amber-50 border-amber-200">
-              <CardContent className="p-4">
-                <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
-                  <div className="shrink-0 p-2 bg-amber-100 rounded-lg"><Coins className="h-5 w-5 text-amber-600" /></div>
-                  {canViewClientMoney && <div className="min-w-0 flex-1"><p className="text-xs leading-snug text-amber-700">Monnaie client</p><p className="whitespace-nowrap text-[clamp(0.58rem,2.8vw,0.875rem)] font-bold leading-snug tracking-tight tabular-nums text-amber-800">{formatMontant(stats.monnaieDisponible)}</p></div>}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <MetricProgressList items={[
+            { label:"Chiffre d'affaires prévisionnel", value:formatMontant(stats.caPrevisionnel), progress:100 },
+            { label:"Montant encaissé", value:formatMontant(stats.montantTotal), progress:stats.caPrevisionnel ? stats.montantTotal / stats.caPrevisionnel * 100 : 0, color:"bg-emerald-600" },
+            { label:"Montant restant à encaisser", value:formatMontant(stats.montantRestant), progress:stats.caPrevisionnel ? stats.montantRestant / stats.caPrevisionnel * 100 : 0, color:"bg-amber-500" },
+            ...(canViewClientMoney ? [{ label:"Monnaie client", value:formatMontant(stats.monnaieDisponible), progress:stats.montantTotal ? stats.monnaieDisponible / stats.montantTotal * 100 : 0, color:"bg-sky-600" }] : []),
+          ]} />
           </>
           )}
 
