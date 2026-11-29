@@ -1693,7 +1693,6 @@ button > span, [role="button"] > span {
   }
   .kpi-grid [data-slot="card-content"] { padding-top: 0; }
   .kpi-grid p:empty { display: none; }
-  .kpi-grid [class*="text-[10px]"] { display: none; }
   .kpi-grid strong, .kpi-grid .text-xl, .kpi-grid .text-2xl {
     letter-spacing: -.035em;
     font-variant-numeric: tabular-nums;
