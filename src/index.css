@@ -2172,3 +2172,29 @@ button > span, [role="button"] > span {
     font-size: clamp(.58rem, 2.6vw, .82rem) !important;
   }
 }
+
+
+/* AgriCapital CRM — densité commune : indicateurs en lignes, jamais en cartes individuelles. */
+.kpi-grid {
+  align-items: stretch;
+  gap: 0.35rem !important;
+}
+.kpi-grid > * {
+  min-width: 0;
+  border: 0 !important;
+  border-bottom: 1px solid hsl(var(--border)) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.kpi-grid > * > [data-slot="card-content"],
+.kpi-grid > * [class*="CardContent"] {
+  min-height: 0 !important;
+  padding: 0.4rem 0.35rem !important;
+}
+.kpi-grid .crm-indicator-icon { display: none !important; }
+.kpi-grid .crm-indicator-label { margin: 0 !important; font-size: 0.7rem !important; line-height: 1.15 !important; }
+.kpi-grid .crm-indicator-value { font-size: 0.9rem !important; line-height: 1.2 !important; font-weight: 700 !important; }
+table [data-slot="table-head"], table th { height: 1.9rem !important; padding: 0.35rem 0.5rem !important; }
+table [data-slot="table-cell"], table td { padding: 0.35rem 0.5rem !important; }
+table [data-slot="table-row"], table tr { height: auto !important; }
