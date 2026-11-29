@@ -120,7 +120,7 @@ export default function GestionRemuneration() {
         </label>
       </div>
       <div className="min-w-0">
-        <label className="mb-1 block text-xs text-muted-foreground">{unit === "money" ? "Montant (FCFA)" : "Taux (%)"}</label>
+        <label className="mb-1 block text-xs text-muted-foreground">{unit === "money" ? (code === RULES.palmInvestSale ? "Montant par hectare (FCFA/ha)" : "Montant (FCFA)") : "Taux (%)"}</label>
         <Input className="h-9 text-right tabular-nums" type="number" min="0" step={unit === "money" ? "500" : "0.1"} value={unit === "money" ? row.montant ?? "" : row.taux_pourcentage ?? ""} onChange={event => update(code, unit === "money" ? { montant: event.target.value } : { taux_pourcentage: event.target.value })} />
       </div>
     </div>;
