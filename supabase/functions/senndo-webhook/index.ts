@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
    else if (eventType.includes("sent") || eventType.includes("call.started") || eventType.includes("call.answered") || status === "sent" || status === "accepted" || status === "queued" || status === "answered") deliveryStatus = "envoye";
    if (messageId && deliveryStatus) {
      const { data: priorDelivery, error: lookupError } = await admin.from("notification_deliveries")
-       .select("id,metadata").eq("fournisseur","senndo").eq("provider_message_id",messageId).maybeSingle();
+       .select("id,metadata,canal,source_type,source_id").eq("fournisseur","senndo").eq("provider_message_id",messageId).maybeSingle();
      if (lookupError) throw lookupError;
      if (!priorDelivery) {
        await admin.from("notification_provider_webhook_receipts").update({processing_error:"Livraison non encore associée à l'identifiant Senndo"}).eq("id",receiptId);
@@ -61,13 +61,26 @@ Deno.serve(async (req) => {
      }
      const priorMetadata = priorDelivery.metadata && typeof priorDelivery.metadata === "object" ? priorDelivery.metadata : {};
      const now = new Date().toISOString();
-     const patch:any = {statut:deliveryStatus,provider_status:status || type,metadata:{...priorMetadata,senndo_event_type:type,senndo_status:status,senndo_event_id:eventId}};
+     const patch:any = {statut:deliveryStatus,provider_status:status || type,metadata:{...priorMetadata,senndo_event_type:type,senndo_status:status,senndo_event_id:eventId,failure_verified:deliveryStatus==="echoue"}};
      if (deliveryStatus === "echoue") patch.erreur = str(data?.failureReason) || str(data?.error) || str(data?.failureCode) || str(data?.delivery?.failureReason) || "Échec signalé par Senndo";
      if (deliveryStatus === "envoye" || deliveryStatus === "livre" || deliveryStatus === "lu") patch.sent_at = now;
      if (deliveryStatus === "livre" || deliveryStatus === "lu") patch.delivered_at = now;
      if (deliveryStatus === "lu") patch.read_at = now;
      const { error: updateError } = await admin.from("notification_deliveries").update(patch).eq("id",priorDelivery.id);
      if (updateError) throw updateError;
+     if(deliveryStatus==="echoue"&&priorDelivery.canal==="sms"){
+       const fallbackResponse=await fetch(URL+"/functions/v1/notification-dispatch",{
+         method:"POST",
+         headers:{"Authorization":"Bearer "+SERVICE_KEY,"Content-Type":"application/json","x-agricapital-automation-secret":SERVICE_KEY},
+         body:JSON.stringify({mode:"fallback_sms",delivery_id:priorDelivery.id}),
+         signal:AbortSignal.timeout(45000),
+       });
+       const fallbackResult=await fallbackResponse.json().catch(()=>null);
+       if(!fallbackResponse.ok){
+         await admin.from("notification_provider_webhook_receipts").update({processing_error:"Relais SMS secondaire non traité; nouvel essai webhook requis"}).eq("id",receiptId);
+         return reply({error:"Échec du traitement du relais SMS secondaire",details:fallbackResult?.error||fallbackResponse.status},503);
+       }
+     }
    }
    await admin.from("notification_provider_webhook_receipts").update({processed_at:new Date().toISOString(),processing_error:null}).eq("id",receiptId);
    return reply({ok:true});
