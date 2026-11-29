@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -715,62 +716,18 @@ const ClientDetail = () => {
             </Dialog>
           </div>
 
-          <div className="kpi-grid client-summary-grid grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 sm:gap-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Téléphone
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-lg font-semibold">{client.telephone}</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Plantations
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-lg font-semibold">{plantations.length}</p>
-              </CardContent>
-            </Card>
-            {canViewClientMoney && <Card>
-              <CardHeader><CardTitle className="text-sm font-medium text-muted-foreground">Monnaie client</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
-                <p className="text-lg font-semibold">{formatMontant(monnaieClient)} F CFA</p>
-                {canManageClientMoneyActions && <Button size="sm" variant="outline" onClick={()=>setIsRachatOpen(true)} disabled={!monnaieClient}>Convertir en jours</Button>}
-              </CardContent>
-            </Card>}
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Superficie Totale
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-lg font-semibold">
-                  {Number(client.total_hectares || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Statut
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Badge className={getStatutBadge(client.statut || client.statut_global)}>
-                  {formatStatusLabel(client.statut || client.statut_global)}
-                </Badge>
-              </CardContent>
-            </Card>
-          </div>
+          <section className="space-y-2">
+            <MetricProgressList items={[
+              { label: "Plantations", value: plantations.length, color: "bg-emerald-600" },
+              ...(canViewClientMoney ? [{ label: "Monnaie client", value: formatMontant(monnaieClient) + " F CFA", progress: 100, color: "bg-amber-600" }] : []),
+              { label: "Superficie totale", value: Number(client.total_hectares || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: 100, color: "bg-teal-600" },
+            ]} />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+              <span>Téléphone : {client.telephone || "—"}</span>
+              <span>Statut : <Badge className={getStatutBadge(client.statut || client.statut_global)}>{formatStatusLabel(client.statut || client.statut_global)}</Badge></span>
+              {canManageClientMoneyActions && <Button size="sm" variant="outline" onClick={()=>setIsRachatOpen(true)} disabled={!monnaieClient}>Convertir en jours</Button>}
+            </div>
+          </section>
 
           <Dialog open={isNewPlantationOpen} onOpenChange={(open) => {
             setIsNewPlantationOpen(open);
