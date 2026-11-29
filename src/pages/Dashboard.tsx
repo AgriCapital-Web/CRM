@@ -932,6 +932,20 @@ const Dashboard = () => {
           </div>
 
           {!isClientOnly && (
+            <section aria-label="Vue d’ensemble AgriCapital 360" className="space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">AgriCapital 360</p><h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Vue d’ensemble</h2><p className="text-sm text-muted-foreground">Les indicateurs essentiels de votre activité.</p></div><span className="text-xs text-muted-foreground">Actualisé à {connectionTime}</span></div>
+              <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                {canClients && <Link to="/clients" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Users className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Clients actifs</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.clientsActive)}</strong></Link>}
+                {canLeads && <Link to="/leads" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-700"><Target className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Leads & prospects</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.leads + stats.prospects)}</strong></Link>}
+                {canFinance && <Link to="/finance" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700"><Wallet className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Montant encaissé</span><strong className="mt-1 block text-lg font-bold tabular-nums sm:text-xl">{loading ? "…" : money(stats.collected)}</strong></Link>}
+                {canPayments && <Link to="/paiements" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-700"><AlertCircle className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Échéances en retard</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.overdueCount)}</strong></Link>}
+                {(canParcelles || canOwners) && <Link to="/parcelles" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 text-orange-700"><LandPlot className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Patrimoine foncier</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.patrimoineTotalHa)} <small className="text-sm font-semibold">ha</small></strong></Link>}
+                {canPlantations && <Link to="/plantations" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-lime-500/10 text-lime-700"><Sprout className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Plantations suivies</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.plantations)}</strong></Link>}
+              </div>
+            </section>
+          )}
+
+          {!isClientOnly && (
             <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-6">
               {canCreateAcquisition && <Button asChild className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/nouvelle-acquisition"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau client</span></Link></Button>}
               <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/leads?new=1&type=prospect"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau prospect</span></Link></Button>
@@ -948,28 +962,28 @@ const Dashboard = () => {
                 {kpis.filter((k) => k.show && k.metrics.length > 0).map((k) => {
                   const Icon = k.icon;
                   return (
-                    <div key={k.label} className={`min-w-0 rounded-2xl border-2 p-2.5 sm:p-3 ${k.label === "Pilotage financier" ? "border-amber-500/70 bg-amber-50/20 dark:bg-amber-950/10" : k.label === "Développement commercial" ? "border-orange-500/70 bg-orange-50/20 dark:bg-orange-950/10" : k.label === "Domaine foncier et partenariat" ? "border-emerald-600/70 bg-emerald-50/20 dark:bg-emerald-950/10" : "border-violet-500/70 bg-violet-50/20 dark:bg-violet-950/10"}`}>
-                      <h2 className="mb-3 flex items-center gap-2.5 text-base font-extrabold uppercase tracking-wide text-foreground sm:text-lg">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background/80 text-primary shadow-sm">
+                    <div key={k.label} className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+                      <h2 className="mb-4 flex items-center gap-3 text-base font-bold tracking-tight text-foreground sm:text-lg">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                           <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
                         </span>
                         {k.label}
                       </h2>
                       {k.label === "Développement commercial" ? (
-                        <div className="crm-compact-kpi-grid crm-compact-kpi-grid--commercial grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,92px),1fr))] gap-1.5 sm:gap-2 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,112px),1fr))]">
+                        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                           {k.metrics.map((metric: any) => (
-                            <Link key={metric.label} to={metric.href || k.href} className="group flex min-h-[64px] min-w-0 flex-col justify-between rounded-lg border border-border/70 bg-card/95 p-1.5 shadow-sm transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-2">
-                              <span title={metric.label} className="block min-w-0 truncate whitespace-nowrap text-[9px] leading-tight text-muted-foreground sm:text-[10px]">{metric.shortLabel || metric.label}</span>
-                              <span className="mt-1 block min-w-0 whitespace-nowrap text-xs font-bold leading-tight tabular-nums text-foreground sm:text-sm">{loading ? "…" : metric.value}</span>
+                            <Link key={metric.label} to={metric.href || k.href} className="group flex min-h-[76px] min-w-0 flex-col justify-between rounded-xl border border-border bg-background p-3 transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              <span title={metric.label} className="block min-w-0 whitespace-normal text-xs leading-snug text-muted-foreground">{metric.shortLabel || metric.label}</span>
+                              <span className="mt-2 block min-w-0 whitespace-normal text-base font-bold leading-tight tabular-nums text-foreground sm:text-lg">{loading ? "…" : metric.value}</span>
                             </Link>
                           ))}
                         </div>
                       ) : (
-                        <div className={k.label === "Pilotage financier" ? "grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2 lg:grid-cols-9" : k.label === "Exploitation agricole" ? "grid min-w-0 grid-cols-4 gap-1.5 sm:gap-2" : "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,92px),1fr))] gap-1.5 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,112px),1fr))] sm:gap-2 xl:grid-cols-[repeat(auto-fit,minmax(min(100%,124px),1fr))]"}>
+                        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                           {k.metrics.map((metric: any) => (
-                            <div key={metric.label} className="flex min-h-[56px] min-w-0 flex-col justify-between rounded-lg border border-border/70 bg-card/95 p-1.5 shadow-sm sm:p-2">
-                              <span className={`min-w-0 leading-tight text-muted-foreground ${k.label === "Pilotage financier" || k.label === "Exploitation agricole" ? "text-center text-[8px] sm:text-[11px]" : "text-[9px] sm:text-[11px]"}`}>{metric.shortLabel || metric.label}</span>
-                              <span className={`mt-1 block min-w-0 text-xs font-bold leading-tight tabular-nums text-foreground sm:text-base ${k.label === "Pilotage financier" || k.label === "Exploitation agricole" ? "whitespace-nowrap text-center text-[9px] sm:text-sm" : "break-words"}`}>{loading ? "…" : metric.value}</span>
+                            <div key={metric.label} className="flex min-h-[76px] min-w-0 flex-col justify-between rounded-xl border border-border bg-background p-3">
+                              <span className={`min-w-0 leading-tight text-muted-foreground ${k.label === "Pilotage financier" || k.label === "Exploitation agricole" ? "text-left text-xs sm:text-sm" : "text-xs sm:text-sm"}`}>{metric.shortLabel || metric.label}</span>
+                              <span className={`mt-1 block min-w-0 text-xs font-bold leading-tight tabular-nums text-foreground sm:text-base ${k.label === "Pilotage financier" || k.label === "Exploitation agricole" ? "whitespace-normal text-left text-base sm:text-lg" : "break-words"}`}>{loading ? "…" : metric.value}</span>
                             </div>
                           ))}
                         </div>
