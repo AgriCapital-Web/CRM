@@ -4,6 +4,7 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveStorageUrl } from "@/utils/storage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -103,11 +104,11 @@ const Documents = () => {
             <h1 className="text-3xl font-bold flex items-center gap-2">
               <FileCheck className="h-7 w-7 text-primary" /> Documents
             </h1>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">En attente</p><p className="mt-1 text-2xl font-bold">{pendingCount}</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Validés</p><p className="mt-1 text-2xl font-bold">{validCount}</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Refusés</p><p className="mt-1 text-2xl font-bold">{rejectedCount}</p></CardContent></Card>
-          </div>
+              <MetricProgressList items={[
+                { label: "En attente", value: pendingCount, color: "bg-amber-600" },
+                { label: "Validés", value: validCount, color: "bg-emerald-600" },
+                { label: "Refusés", value: rejectedCount, color: "bg-rose-600" },
+              ]} />
           </div>
 
           <Tabs value={filter} onValueChange={setFilter}>
