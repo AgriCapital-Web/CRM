@@ -1709,10 +1709,10 @@ button > span, [role="button"] > span {
   main [data-slot="card-content"] { padding: .65rem 1rem 1rem; }
   main .page-section > section { min-width: 0; }
 }
-@media (min-width: 1280px) {
-  .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (min-width: 1024px) {
+  .kpi-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 }
-@media (min-width: 768px) and (max-width: 1279px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
