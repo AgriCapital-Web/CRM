@@ -448,13 +448,17 @@ const Clients = () => {
             <Link to="/acquisitions/prestations-independantes" className="inline-flex h-9 items-center justify-center rounded-md border border-primary/30 bg-primary/5 px-3 text-sm font-medium text-primary hover:bg-primary/10">Prestations indépendantes</Link>
           </div>
 
-          <div className="kpi-grid grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-            <Card className="min-w-0"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs font-medium text-muted-foreground leading-tight">Clients</CardTitle></CardHeader><CardContent className="p-3 pt-0"><div className="text-xl font-bold leading-tight">{stats.total}</div></CardContent></Card>
-            <Card className="min-w-0"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs font-medium text-muted-foreground leading-tight">Actifs</CardTitle></CardHeader><CardContent className="p-3 pt-0"><div className="text-xl font-bold leading-tight">{stats.actifs}</div></CardContent></Card>
-            <Card className="min-w-0"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs font-medium text-muted-foreground leading-tight">Inactifs / suspendus</CardTitle></CardHeader><CardContent className="p-3 pt-0"><div className="text-xl font-bold leading-tight">{stats.inactifs}</div></CardContent></Card>
-            <Card className="min-w-0"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs font-medium text-muted-foreground leading-tight">Superficie totale</CardTitle></CardHeader><CardContent className="p-3 pt-0"><div className="text-xl font-bold leading-tight whitespace-nowrap">{formatHectares(stats.totalHectares)} ha</div></CardContent></Card>
-            <Card className="min-w-0"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs font-medium text-muted-foreground leading-tight">Clients non plantés</CardTitle></CardHeader><CardContent className="p-3 pt-0"><div className="text-xl font-bold leading-tight">{clientsNotYetPlanted}</div></CardContent></Card>
-            <Card className="min-w-0"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs font-medium text-muted-foreground leading-tight">Superficie non plantée</CardTitle></CardHeader><CardContent className="p-3 pt-0"><div className="text-xl font-bold leading-tight whitespace-nowrap">{formatHectares(stats.superficieNonPlantee)} ha</div></CardContent></Card>
+          <div className="kpi-grid crm-three-col-mobile grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+            {[
+              ["Clients", stats.total, UsersRound],
+              ["Actifs", stats.actifs, UserRound],
+              ["Inactifs", stats.inactifs, Ban],
+              ["Surface", formatHectares(stats.totalHectares) + " ha", LandPlot],
+              ["Non plantés", clientsNotYetPlanted, Sprout],
+              ["À planter", formatHectares(stats.superficieNonPlantee) + " ha", Sprout],
+            ].map(([label, value, Icon]: any) => (
+              <Card key={label} className="crm-indicator-card"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Icon className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">{label}</p><div className="crm-indicator-value">{value}</div></div></CardContent></Card>
+            ))}
           </div>
 
 
