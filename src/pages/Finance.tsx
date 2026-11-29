@@ -4,6 +4,7 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -657,15 +658,15 @@ export default function Finance(){
       <div className="min-w-0"><h1 className="whitespace-nowrap text-lg font-bold leading-tight sm:text-2xl">{canView?"Finance & Comptabilité":"Gestion de la paie"}</h1></div>
       <Button variant="outline" size="sm" className="shrink-0 px-2 text-xs sm:px-3 sm:text-sm" onClick={()=>void load()} disabled={loading}><RefreshCw className="mr-1 h-3.5 w-3.5 sm:mr-2 sm:h-4 sm:w-4"/>Actualiser</Button>
     </div>
-    {canView && <div className="kpi-grid grid min-w-0 grid-cols-3 gap-1.5 lg:grid-cols-7 lg:gap-2">
-      <Card className="min-w-0 overflow-hidden"><CardContent className="min-w-0 p-2 sm:p-3"><p className="whitespace-nowrap text-[clamp(0.48rem,2.2vw,0.7rem)] leading-tight text-muted-foreground">ENTRÉES VALIDÉES</p><p className="mt-1 whitespace-nowrap text-[clamp(0.56rem,2.7vw,1.125rem)] font-bold leading-tight tracking-tight tabular-nums">{money(totals.income)}</p></CardContent></Card>
-      <Card className="min-w-0 overflow-hidden"><CardContent className="min-w-0 p-2 sm:p-3"><p className="whitespace-nowrap text-[clamp(0.48rem,2.2vw,0.7rem)] leading-tight text-muted-foreground">SORTIES VALIDÉES</p><p className="mt-1 whitespace-nowrap text-[clamp(0.56rem,2.7vw,1.125rem)] font-bold leading-tight tracking-tight tabular-nums">{money(totals.out)}</p></CardContent></Card>
-      <Card className="min-w-0 overflow-hidden"><CardContent className="min-w-0 p-2 sm:p-3"><p className="whitespace-nowrap text-[clamp(0.48rem,2.2vw,0.7rem)] leading-tight text-muted-foreground">SOLDE FINANCIER</p><p className="mt-1 whitespace-nowrap text-[clamp(0.56rem,2.7vw,1.125rem)] font-bold leading-tight tracking-tight tabular-nums">{money(totals.balance)}</p></CardContent></Card>
-      <Card className="min-w-0 overflow-hidden"><CardContent className="min-w-0 p-2 sm:p-3"><p className="whitespace-nowrap text-[clamp(0.48rem,2.2vw,0.7rem)] leading-tight text-muted-foreground">DEVIS ÉMIS · PRÉVISIONNEL</p><p className="mt-1 whitespace-nowrap text-[clamp(0.56rem,2.7vw,1.125rem)] font-bold leading-tight tracking-tight tabular-nums">{money(independentForecast)}</p></CardContent></Card>
-      <Card className="min-w-0 overflow-hidden"><CardContent className="min-w-0 p-2 sm:p-3"><p className="whitespace-nowrap text-[clamp(0.48rem,2.2vw,0.7rem)] leading-tight text-muted-foreground">PRESTATIONS ACCEPTÉES</p><p className="mt-1 whitespace-nowrap text-[clamp(0.56rem,2.7vw,1.125rem)] font-bold leading-tight tracking-tight tabular-nums">{money(independentPipeline)}</p></CardContent></Card>
-      <Card className="min-w-0 overflow-hidden"><CardContent className="min-w-0 p-2 sm:p-3"><p className="whitespace-nowrap text-[clamp(0.48rem,2.2vw,0.7rem)] leading-tight text-muted-foreground">ENCAISSÉ · PRESTATIONS</p><p className="mt-1 whitespace-nowrap text-[clamp(0.56rem,2.7vw,1.125rem)] font-bold leading-tight tracking-tight tabular-nums">{money(independentCollected)}</p></CardContent></Card>
-      <Card className="min-w-0 overflow-hidden"><CardContent className="min-w-0 p-2 sm:p-3"><p className="whitespace-nowrap text-[clamp(0.48rem,2.2vw,0.7rem)] leading-tight text-muted-foreground">RESTE À ENCAISSER</p><p className="mt-1 whitespace-nowrap text-[clamp(0.56rem,2.7vw,1.125rem)] font-bold leading-tight tracking-tight tabular-nums">{money(independentOutstanding)}</p></CardContent></Card>
-    </div>}
+    {canView && <MetricProgressList items={[
+      { label:"Entrées validées", value:money(totals.income), progress:100 },
+      { label:"Sorties validées", value:money(totals.out), progress:totals.income ? totals.out / totals.income * 100 : 0, color:"bg-amber-500" },
+      { label:"Solde financier", value:money(totals.balance), progress:totals.income ? Math.max(0,totals.balance) / totals.income * 100 : 0, color:"bg-emerald-600" },
+      { label:"Devis émis · prévisionnel", value:money(independentForecast), progress:100, color:"bg-slate-600" },
+      { label:"Prestations acceptées", value:money(independentPipeline), progress:independentForecast ? independentPipeline / independentForecast * 100 : 0, color:"bg-sky-600" },
+      { label:"Encaissé · prestations", value:money(independentCollected), progress:independentPipeline ? independentCollected / independentPipeline * 100 : 0, color:"bg-emerald-600" },
+      { label:"Reste à encaisser", value:money(independentOutstanding), progress:independentPipeline ? independentOutstanding / independentPipeline * 100 : 0, color:"bg-amber-500" },
+    ]} />}}
     <Tabs key={activeInitialTab} defaultValue={activeInitialTab}>
       <TabsList className={canView?"grid h-auto w-full min-w-0 grid-cols-2 gap-1.5 rounded-xl bg-muted/70 p-1.5 sm:grid-cols-4 xl:grid-cols-9":"grid h-auto w-full min-w-0 grid-cols-1 gap-1.5 rounded-xl bg-muted/70 p-1.5"}>
         {canView && <TabsTrigger value="journal" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><Wallet className="mb-1 h-4 w-4 shrink-0" />Journal financier</TabsTrigger>}
