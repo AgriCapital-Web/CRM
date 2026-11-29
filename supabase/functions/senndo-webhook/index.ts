@@ -68,11 +68,11 @@ Deno.serve(async (req) => {
      if (deliveryStatus === "lu") patch.read_at = now;
      const { error: updateError } = await admin.from("notification_deliveries").update(patch).eq("id",priorDelivery.id);
      if (updateError) throw updateError;
-     if(deliveryStatus==="echoue"&&priorDelivery.canal==="sms"){
+     if(deliveryStatus==="echoue"&&["sms","whatsapp"].includes(String(priorDelivery.canal))){
        const fallbackResponse=await fetch(URL+"/functions/v1/notification-dispatch",{
          method:"POST",
          headers:{"Authorization":"Bearer "+SERVICE_KEY,"Content-Type":"application/json","x-agricapital-automation-secret":SERVICE_KEY},
-         body:JSON.stringify({mode:"fallback_sms",delivery_id:priorDelivery.id}),
+         body:JSON.stringify({mode:"fallback_phone",delivery_id:priorDelivery.id}),
          signal:AbortSignal.timeout(45000),
        });
        const fallbackResult=await fallbackResponse.json().catch(()=>null);
