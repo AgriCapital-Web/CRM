@@ -2061,3 +2061,60 @@ button > span, [role="button"] > span {
     line-height: 1.15 !important;
   }
 }
+
+
+/* Correctifs KPI : libellés sur une ligne et montants jamais masqués. */
+@layer components {
+  .kpi-grid [data-slot="card-content"] p {
+    min-width: 0;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kpi-grid [data-slot="card-content"] .tabular-nums,
+  .kpi-grid [data-slot="card-content"] [data-money="true"],
+  .kpi-grid [data-slot="card-content"] [data-amount] {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    font-size: clamp(.58rem, 2.4vw, .9rem) !important;
+    letter-spacing: -.045em;
+    font-variant-numeric: tabular-nums;
+  }
+  .crm-indicator-label {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+  }
+  .crm-indicator-value {
+    overflow: visible !important;
+    text-overflow: clip !important;
+    font-size: clamp(.66rem, 2.65vw, 1rem);
+  }
+  main [data-slot="card"] [data-slot="card-title"],
+  main [data-slot="card"] .crm-indicator-label,
+  main [data-slot="card"] > div > div > label {
+    display: block;
+    min-width: 0 !important;
+    max-width: 100%;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    hyphens: none !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  main [data-slot="card"] [data-slot="card-title"] { flex-wrap: nowrap !important; }
+}
+@media (max-width: 767px) {
+  .kpi-grid [data-slot="card-content"] .tabular-nums,
+  .kpi-grid [data-slot="card-content"] [data-money="true"],
+  .kpi-grid [data-slot="card-content"] [data-amount] {
+    font-size: clamp(.56rem, 2.25vw, .78rem) !important;
+  }
+}
