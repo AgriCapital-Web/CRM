@@ -1673,13 +1673,21 @@ serve(async (req) => {
       if (!["auto", "sms"].includes(requestedChannel)) {
         return json(req, { error: "Canal interne non pris en charge." }, 400);
       }
-      if (!contact.source_id || !content || !contact.telephone) {
-        return json(req, { error: "Contact, téléphone et contenu sont obligatoires." }, 400);
+      if (!contact.source_id || !content) {
+        return json(req, { error: "Contact et contenu sont obligatoires." }, 400);
+      }
+      const hydratedContacts=await hydrateContacts([contact]);
+      const effectiveContact=hydratedContacts[0]||(contact.source_type==="client"?null:contact);
+      if(!effectiveContact){
+        return json(req,{ok:true,result:{sent:0,failed:0,errors:[],skipped:"Contact interne AgriCapital exclu de toute diffusion."}});
+      }
+      if(!phoneCandidates(effectiveContact).length&&!effectiveContact.whatsapp){
+        return json(req,{error:"Aucun numéro principal ou secondaire exploitable."},400);
       }
       const result = await deliver({
         canal: requestedChannel,
         content,
-        contacts: [contact],
+        contacts: [effectiveContact],
         eventKey: String(body.event_key || body.idempotency_key || crypto.randomUUID()),
         context: { source: "internal_routed_message" },
       });
