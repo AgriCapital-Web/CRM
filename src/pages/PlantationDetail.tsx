@@ -10,6 +10,7 @@ import { formatRecipientName, formatStructuredPersonName } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowLeft, CreditCard, LandPlot, UserRound, Wrench } from "lucide-react";
 import { useResponsivePageSize } from "@/hooks/useResponsivePageSize";
@@ -128,12 +129,12 @@ const PlantationDetail = () => {
             <Badge>{formatStatus(plantation.statut_global || plantation.statut)}</Badge>
           </div>
 
-          <div className="kpi-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Superficie</p><p className="mt-1 text-xl font-bold">{Number(plantation.superficie_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Offre</p><p className="mt-1 font-semibold">{client?.famille_offre || client?.parcours_code || "—"}</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Formule</p><p className="mt-1 font-semibold">{client?.formule_nom || client?.formule_code || "—"}</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Paiements réalisés</p><p className="mt-1 text-xl font-bold">{formatMoney(paidTotal)}</p></CardContent></Card>
-          </div>
+          <MetricProgressList items={[
+            { label: "Superficie", value: Number(plantation.superficie_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: 100, color: "bg-emerald-600" },
+            { label: "Offre", value: client?.famille_offre || client?.parcours_code || "—", progress: 100, color: "bg-green-700" },
+            { label: "Formule", value: client?.formule_nom || client?.formule_code || "—", progress: 100, color: "bg-teal-600" },
+            { label: "Paiements réalisés", value: formatMoney(paidTotal), progress: 100, color: "bg-amber-600" },
+          ]} />
 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="h-4 w-4" />Client</CardTitle></CardHeader>
