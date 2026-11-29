@@ -28,7 +28,6 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  useEffect(() => { document.body.classList.add("agricapital-has-sidebar"); return () => document.body.classList.remove("agricapital-has-sidebar"); }, []);
   useEffect(() => {
     document.body.classList.add("agricapital-has-sidebar");
     return () => document.body.classList.remove("agricapital-has-sidebar");
@@ -108,7 +107,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         <p className="mt-2 text-center text-[10px] leading-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>
       </div>
 
-      <nav aria-label="Navigation principale" className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-3 py-2 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+      <nav aria-label="Navigation principale" className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-2 py-1 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
         {visibleMenuItems.length === 0 && (
           <div className="rounded-md bg-primary-foreground/10 px-3 py-4 text-xs text-primary-foreground/90">
             Aucun rôle attribué à votre compte. Contactez un administrateur ou reconnectez-vous.
@@ -116,17 +115,17 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           </div>
         )}
         {navigationGroups.map((group) => (
-          <div key={group.label} className="mb-2">
-            <p className="px-3 pb-1 pt-3 text-[10px] font-bold tracking-[0.16em] text-[#E89C31]/90">{group.label}</p>
+          <div key={group.label} className="mb-1">
+            <p className="px-2 pb-0 pt-2 text-[9px] font-bold tracking-[0.16em] text-[#E89C31]/90">{group.label}</p>
             {group.items.map((item) => {
               const active = location.pathname === item.path.split("?")[0];
               return (
                 <div key={item.path} className="w-full shrink-0">
                   <Button asChild variant="ghost" className={cn(
-                    "h-10 w-full min-w-0 justify-start gap-3 rounded-lg px-3 mb-1 text-primary-foreground/75 hover:bg-[#E89C31]/15 hover:text-white transition-colors",
+                    "h-8 w-full min-w-0 justify-start gap-2 rounded-md px-2 mb-0 text-primary-foreground/75 hover:bg-[#E89C31]/15 hover:text-white transition-colors",
                     active && "bg-[#E89C31] text-[#123B2A] font-semibold shadow-sm hover:bg-[#E89C31] hover:text-[#123B2A]"
                   )} title={item.label}>
-                    <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-10 w-full min-w-0 items-center gap-3" aria-label={item.label}>
+                    <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-8 w-full min-w-0 items-center gap-2" aria-label={item.label}>
                       <item.icon className="h-[18px] w-[18px] flex-shrink-0" />
                       <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium">{item.label}</span>
                     </Link>
