@@ -5,6 +5,7 @@ import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -103,14 +104,13 @@ const RelancesLeadsProspects = () => {
       <div><Button variant="ghost" size="sm" onClick={() => navigate("/leads")} className="-ml-2 mb-2"><ArrowLeft className="mr-2 h-4 w-4"/>Retour aux leads et prospects</Button><h1 className="flex items-center gap-2 text-2xl font-bold"><CalendarClock className="h-6 w-6 text-primary"/>Suivi des leads et prospects</h1><p className="mt-1 text-sm text-muted-foreground">Toutes les fiches actives, avec leur prochaine échéance ou la mention « À planifier ».</p></div>
       <Button variant="outline" onClick={() => refetch()}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
     </div>
-    <div className="kpi-grid grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Dossiers actifs</p><p className="mt-1 text-2xl font-bold">{rows.length}</p></CardContent></Card>
-      <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Leads</p><p className="mt-1 text-2xl font-bold">{rows.filter((row:any)=>row._type==="Lead").length}</p></CardContent></Card>
-      <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Prospects</p><p className="mt-1 text-2xl font-bold">{rows.filter((row:any)=>row._type==="Prospect").length}</p></CardContent></Card>
-      <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Sans échéance</p><p className="mt-1 text-2xl font-bold">{unplannedCount}</p></CardContent></Card>
-    </div>
-    <Card><CardContent className="space-y-4 p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <MetricProgressList items={[
+      { label: "Dossiers actifs", value: rows.length, color: "bg-emerald-600" },
+      { label: "Leads", value: rows.filter((row:any)=>row._type==="Lead").length, color: "bg-green-700" },
+      { label: "Prospects", value: rows.filter((row:any)=>row._type==="Prospect").length, color: "bg-teal-600" },
+      { label: "Sans échéance", value: unplannedCount, color: "bg-amber-600" },
+    ]} />
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-md"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"/><Input className="pl-9" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Rechercher nom, téléphone, région…"/></div>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant={scope==="a_faire"?"default":"outline"} onClick={()=>setScope("a_faire")}>Tous les dossiers</Button><Button size="sm" variant={scope==="retard"?"default":"outline"} onClick={()=>setScope("retard")}>En retard / à traiter ({overdueCount})</Button></div>
       </div>
