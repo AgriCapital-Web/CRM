@@ -8,6 +8,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { PERMISSIONS } from "@/lib/roles";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -214,9 +215,12 @@ export default function Portefeuilles(){
 
         <div className="max-w-xl"><TableSearchInput value={search} onChange={setSearch} placeholder="Rechercher un collaborateur, un versement ou une commission…" /></div>
 
-        <div className="kpi-grid crm-two-col-mobile crm-indicator-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[["Solde total disponible",stats.solde,Wallet],["Total des commissions",stats.gagne,TrendingUp],["Total versé",stats.verse,CircleDollarSign],["Versements à traiter",stats.pending,CalendarClock]].map(([label,value,Icon]:any)=>
-            <Card key={label as string} className="crm-indicator-card"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Icon className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">{label}</p><div className="crm-indicator-value">{money(value)}</div></div></CardContent></Card>
+        <MetricProgressList items={[
+          { label:"Solde total disponible", value:money(stats.solde), progress:100 },
+          { label:"Total des commissions", value:money(stats.gagne), progress:stats.gagne ? stats.solde / stats.gagne * 100 : 0, color:"bg-sky-600" },
+          { label:"Total versé", value:money(stats.verse), progress:stats.gagne ? stats.verse / stats.gagne * 100 : 0, color:"bg-emerald-600" },
+          { label:"Versements à traiter", value:money(stats.pending), progress:stats.gagne ? stats.pending / stats.gagne * 100 : 0, color:"bg-amber-500" },
+        ]} /></div></CardContent></Card>
           )}
         </div>
 
