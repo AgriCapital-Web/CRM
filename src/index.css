@@ -1776,3 +1776,89 @@ button > span, [role="button"] > span {
     border-radius: 1rem;
   }
 }
+
+
+/* AGRICAPITAL — finition UI globale, sans modifier les comportements métier. */
+@layer components {
+  /* Les descriptions redondantes alourdissent les cartes dans tous les modules. */
+  main [data-slot="card-description"] { display: none !important; }
+
+  /* Cartes de données : hauteur compacte, titres courts et chiffres prioritaires. */
+  main [data-slot="card"] {
+    min-width: 0;
+    border: 1px solid hsl(var(--border) / .78);
+    border-radius: .95rem;
+    box-shadow: 0 2px 10px hsl(var(--foreground) / .035);
+    background: hsl(var(--card));
+  }
+  main [data-slot="card-header"] {
+    min-width: 0;
+    padding: .65rem .8rem .25rem;
+    gap: .2rem;
+  }
+  main [data-slot="card-title"] {
+    font-size: .82rem;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -.01em;
+  }
+  main [data-slot="card-content"] { padding: .4rem .8rem .75rem; }
+  main [data-slot="card-footer"] { padding: .35rem .8rem .65rem; }
+
+  /* KPI explicites : une rangée sur ordinateur, trois colonnes sur mobile. */
+  .kpi-grid, .crm-compact-kpi-grid, .crm-prospects-stat-grid {
+    min-width: 0;
+    align-items: stretch;
+  }
+  .kpi-grid > *, .crm-compact-kpi-grid > *, .crm-prospects-stat-grid > * {
+    min-width: 0;
+    height: auto;
+  }
+  .kpi-grid p, .crm-compact-kpi-grid p, .crm-prospects-stat-grid p {
+    margin: 0;
+  }
+
+  /* Pages : même rythme, mêmes surfaces et même hiérarchie. */
+  main .page-section { min-width: 0; gap: .9rem; }
+  main .page-header { align-items: center; gap: .65rem; }
+  main .page-header h1 { font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.15; }
+  main .page-header p { display: none !important; }
+  main [role="tabpanel"] { min-width: 0; }
+  main .data-toolbar { border-radius: .9rem; box-shadow: none; }
+  main table { border-collapse: separate; border-spacing: 0; }
+  main thead th { color: hsl(var(--muted-foreground)); font-weight: 600; }
+  main tbody tr:hover { background: hsl(var(--muted) / .55); }
+}
+@media (min-width: 1024px) {
+  .kpi-grid, .crm-compact-kpi-grid {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  main .page-section { gap: .7rem; }
+  main [data-slot="card"] { border-radius: .8rem; }
+  main [data-slot="card-header"] { padding: .5rem .55rem .2rem; }
+  main [data-slot="card-content"] { padding: .35rem .55rem .55rem; }
+  main [data-slot="card-title"] { font-size: .68rem; line-height: 1.15; }
+  .kpi-grid, .crm-compact-kpi-grid, .crm-prospects-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    gap: .4rem !important;
+  }
+  .kpi-grid [data-slot="card-title"],
+  .crm-compact-kpi-grid [data-slot="card-title"],
+  .crm-prospects-stat-grid [data-slot="card-title"] {
+    font-size: .66rem !important;
+    line-height: 1.15;
+  }
+  .kpi-grid [class*="text-xl"], .kpi-grid [class*="text-2xl"],
+  .crm-compact-kpi-grid [class*="text-xl"], .crm-compact-kpi-grid [class*="text-2xl"] {
+    font-size: clamp(.95rem, 4vw, 1.25rem) !important;
+    line-height: 1.05;
+  }
+  main .page-header > * { width: auto; }
+  main .page-header > div:first-child { flex: 1 1 100%; }
+  main .data-toolbar { padding: .55rem; gap: .45rem; }
+}
