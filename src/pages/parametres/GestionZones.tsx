@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useRealtime } from "@/hooks/useRealtime";
@@ -45,6 +46,7 @@ const GestionZones = () => {
   const [selectedRole, setSelectedRole] = useState<string>("");
   const [selectedUser, setSelectedUser] = useState<string>("");
   const [selectedZone, setSelectedZone] = useState<string>("");
+  const [selectedZones, setSelectedZones] = useState<string[]>([]);
   const [editingAssignment, setEditingAssignment] = useState<ZoneAssignment | null>(null);
   const [search, setSearch] = useState("");
 
@@ -54,7 +56,7 @@ const GestionZones = () => {
     try {
       const [{ data: assignData, error: assignError }, { data: profilesData, error: profilesError }, { data: rolesData, error: rolesError }, { data: roleDefs, error: roleDefsError }] = await Promise.all([
         (supabase as any).from("zone_assignments").select("*").order("created_at", { ascending: false }),
-        (supabase as any).from("profiles").select("id, user_id, nom_complet, actif").eq("actif", true),
+        (supabase as any).from("profiles").select("id, user_id, nom_complet, actif, region_id, departement, poste").eq("actif", true),
         (supabase as any).from("user_roles").select("user_id, role"),
         (supabase as any).from("app_roles").select("code, nom, niveau_couverture, libelle_couverture").eq("actif", true),
       ]);
@@ -90,9 +92,9 @@ const GestionZones = () => {
         zoneMap[z.id] = z.nom;
       });
 
-      const profileMap: Record<string, string> = {};
+      const profileMap: Record<string, any> = {};
       (profilesData || []).forEach((p: any) => {
-        if (p.user_id) profileMap[p.user_id] = p.nom_complet;
+        if (p.user_id) profileMap[p.user_id] = p;
       });
 
       const rolesByUser: Record<string, string[]> = {};
@@ -102,7 +104,7 @@ const GestionZones = () => {
       const enriched = (assignData || []).map((a: any) => {
         const userRoles = rolesByUser[a.user_id] || [];
         const matchingRole = userRoles.find((role) => zoneByRole[role] === a.zone_type) || userRoles.find((role) => !!zoneByRole[role]) || "";
-        return { ...a, zone_name: zoneMap[a.zone_id] || "Inconnu", profile: { nom_complet: profileMap[a.user_id] || "Inconnu" }, role: matchingRole };
+        return { ...a, zone_name: zoneMap[a.zone_id] || "Inconnu", profile: { nom_complet: profileMap[a.user_id]?.nom_complet || "Inconnu" }, role: matchingRole };
       });
 
       setAssignments(enriched);
@@ -111,7 +113,7 @@ const GestionZones = () => {
       const usersWithRoles = (rolesData || [])
         .filter((r: any) => r.user_id && profileMap[r.user_id] && !!zoneByRole[r.role])
         .map((r: any) => ({
-          user_id: r.user_id, role: r.role, nom_complet: profileMap[r.user_id],
+          user_id: r.user_id, role: r.role, nom_complet: profileMap[r.user_id]?.nom_complet, region_id: profileMap[r.user_id]?.region_id || null, departement: profileMap[r.user_id]?.departement || null, poste: profileMap[r.user_id]?.poste || null,
         }))
         .filter((item: any, index: number, arr: any[]) =>
           arr.findIndex((x) => x.user_id === item.user_id && x.role === item.role) === index
@@ -126,7 +128,7 @@ const GestionZones = () => {
 
   useRealtime({ table: "zone_assignments", onChange: fetchAll });
 
-  const fetchZonesForRole = async (role: string) => {
+  const fetchZonesForRole = async (role: string, targetUserId: string = selectedUser) => {
     const zoneType = roleZoneMap[role];
     if (!zoneType) return;
 
@@ -138,7 +140,9 @@ const GestionZones = () => {
       const res = await (supabase as any).from("v_geo_districts").select("id, nom").eq("est_actif_effectif", true).order("nom");
       data = res.data || [];
     } else if (zoneType === "departement") {
-      const res = await (supabase as any).from("v_geo_departements").select("id, nom").eq("est_actif_effectif", true).order("nom");
+      const target = users.find((item: any) => item.user_id === targetUserId);
+      if (!target?.region_id) { setZones([]); return; }
+      const res = await (supabase as any).from("departements").select("id, nom, region_id").eq("est_actif", true).eq("region_id", target.region_id).order("nom");
       data = res.data || [];
     } else if (zoneType === "sous_prefecture") {
       const res = await (supabase as any).from("v_geo_sous_prefectures").select("id, nom").eq("est_active_effectif", true).order("nom");
@@ -151,29 +155,42 @@ const GestionZones = () => {
     setSelectedRole(role);
     setSelectedUser("");
     setSelectedZone("");
+    setSelectedZones([]);
     fetchZonesForRole(role);
   };
 
   const handleAssign = async () => {
-    if (!selectedUser || !selectedZone || !selectedRole) return;
+    if (!selectedUser || !selectedRole) return;
     const zoneType = roleZoneMap[selectedRole];
+    const zoneIds = zoneType === "departement" ? selectedZones : (selectedZone ? [selectedZone] : []);
+    if (!zoneIds.length) return;
     try {
-      const payload = { user_id: selectedUser, zone_type: zoneType, zone_id: selectedZone };
-      const { error } = editingAssignment
-        ? await (supabase as any).from("zone_assignments").update(payload).eq("id", editingAssignment.id)
-        : await (supabase as any).from("zone_assignments").insert(payload);
-      if (error) throw error;
-      toast({ title: "Succès", description: editingAssignment ? "Assignation mise à jour" : "Zone assignée avec succès" });
+      const currentRows = assignments.filter((item) => item.user_id === selectedUser && item.zone_type === zoneType);
+      const currentByZone = new Map(currentRows.map((item) => [item.zone_id, item]));
+      const toInsert = zoneIds.filter((id) => !currentByZone.has(id));
+      const toRemove = currentRows.filter((item) => !zoneIds.includes(item.zone_id));
+      if (toInsert.length) {
+        const { error } = await (supabase as any).from("zone_assignments").insert(
+          toInsert.map((zone_id) => ({ user_id: selectedUser, zone_type: zoneType, zone_id }))
+        );
+        if (error) throw error;
+      }
+      if (toRemove.length) {
+        const { error } = await (supabase as any).from("zone_assignments").delete().in("id", toRemove.map((item) => item.id));
+        if (error) throw error;
+      }
+      toast({ title: "Succès", description: editingAssignment ? "Assignation mise à jour" : "Zones assignées avec succès" });
       setIsFormOpen(false);
       setSelectedUser("");
       setSelectedZone("");
+      setSelectedZones([]);
       setEditingAssignment(null);
-      fetchAll();
+      await fetchAll();
     } catch (error: any) {
       const errorCode = String(error?.code || "");
       const errorMessage = String(error?.message || "");
       if (errorCode === "23505" || /duplicate|unique constraint/i.test(errorMessage)) {
-        toast({ variant: "destructive", title: "Zone déjà assignée", description: "Cette zone est déjà assignée à cet utilisateur." });
+        toast({ variant: "destructive", title: "Zone déjà assignée", description: "Une ou plusieurs zones sont déjà assignées à cet utilisateur." });
       } else if (errorCode === "23514" && /niveau de couverture/i.test(errorMessage)) {
         toast({ variant: "destructive", title: "Niveau de couverture incompatible", description: errorMessage });
       } else {
@@ -235,7 +252,7 @@ const GestionZones = () => {
                 <div className="space-y-4">
                   <div>
                     <Label>Utilisateur ({roleNames[selectedRole] || selectedRole})</Label>
-                    <Select value={selectedUser} onValueChange={setSelectedUser}>
+                    <Select value={selectedUser} onValueChange={(value) => { setSelectedUser(value); setSelectedZone(""); const current = assignments.filter((item) => item.user_id === value && item.zone_type === roleZoneMap[selectedRole]); setSelectedZones(current.map((item) => item.zone_id)); void fetchZonesForRole(selectedRole, value); }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner" />
                       </SelectTrigger>
@@ -246,20 +263,26 @@ const GestionZones = () => {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label>{ZONE_TYPE_LABELS[roleZoneMap[selectedRole]] || "Zone"}</Label>
-                    <Select value={selectedZone} onValueChange={setSelectedZone}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionner" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {zones.map(z => (
-                          <SelectItem key={z.id} value={z.id}>{z.nom}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="space-y-2">
+                    <Label>{ZONE_TYPE_LABELS[roleZoneMap[selectedRole]] || "Zone"}{roleZoneMap[selectedRole] === "departement" ? "s à couvrir" : ""}</Label>
+                    {roleZoneMap[selectedRole] === "departement" ? (
+                      !selectedUser ? <p className="text-xs text-muted-foreground">Sélectionnez d’abord l’utilisateur pour afficher les départements de sa région.</p> :
+                      !users.find((item: any) => item.user_id === selectedUser)?.region_id ? <p className="text-xs text-amber-700">Aucune région n’est renseignée dans le profil de cet utilisateur. Complétez son affectation régionale avant de choisir ses départements.</p> :
+                      zones.length ? <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border bg-muted/20 p-2">
+                        {zones.map((zone) => <label key={zone.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-background">
+                          <Checkbox checked={selectedZones.includes(zone.id)} onCheckedChange={(checked) => setSelectedZones((current) => checked === true ? [...current, zone.id] : current.filter((id) => id !== zone.id))} />
+                          <span>{zone.nom}</span>
+                        </label>)}
+                      </div> : <p className="text-xs text-muted-foreground">Aucun département actif n’est disponible dans la région de cet utilisateur.</p>
+                    ) : (
+                      <Select value={selectedZone} onValueChange={setSelectedZone}>
+                        <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
+                        <SelectContent>{zones.map(z => <SelectItem key={z.id} value={z.id}>{z.nom}</SelectItem>)}</SelectContent>
+                      </Select>
+                    )}
+                    {roleZoneMap[selectedRole] === "departement" && <p className="text-[11px] text-muted-foreground">{selectedZones.length} département(s) sélectionné(s) · {users.find((item: any) => item.user_id === selectedUser)?.departement || "Département d’activité non renseigné"} · {users.find((item: any) => item.user_id === selectedUser)?.poste || "Poste non renseigné"}</p>}
                   </div>
-                  <Button onClick={handleAssign} disabled={!selectedUser || !selectedZone} className="w-full">
+                  <Button onClick={handleAssign} disabled={!selectedUser || (roleZoneMap[selectedRole] === "departement" ? !selectedZones.length : !selectedZone)} className="w-full">
                     {editingAssignment ? "Enregistrer" : "Assigner"}
                   </Button>
                 </div>
@@ -304,7 +327,9 @@ const GestionZones = () => {
                             setSelectedRole(a.role || "");
                             setSelectedUser(a.user_id);
                             setSelectedZone(a.zone_id);
-                            fetchZonesForRole(a.role || "");
+                            const current = assignments.filter((item) => item.user_id === a.user_id && item.zone_type === a.zone_type);
+                            setSelectedZones(current.map((item) => item.zone_id));
+                            fetchZonesForRole(a.role || "", a.user_id);
                             setIsFormOpen(true);
                           }}>Modifier</Button>
                           <Button variant="ghost" size="icon" onClick={() => handleRemove(a.id)} className="text-destructive hover:text-destructive">
