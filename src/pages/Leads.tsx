@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -674,30 +675,14 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
           </div>
         </div>
 
-        <div className={view === "prospects"
-          ? "crm-prospects-stat-grid flex min-w-0 flex-wrap gap-2"
-          : "kpi-grid grid min-w-0 grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 xl:grid-cols-7"
-        }>
-          {[
-            {l:"Leads",short:"Leads",v:totalLeads,i:Target},
-            {l:"Leads convertis",short:"Leads conv.",v:leadsConverted,i:TrendingUp},
-            {l:"Taux de conversion leads",short:"Conv. leads",v:tauxConversion+"%",i:TrendingUp},
-            {l:"Prospects",short:"Prospects",v:totalProspects,i:Users},
-            {l:"Taux de conversion prospects",short:"Conv. prospects",v:tauxConversionProspects+"%",i:TrendingUp},
-            {l:"À relancer",short:"À relancer",v:stats.aRelancer,i:PhoneCall}
-          ].map(item=>(
-            <Card key={item.l} role={item.l === "À relancer" ? "button" : undefined} tabIndex={item.l === "À relancer" ? 0 : undefined} onClick={item.l === "À relancer" ? () => navigate("/leads-relances") : undefined} onKeyDown={item.l === "À relancer" ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate("/leads-relances"); } } : undefined} className={`min-w-0 overflow-hidden ${view === "prospects" ? "crm-prospects-stat-card" : ""} ${item.l === "À relancer" ? "cursor-pointer transition-colors hover:border-primary hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : ""}`}>
-              <CardContent className="flex min-h-[62px] min-w-0 items-center justify-between gap-1 p-2 sm:p-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="hidden text-[10px] leading-tight text-muted-foreground 2xl:block">{item.l}</p>
-                  <p className="block text-[10px] leading-tight text-muted-foreground 2xl:hidden">{item.short}</p>
-                  <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums">{item.v}</p>
-                </div>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><item.i className="h-4 w-4"/></span>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <MetricProgressList items={[
+          { label:"Leads", value:totalLeads, progress:100 },
+          { label:"Leads convertis", value:leadsConverted, progress:tauxConversion, color:"bg-emerald-600" },
+          { label:"Taux de conversion leads", value:tauxConversion+"%", progress:tauxConversion, color:"bg-sky-600" },
+          { label:"Prospects", value:totalProspects, progress:totalLeads ? Math.min(100,totalProspects / totalLeads * 100) : 0 },
+          { label:"Taux de conversion prospects", value:tauxConversionProspects+"%", progress:tauxConversionProspects, color:"bg-sky-600" },
+          { label:"À relancer", value:stats.aRelancer, progress:totalLeads ? Math.min(100,stats.aRelancer / totalLeads * 100) : 0, color:"bg-amber-500", href:"/leads-relances" },
+        ]} />
 
         <Card>
           <CardHeader><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><CardTitle>Suivi des leads et prospects</CardTitle><div className="flex flex-col gap-2 sm:flex-row sm:items-center"><div className="flex shrink-0 flex-nowrap items-center gap-4 whitespace-nowrap rounded-md border px-3 py-2 text-sm"><label className="flex items-center gap-2 cursor-pointer"><Checkbox checked={showLeads} onCheckedChange={(checked) => setShowLeads(checked === true)} />Lead</label><label className="flex items-center gap-2 cursor-pointer"><Checkbox checked={showProspects} onCheckedChange={(checked) => setShowProspects(checked === true)} />Prospect</label></div><TableSearchInput value={tableSearch} onChange={setTableSearch} placeholder="Rechercher un lead ou prospect…" /></div></div></CardHeader>
