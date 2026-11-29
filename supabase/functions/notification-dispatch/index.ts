@@ -72,7 +72,7 @@ async function sendWebPush(contact: Contact, title: string, body: string, dedupe
 }
 
 type Contact = {
-  source_type: string; source_id: string; user_id?: string | null;
+  source_type: string; source_id: string; user_id?: string | null; crm_party_id?: string | null;
   nom_complet?: string | null; nom?: string | null; prenoms?: string | null; email?: string | null; telephone?: string | null; telephone_secondaire?: string | null; whatsapp?: string | null; telephone_secondaire_whatsapp_numero?: string | null;
   telephone_indicatif?: string | null; telephone_local?: string | null; whatsapp_indicatif?: string | null; whatsapp_local?: string | null;
   telephone_secondaire_indicatif?: string | null; telephone_secondaire_local?: string | null;
@@ -708,6 +708,14 @@ async function hydrateContacts(rows: Contact[]): Promise<Contact[]> {
     if(internalLinksError)throw internalLinksError;
     for(const link of internalLinks||[])internalPartyIds.add(String(link.party_id));
   }
+  const partyIdByRecord=new Map<string,string>();
+  const linkedRecordIds=[...new Set(rows.map((row)=>String(row.source_id)).filter(Boolean))];
+  if(linkedRecordIds.length){
+    const {data:partyLinks,error:partyLinksError}=await admin.from("crm_party_links")
+      .select("record_id,party_id").in("record_id",linkedRecordIds);
+    if(partyLinksError)throw partyLinksError;
+    for(const link of partyLinks||[])partyIdByRecord.set(String(link.record_id),String(link.party_id));
+  }
   const offerIds=[...new Set([
     ...rows.map(r=>r.offre_id),
     ...clientRecords.map((r:any)=>r.offre_id),
@@ -725,7 +733,7 @@ async function hydrateContacts(rows: Contact[]): Promise<Contact[]> {
   const record:any=table?maps.get(table)?.get(original.source_id):null;if(!record)continue;
   if(table==="clients"&&record.is_internal===true)continue;
   if(table==="crm_parties"&&internalPartyIds.has(String(record.id)))continue;
- const c:Contact={...original,...record,source_type:original.source_type,source_id:original.source_id,user_id:original.user_id||record.user_id||null,
+ const c:Contact={...original,...record,source_type:original.source_type,source_id:original.source_id,user_id:original.user_id||record.user_id||null,crm_party_id:partyIdByRecord.get(original.source_id)||null,
  nom:record.nom||null, prenoms:record.prenoms||null,
  nom_complet:record.nom_complet||record.display_name||[record.prenoms,record.nom].filter(Boolean).join(" ")||record.denomination_sociale||original.nom_complet||null,
  email:original.email||record.email||null,telephone:record.telephone||(record.telephone_local?String(record.telephone_indicatif||"+225")+record.telephone_local:null)||record.phone||original.telephone||record.whatsapp||null,
@@ -752,7 +760,7 @@ async function resolveContacts(criteria: Record<string,unknown>){
  const priority=(c:Contact)=>c.source_type==="client"||c.source_type==="beneficiaire_particulier"?0:c.source_type==="lead"?1:c.source_type==="prospect"?2:c.source_type.includes("proprietaire_foncier")?3:c.source_type.startsWith("cotitulaire")?4:c.source_type==="equipe"?5:c.source_type==="utilisateur"?6:7;
  hydrated.sort((a,b)=>priority(a)-priority(b));
  const unique=new Map<string,Contact>();
- for(const c of hydrated){const key=c.user_id||c.email?.toLowerCase()||c.whatsapp||c.telephone||c.source_type+":"+c.source_id;if(!unique.has(key))unique.set(key,c);}
+ for(const c of hydrated){const key=c.user_id||c.crm_party_id||c.email?.toLowerCase()||c.whatsapp||c.telephone||c.source_type+":"+c.source_id;if(!unique.has(key))unique.set(key,c);}
  return [...unique.values()];
 }
 async function deliver(args: {
