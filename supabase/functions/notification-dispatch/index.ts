@@ -857,7 +857,8 @@ async function deliver(args: {
   let sent = 0, failed = 0;
   const failureReasons: string[] = [];
   const routingPolicy = await getNotificationRoutingPolicy();
-  const contacts = dedupeNotificationContacts(args.contacts);
+  // Dernier garde-fou : une fiche AgriCapital interne ne peut jamais atteindre un fournisseur.
+  const contacts = dedupeNotificationContacts(args.contacts).filter((contact)=>!isAgriCapitalInternalContact(contact));
   const needsSenndoMedia = Boolean(args.mediaAttachments?.length) && (
     args.canal === "whatsapp" ||
     (["auto", "sms", "email_sms"].includes(args.canal) &&
