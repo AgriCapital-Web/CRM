@@ -1119,7 +1119,7 @@ async function deliver(args: {
         // A provider timeout may happen after delivery. Do not retry automatically:
         // doing so could send a duplicate message to the same recipient.
         const providerCode = String((error as any)?.code || (/RECIPIENT_NOT_REACHABLE/i.test(message) ? "RECIPIENT_NOT_REACHABLE" : ""));
-        const verifiedProviderFailure = status >= 400 && status < 500;
+        const verifiedProviderFailure = providerCode === "RECIPIENT_NOT_REACHABLE" || /(?:invalid|unknown|unreachable|undeliverable|not reachable|not valid|incorrect).{0,40}(?:recipient|phone|number)|(?:recipient|phone|number).{0,40}(?:invalid|unknown|unreachable|undeliverable|not reachable|not valid|incorrect)/i.test(message);
         const unreachableRecipient = channel === "whatsapp" && providerCode === "RECIPIENT_NOT_REACHABLE";
         const attemptedRecipient = String((error as any)?.recipient || deliveryPayload.recipient_phone || "");
         await admin.from("notification_deliveries").update({
