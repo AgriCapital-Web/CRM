@@ -12,6 +12,7 @@ interface PlantationMarkerMember {
   label: string;
   info: string;
   color?: string;
+  alert?: boolean;
 }
 interface PlantationMarker {
   id: string;
@@ -21,6 +22,7 @@ interface PlantationMarker {
   info: string;
   color?: string;
   members?: PlantationMarkerMember[];
+  alert?: boolean;
 }
 interface SourceLocation {
   id: string;
@@ -117,7 +119,8 @@ export const PlantationsMap = () => {
             id: `plantation-${p.id}`, lat, lng,
             label: (client ? formatRecipientName(client.nom_complet, "client", client.nom, client.prenoms) : null) || ownerName || p.nom_plantation || p.id_unique || parcel?.id_unique || "Plantation",
             info: `Plantation • ${area} ha • ${locality} • Statut : ${p.statut_global || p.statut || "non renseigné"}`,
-            color: p.alerte_non_paiement || p.alerte_visite_retard ? "#dc2626" : String(p.statut_global || p.statut || "").toLowerCase() === "en_production" ? "#15803d" : "#16a34a",
+            color: "#dc2626",
+            alert: Boolean(p.alerte_non_paiement || p.alerte_visite_retard),
           });
         }
 
@@ -137,7 +140,7 @@ export const PlantationsMap = () => {
             id: `parcel-${parcel.id}`, lat, lng,
             label: names || ownerName || parcel.nom || parcel.id_unique || "Parcelle",
             info: `${parcel.surface_agricapital_ha || parcel.surface_totale_ha || 0} ha${parcel.village ? ` • ${parcel.village}` : ""} • Statut : ${parcel.statut || "non renseigné"}`,
-            color: ["disponible", "validee", "validée"].includes(String(parcel.statut || "").toLowerCase()) ? "#2563eb" : ["partiellement_attribuee", "partiellement attribuée"].includes(String(parcel.statut || "").toLowerCase()) ? "#d97706" : "#64748b",
+            color: "#dc2626",
           });
         }
 
@@ -158,7 +161,7 @@ export const PlantationsMap = () => {
             id: `client-${client.id}`, lat, lng,
             label: formatRecipientName(client.nom_complet, "client", client.nom, client.prenoms) || "Client",
             info: `Site client • Localité : ${locality}`,
-            color: "#2563eb",
+            color: "#dc2626",
           });
         }
         // Chaque plantation conserve son propre repère GPS : aucun regroupement,
