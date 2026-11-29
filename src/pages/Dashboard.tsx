@@ -22,8 +22,7 @@ import {
   Target, Tractor, LandPlot, UserRound, CheckCircle2, ChevronRight
 } from "lucide-react";
 import {
-  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, LineChart, Line
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
 
 const money = (n: number) =>
@@ -948,7 +947,7 @@ const Dashboard = () => {
                     ].map((item) => (
                       <div key={item.label} className="min-w-0 border-b border-border/70 pb-2 last:border-0">
                         <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs" title={item.label}>{item.label}</p>
-                        <p className="mt-1 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground sm:text-base" title={item.value}>{loading ? "…" : item.value}</p>
+                        <p className="mt-1 whitespace-nowrap text-[11px] font-semibold tabular-nums text-foreground sm:text-sm" title={item.value}>{loading ? "…" : item.value}</p>
                       </div>
                     ))}
                   </div>
@@ -1071,12 +1070,22 @@ div>
               <section aria-labelledby="dashboard-performance" className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm md:grid-cols-2 xl:grid-cols-3 sm:p-4">
                 <div className="md:col-span-2 xl:col-span-3"><h2 id="dashboard-performance" className="text-lg font-extrabold uppercase tracking-wide">Performance et répartition</h2></div>
 {teamPerformance.length > 0 && (
-                <Card>
-                  <CardHeader className="px-3 pb-1 pt-3"><CardTitle className="text-sm flex items-center gap-2"><Award className="h-4 w-4 text-primary" />Équipes</CardTitle></CardHeader>
-                  <CardContent className="p-3 pt-1"><div className="responsive-auto-grid">{teamPerformance.map((team) => (
-                    <div key={team.key} className="rounded-lg border p-2"><div className="flex items-center justify-between gap-3"><div><p className="font-semibold">{team.nom}</p><p className="text-xs text-muted-foreground">{team.type === "commercial" ? "Équipe commerciale" : "Équipe technique"}</p></div><Badge variant="secondary">{team.type === "commercial" ? team.clients+" client(s)" : team.interventions+" intervention(s)"}</Badge></div>{team.type === "commercial" && <p className="mt-1 text-xs text-muted-foreground">{num(team.hectares)} ha</p>}<div className="my-2 border-t border-border" role="separator" /><div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Membres de l’équipe</span><span className="font-semibold tabular-nums">{team.members}</span></div></div>
-                  ))}</div></CardContent>
-                </Card>
+                <div className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4 md:col-span-2 xl:col-span-3">
+                  <h3 className="mb-3 text-sm font-semibold">Équipes</h3>
+                  <div className="space-y-2">
+                    <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(70px,.6fr)_minmax(90px,.8fr)_minmax(90px,.8fr)] gap-3 border-b pb-2 text-[11px] font-semibold text-muted-foreground sm:grid">
+                      <span>Équipe</span><span>Membres</span><span>Activité réalisée</span><span>Surface suivie</span>
+                    </div>
+                    {teamPerformance.map((team) => (
+                      <div key={team.key} className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 border-b border-border/60 pb-2 last:border-0 sm:grid-cols-[minmax(0,1.5fr)_minmax(70px,.6fr)_minmax(90px,.8fr)_minmax(90px,.8fr)] sm:items-center">
+                        <div className="col-span-2 min-w-0 sm:col-span-1"><p className="truncate text-xs font-semibold" title={team.nom}>{team.nom}</p><p className="text-[10px] text-muted-foreground">{team.type === "commercial" ? "Équipe commerciale" : "Équipe technique"}</p></div>
+                        <div className="flex items-center justify-between text-xs sm:block"><span className="text-muted-foreground sm:hidden">Membres</span><span className="font-semibold tabular-nums">{team.members}</span></div>
+                        <div className="flex items-center justify-between text-xs sm:block"><span className="text-muted-foreground sm:hidden">Activité réalisée</span><span className="font-semibold tabular-nums">{team.type === "commercial" ? team.clients+" client(s)" : team.interventions+" intervention(s)"}</span></div>
+                        <div className="col-span-2 flex items-center justify-between text-xs sm:col-span-1 sm:block"><span className="text-muted-foreground sm:hidden">Surface suivie</span><span className="font-semibold tabular-nums">{team.type === "commercial" ? num(team.hectares)+" ha" : "—"}</span></div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
 
               {offerPerformance.length > 0 && canClients && <Card>
