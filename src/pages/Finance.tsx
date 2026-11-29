@@ -666,7 +666,7 @@ export default function Finance(){
       { label:"Prestations acceptées", value:money(independentPipeline), progress:independentForecast ? independentPipeline / independentForecast * 100 : 0, color:"bg-sky-600" },
       { label:"Encaissé · prestations", value:money(independentCollected), progress:independentPipeline ? independentCollected / independentPipeline * 100 : 0, color:"bg-emerald-600" },
       { label:"Reste à encaisser", value:money(independentOutstanding), progress:independentPipeline ? independentOutstanding / independentPipeline * 100 : 0, color:"bg-amber-500" },
-    ]} />}}
+    ]} />}
     <Tabs key={activeInitialTab} defaultValue={activeInitialTab}>
       <TabsList className={canView?"grid h-auto w-full min-w-0 grid-cols-2 gap-1.5 rounded-xl bg-muted/70 p-1.5 sm:grid-cols-4 xl:grid-cols-9":"grid h-auto w-full min-w-0 grid-cols-1 gap-1.5 rounded-xl bg-muted/70 p-1.5"}>
         {canView && <TabsTrigger value="journal" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><Wallet className="mb-1 h-4 w-4 shrink-0" />Journal financier</TabsTrigger>}
