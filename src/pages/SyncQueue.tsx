@@ -2,6 +2,7 @@ import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -90,22 +91,13 @@ export function SyncQueueContent() {
         </div>
       </div>
 
-      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {[
-          { l: "Fichiers en file", v: fileStats.total },
-          { l: "Prêts à envoyer", v: fileStats.pending },
-          { l: "En attente de reprise", v: fileStats.waiting },
-          { l: "Échecs fichiers", v: fileStats.error },
-          { l: "Écritures réseau", v: httpStats.total },
-        ].map((s) => (
-          <Card key={s.l} className="min-w-0">
-            <CardContent className="p-3 sm:p-4">
-              <p className="text-xs text-muted-foreground">{s.l}</p>
-              <p className="text-xl font-bold">{s.v}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <MetricProgressList items={[
+        { label: "Fichiers en file", value: fileStats.total, color: "bg-emerald-600" },
+        { label: "Prêts à envoyer", value: fileStats.pending, color: "bg-green-700" },
+        { label: "En attente de reprise", value: fileStats.waiting, color: "bg-amber-600" },
+        { label: "Échecs fichiers", value: fileStats.error, color: "bg-rose-600" },
+        { label: "Écritures réseau", value: httpStats.total, color: "bg-teal-600" },
+      ]} />
 
       <div className="max-w-xl"><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher une requête, une opération ou un fichier…" /></div>
 
