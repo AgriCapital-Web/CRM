@@ -2033,3 +2033,31 @@ button > span, [role="button"] > span {
   padding: .35rem;
   box-sizing: content-box;
 }
+
+
+/* Règle globale : aucun libellé de carte ne passe sur deux lignes. */
+@layer components {
+  main [data-slot="card"] [data-slot="card-title"],
+  main [data-slot="card"] .crm-indicator-label,
+  main [data-slot="card"] .text-muted-foreground,
+  main [data-slot="card"] > div > div > label,
+  main [data-slot="card"] h3,
+  main [data-slot="card"] h4 {
+    display: block;
+    min-width: 0 !important;
+    max-width: 100%;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+    hyphens: none !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  main [data-slot="card"] [data-slot="card-title"] {
+    flex-wrap: nowrap !important;
+  }
+  main [data-slot="card"] .crm-indicator-label,
+  main [data-slot="card"] .text-muted-foreground {
+    line-height: 1.15 !important;
+  }
+}
