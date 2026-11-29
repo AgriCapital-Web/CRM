@@ -71,6 +71,12 @@ async function sendWebPush(contact: Contact, title: string, body: string, dedupe
   return sent;
 }
 
+function isAgriCapitalInternalContact(record:any):boolean {
+  const uniqueId=String(record?.id_unique||"").trim().toUpperCase();
+  const exactName=String(record?.nom_complet||record?.nom||"").trim().toLocaleLowerCase("fr-FR");
+  return record?.is_internal===true||uniqueId==="AC-INTERNAL"||exactName==="agricapital";
+}
+
 type Contact = {
   source_type: string; source_id: string; user_id?: string | null; crm_party_id?: string | null;
   nom_complet?: string | null; nom?: string | null; prenoms?: string | null; email?: string | null; telephone?: string | null; telephone_secondaire?: string | null; whatsapp?: string | null; telephone_secondaire_whatsapp_numero?: string | null;
@@ -704,7 +710,7 @@ async function hydrateContacts(rows: Contact[]): Promise<Contact[]> {
  const fetched=await Promise.all(groups.map(async([table,types])=>{const ids=[...new Set(rows.filter(r=>(types as readonly string[]).includes(r.source_type)).map(r=>r.source_id))];if(!ids.length)return[table,new Map()] as const;const {data,error}=await admin.from(table).select("*").in("id",ids);if(error)throw error;return[table,new Map((data||[]).map((r:any)=>[r.id,r]))] as const;}));
  const maps=new Map(fetched),out:Contact[]=[];
   const clientRecords=[...(maps.get("clients")?.values()||[])];
-  const internalClientIds=clientRecords.filter((record:any)=>record.is_internal===true).map((record:any)=>record.id);
+  const internalClientIds=clientRecords.filter((record:any)=>isAgriCapitalInternalContact(record)).map((record:any)=>record.id);
   const internalPartyIds=new Set<string>();
   if(internalClientIds.length){
     const {data:internalLinks,error:internalLinksError}=await admin.from("crm_party_links")
@@ -735,7 +741,7 @@ async function hydrateContacts(rows: Contact[]): Promise<Contact[]> {
   if(original.source_type==="prospect")table=maps.get("prospects")?.has(original.source_id)?"prospects":"leads";
   if(original.source_type==="proprietaire_foncier")table=maps.get("proprietaires_terres")?.has(original.source_id)?"proprietaires_terres":"clients";
   const record:any=table?maps.get(table)?.get(original.source_id):null;if(!record)continue;
-  if(table==="clients"&&record.is_internal===true)continue;
+  if(isAgriCapitalInternalContact(record))continue;
   if(table==="crm_parties"&&internalPartyIds.has(String(record.id)))continue;
   if(internalPartyIds.has(partyIdByRecord.get(original.source_id)||""))continue;
  const c:Contact={...original,...record,source_type:original.source_type,source_id:original.source_id,user_id:original.user_id||record.user_id||null,crm_party_id:table==="crm_parties"?String(record.id):(partyIdByRecord.get(original.source_id)||null),
