@@ -734,10 +734,10 @@ async function hydrateContacts(rows: Contact[]): Promise<Contact[]> {
   if(table==="clients"&&record.is_internal===true)continue;
   if(table==="crm_parties"&&internalPartyIds.has(String(record.id)))continue;
   if(internalPartyIds.has(partyIdByRecord.get(original.source_id)||""))continue;
- const c:Contact={...original,...record,source_type:original.source_type,source_id:original.source_id,user_id:original.user_id||record.user_id||null,crm_party_id:partyIdByRecord.get(original.source_id)||null,
+ const c:Contact={...original,...record,source_type:original.source_type,source_id:original.source_id,user_id:original.user_id||record.user_id||null,crm_party_id:table==="crm_parties"?String(record.id):(partyIdByRecord.get(original.source_id)||null),
  nom:record.nom||null, prenoms:record.prenoms||null,
  nom_complet:record.nom_complet||record.display_name||[record.prenoms,record.nom].filter(Boolean).join(" ")||record.denomination_sociale||original.nom_complet||null,
- email:original.email||record.email||null,telephone:record.telephone||(record.telephone_local?String(record.telephone_indicatif||"+225")+record.telephone_local:null)||record.phone||original.telephone||record.whatsapp||null,
+ email:original.email||record.email||null,telephone:record.telephone||(record.telephone_local?String(record.telephone_indicatif||"+225")+record.telephone_local:null)||record.phone||original.telephone||null,
  telephone_secondaire:record.telephone_secondaire||record.secondary_phone||null,whatsapp:record.whatsapp||null,
  telephone_principal_whatsapp:record.telephone_principal_whatsapp??record.whatsapp_primary??false,telephone_secondaire_whatsapp:record.telephone_secondaire_whatsapp??record.whatsapp_secondary??false,
  telephone_indicatif:record.telephone_indicatif||null,telephone_local:record.telephone_local||null,whatsapp_indicatif:record.whatsapp_indicatif||null,whatsapp_local:record.whatsapp_local||null,
@@ -761,9 +761,75 @@ async function resolveContacts(criteria: Record<string,unknown>){
  const priority=(c:Contact)=>c.source_type==="client"||c.source_type==="beneficiaire_particulier"?0:c.source_type==="lead"?1:c.source_type==="prospect"?2:c.source_type.includes("proprietaire_foncier")?3:c.source_type.startsWith("cotitulaire")?4:c.source_type==="equipe"?5:c.source_type==="utilisateur"?6:7;
  hydrated.sort((a,b)=>priority(a)-priority(b));
  const unique=new Map<string,Contact>();
- for(const c of hydrated){const key=c.user_id||c.crm_party_id||c.email?.toLowerCase()||c.whatsapp||c.telephone||c.source_type+":"+c.source_id;if(!unique.has(key))unique.set(key,c);}
+ for(const c of hydrated){const key=c.crm_party_id||c.user_id||c.email?.toLowerCase()||phoneCandidates(c)[0]||c.whatsapp||c.source_type+":"+c.source_id;if(!unique.has(key))unique.set(key,c);}
  return [...unique.values()];
 }
+function dedupeNotificationContacts(input: Contact[]): Contact[] {
+  const priority=(c:Contact)=>c.source_type==="client"||c.source_type==="beneficiaire_particulier"?0:c.source_type==="lead"?1:c.source_type==="prospect"?2:c.source_type.includes("proprietaire_foncier")?3:c.source_type.startsWith("cotitulaire")?4:c.source_type==="equipe"?5:c.source_type==="utilisateur"?6:7;
+  const ordered=[...input].sort((a,b)=>priority(a)-priority(b));
+  const unique=new Map<string,Contact>();
+  for(const contact of ordered){
+    const key=contact.crm_party_id||contact.user_id||contact.email?.trim().toLowerCase()||phoneCandidates(contact)[0]||contact.source_type+":"+contact.source_id;
+    if(!unique.has(key))unique.set(key,contact);
+  }
+  return [...unique.values()];
+}
+
+async function fallbackSmsAfterVerifiedFailure(deliveryId: string): Promise<{sent:number;skipped?:string;errors?:string[]}> {
+  const {data:primary,error}=await admin.from("notification_deliveries").select("*").eq("id",deliveryId).maybeSingle();
+  if(error)throw error;
+  if(!primary||primary.canal!=="sms"||primary.statut!=="echoue")return{sent:0,skipped:"Échec SMS non confirmé."};
+  const meta=primary.metadata&&typeof primary.metadata==="object"?primary.metadata:{};
+  if(meta.failure_verified!==true||meta.fallback_of_delivery_id)return{sent:0,skipped:"Échec définitif non établi ou relais déjà utilisé."};
+  const {data:contactRows,error:contactError}=await hydrateContacts([{
+    source_type:String(primary.source_type),source_id:String(primary.source_id),user_id:primary.user_id||null,
+    nom_complet:primary.recipient_name||null,email:primary.recipient_email||null,telephone:primary.recipient_phone||null,
+  }]);
+  if(contactError)throw contactError;
+  const contact=contactRows[0];
+  if(!contact)return{sent:0,skipped:"Fiche destinataire introuvable."};
+  const candidates=phoneCandidates(contact);
+  const failedPrimary=normalizeWhatsAppRecipient(primary.recipient_phone,null);
+  const secondary=candidates.find((phone)=>phone!==failedPrimary);
+  if(!secondary)return{sent:0,skipped:"Aucun numéro secondaire valide."};
+  const identity=String(meta.crm_party_id||contact.crm_party_id||"");
+  let query=admin.from("notification_deliveries")
+    .select("id,source_type,source_id,canal,statut,metadata")
+    .neq("id",primary.id);
+  if(primary.campaign_id)query=query.eq("campaign_id",primary.campaign_id);
+  else if(primary.automation_id)query=query.eq("automation_id",primary.automation_id);
+  else if(meta.event_key)query=query.contains("metadata",{event_key:meta.event_key});
+  else return{sent:0,skipped:"Contexte de campagne ou d'événement absent."};
+  const {data:relatedRows,error:relatedError}=await query;
+  if(relatedError)throw relatedError;
+  const sameIdentity=(relatedRows||[]).filter((row:any)=>
+    row.source_id===primary.source_id||
+    (identity&&String(row.metadata?.crm_party_id||"")===identity)
+  );
+  const otherPendingOrAccepted=sameIdentity.find((row:any)=>
+    row.statut!=="echoue"&&row.statut!=="annule"
+  );
+  if(otherPendingOrAccepted)return{sent:0,skipped:"Même message déjà envoyé, accepté ou encore en attente sur un autre canal ou une autre fiche."};
+  const fallbackContact:Contact={
+    ...contact,telephone:secondary,telephone_local:null,telephone_indicatif:null,
+    telephone_secondaire:null,telephone_secondaire_local:null,telephone_secondaire_indicatif:null,
+    telephone_candidates:[secondary],whatsapp_candidates:[],
+  };
+  const result=await deliver({
+    campaignId:primary.campaign_id||null,automationId:primary.automation_id||null,
+    canal:"sms",subject:null,content:String(primary.contenu||""),
+    contacts:[fallbackContact],
+    eventKey:meta.event_key?String(meta.event_key):undefined,
+    context:{fallback_of_delivery_id:primary.id,fallback_reason:"echec_primaire_confirme"},
+  });
+  await admin.from("notification_deliveries").update({
+    metadata:{...meta,fallback_attempted_at:new Date().toISOString(),fallback_number:secondary,
+      fallback_result:result.sent>0?"accepted":result.failed>0?"failed":"skipped",
+      fallback_skip_reason:result.errors?.[0]||null}
+  }).eq("id",primary.id);
+  return{sent:result.sent,errors:result.errors};
+}
+
 async function deliver(args: {
   campaignId?: string | null; automationId?: string | null; canal: string;
   subject?: string | null; content: string; contacts: Contact[];
@@ -772,13 +838,14 @@ async function deliver(args: {
   let sent = 0, failed = 0;
   const failureReasons: string[] = [];
   const routingPolicy = await getNotificationRoutingPolicy();
+  const contacts = dedupeNotificationContacts(args.contacts);
   const needsSenndoMedia = Boolean(args.mediaAttachments?.length) && (
     args.canal === "whatsapp" ||
     (["auto", "sms", "email_sms"].includes(args.canal) &&
-      args.contacts.some((contact) => resolveAutomaticChannel(contact, routingPolicy) === "whatsapp"))
+      contacts.some((contact) => resolveAutomaticChannel(contact, routingPolicy) === "whatsapp"))
   );
   const preparedMedia = args.mediaAttachments?.length && needsSenndoMedia ? await prepareMedia(args.mediaAttachments) : [];
-  for (const contact of args.contacts) {
+  for (const contact of contacts) {
     const phoneChannel = resolveAutomaticChannel(contact, routingPolicy);
     const channels = args.canal === "auto"
       ? (phoneChannel ? [phoneChannel] : [])
@@ -894,6 +961,10 @@ async function deliver(args: {
           requested_channel: args.canal,
           routing_rule: channel === "sms" ? "CI:+225=>SMS" : channel === "whatsapp" ? "INTERNATIONAL=>WHATSAPP" : "EXPLICIT",
           sms_max_characters: routingPolicy.sms_max_characters,
+          crm_party_id: contact.crm_party_id || null,
+          fallback_of_delivery_id: args.context?.fallback_of_delivery_id || null,
+          fallback_reason: args.context?.fallback_reason || null,
+          sms_destination_role: channel === "sms" && !contact.telephone && !contact.telephone_local && contact.telephone_secondaire ? "secondaire_absence_principal" : "principal",
         },
       };
 
@@ -1019,6 +1090,7 @@ async function deliver(args: {
         // A provider timeout may happen after delivery. Do not retry automatically:
         // doing so could send a duplicate message to the same recipient.
         const providerCode = String((error as any)?.code || (/RECIPIENT_NOT_REACHABLE/i.test(message) ? "RECIPIENT_NOT_REACHABLE" : ""));
+        const verifiedProviderFailure = status >= 400 && status < 500;
         const unreachableRecipient = channel === "whatsapp" && providerCode === "RECIPIENT_NOT_REACHABLE";
         const attemptedRecipient = String((error as any)?.recipient || deliveryPayload.recipient_phone || "");
         await admin.from("notification_deliveries").update({
@@ -1029,6 +1101,7 @@ async function deliver(args: {
             attempted_recipient: attemptedRecipient || null,
             provider_code: providerCode || null,
             retryable: !outcomeUncertain && !unreachableRecipient,
+            failure_verified: verifiedProviderFailure,
           },
           provider_status: String((error as any)?.providerStatus || status || "error"),
           erreur: outcomeUncertain ? "Résultat fournisseur incertain ; vérification manuelle requise pour éviter un doublon. " + failureReason : failureReason,
@@ -1040,6 +1113,10 @@ async function deliver(args: {
         }).eq("id", attemptId);
         // En mode automatique, un résultat de livraison incertain interdit le repli vers un autre canal :
         // le premier message a peut-être été délivré malgré le timeout.
+        if (channel === "sms" && verifiedProviderFailure && !args.context?.fallback_of_delivery_id) {
+          const fallback = await fallbackSmsAfterVerifiedFailure(delivery.id);
+          if (fallback.sent > 0) { failed = Math.max(0, failed - 1); sent += fallback.sent; }
+        }
         if (args.canal === "auto" && outcomeUncertain) break;
       }
     }
@@ -1556,6 +1633,12 @@ serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const mode = body.mode || "status";
+    if (mode === "fallback_sms") {
+      if (!(await internalAuthorized(req))) return json(req, { error: "Non autorise" }, 401);
+      const deliveryId=String(body.delivery_id||"").trim();
+      if(!deliveryId)return json(req,{error:"delivery_id requis"},400);
+      return json(req,{ok:true,result:await fallbackSmsAfterVerifiedFailure(deliveryId)});
+    }
     if (mode === "run_automations") {
       if (!(await internalAuthorized(req))) return json(req, { error: "Non autorise" }, 401);
       return json(req, { ok: true, results: await runScheduledAutomations() });
