@@ -2118,3 +2118,57 @@ button > span, [role="button"] > span {
     font-size: clamp(.56rem, 2.25vw, .78rem) !important;
   }
 }
+
+/* AgriCapital 1.9.4 — indicateurs en lignes, sans cartes individuelles. */
+@layer components {
+  .kpi-grid, .crm-prospects-stat-grid { min-width: 0; align-items: stretch; }
+  .kpi-grid > [data-slot="card"], .crm-prospects-stat-grid > [data-slot="card"] {
+    min-width: 0 !important; overflow: visible !important; border: 0 !important;
+    border-radius: 0 !important; background: transparent !important;
+    box-shadow: none !important; transform: none !important;
+  }
+  .kpi-grid > [data-slot="card"] [data-slot="card-content"],
+  .crm-prospects-stat-grid > [data-slot="card"] [data-slot="card-content"] {
+    min-width: 0; height: 100%; padding: .5rem .55rem !important;
+  }
+  .kpi-grid > [data-slot="card"] .crm-indicator-icon,
+  .crm-prospects-stat-grid > [data-slot="card"] .crm-indicator-icon,
+  .kpi-grid > [data-slot="card"] [class*="bg-primary/10"][class*="rounded-lg"],
+  .crm-prospects-stat-grid > [data-slot="card"] [class*="bg-primary/10"][class*="rounded-lg"] {
+    display: none !important;
+  }
+  .kpi-grid > [data-slot="card"] .crm-indicator-label,
+  .crm-prospects-stat-grid > [data-slot="card"] .crm-indicator-label,
+  .kpi-grid > [data-slot="card"] [data-slot="card-content"] p:first-child {
+    display: block; min-width: 0; max-width: 100%; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap !important;
+    font-size: clamp(.62rem, 1.15vw, .76rem); line-height: 1.25;
+  }
+  .kpi-grid > [data-slot="card"] .crm-indicator-value,
+  .crm-prospects-stat-grid > [data-slot="card"] .crm-indicator-value,
+  .kpi-grid > [data-slot="card"] [data-slot="card-content"] .tabular-nums {
+    display: block; min-width: 0; max-width: 100%; overflow: visible !important;
+    text-overflow: clip !important; white-space: nowrap !important;
+    font-size: clamp(.68rem, 1.5vw, .95rem) !important; line-height: 1.2;
+    font-weight: 650; letter-spacing: -.025em; font-variant-numeric: tabular-nums;
+  }
+  .kpi-grid > [data-slot="card"]:focus-visible, .kpi-grid > [data-slot="card"]:hover,
+  .crm-prospects-stat-grid > [data-slot="card"]:focus-visible,
+  .crm-prospects-stat-grid > [data-slot="card"]:hover {
+    background: hsl(var(--primary) / .045) !important; outline-offset: 2px;
+  }
+}
+@media (max-width: 767px) {
+  .kpi-grid > [data-slot="card"], .crm-prospects-stat-grid > [data-slot="card"] {
+    border-bottom: 1px solid hsl(var(--border) / .65) !important;
+  }
+  .kpi-grid > [data-slot="card"] [data-slot="card-content"],
+  .crm-prospects-stat-grid > [data-slot="card"] [data-slot="card-content"] {
+    padding: .45rem .35rem !important;
+  }
+  .kpi-grid > [data-slot="card"] .crm-indicator-value,
+  .crm-prospects-stat-grid > [data-slot="card"] .crm-indicator-value,
+  .kpi-grid > [data-slot="card"] [data-slot="card-content"] .tabular-nums {
+    font-size: clamp(.58rem, 2.6vw, .82rem) !important;
+  }
+}
