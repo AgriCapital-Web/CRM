@@ -2233,13 +2233,11 @@ table [data-slot="table-row"], table tr { height: auto !important; }
 @media (max-width:767px) { .metric-progress-item { padding:.45rem .5rem; } .metric-progress-item > div:first-child { gap:.25rem; } .metric-progress-item span, .metric-progress-item strong { font-size:.68rem; } }
 
 /* Titres homogènes : noirs et affirmés dans toutes les pages du CRM. */
-main h1, main h2, main h3, main h4, main [data-slot="card-title"] { color:#111827 !important; font-weight:700 !important; }
-.dark main h1, .dark main h2, .dark main h3, .dark main h4, .dark main [data-slot="card-title"] { color:#f3f4f6 !important; }
+h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot="alert-dialog-title"] { color:#111827 !important; font-weight:700 !important; }
+.dark h1, .dark h2, .dark h3, .dark h4, .dark [data-slot="card-title"], .dark [data-slot="dialog-title"], .dark [data-slot="alert-dialog-title"] { color:#f3f4f6 !important; }
 
 /* Repère cartographique clignotant tant qu’une alerte reste active. */
 @keyframes agricapital-alert-pulse { 0%,100% { opacity:1; filter:drop-shadow(0 0 0 rgba(220,38,38,0)); } 50% { opacity:.35; filter:drop-shadow(0 0 9px rgba(220,38,38,.95)); } }
 .agricapital-alert-marker .agricapital-alert-pulse { animation:agricapital-alert-pulse 1s ease-in-out infinite; transform-origin:center; }
-
-@media (min-width:768px) { .metric-progress-item > div:last-child { height:.65rem; } }
 
 @media (min-width:768px) { .metric-progress-item > div:last-child { height:.65rem; } }
