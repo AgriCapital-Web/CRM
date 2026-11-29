@@ -288,8 +288,8 @@ export default function Commissions() {
                           <TableCell>{d.type_commission === "bonus_palier" ? "Bonus mensuel" : formatTableRecipientName(d.client?.nom_complet,"client",d.client?.nom,d.client?.prenoms)}</TableCell>
                           <TableCell>{d.type_commission === "bonus_palier" ? d.offre_code === "GLOBAL" ? "Toutes offres" : ({ PALMINVEST: "PalmInvest", TERRAPALM: "TerraPalm", PALMTERROIR_ESSENTIELLE: "PalmTerroir — Essentielle", PALMTERROIR_FLEXIBLE: "PalmTerroir — Flexible" } as Record<string, string>)[d.offre_code] || d.offre_code || "—" : d.client?.famille_offre || d.client?.formule_code || "—"}{d.client?.formule_nom ? ` · ${d.client.formule_nom}` : ""}</TableCell>
                           <TableCell><Badge variant="outline">{typeLabel(d.type_commission)}</Badge></TableCell>
-                          <TableCell>{d.type_commission === "acquisition" && d.client?.famille_offre === "PALMINVEST" ? money(d.montant_base) + " ha" : money(d.montant_base)}</TableCell>
-                          <TableCell>{d.type_commission === "acquisition" && d.client?.famille_offre === "PALMINVEST" ? money(d.taux_commission) + " FCFA/ha" : Number(d.taux_commission || 0) > 0 ? `${d.taux_commission}%` : "—"}</TableCell>
+                          <TableCell>{d.type_commission === "acquisition" && d.client?.famille_offre === "PALMINVEST" ? Number(d.montant_base).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha" : money(d.montant_base)}</TableCell>
+                          <TableCell>{d.type_commission === "acquisition" && d.client?.famille_offre === "PALMINVEST" ? money(d.taux_commission) + "/ha" : Number(d.taux_commission || 0) > 0 ? `${d.taux_commission}%` : "—"}</TableCell>
                           <TableCell className="font-semibold">{money(d.montant_commission)}</TableCell>
                           <TableCell>{money(d.paidAmount || 0)}</TableCell>
                           <TableCell className="font-semibold">{money(d.remainingAmount || 0)}</TableCell>
