@@ -25,7 +25,7 @@ import { getCachedItems, STORES } from "@/lib/offlineDb";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Target, TrendingUp, Users, MapPin, PhoneCall, ArrowRight, Copy, Plus, Phone, Mail, MessageCircle, Contact, Eye, Pencil, MoreHorizontal } from "lucide-react";
+import { Target, TrendingUp, Users, MapPin, PhoneCall, ArrowRight, Copy, Plus, Phone, Mail, MessageCircle, Contact, Eye, Pencil, MoreHorizontal, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { getSafeErrorMessage } from "@/lib/safeError";
@@ -431,6 +431,33 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
     onError: (e: any) => toast({ variant: "destructive", title: "Création impossible", description: getSafeErrorMessage(e) }),
   });
 
+  const deleteLeadOrProspect = useMutation({
+    mutationFn: async (record: any) => {
+      if (!can("leads.delete")) throw new Error("Votre rôle ne permet pas de supprimer les leads et prospects.");
+      if (!navigator.onLine) throw new Error("Une connexion Internet est nécessaire pour supprimer ce dossier.");
+      const prospectId = record.prospect_id || (record._record_type === "prospect" ? record.id : null);
+      const leadId = record._record_type === "prospect" ? (record.lead_id || null) : (record.lead_id || record.id);
+      // Supprimer d'abord le prospect : sa clé étrangère peut empêcher la suppression du lead lié.
+      if (prospectId) {
+        const { error } = await (supabase as any).from("prospects").delete().eq("id", prospectId);
+        if (error) throw error;
+      }
+      if (leadId) {
+        const { error } = await (supabase as any).from("leads").delete().eq("id", leadId);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["leads"] });
+      qc.invalidateQueries({ queryKey: ["prospects"] });
+      qc.invalidateQueries({ queryKey: ["lead_historique"] });
+      qc.invalidateQueries({ queryKey: ["lead_relances"] });
+      setSelected(null);
+      toast({ title: "Dossier supprimé" });
+    },
+    onError: (e: any) => toast({ variant: "destructive", title: "Suppression impossible", description: getSafeErrorMessage(e) }),
+  });
+
   const addRelance = useMutation({
     mutationFn: async () => {
       const user = (await supabase.auth.getUser()).data.user;
@@ -711,6 +738,19 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
                                 <DropdownMenuItem onSelect={() => openOfficialLeadForm(l, "edit")}><Pencil className="mr-2 h-4 w-4" />Modifier</DropdownMenuItem>
                               )}
                               <DropdownMenuItem onSelect={() => startContact(l)}><Contact className="mr-2 h-4 w-4" />Contacter</DropdownMenuItem>
+                              {can("leads.delete") && (
+                                <DropdownMenuItem
+                                  className="text-destructive focus:text-destructive"
+                                  disabled={deleteLeadOrProspect.isPending}
+                                  onSelect={() => {
+                                    const kind = l._record_type === "prospect" || l.etape_pipeline === "prospect" ? "prospect" : "lead";
+                                    const name = formatStructuredTablePersonName(l.nom, l.prenoms, l.nom_complet);
+                                    if (window.confirm(`Supprimer définitivement le ${kind} « ${name} » et son éventuel dossier lié ? Cette action est irréversible.`)) {
+                                      deleteLeadOrProspect.mutate(l);
+                                    }
+                                  }}
+                                ><Trash2 className="mr-2 h-4 w-4" />Supprimer</DropdownMenuItem>
+                              )}
                               {(l.etape_pipeline || "lead") === "lead" && l.statut !== "converti" && (l.type_lead === "proprietaire_foncier" ? can("proprietaires.create") : can("clients.create")) && (
                                 <DropdownMenuItem disabled={!canUpdateLeads} onSelect={() => { setConvertLead(l); setConvertOpen(true); }}><ArrowRight className="mr-2 h-4 w-4" />Convertir en prospect / client</DropdownMenuItem>
                               )}
