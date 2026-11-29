@@ -680,7 +680,7 @@ export default function Finance(){
       </TabsList>
       {canView && <TabsContent value="entrees" className="mt-3 min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Entrées financières</h2>{canManage&&<Button onClick={()=>setEntryFormOpen(true)}><Plus className="mr-2 h-4 w-4"/>Nouvelle entrée</Button>}</div>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <div className="kpi-grid grid grid-cols-2 gap-2 lg:grid-cols-5">
           {[
             {label:"Entrées validées",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree").reduce((a,t)=>a+Number(t.amount||0),0)},
             {label:"Financements",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="financement").reduce((a,t)=>a+Number(t.amount||0),0)},
