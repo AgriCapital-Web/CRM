@@ -13,7 +13,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
       showOutsideDays={showOutsideDays}
       className={cn("p-2 sm:p-2", className)}
       classNames={{
-        months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
+        months: "flex flex-col sm:flex-row space-y-2 sm:space-x-3 sm:space-y-0",
         month: "space-y-2",
         caption: "flex justify-center pt-0.5 relative items-center",
         caption_label: "text-sm font-medium",
