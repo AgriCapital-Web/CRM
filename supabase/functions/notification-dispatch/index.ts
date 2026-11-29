@@ -419,41 +419,28 @@ async function finishGlobalSend(recipient: string, channel: string, content: str
 }
 
 async function sendSms(contact: Contact, content: string, dedupeKey: string, dedupeScope?: string) {
+  // A campaign sends to one contact number only: the primary number.
+  // The secondary number is never used as a fallback, even if the provider rejects
+  // the primary number, to prevent one person receiving the same campaign twice.
   const candidates = contact.telephone_candidates?.length ? contact.telephone_candidates : phoneCandidates(contact);
-  if (!candidates.length) throw new Error("Aucun numéro de téléphone disponible");
+  const to = candidates[0];
+  if (!to) throw new Error("Aucun numéro de téléphone principal disponible");
   const client = await getSenndoClient();
-  let lastError: unknown = null;
-  for (let index = 0; index < candidates.length; index++) {
-    const to = candidates[index];
-    try {
-      const smsText = assertSmsLength(normalizeSms(content));
-      await claimGlobalSend(to, "sms", smsText, dedupeScope);
-      try {
-        const result = await client.sendMessage({
-          channel: "sms", to, text: smsText,
-          ...(to.startsWith("+225") ? { senderId: "AgriCapital" } : {}),
-          idempotencyKey: index === 0 ? dedupeKey : dedupeKey + ":telephone-secondaire",
-        });
-        await finishGlobalSend(to, "sms", smsText, result.id || null, dedupeScope);
-        return { provider: "senndo", messageId: result.id || null, content: smsText, to };
-      } catch (sendError) {
-        const status = Number((sendError as any)?.status || (sendError as any)?.statusCode || 0);
-        if (status >= 400 && status < 500) await releaseGlobalSend(to, "sms", smsText, dedupeScope);
-        throw sendError;
-      }
-    } catch (error) {
-      lastError = error;
-      if (index === candidates.length - 1) throw error;
-      const status = Number((error as any)?.status || (error as any)?.statusCode || 0);
-      const message = String((error as any)?.message || "");
-      const recipientRejected = [400,404,422].includes(status) || /invalid.{0,20}(phone|number|recipient)|(phone|number|recipient).{0,20}invalid/i.test(message);
-      // En cas de timeout ou d'erreur réseau, la livraison du premier SMS est incertaine :
-      // ne jamais envoyer sur le second numéro et risquer un doublon.
-      if (!recipientRejected) throw error;
-      console.warn("[Senndo SMS] Numéro principal explicitement refusé; essai du secondaire", { sourceId: contact.source_id, status });
-    }
+  const smsText = assertSmsLength(normalizeSms(content));
+  await claimGlobalSend(to, "sms", smsText, dedupeScope);
+  try {
+    const result = await client.sendMessage({
+      channel: "sms", to, text: smsText,
+      ...(to.startsWith("+225") ? { senderId: "AgriCapital" } : {}),
+      idempotencyKey: dedupeKey,
+    });
+    await finishGlobalSend(to, "sms", smsText, result.id || null, dedupeScope);
+    return { provider: "senndo", messageId: result.id || null, content: smsText, to };
+  } catch (error) {
+    const status = Number((error as any)?.status || (error as any)?.statusCode || 0);
+    if (status >= 400 && status < 500) await releaseGlobalSend(to, "sms", smsText, dedupeScope);
+    throw error;
   }
-  throw lastError instanceof Error ? lastError : new Error("Échec de l’envoi SMS sur les numéros disponibles");
 }
 async function resolveWhatsAppSenderSession(): Promise<{ apiKey: string; senderSessionId: string; senderPhone: string }> {
   const [{ data: apiKey, error: apiError }, { data: configuredPhone, error: phoneError }] = await Promise.all([
@@ -713,6 +700,14 @@ async function hydrateContacts(rows: Contact[]): Promise<Contact[]> {
  const fetched=await Promise.all(groups.map(async([table,types])=>{const ids=[...new Set(rows.filter(r=>(types as readonly string[]).includes(r.source_type)).map(r=>r.source_id))];if(!ids.length)return[table,new Map()] as const;const {data,error}=await admin.from(table).select("*").in("id",ids);if(error)throw error;return[table,new Map((data||[]).map((r:any)=>[r.id,r]))] as const;}));
  const maps=new Map(fetched),out:Contact[]=[];
   const clientRecords=[...(maps.get("clients")?.values()||[])];
+  const internalClientIds=clientRecords.filter((record:any)=>record.is_internal===true).map((record:any)=>record.id);
+  const internalPartyIds=new Set<string>();
+  if(internalClientIds.length){
+    const {data:internalLinks,error:internalLinksError}=await admin.from("crm_party_links")
+      .select("party_id").eq("module_code","clients").in("record_id",internalClientIds);
+    if(internalLinksError)throw internalLinksError;
+    for(const link of internalLinks||[])internalPartyIds.add(String(link.party_id));
+  }
   const offerIds=[...new Set([
     ...rows.map(r=>r.offre_id),
     ...clientRecords.map((r:any)=>r.offre_id),
@@ -728,6 +723,8 @@ async function hydrateContacts(rows: Contact[]): Promise<Contact[]> {
   if(original.source_type==="prospect")table=maps.get("prospects")?.has(original.source_id)?"prospects":"leads";
   if(original.source_type==="proprietaire_foncier")table=maps.get("proprietaires_terres")?.has(original.source_id)?"proprietaires_terres":"clients";
   const record:any=table?maps.get(table)?.get(original.source_id):null;if(!record)continue;
+  if(table==="clients"&&record.is_internal===true)continue;
+  if(table==="crm_parties"&&internalPartyIds.has(String(record.id)))continue;
  const c:Contact={...original,...record,source_type:original.source_type,source_id:original.source_id,user_id:original.user_id||record.user_id||null,
  nom:record.nom||null, prenoms:record.prenoms||null,
  nom_complet:record.nom_complet||record.display_name||[record.prenoms,record.nom].filter(Boolean).join(" ")||record.denomination_sociale||original.nom_complet||null,
