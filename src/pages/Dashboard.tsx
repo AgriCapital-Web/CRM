@@ -1037,7 +1037,7 @@ const Dashboard = () => {
                         </div>
                       ))}
                     </div>
-                  </
+                  </div>
                 </section>
               )}
 
@@ -1060,8 +1060,6 @@ const Dashboard = () => {
                       ))}
                     </CardContent>
                   </Card>
-
-div>
                 </div>
                 </section>
               )}
