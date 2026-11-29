@@ -2003,3 +2003,33 @@ button > span, [role="button"] > span {
   .crm-indicator-label { font-size: .65rem; }
   .crm-indicator-value { font-size: clamp(.72rem, 3.35vw, .95rem); }
 }
+
+
+@media (max-width: 767px) {
+  .kpi-grid.crm-three-col-mobile {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    gap: .4rem !important;
+  }
+  .kpi-grid.crm-three-col-mobile .crm-indicator-card [data-slot="card-content"] {
+    gap: .35rem;
+    padding: .5rem !important;
+  }
+  .kpi-grid.crm-three-col-mobile .crm-indicator-icon {
+    width: 1.55rem;
+    height: 1.55rem;
+  }
+  .kpi-grid.crm-three-col-mobile .crm-indicator-label { font-size: .58rem; }
+  .kpi-grid.crm-three-col-mobile .crm-indicator-value { font-size: clamp(.66rem, 2.8vw, .82rem); }
+}
+/* Cohérence des icônes dans les grilles KPI des autres modules. */
+.kpi-grid > [data-slot="card"] svg.lucide:not(.recharts-surface):not(.recharts-layer) {
+  color: hsl(var(--primary));
+}
+.kpi-grid > [data-slot="card"] > [data-slot="card-content"] > div > svg.lucide {
+  flex: 0 0 auto;
+  border-radius: .6rem;
+  background: hsl(var(--primary) / .1);
+  padding: .35rem;
+  box-sizing: content-box;
+}
