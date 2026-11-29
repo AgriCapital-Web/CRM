@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Badge } from "@/components/ui/badge";
 import { Users, Sprout, CreditCard, TrendingUp, MapPin, Target, Wrench, DollarSign } from "lucide-react";
 
@@ -177,50 +178,20 @@ export const RoleDashboard = () => {
         )}
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-3">
-          {showCommercialKPIs && (
-            <>
-              <div className="text-center p-2 bg-background rounded-lg">
-                <Users className="h-4 w-4 mx-auto text-primary mb-1" />
-                <div className="text-lg font-bold">{stats.totalClients}</div>
-                <div className="text-xs text-muted-foreground">Clients de ma zone</div>
-              </div>
-              <div className="text-center p-2 bg-background rounded-lg">
-                <DollarSign className="h-4 w-4 mx-auto text-amber-600 mb-1" />
-                <div className="money-value text-sm font-bold">{formatMontant(stats.totalPaiements)}</div>
-                <div className="text-xs text-muted-foreground">Encaissés — zone</div>
-              </div>
-            </>
-          )}
-          {showTechKPIs && (
-            <>
-              <div className="text-center p-2 bg-background rounded-lg">
-                <Sprout className="h-4 w-4 mx-auto text-green-600 mb-1" />
-                <div className="text-lg font-bold">{stats.totalPlantations}</div>
-                <div className="text-xs text-muted-foreground">Plantations — zone</div>
-              </div>
-              <div className="text-center p-2 bg-background rounded-lg">
-                <TrendingUp className="h-4 w-4 mx-auto text-blue-600 mb-1" />
-                <div className="text-lg font-bold">{stats.totalHectares.toFixed(1)}</div>
-                <div className="text-xs text-muted-foreground">Hectares — zone</div>
-              </div>
-            </>
-          )}
-          {!showCommercialKPIs && !showTechKPIs && (
-            <>
-              <div className="text-center p-2 bg-background rounded-lg">
-                <Users className="h-4 w-4 mx-auto text-primary mb-1" />
-                <div className="text-lg font-bold">{stats.totalClients}</div>
-                <div className="text-xs text-muted-foreground">Clients</div>
-              </div>
-              <div className="text-center p-2 bg-background rounded-lg">
-                <Sprout className="h-4 w-4 mx-auto text-green-600 mb-1" />
-                <div className="text-lg font-bold">{stats.totalPlantations}</div>
-                <div className="text-xs text-muted-foreground">Plantations</div>
-              </div>
-            </>
-          )}
-        </div>
+        <MetricProgressList items={[
+          ...(showCommercialKPIs ? [
+            { label: "Clients de ma zone", value: stats.totalClients, color: "bg-emerald-600" },
+            { label: "Encaissés — zone", value: formatMontant(stats.totalPaiements), progress: 100, color: "bg-amber-600" },
+          ] : []),
+          ...(showTechKPIs ? [
+            { label: "Plantations — zone", value: stats.totalPlantations, color: "bg-green-700" },
+            { label: "Hectares — zone", value: stats.totalHectares.toFixed(1) + " ha", progress: 100, color: "bg-teal-600" },
+          ] : []),
+          ...(!showCommercialKPIs && !showTechKPIs ? [
+            { label: "Clients", value: stats.totalClients, color: "bg-emerald-600" },
+            { label: "Plantations", value: stats.totalPlantations, color: "bg-green-700" },
+          ] : []),
+        ]} />
       </CardContent>
     </Card>
   );
