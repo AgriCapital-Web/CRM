@@ -1940,3 +1940,66 @@ button > span, [role="button"] > span {
     line-height: 1.05 !important;
   }
 }
+
+
+/* Indicateurs compacts : variantes mobiles demandées et icônes homogènes. */
+@layer components {
+  .crm-two-col-mobile { min-width: 0; }
+  .crm-indicator-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid hsl(var(--border) / .8);
+    border-radius: .9rem;
+    background: hsl(var(--card));
+    box-shadow: 0 2px 12px hsl(var(--foreground) / .04);
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  .crm-indicator-card:hover {
+    border-color: hsl(var(--primary) / .35);
+    box-shadow: 0 5px 18px hsl(var(--foreground) / .07);
+    transform: translateY(-1px);
+  }
+  .crm-indicator-icon {
+    display: flex;
+    width: 2.15rem;
+    height: 2.15rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: .7rem;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary) / .1);
+  }
+  .crm-indicator-label {
+    overflow: hidden;
+    color: hsl(var(--muted-foreground));
+    font-size: .72rem;
+    font-weight: 550;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .crm-indicator-value {
+    max-width: 100%;
+    overflow: hidden;
+    color: hsl(var(--foreground));
+    font-size: clamp(.82rem, 1.35vw, 1.22rem);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 767px) {
+  .kpi-grid.crm-two-col-mobile {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    gap: .55rem !important;
+  }
+  .crm-indicator-card [data-slot="card-content"] { padding: .65rem !important; }
+  .crm-indicator-icon { width: 1.85rem; height: 1.85rem; border-radius: .6rem; }
+  .crm-indicator-label { font-size: .65rem; }
+  .crm-indicator-value { font-size: clamp(.72rem, 3.35vw, .95rem); }
+}
