@@ -103,7 +103,7 @@ const RelancesLeadsProspects = () => {
       <div><Button variant="ghost" size="sm" onClick={() => navigate("/leads")} className="-ml-2 mb-2"><ArrowLeft className="mr-2 h-4 w-4"/>Retour aux leads et prospects</Button><h1 className="flex items-center gap-2 text-2xl font-bold"><CalendarClock className="h-6 w-6 text-primary"/>Suivi des leads et prospects</h1><p className="mt-1 text-sm text-muted-foreground">Toutes les fiches actives, avec leur prochaine échéance ou la mention « À planifier ».</p></div>
       <Button variant="outline" onClick={() => refetch()}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
     </div>
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="kpi-grid grid grid-cols-2 gap-3 sm:grid-cols-4">
       <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Dossiers actifs</p><p className="mt-1 text-2xl font-bold">{rows.length}</p></CardContent></Card>
       <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Leads</p><p className="mt-1 text-2xl font-bold">{rows.filter((row:any)=>row._type==="Lead").length}</p></CardContent></Card>
       <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Prospects</p><p className="mt-1 text-2xl font-bold">{rows.filter((row:any)=>row._type==="Prospect").length}</p></CardContent></Card>
