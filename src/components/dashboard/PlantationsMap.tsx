@@ -11,6 +11,7 @@ interface PlantationMarkerMember {
   lng: number;
   label: string;
   info: string;
+  color?: string;
 }
 interface PlantationMarker {
   id: string;
@@ -18,6 +19,7 @@ interface PlantationMarker {
   lng: number;
   label: string;
   info: string;
+  color?: string;
   members?: PlantationMarkerMember[];
 }
 interface SourceLocation {
@@ -46,13 +48,13 @@ export const PlantationsMap = () => {
       try {
         const [plantRes, clientRes, parcelRes, campementRes, villageRes, ownerRes] = await Promise.all([
           (supabase as any).from("plantations")
-            .select("id,id_unique,nom_plantation,latitude,longitude,localisation_gps_lat,localisation_gps_lng,localisation_source_url,localisation_reference_plantation_id,localisation_distance_m,superficie_ha,surface_reellement_plantee,village_nom,village,localite,parcelle_id,client_id")
+            .select("id,id_unique,nom_plantation,latitude,longitude,localisation_gps_lat,localisation_gps_lng,localisation_source_url,localisation_reference_plantation_id,localisation_distance_m,superficie_ha,surface_reellement_plantee,village_nom,village,localite,parcelle_id,client_id,statut,statut_global,alerte_non_paiement,alerte_visite_retard")
             .range(0, 99999),
           (supabase as any).from("clients")
             .select("id,nom_complet,nom,prenoms,parcelle_id,campement_id,village_id,localite,total_hectares,latitude,longitude")
             .range(0, 99999),
           (supabase as any).from("parcelles")
-            .select("id,id_unique,nom,proprietaire_id,localisation_gps_lat,localisation_gps_lng,surface_totale_ha,surface_agricapital_ha,village")
+            .select("id,id_unique,nom,proprietaire_id,localisation_gps_lat,localisation_gps_lng,surface_totale_ha,surface_agricapital_ha,village,statut")
             .range(0, 99999),
           (supabase as any).from("campements").select("id,nom").range(0, 99999),
           (supabase as any).from("villages").select("id,nom").range(0, 99999),
@@ -114,7 +116,8 @@ export const PlantationsMap = () => {
           out.push({
             id: `plantation-${p.id}`, lat, lng,
             label: (client ? formatRecipientName(client.nom_complet, "client", client.nom, client.prenoms) : null) || ownerName || p.nom_plantation || p.id_unique || parcel?.id_unique || "Plantation",
-            info: `Superficie : ${area} ha • Localité : ${locality}`,
+            info: `Plantation • ${area} ha • ${locality} • Statut : ${p.statut_global || p.statut || "non renseigné"}`,
+            color: p.alerte_non_paiement || p.alerte_visite_retard ? "#dc2626" : String(p.statut_global || p.statut || "").toLowerCase() === "en_production" ? "#15803d" : "#16a34a",
           });
         }
 
@@ -133,7 +136,8 @@ export const PlantationsMap = () => {
           out.push({
             id: `parcel-${parcel.id}`, lat, lng,
             label: names || ownerName || parcel.nom || parcel.id_unique || "Parcelle",
-            info: `${parcel.surface_agricapital_ha || parcel.surface_totale_ha || 0} ha${parcel.village ? ` • ${parcel.village}` : ""}`,
+            info: `${parcel.surface_agricapital_ha || parcel.surface_totale_ha || 0} ha${parcel.village ? ` • ${parcel.village}` : ""} • Statut : ${parcel.statut || "non renseigné"}`,
+            color: ["disponible", "validee", "validée"].includes(String(parcel.statut || "").toLowerCase()) ? "#2563eb" : ["partiellement_attribuee", "partiellement attribuée"].includes(String(parcel.statut || "").toLowerCase()) ? "#d97706" : "#64748b",
           });
         }
 
@@ -154,6 +158,7 @@ export const PlantationsMap = () => {
             id: `client-${client.id}`, lat, lng,
             label: formatRecipientName(client.nom_complet, "client", client.nom, client.prenoms) || "Client",
             info: `Site client • Localité : ${locality}`,
+            color: "#2563eb",
           });
         }
         // Chaque plantation conserve son propre repère GPS : aucun regroupement,
@@ -177,16 +182,20 @@ export const PlantationsMap = () => {
 
   return (
     <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-          <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-          Carte interactive des clients et plantations
-          {siteCount > 0 && (
-            <span className="ml-auto text-xs font-normal text-muted-foreground">
-              {siteCount} site(s) · {markers.length} repère(s) GPS
-            </span>
-          )}
-        </CardTitle>
+      <CardHeader className="space-y-3 pb-2">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <CardTitle className="flex min-w-0 items-center gap-2 text-sm sm:text-base">
+            <MapPin className="h-4 w-4 shrink-0 text-primary" />
+            <span>Carte du patrimoine agricole</span>
+          </CardTitle>
+          <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">{siteCount} site(s)</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-emerald-600"/>Plantations</span>
+          <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-blue-600"/>Parcelles et clients</span>
+          <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-amber-600"/>Parcelles à suivre</span>
+          <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-red-600"/>Alerte</span>
+        </div>
       </CardHeader>
       <CardContent className="p-2 sm:p-4">
         {loading ? (
@@ -200,7 +209,7 @@ export const PlantationsMap = () => {
             <p className="text-center text-sm text-muted-foreground">Aucune localisation GPS disponible</p>
           </div>
         ) : (
-          <div className="h-[220px] w-full overflow-hidden rounded-lg sm:h-[400px]">
+          <div className="h-[300px] w-full overflow-hidden rounded-lg border sm:h-[480px]">
               <InteractiveMap mode="view" markers={markers} height="100%" className="h-full w-full rounded-lg" />
             </div>
         )}
