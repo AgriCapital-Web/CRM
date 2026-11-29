@@ -2,7 +2,7 @@
   "name": "AgriCapital 360",
   "short_name": "AgriCapital 360",
   "description": "La plateforme métier intelligente d’AgriCapital : équipes, clients, opérations agricoles, finances et documents.",
-  "theme_color": "#087d47",
+  "theme_color": "#00643C",
   "background_color": "#ffffff",
   "display": "standalone",
   "orientation": "any",
@@ -25,5 +25,5 @@
   "dir": "ltr",
   "author": "Inocent KOFFI",
   "publisher": "AgriCapital SARL",
-  "version": "1.8.0"
+  "version": "1.9.4"
 }
