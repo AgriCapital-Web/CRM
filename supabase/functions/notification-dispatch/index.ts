@@ -733,6 +733,7 @@ async function hydrateContacts(rows: Contact[]): Promise<Contact[]> {
   const record:any=table?maps.get(table)?.get(original.source_id):null;if(!record)continue;
   if(table==="clients"&&record.is_internal===true)continue;
   if(table==="crm_parties"&&internalPartyIds.has(String(record.id)))continue;
+  if(internalPartyIds.has(partyIdByRecord.get(original.source_id)||""))continue;
  const c:Contact={...original,...record,source_type:original.source_type,source_id:original.source_id,user_id:original.user_id||record.user_id||null,crm_party_id:partyIdByRecord.get(original.source_id)||null,
  nom:record.nom||null, prenoms:record.prenoms||null,
  nom_complet:record.nom_complet||record.display_name||[record.prenoms,record.nom].filter(Boolean).join(" ")||record.denomination_sociale||original.nom_complet||null,
