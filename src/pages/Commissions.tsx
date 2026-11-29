@@ -9,6 +9,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -217,11 +218,12 @@ export default function Commissions() {
             <Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
           </div>
 
-          <div className="kpi-grid crm-two-col-mobile crm-indicator-grid grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {[["Total", stats.total, DollarSign], ["À valider", stats.aValider, Clock3], ["À payer", stats.aPayer, CheckCircle], ["Payées", stats.payees, TrendingUp]].map(([label, value, Icon]: any) =>
-              <Card key={label} className="crm-indicator-card"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Icon className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">{label}</p><div className="crm-indicator-value">{money(value)}</div></div></CardContent></Card>
-            )}
-          </div>
+          <MetricProgressList items={[
+            { label:"Total", value:money(stats.total), progress:100 },
+            { label:"À valider", value:money(stats.aValider), progress:stats.total ? stats.aValider / stats.total * 100 : 0, color:"bg-amber-500" },
+            { label:"À payer", value:money(stats.aPayer), progress:stats.total ? stats.aPayer / stats.total * 100 : 0, color:"bg-sky-600" },
+            { label:"Payées", value:money(stats.payees), progress:stats.total ? stats.payees / stats.total * 100 : 0, color:"bg-emerald-600" },
+          ]} />
 
           <Card><CardContent className="p-3"><div className="relative max-w-xl"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un commercial, un client ou une offre" className="pl-10" /></div></CardContent></Card>
 
