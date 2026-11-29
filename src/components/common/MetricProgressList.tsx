@@ -17,6 +17,7 @@ interface MetricProgressListProps {
 export function MetricProgressList({ items, className = "" }: MetricProgressListProps) {
   const max = Math.max(1, ...items.map((item) => Number(item.progress ?? item.value) || 0));
   const palette = ["bg-emerald-600", "bg-sky-600", "bg-amber-500", "bg-violet-600", "bg-rose-600", "bg-cyan-600", "bg-orange-500"];
+  const sharedColor = items.length > 1 && items.every((item) => item.color && item.color === items[0].color);
   return (
     <div className={`metric-progress-list min-w-0 ${className}`}>
       {items.map((item, index) => {
