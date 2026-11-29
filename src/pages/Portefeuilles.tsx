@@ -281,8 +281,8 @@ export default function Portefeuilles(){
                   <TableCell>{c.type_commission==="bonus_palier"?(c.offre_code==="GLOBAL"?"Toutes offres":({PALMINVEST:"PalmInvest",TERRAPALM:"TerraPalm",PALMTERROIR_ESSENTIELLE:"PalmTerroir — Essentielle",PALMTERROIR_FLEXIBLE:"PalmTerroir — Flexible"} as Record<string,string>)[c.offre_code]||c.offre_code||"—"):(c.client?.famille_offre||"—")}{c.client?.formule_nom?` · ${c.client.formule_nom}`:""}</TableCell>
                   <TableCell><Badge variant="outline">{c.type_commission==="acquisition"?"Vente commerciale":c.type_commission==="recouvrement_mensuel"?"Recouvrement mensuel":c.type_commission==="bonus_palier"?"Bonus mensuel":c.type_commission==="technique"?"Commission technique":c.type_commission==="mobilisation_fonciere"?"Mobilisation foncière":c.type_commission||"—"}</Badge></TableCell>
                   <TableCell>{c.paiement?.reference||"—"}</TableCell>
-                  <TableCell>{c.type_commission==="acquisition"&&c.client?.famille_offre==="PALMINVEST"?money(c.montant_base)+" ha":money(c.montant_base)}</TableCell>
-                  <TableCell>{c.type_commission==="acquisition"&&c.client?.famille_offre==="PALMINVEST"?money(c.taux_commission)+" FCFA/ha":Number(c.taux_commission||0)>0?`${c.taux_commission}%`:"—"}</TableCell>
+                  <TableCell>{c.type_commission==="acquisition"&&c.client?.famille_offre==="PALMINVEST"?Number(c.montant_base).toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha":money(c.montant_base)}</TableCell>
+                  <TableCell>{c.type_commission==="acquisition"&&c.client?.famille_offre==="PALMINVEST"?money(c.taux_commission)+"/ha":Number(c.taux_commission||0)>0?`${c.taux_commission}%`:"—"}</TableCell>
                   <TableCell className="font-semibold">{money(c.montant_commission)}</TableCell>
                   <TableCell>{c.periode?format(new Date(c.periode),"dd/MM/yyyy"):"—"}</TableCell>
                 </TableRow>)}</TableBody></Table>
