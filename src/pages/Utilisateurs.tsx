@@ -371,7 +371,6 @@ const Utilisateurs = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Liste des utilisateurs</CardTitle>
           <div className="flex items-center gap-2 mt-4">
             <Search className="h-4 w-4 text-muted-foreground" />
             <Input
@@ -384,7 +383,7 @@ const Utilisateurs = () => {
         </CardHeader>
         <CardContent>
           <div className="w-full max-w-full overflow-x-auto">
-          <Table searchable={false} paginate={false} className="responsive-data-table">
+          <Table searchable={false} paginate={false} toolbarTitle="Liste des utilisateurs" exportFileName="liste-utilisateurs" className="responsive-data-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Nom complet</TableHead>
