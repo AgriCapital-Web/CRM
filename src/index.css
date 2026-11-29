@@ -281,10 +281,8 @@ All colors MUST be HSL.
     .login-brand-mobile__logo { width: min(100%, 1040px); }
   }
 
-  /* Smooth scrolling */
-  html {
-    scroll-behavior: smooth;
-  }
+  /* Le défilement reste natif pour éviter les retours de scroll involontaires. */
+  html { scroll-behavior: auto; }
   
   /* Hide scrollbar but keep functionality */
   .hide-scrollbar {
@@ -2225,3 +2223,19 @@ table [data-slot="table-row"], table tr { height: auto !important; }
 .kpi-grid .crm-indicator-icon, .kpi-grid > * svg { display: none !important; }
 .kpi-grid .crm-indicator-label { font-size: 0.7rem !important; line-height: 1.15 !important; }
 .kpi-grid .crm-indicator-value { font-size: 0.9rem !important; line-height: 1.2 !important; font-weight: 700 !important; }
+
+
+/* Indicateurs compacts : deux colonnes sur mobile, une seule ligne sur ordinateur. */
+.metric-progress-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; align-items:stretch; }
+.metric-progress-list.metric-progress-three-mobile { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.metric-progress-item { min-width:0; }
+@media (min-width:768px) { .metric-progress-list, .metric-progress-list.metric-progress-three-mobile { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); grid-template-columns:none; gap:.65rem; overflow-x:auto; } }
+@media (max-width:767px) { .metric-progress-item { padding:.45rem .5rem; } .metric-progress-item > div:first-child { gap:.25rem; } .metric-progress-item span, .metric-progress-item strong { font-size:.68rem; } }
+
+/* Titres homogènes : noirs et affirmés dans toutes les pages du CRM. */
+main h1, main h2, main h3, main h4, main [data-slot="card-title"] { color:#111827 !important; font-weight:700 !important; }
+.dark main h1, .dark main h2, .dark main h3, .dark main h4, .dark main [data-slot="card-title"] { color:#f3f4f6 !important; }
+
+/* Repère cartographique clignotant tant qu’une alerte reste active. */
+@keyframes agricapital-alert-pulse { 0%,100% { opacity:1; filter:drop-shadow(0 0 0 rgba(220,38,38,0)); } 50% { opacity:.35; filter:drop-shadow(0 0 9px rgba(220,38,38,.95)); } }
+.agricapital-alert-marker .agricapital-alert-pulse { animation:agricapital-alert-pulse 1s ease-in-out infinite; transform-origin:center; }
