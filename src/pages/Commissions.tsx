@@ -217,9 +217,9 @@ export default function Commissions() {
             <Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
           </div>
 
-          <div className="kpi-grid grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <div className="kpi-grid crm-two-col-mobile crm-indicator-grid grid grid-cols-2 gap-2 lg:grid-cols-4">
             {[["Total", stats.total, DollarSign], ["À valider", stats.aValider, Clock3], ["À payer", stats.aPayer, CheckCircle], ["Payées", stats.payees, TrendingUp]].map(([label, value, Icon]: any) =>
-              <Card key={label}><CardContent className="p-3"><div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">{label}</span><Icon className="h-4 w-4 text-primary" /></div><div className="mt-2 text-lg font-bold">{money(value)}</div></CardContent></Card>
+              <Card key={label} className="crm-indicator-card"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Icon className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">{label}</p><div className="crm-indicator-value">{money(value)}</div></div></CardContent></Card>
             )}
           </div>
 
