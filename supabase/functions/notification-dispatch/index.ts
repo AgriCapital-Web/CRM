@@ -605,8 +605,12 @@ async function getNotificationRoutingPolicy(): Promise<NotificationRoutingPolicy
 }
 function resolveAutomaticChannel(contact: Contact, policy: NotificationRoutingPolicy): "sms" | "whatsapp" | null {
   const candidates = phoneCandidates(contact);
-  const destination = candidates[0] || normalizeWhatsAppRecipient(contact.whatsapp, contact.whatsapp_indicatif);
-  if (!destination) return null;
+  if (!candidates.length) {
+    // Un contact qui ne possède qu'un numéro explicitement déclaré WhatsApp
+    // doit rester joignable sur WhatsApp, même si ce numéro est ivoirien.
+    return normalizeWhatsAppRecipient(contact.whatsapp, contact.whatsapp_indicatif) ? "whatsapp" : null;
+  }
+  const destination = candidates[0];
   return destination.startsWith(policy.domestic_country_calling_code)
     ? policy.domestic_channel : policy.international_channel;
 }
