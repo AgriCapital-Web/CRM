@@ -1046,15 +1046,12 @@ const Dashboard = () => {
                 <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
                   <Card>
                     <CardHeader><CardTitle className="text-base flex items-center gap-2"><Tractor className="h-5 w-5 text-primary" />Parcours de plantation</CardTitle></CardHeader>
-                    <CardContent className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6 sm:gap-2">
+                    <CardContent className="min-w-0 space-y-1 p-3">
                       {cycle.map((c) => (
-                        <div key={c.label} title={c.label} className="flex min-h-[76px] min-w-0 flex-col justify-between rounded-md border bg-muted/20 p-2 sm:min-h-[84px] sm:rounded-lg sm:p-2.5">
-                          <p className="min-w-0 truncate text-[10px] font-medium leading-tight text-muted-foreground sm:text-xs">{c.label}</p>
-                          <div className="mt-1.5 flex min-w-0 flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5 sm:mt-2 sm:gap-x-2">
-                            <span className="min-w-0 truncate text-[11px] font-bold leading-tight tabular-nums sm:text-sm">{c.done}/{c.total}</span>
-                            <span className="shrink-0 text-[11px] font-semibold leading-tight tabular-nums sm:text-sm">{c.pct}%</span>
-                          </div>
-                          <Progress className="mt-1.5 h-1.5 sm:mt-2" value={c.pct} />
+                        <div key={c.label} title={c.label} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(68px,auto)_minmax(72px,1fr)] items-center gap-2 border-b border-border/60 py-2 last:border-0">
+                          <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{c.label}</span>
+                          <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-foreground">{c.done}/{c.total} · {c.pct}%</span>
+                          <Progress className="h-1.5 min-w-0" value={c.pct} />
                         </div>
                       ))}
                     </CardContent>
