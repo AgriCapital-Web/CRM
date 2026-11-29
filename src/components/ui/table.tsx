@@ -12,6 +12,7 @@ interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   exportable?: boolean;
   searchPlaceholder?: string;
   exportFileName?: string;
+  toolbarTitle?: string;
 }
 
 function flattenRows(nodes: React.ReactNode): React.ReactNode[] {
@@ -57,6 +58,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
       exportable = true,
       searchPlaceholder = "Rechercher dans ce tableau…",
       exportFileName = "agricapital-export",
+      toolbarTitle,
       ...props
     },
     ref,
@@ -149,7 +151,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
                   </button>
                 )}
               </div>
-            ) : <span />}
+            ) : !toolbarTitle ? <span /> : null}
             {exportable && (
               <Button type="button" variant="outline" size="sm" onClick={exportCsv} disabled={filteredRows.length === 0}>
                 <Download className="mr-2 h-4 w-4" />
