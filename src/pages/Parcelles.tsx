@@ -174,7 +174,7 @@ const Parcelles = () => {
             
           </div>
 
-          <MetricProgressList items={[
+          <MetricProgressList className="metric-progress-two-mobile" items={[
             { label:"Parcelles", value:parcelles.length, progress:100 },
             { label:"Surface", value:totalSurface.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:100, color:"bg-sky-600" },
             { label:"Part AgriCapital", value:totalAgri.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:totalSurface ? totalAgri / totalSurface * 100 : 0 },
@@ -191,7 +191,6 @@ const Parcelles = () => {
               <TableHeader><TableRow>
                 <TableHead>Parcelle</TableHead>
                 <TableHead>Propriété</TableHead>
-                <TableHead>Localisation</TableHead>
                 <TableHead>Total</TableHead>
                 <TableHead>Propriétaire</TableHead>
                 <TableHead>Part AgriCapital</TableHead>
@@ -201,7 +200,7 @@ const Parcelles = () => {
               </TableRow></TableHeader>
               <TableBody>
                 {loading ? <TableRow><TableCell colSpan={9} className="text-center py-8">Chargement…</TableCell></TableRow> :
-                filtered.length === 0 ? <TableRow><TableCell colSpan={10} className="text-center py-8">Aucune parcelle</TableCell></TableRow> :
+                filtered.length === 0 ? <TableRow><TableCell colSpan={9} className="text-center py-8">Aucune parcelle</TableCell></TableRow> :
                 filtered.map((p) => {
                   const parcelClients = clientsByParcel.get(p.id) || [];
                   const parcelLots = lotsByParcel.get(p.id) || [];
@@ -210,13 +209,12 @@ const Parcelles = () => {
                   return <TableRow key={p.id} role="button" tabIndex={0} aria-label={"Consulter la parcelle " + (p.nom || p.id_unique || "")} onClick={() => openParcel(p)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openParcel(p); } }} className="cursor-pointer hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <TableCell className="font-medium">{p.nom || p.village || "Parcelle"}</TableCell>
                     <TableCell><Badge variant={ownClient ? "secondary" : "default"} className={ownClient ? "border-[#22a45d]/35 bg-[#22a45d]/12 text-[#168348] dark:bg-[#22a45d]/20 dark:text-[#7be0a2]" : ""}>{ownClient ? "Propriété client" : "Foncier / partagé"}</Badge></TableCell>
-                    <TableCell className="text-xs">{[p.departements?.nom, p.sous_prefectures?.nom, p.village].filter(Boolean).join(" · ") || "—"}</TableCell>
                     <TableCell>{Number(p.surface_totale_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</TableCell>
                     <TableCell>{p.proprietaires_terres?.nom_complet ? (p.proprietaires_terres?.type_proprietaire === "personne_physique" ? formatTableRecipientName(p.proprietaires_terres.nom_complet, "client", p.proprietaires_terres.nom, p.proprietaires_terres.prenoms) : formatTablePersonName(p.proprietaires_terres.denomination_sociale || p.proprietaires_terres.nom_complet)) : (ownClient ? formatTableRecipientName(parcelClients[0]?.nom_complet, "client", parcelClients[0]?.nom, parcelClients[0]?.prenoms) : "—")}</TableCell>
                     <TableCell>{Number(p.surface_agricapital_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</TableCell>
                     <TableCell>{parcelLots.length || "—"}</TableCell>
                     <TableCell className="max-w-[280px] text-xs">
-                      {parcelClients.length ? parcelClients.map(c => <div key={c.id}>{formatTableRecipientName(c.nom_complet, "client", c.nom, c.prenoms)} · {c.total_hectares} ha</div>) : "—"}
+                      {parcelPlantations.length ? [...new Map(parcelPlantations.map((plantation: any) => clients.find((client: any) => client.id === plantation.client_id)).filter(Boolean).map((client: any) => [client.id, client])).values()].map((client: any) => <div key={client.id} className="font-medium text-foreground">{formatTableRecipientName(client.nom_complet, "client", client.nom, client.prenoms)} <span className="font-normal text-muted-foreground">· {client.total_hectares} ha</span></div>) : "—"}
                     </TableCell>
                     <TableCell><Badge>{statusLabel(p, parcelClients, parcelPlantations)}</Badge></TableCell><TableCell className="text-right"><div className="inline-flex gap-1" onClick={event => event.stopPropagation()}><Button type="button" size="icon" variant="ghost" aria-label="Consulter" onClick={() => openParcel(p)}><Eye className="h-4 w-4" /></Button>{canEditParcel && <Button type="button" size="icon" variant="ghost" aria-label="Modifier" onClick={() => { openParcel(p); setEditParcel(true); }}><Pencil className="h-4 w-4" /></Button>}</div></TableCell>
                   </TableRow>;
