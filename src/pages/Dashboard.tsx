@@ -950,7 +950,7 @@ const Dashboard = () => {
                       ].map(item => (
                         <div key={item.label} className={"min-w-0 rounded-lg border px-3 py-3 "+item.tone}>
                           <p className="text-[11px] font-semibold leading-snug text-slate-700">{item.label}</p>
-                          <p className={"mt-1 text-lg font-extrabold leading-tight tabular-nums sm:text-xl "+item.accent}>{loading ? "…" : item.value}{item.label.includes("Taux") ? "" : " FCFA"}</p>
+                          <p className={"mt-1 text-lg font-extrabold leading-tight tabular-nums sm:text-xl "+item.accent}>{loading ? "…" : item.value}</p>
                           <p className="mt-1 text-[10px] text-slate-500">{item.note}</p>
                         </div>
                       ))}
@@ -970,7 +970,7 @@ const Dashboard = () => {
                         <div key={item.label} className="min-w-0 rounded-lg border border-white/80 bg-white/80 p-2.5">
                           <div className="mb-1 flex items-center justify-between gap-2">
                             <span className="min-w-0 text-[11px] font-semibold text-slate-700">{item.label}</span>
-                            <strong className="shrink-0 text-xs font-bold tabular-nums text-slate-900">{loading ? "…" : item.formatted ? item.value : money(Number(item.value))+" FCFA"}</strong>
+                            <strong className="shrink-0 text-xs font-bold tabular-nums text-slate-900">{loading ? "…" : item.formatted ? item.value : money(Number(item.value))}</strong>
                           </div>
                           <div className="h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={item.color+" h-full rounded-full transition-all"} style={{width:Math.max(0,Math.min(100,Number(item.pct)||0))+"%"}} /></div>
                         </div>
@@ -1021,12 +1021,13 @@ const Dashboard = () => {
                       </div>
                     ) : k.label === "Développement commercial" ? (
                       <div className="grid min-w-0 gap-x-5 gap-y-2 sm:grid-cols-3">
-                        {k.metrics.map((metric: any) => {
+                        {k.metrics.map((metric: any, metricIndex: number) => {
+                          const barColors = ["bg-emerald-600", "bg-sky-600", "bg-amber-500", "bg-violet-600"];
                           const max = Math.max(1, ...k.metrics.map((item: any) => Number(item.value) || 0));
                           const pct = Math.min(100, (Number(metric.value) || 0) / max * 100);
                           return <Link key={metric.label} to={metric.href || k.href} className="min-w-0 border-b border-border/60 py-1.5">
                             <div className="mb-1 flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-800">{metric.label}</span><strong className="text-xs tabular-nums text-foreground">{loading ? "…" : num(metric.value)}</strong></div>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:pct+"%"}} /></div>
+                            <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className={"h-full rounded-full "+barColors[metricIndex % barColors.length]} style={{width:pct+"%"}} /></div>
                           </Link>;
                         })}
                       </div>
@@ -1122,12 +1123,12 @@ const Dashboard = () => {
 
               {offerPerformance.length > 0 && canClients && <div className="min-w-0 rounded-md border border-border bg-card p-2.5">
                 <h3 className="mb-2 text-xs font-semibold">Répartition par offre</h3>
-                <div className="space-y-1.5">{offerPerformance.map((item: any) => {
+                <div className="space-y-1.5">{offerPerformance.map((item: any, itemIndex: number) => {
                   const max = Math.max(1, ...offerPerformance.map((row: any) => Number(row.clients) || 0));
                   const pct = Math.min(100, (Number(item.clients) || 0) / max * 100);
                   return <div key={item.name} className="border-b border-border/60 pb-1 last:border-0">
                     <div className="mb-0.5 flex justify-between gap-2 text-[11px]"><span className="truncate font-medium">{item.name}</span><strong className="tabular-nums">{item.clients}</strong></div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:pct+"%"}} /></div>
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className={"h-full rounded-full "+["bg-sky-600","bg-emerald-600","bg-amber-500","bg-violet-600","bg-rose-600"][itemIndex % 5]} style={{width:pct+"%"}} /></div>
                   </div>;
                 })}</div>
               </div>}
