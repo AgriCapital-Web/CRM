@@ -1016,7 +1016,7 @@ const ProprietairesTerres = () => {
             </div>
           </div>
 
-          <MetricProgressList items={[
+          <MetricProgressList className="metric-progress-three-mobile" items={[
             { label: "Propriétaires", value: proprietaires.length, color: "bg-emerald-600" },
             { label: "Parcelles", value: proprietaires.reduce((s, p) => s + Number(p.parcelles?.[0]?.count || 0), 0), color: "bg-green-700" },
             { label: "Surface totale", value: proprietaires.reduce((s, p) => s + (p.surface_totale_ha || 0), 0).toLocaleString("fr-FR") + " ha", progress: 100, color: "bg-teal-600" },
