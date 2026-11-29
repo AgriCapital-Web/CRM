@@ -28,6 +28,7 @@ const money = (value: unknown) => new Intl.NumberFormat("fr-FR", { maximumFracti
 const percent = (value: unknown) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value ?? 0));
 const RULES = {
   partnerSale: "COMMERCIAL_ACQUISITION_PARTENAIRE",
+  palmInvestSale: "COMMERCIAL_ACQUISITION_PALMINVEST_PAR_HA",
   partnerRecovery: "COMMERCIAL_REC_PARTENAIRE_AN1",
   essentialSale: "COMMERCIAL_ACQUISITION_ESSENTIEL",
   essentialRecovery: "COMMERCIAL_REC_ESSENTIEL",
@@ -36,19 +37,13 @@ const RULES = {
   technical: "TECHNIQUE_MISE_EN_TERRE",
 } as const;
 
-const BONUS_OFFERS = [
-  { code: "PALMINVEST", label: "PalmInvest" },
-  { code: "TERRAPALM", label: "TerraPalm" },
-  { code: "PALMTERROIR_ESSENTIELLE", label: "PalmTerroir — Essentielle" },
-  { code: "PALMTERROIR_FLEXIBLE", label: "PalmTerroir — Flexible" },
-] as const;
 const BONUS_TIERS = [
   { index: 1, threshold: 10, amount: 15000 },
   { index: 2, threshold: 15, amount: 25000 },
   { index: 3, threshold: 20, amount: 35000 },
   { index: 4, threshold: 25, amount: 50000 },
 ] as const;
-const bonusRuleCode = (offer: string, index: number) => `COMMERCIAL_BONUS_${offer}_PALIER_${index}`;
+const bonusRuleCode = (index: number) => `COMMERCIAL_BONUS_GLOBAL_PALIER_${index}`;
 
 export default function GestionRemuneration() {
   const { toast } = useToast();
@@ -131,8 +126,8 @@ export default function GestionRemuneration() {
     </div>;
   };
 
-  const BonusRuleEditor = ({ offer, tier }: { offer: typeof BONUS_OFFERS[number]; tier: typeof BONUS_TIERS[number] }) => {
-    const code = bonusRuleCode(offer.code, tier.index);
+  const BonusRuleEditor = ({ tier }: { tier: typeof BONUS_TIERS[number] }) => {
+    const code = bonusRuleCode(tier.index);
     const row = byCode.get(code);
     if (!row) return <div className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">Palier {tier.index} — règle non configurée.</div>;
     return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(95px,125px)_minmax(110px,150px)] items-end gap-2 rounded-md border p-3">
@@ -167,7 +162,7 @@ export default function GestionRemuneration() {
           <TabsContent value="commercial-readonly" className="space-y-4">
             <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
               {[
-                { title: "PalmInvest", sale: RULES.partnerSale, recovery: RULES.partnerRecovery },
+                { title: "PalmInvest", sale: RULES.palmInvestSale, recovery: RULES.partnerRecovery, perHectare: true },
                 { title: "TerraPalm", sale: RULES.partnerSale, recovery: RULES.partnerRecovery },
                 { title: "PalmTerroir — Essentielle", sale: RULES.essentialSale, recovery: RULES.essentialRecovery },
                 { title: "PalmTerroir — Flexible", sale: RULES.flexibleSale, recovery: RULES.flexibleRecovery },
@@ -180,7 +175,7 @@ export default function GestionRemuneration() {
                       return <div key={rule.code} className="rounded-md border p-3">
                         <div className="font-medium text-sm">{rule.label}</div>
                         {row ? <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-lg font-semibold tabular-nums">{rule.unit === "money" ? `${money(row.montant)} FCFA` : `${percent(row.taux_pourcentage)} %`}</span>
+                          <span className="text-lg font-semibold tabular-nums">{rule.unit === "money" ? money(row.montant) + " FCFA" + ((section as any).perHectare && rule.code === section.sale ? " / ha" : "") : percent(row.taux_pourcentage) + " %"}</span>
                           <span className={`rounded-full px-2 py-1 text-xs ${row.actif === false ? "bg-muted text-muted-foreground" : "bg-green-100 text-green-800"}`}>{row.actif === false ? "Inactive" : "Active"}</span>
                         </div> : <p className="mt-2 text-sm text-muted-foreground">Règle non configurée dans la base de données.</p>}
                       </div>;
@@ -189,24 +184,17 @@ export default function GestionRemuneration() {
                 </Card>
               ))}
             </div>
-            <Card>
-              <CardHeader className="pb-3"><CardTitle className="text-base">Bonus mensuels par offre</CardTitle></CardHeader>
-              <CardContent className="grid gap-3 md:grid-cols-2">
-                {BONUS_OFFERS.map(offer => (
-                  <div key={offer.code} className="rounded-md border p-3">
-                    <div className="mb-2 font-semibold text-sm">{offer.label}</div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {BONUS_TIERS.map(tier => {
-                        const row = byCode.get(bonusRuleCode(offer.code, tier.index));
-                        return <div key={tier.index} className="rounded-md bg-muted/40 p-2">
-                          <div className="text-xs text-muted-foreground">{row?.annee_application ?? tier.threshold} ha</div>
-                          <div className="font-semibold tabular-nums">{row ? `${money(row.montant)} FCFA` : "Non configuré"}</div>
-                          {row && row.actif === false && <div className="text-[11px] text-muted-foreground">Inactive</div>}
-                        </div>;
-                      })}
-                    </div>
-                  </div>
-                ))}
+            <Card className="border-violet-200 bg-violet-50/40">
+              <CardHeader className="pb-3"><CardTitle className="text-base">Bonus mensuels</CardTitle><p className="text-xs text-muted-foreground">Les seuils sont calculés sur le total des hectares vendus par commercial, toutes offres confondues.</p></CardHeader>
+              <CardContent className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                {BONUS_TIERS.map(tier => {
+                  const row = byCode.get(bonusRuleCode(tier.index));
+                  return <div key={tier.index} className="rounded-lg border border-white bg-white/90 p-3">
+                    <div className="text-xs font-semibold text-slate-600">Palier {tier.index} · {row?.annee_application ?? tier.threshold} ha</div>
+                    <div className="mt-1 text-lg font-bold tabular-nums text-slate-900">{row ? money(row.montant) + " FCFA" : "Non configuré"}</div>
+                    {row && row.actif === false && <div className="text-[11px] text-muted-foreground">Inactif</div>}
+                  </div>;
+                })}
               </CardContent>
             </Card>
           </TabsContent>
@@ -227,7 +215,7 @@ export default function GestionRemuneration() {
           <Card className="min-w-0">
             <CardHeader className="pb-3"><CardTitle className="text-base">PalmInvest</CardTitle></CardHeader>
             <CardContent className="grid min-w-0 gap-3">
-              <RuleEditor code={RULES.partnerSale} label="Commission de vente — paiement unique" unit="money" />
+              <RuleEditor code={RULES.palmInvestSale} label="Commission de vente par hectare" unit="money" />
               <RuleEditor code={RULES.partnerRecovery} label="Commission sur chaque mensualité encaissée" unit="percent" />
             </CardContent>
           </Card>
@@ -253,17 +241,10 @@ export default function GestionRemuneration() {
             </CardContent>
           </Card>
         </div>
-        <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base">Bonus mensuels par offre</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            {BONUS_OFFERS.map(offer => (
-              <div key={offer.code} className="min-w-0 rounded-md border p-3">
-                <div className="mb-3 font-semibold">{offer.label}</div>
-                <div className="space-y-2">
-                  {BONUS_TIERS.map(tier => <BonusRuleEditor key={tier.index} offer={offer} tier={tier} />)}
-                </div>
-              </div>
-            ))}
+        <Card className="border-violet-200 bg-violet-50/40">
+          <CardHeader className="pb-3"><CardTitle className="text-base">Bonus mensuels</CardTitle><p className="text-xs text-muted-foreground">Un seul barème commun à tous les commerciaux, quelle que soit l’offre vendue.</p></CardHeader>
+          <CardContent className="grid gap-2 md:grid-cols-2">
+            {BONUS_TIERS.map(tier => <BonusRuleEditor key={tier.index} tier={tier} />)}
           </CardContent>
         </Card>
       </TabsContent>
