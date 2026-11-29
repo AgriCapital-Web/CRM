@@ -781,11 +781,10 @@ async function fallbackSmsAfterVerifiedFailure(deliveryId: string): Promise<{sen
   if(!primary||primary.canal!=="sms"||primary.statut!=="echoue")return{sent:0,skipped:"Échec SMS non confirmé."};
   const meta=primary.metadata&&typeof primary.metadata==="object"?primary.metadata:{};
   if(meta.failure_verified!==true||meta.fallback_of_delivery_id)return{sent:0,skipped:"Échec définitif non établi ou relais déjà utilisé."};
-  const {data:contactRows,error:contactError}=await hydrateContacts([{
+  const contactRows=await hydrateContacts([{
     source_type:String(primary.source_type),source_id:String(primary.source_id),user_id:primary.user_id||null,
     nom_complet:primary.recipient_name||null,email:primary.recipient_email||null,telephone:primary.recipient_phone||null,
   }]);
-  if(contactError)throw contactError;
   const contact=contactRows[0];
   if(!contact)return{sent:0,skipped:"Fiche destinataire introuvable."};
   const candidates=phoneCandidates(contact);
