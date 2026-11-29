@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -448,19 +449,14 @@ const Clients = () => {
             <Link to="/acquisitions/prestations-independantes" className="inline-flex h-9 items-center justify-center rounded-md border border-primary/30 bg-primary/5 px-3 text-sm font-medium text-primary hover:bg-primary/10">Prestations indépendantes</Link>
           </div>
 
-          <div className="kpi-grid crm-three-col-mobile grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-            {[
-              ["Clients", stats.total, UsersRound],
-              ["Actifs", stats.actifs, UserRound],
-              ["Inactifs", stats.inactifs, Ban],
-              ["Surface", formatHectares(stats.totalHectares) + " ha", LandPlot],
-              ["Non plantés", clientsNotYetPlanted, Sprout],
-              ["À planter", formatHectares(stats.superficieNonPlantee) + " ha", Sprout],
-            ].map(([label, value, Icon]: any) => (
-              <Card key={label} className="crm-indicator-card"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Icon className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">{label}</p><div className="crm-indicator-value">{value}</div></div></CardContent></Card>
-            ))}
-          </div>
-
+          <MetricProgressList items={[
+            { label:"Clients", value:stats.total, progress:100 },
+            { label:"Actifs", value:stats.actifs, progress:stats.total ? stats.actifs / stats.total * 100 : 0 },
+            { label:"Inactifs", value:stats.inactifs, progress:stats.total ? stats.inactifs / stats.total * 100 : 0, color:"bg-amber-500" },
+            { label:"Surface", value:formatHectares(stats.totalHectares) + " ha", progress:100, color:"bg-sky-600" },
+            { label:"Non plantés", value:clientsNotYetPlanted, progress:stats.total ? clientsNotYetPlanted / stats.total * 100 : 0, color:"bg-amber-500" },
+            { label:"À planter", value:formatHectares(stats.superficieNonPlantee) + " ha", progress:stats.totalHectares ? stats.superficieNonPlantee / stats.totalHectares * 100 : 0 },
+          ]} />
 
 
           {teamPerformance.length > 0 && (
