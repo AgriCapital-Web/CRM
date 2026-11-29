@@ -5,6 +5,7 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { PERMISSIONS } from "@/lib/roles";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -173,14 +174,12 @@ const Parcelles = () => {
             
           </div>
 
-          <div className="kpi-grid crm-two-col-mobile grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 crm-indicator-grid">
-            <Card className="crm-indicator-card"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Layers className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">Parcelles</p><div className="crm-indicator-value">{parcelles.length}</div></div></CardContent></Card>
-            <Card className="crm-indicator-card"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><MapPin className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">Surface</p><div className="crm-indicator-value">{totalSurface.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</div></div></CardContent></Card>
-            <Card className="crm-indicator-card"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Sprout className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">Part AgriCapital</p><div className="crm-indicator-value">{totalAgri.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</div></div></CardContent></Card>
-            <Card className="crm-indicator-card"><CardContent className="flex items-center gap-2 p-3"><span className="crm-indicator-icon"><Layers className="h-4 w-4"/></span><div className="min-w-0"><p className="crm-indicator-label">Lots disponibles</p><div className="crm-indicator-value">{totalLots}</div></div></CardContent></Card>
-          </div>
-
-          <div className="relative">
+          <MetricProgressList items={[
+            { label:"Parcelles", value:parcelles.length, progress:100 },
+            { label:"Surface", value:totalSurface.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:100, color:"bg-sky-600" },
+            { label:"Part AgriCapital", value:totalAgri.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:totalSurface ? totalAgri / totalSurface * 100 : 0 },
+            { label:"Lots disponibles", value:totalLots, progress:parcelles.length ? Math.min(100,totalLots / Math.max(1,parcelles.length) * 100) : 0, color:"bg-amber-500" },
+          ]} />sName="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Rechercher une parcelle, un propriétaire, un client ou un village…" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10" />
           </div>
