@@ -488,7 +488,7 @@ const GestionPaiements = () => {
 
           {canFinancialOverview && (
           <>
-          <div className="kpi-grid grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+          <div className="kpi-grid crm-two-col-mobile crm-indicator-grid grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
             <Card>
               <CardContent className="p-4">
                 <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
