@@ -816,8 +816,8 @@ async function fallbackSmsAfterVerifiedFailure(deliveryId: string): Promise<{sen
   };
   const result=await deliver({
     campaignId:primary.campaign_id||null,automationId:primary.automation_id||null,
-    canal:"sms",subject:null,content:String(primary.contenu||""),
-    contacts:[fallbackContact],
+    canal:"auto",subject:null,content:String(primary.contenu||""),
+    contacts:[fallbackContact],mediaAttachments:Array.isArray(primary.media_attachments)?primary.media_attachments:[],
     eventKey:meta.event_key?String(meta.event_key):undefined,
     context:{fallback_of_delivery_id:primary.id,fallback_reason:"echec_primaire_confirme"},
   });
