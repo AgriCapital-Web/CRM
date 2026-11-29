@@ -899,7 +899,7 @@ const Dashboard = () => {
     <ProtectedRoute>
       <MainLayout>
         <div className="min-w-0 space-y-5 animate-fade-in">
-          <div className="rounded-2xl bg-gradient-to-r from-primary to-primary/80 p-2.5 sm:p-6 text-primary-foreground shadow-lg">
+          <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary via-primary/95 to-emerald-900 p-3 text-primary-foreground shadow-lg sm:p-6">
             <div className="flex flex-row items-center gap-2 sm:gap-4">
               <div className="relative shrink-0">
                 <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full p-0.5 bg-gradient-to-br from-amber-400 via-transparent to-primary">
@@ -935,7 +935,7 @@ const Dashboard = () => {
             <section aria-label="Vue d’ensemble AgriCapital 360" className="space-y-3">
               <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">AgriCapital 360</p><h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Vue d’ensemble</h2></div><span className="text-xs text-muted-foreground">Actualisé à {connectionTime}</span></div>
               <div className="kpi-grid grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-                {canClients && <Link to="/clients" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Users className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Clients actifs</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.clientsActive)}</strong></Link>}
+                {canClients && <Link to="/clients" className="group min-h-[104px] min-w-0 rounded-xl border border-border/80 bg-card p-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md sm:p-4"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Users className="h-5 w-5" /></span><span className="mt-2 block truncate whitespace-nowrap text-xs font-medium text-muted-foreground">Clients actifs</span><strong className="mt-1 block truncate whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{loading ? "…" : num(stats.clientsActive)}</strong></Link>}
                 {canLeads && <Link to="/leads" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-700"><Target className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Leads & prospects</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.leads + stats.prospects)}</strong></Link>}
                 {canFinance && <Link to="/finance" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700"><Wallet className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Montant encaissé</span><strong className="mt-1 block text-lg font-bold tabular-nums sm:text-xl">{loading ? "…" : money(stats.collected)}</strong></Link>}
                 {canPayments && <Link to="/paiements" className="group min-h-[112px] rounded-xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-700"><AlertCircle className="h-5 w-5" /></span><span className="mt-3 block text-xs font-medium text-muted-foreground">Échéances en retard</span><strong className="mt-1 block text-2xl font-bold tabular-nums">{loading ? "…" : num(stats.overdueCount)}</strong></Link>}
@@ -973,8 +973,8 @@ const Dashboard = () => {
                         <div className="kpi-grid grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                           {k.metrics.map((metric: any) => (
                             <Link key={metric.label} to={metric.href || k.href} className="group flex min-h-[76px] min-w-0 flex-col justify-between rounded-xl border border-border bg-background p-3 transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                              <span title={metric.label} className="block min-w-0 whitespace-normal text-xs leading-snug text-muted-foreground">{metric.shortLabel || metric.label}</span>
-                              <span className="mt-2 block min-w-0 whitespace-normal text-base font-bold leading-tight tabular-nums text-foreground sm:text-lg">{loading ? "…" : metric.value}</span>
+                              <span className="mb-1 flex min-w-0 items-center gap-1.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5"/></span><span title={metric.label} className="block min-w-0 truncate whitespace-nowrap text-[11px] font-medium text-muted-foreground sm:text-xs">{metric.shortLabel || metric.label}</span></span>
+                              <span className="mt-1 block min-w-0 truncate whitespace-nowrap text-sm font-bold leading-tight tabular-nums text-foreground sm:text-base" title={String(metric.value)}>{loading ? "…" : metric.value}</span>
                             </Link>
                           ))}
                         </div>
@@ -982,8 +982,8 @@ const Dashboard = () => {
                         <div className="kpi-grid grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                           {k.metrics.map((metric: any) => (
                             <div key={metric.label} className="flex min-h-[76px] min-w-0 flex-col justify-between rounded-xl border border-border bg-background p-3">
-                              <span className={`min-w-0 leading-tight text-muted-foreground ${k.label === "Pilotage financier" || k.label === "Exploitation agricole" ? "text-left text-xs sm:text-sm" : "text-xs sm:text-sm"}`}>{metric.shortLabel || metric.label}</span>
-                              <span className={`mt-1 block min-w-0 text-xs font-bold leading-tight tabular-nums text-foreground sm:text-base ${k.label === "Pilotage financier" || k.label === "Exploitation agricole" ? "whitespace-normal text-left text-base sm:text-lg" : "break-words"}`}>{loading ? "…" : metric.value}</span>
+                              <span className="mb-1 flex min-w-0 items-center gap-1.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5"/></span><span title={metric.label} className="min-w-0 truncate whitespace-nowrap text-[11px] font-medium text-muted-foreground sm:text-xs">{metric.shortLabel || metric.label}</span></span>
+                              <span className="mt-1 block min-w-0 truncate whitespace-nowrap text-sm font-bold leading-tight tabular-nums text-foreground sm:text-base" title={String(metric.value)}>{loading ? "…" : metric.value}</span>
                             </div>
                           ))}
                         </div>
@@ -994,7 +994,7 @@ const Dashboard = () => {
               </section>
 
               {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
-                <section aria-labelledby="dashboard-operations" className="space-y-3 rounded-2xl border-2 border-sky-500/60 bg-sky-50/20 p-3 sm:p-4 dark:bg-sky-950/10">
+                <section aria-labelledby="dashboard-operations" className="space-y-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div><h2 id="dashboard-operations" className="text-lg font-extrabold uppercase tracking-wide">Opérations et suivi technique</h2></div>
                 <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
                   <Card>
@@ -1033,7 +1033,7 @@ const Dashboard = () => {
                 </section>
               )}
 
-              <section aria-labelledby="dashboard-performance" className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border-2 border-violet-500/60 bg-violet-50/20 p-3 md:grid-cols-2 xl:grid-cols-3 sm:p-4 dark:bg-violet-950/10">
+              <section aria-labelledby="dashboard-performance" className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm md:grid-cols-2 xl:grid-cols-3 sm:p-4">
                 <div className="md:col-span-2 xl:col-span-3"><h2 id="dashboard-performance" className="text-lg font-extrabold uppercase tracking-wide">Performance et répartition</h2></div>
 {teamPerformance.length > 0 && (
                 <Card>
@@ -1054,12 +1054,12 @@ const Dashboard = () => {
               </section>
 
               {(canPlantations || canClients || canPayments || canTechnical || canLeads) && (
-              <section aria-labelledby="dashboard-activity" className="space-y-3 rounded-2xl border-2 border-amber-500/60 bg-amber-50/20 p-3 sm:p-4 dark:bg-amber-950/10">
+              <section aria-labelledby="dashboard-activity" className="space-y-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
                 <div><h2 id="dashboard-activity" className="text-lg font-extrabold uppercase tracking-wide">Activités récentes et carte interactive</h2></div>
               {canPlantations && <PlantationsMap />}
 
               {((canClients && recentClients.length > 0) || (canPayments && recentPayments.length > 0)) && (
-              <div className="rounded-xl border border-orange-500/50 p-2.5 sm:p-3">
+              <div className="rounded-xl border border-border bg-muted/20 p-2.5 sm:p-3">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-extrabold uppercase tracking-wide">Clients et paiements récents</h3>
                   <Input value={recentSearch} onChange={e=>setRecentSearch(e.target.value)} placeholder="Rechercher un client, un paiement, un identifiant ou une référence…" className="h-9 w-full sm:max-w-xs"/>
@@ -1110,7 +1110,7 @@ const Dashboard = () => {
               )}
 
               {((canPayments || canTechnical || canLeads || canClients) || (canPlantations && regional.length > 0)) && (
-              <div className="rounded-xl border border-emerald-600/50 p-2.5 sm:p-3">
+              <div className="rounded-xl border border-border bg-muted/20 p-2.5 sm:p-3">
                 <h3 className="mb-2 text-sm font-extrabold uppercase tracking-wide">À traiter et répartition géographique</h3>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
                 {(canPayments || canTechnical || canLeads || canClients) && (
