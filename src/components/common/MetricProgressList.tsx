@@ -29,8 +29,8 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
               <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{item.label}</span>
               <strong className="shrink-0 whitespace-nowrap text-xs font-bold tabular-nums text-foreground">{item.value}</strong>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
-              <div className={`h-full rounded-full ${item.color || "bg-emerald-600"}`} style={{ width: width + "%" }} />
+            <div className="h-2 overflow-hidden rounded-full bg-slate-200/90">
+              <div className={`h-full rounded-full transition-[width] duration-300 ${item.color && !sharedColor ? item.color : palette[index % palette.length]}`} style={{ width: width + "%" }} />
             </div>
           </div>
         );
