@@ -1012,29 +1012,11 @@ const Dashboard = () => {
                 ))}
               </section>
 
-              {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
-                <section aria-labelledby="dashboard-operations" className="space-y-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
-                  <div><h2 id="dashboard-operations" className="text-lg font-extrabold uppercase tracking-wide">Opérations et suivi technique</h2></div>
-                <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
-                  <Card>
-                    <CardHeader><CardTitle className="text-base flex items-center gap-2"><Tractor className="h-5 w-5 text-primary" />Parcours de plantation</CardTitle></CardHeader>
-                    <CardContent className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6 sm:gap-2">
-                      {cycle.map((c) => (
-                        <div key={c.label} title={c.label} className="flex min-h-[76px] min-w-0 flex-col justify-between rounded-md border bg-muted/20 p-2 sm:min-h-[84px] sm:rounded-lg sm:p-2.5">
-                          <p className="min-w-0 truncate text-[10px] font-medium leading-tight text-muted-foreground sm:text-xs">{c.label}</p>
-                          <div className="mt-1.5 flex min-w-0 flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5 sm:mt-2 sm:gap-x-2">
-                            <span className="min-w-0 truncate text-[11px] font-bold leading-tight tabular-nums sm:text-sm">{c.done}/{c.total}</span>
-                            <span className="shrink-0 text-[11px] font-semibold leading-tight tabular-nums sm:text-sm">{c.pct}%</span>
-                          </div>
-                          <Progress className="mt-1.5 h-1.5 sm:mt-2" value={c.pct} />
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-
-                  <div className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
+              {canDashboardExecutiveFinance && (
+                <section aria-label="Activité financière" className="min-w-0">
+                                    <div className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
                     <div className="mb-3 flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold">Évolution financière</h3>
+                      <h3 className="text-sm font-semibold">Activité financière</h3>
                       <span className="text-[11px] text-muted-foreground">Trimestre en cours</span>
                     </div>
                     <div className="grid min-w-0 gap-3 sm:grid-cols-3">
@@ -1057,7 +1039,31 @@ const Dashboard = () => {
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </
+                </section>
+              )}
+
+              {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
+                <section aria-labelledby="dashboard-operations" className="space-y-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+                  <div><h2 id="dashboard-operations" className="text-lg font-extrabold uppercase tracking-wide">Opérations et suivi technique</h2></div>
+                <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+                  <Card>
+                    <CardHeader><CardTitle className="text-base flex items-center gap-2"><Tractor className="h-5 w-5 text-primary" />Parcours de plantation</CardTitle></CardHeader>
+                    <CardContent className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6 sm:gap-2">
+                      {cycle.map((c) => (
+                        <div key={c.label} title={c.label} className="flex min-h-[76px] min-w-0 flex-col justify-between rounded-md border bg-muted/20 p-2 sm:min-h-[84px] sm:rounded-lg sm:p-2.5">
+                          <p className="min-w-0 truncate text-[10px] font-medium leading-tight text-muted-foreground sm:text-xs">{c.label}</p>
+                          <div className="mt-1.5 flex min-w-0 flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5 sm:mt-2 sm:gap-x-2">
+                            <span className="min-w-0 truncate text-[11px] font-bold leading-tight tabular-nums sm:text-sm">{c.done}/{c.total}</span>
+                            <span className="shrink-0 text-[11px] font-semibold leading-tight tabular-nums sm:text-sm">{c.pct}%</span>
+                          </div>
+                          <Progress className="mt-1.5 h-1.5 sm:mt-2" value={c.pct} />
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+
+div>
                 </div>
                 </section>
               )}
