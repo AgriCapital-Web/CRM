@@ -953,7 +953,7 @@ const Dashboard = () => {
                       <div key={item.label} className="min-w-0 border-b border-border/70 py-1.5">
                         <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
                           <span className="min-w-0 truncate text-[11px] font-semibold text-slate-800" title={item.label}>{item.label}</span>
-                          <strong className="shrink-0 whitespace-nowrap text-[11px] font-bold tabular-nums text-foreground">{loading ? "…" : item.formatted ? item.value : money(item.value)}</strong>
+                          <strong className="shrink-0 whitespace-nowrap text-[11px] font-bold tabular-nums text-foreground">{loading ? "…" : item.formatted ? item.value : money(Number(item.value))}</strong>
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className={item.color+" h-full rounded-full transition-all"} style={{width:Math.max(0,Math.min(100,Number(item.pct)||0))+"%"}} /></div>
                       </div>
