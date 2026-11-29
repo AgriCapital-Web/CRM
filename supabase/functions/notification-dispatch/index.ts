@@ -1221,7 +1221,7 @@ async function runCampaign(campaignId: string) {
   }
   const { data: startedCampaign, error: startError } = await admin.from("notification_campaigns").update({
     statut: "en_cours", demarre_le: new Date().toISOString(), total_destinataires: contacts.length,
-  }).eq("id", campaign.id).eq("statut", campaign.statut).in("statut", ["active","programme"]).select("id").maybeSingle();
+  }).eq("id", campaign.id).eq("statut", campaign.statut).in("statut", ["brouillon","active","programme"]).select("id").maybeSingle();
   if (startError) throw new Error("Impossible d’enregistrer le démarrage de la campagne en base : " + startError.message);
   if(!startedCampaign)return {skipped:true,reason:"Campagne suspendue ou modifiée avant le démarrage."};
   try {
