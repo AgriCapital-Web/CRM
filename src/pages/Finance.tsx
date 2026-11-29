@@ -681,15 +681,17 @@ export default function Finance(){
       </TabsList>
       {canView && <TabsContent value="entrees" className="mt-3 min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Entrées financières</h2>{canManage&&<Button onClick={()=>setEntryFormOpen(true)}><Plus className="mr-2 h-4 w-4"/>Nouvelle entrée</Button>}</div>
-        <div className="kpi-grid grid grid-cols-2 gap-2 lg:grid-cols-5">
-          {[
-            {label:"Entrées validées",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree").reduce((a,t)=>a+Number(t.amount||0),0)},
-            {label:"Financements",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="financement").reduce((a,t)=>a+Number(t.amount||0),0)},
-            {label:"Dons",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="don").reduce((a,t)=>a+Number(t.amount||0),0)},
-            {label:"Prêts reçus",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="pret").reduce((a,t)=>a+Number(t.amount||0),0)},
-            {label:"Apports associés",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&(t.source_type==="apport_associe"||t.category==="ASSOCIE")).reduce((a,t)=>a+Number(t.amount||0),0)}
-          ].map(item=><Card key={item.label}><CardContent className="p-3"><p className="text-xs text-muted-foreground">{item.label}</p><p className="whitespace-nowrap text-base font-bold tabular-nums">{money(item.value)}</p></CardContent></Card>)}
-        </div>
+        <MetricProgressList items={(() => {
+          const rows = [
+            { label: "Entrées validées", value: transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree").reduce((a,t)=>a+Number(t.amount||0),0) },
+            { label: "Financements", value: transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="financement").reduce((a,t)=>a+Number(t.amount||0),0) },
+            { label: "Dons", value: transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="don").reduce((a,t)=>a+Number(t.amount||0),0) },
+            { label: "Prêts reçus", value: transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="pret").reduce((a,t)=>a+Number(t.amount||0),0) },
+            { label: "Apports associés", value: transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&(t.source_type==="apport_associe"||t.category==="ASSOCIE")).reduce((a,t)=>a+Number(t.amount||0),0) },
+          ];
+          const total = Math.max(1, ...rows.map(row => row.value));
+          return rows.map((row, index) => ({ label: row.label, value: money(row.value), progress: row.value / total * 100, color: ["bg-emerald-600","bg-green-700","bg-teal-600","bg-amber-600","bg-violet-600"][index] }));
+        })()} />
         <Dialog open={entryFormOpen} onOpenChange={open=>{if(!open&&!saving){setEntryFormOpen(false);setEntryEditId(null);setEntryProof([]);}}}><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>{entryEditId?"Modifier l’entrée financière":"Nouvelle entrée financière"}</DialogTitle></DialogHeader><div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1"><Label>Type d’entrée</Label><Select value={entryForm.type} onValueChange={v=>setEntryForm({...entryForm,type:v})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="financement">Financement</SelectItem><SelectItem value="pret">Prêt reçu</SelectItem><SelectItem value="don">Don</SelectItem><SelectItem value="vente">Vente / prestation</SelectItem><SelectItem value="autre">Autre entrée</SelectItem></SelectContent></Select></div>
           <div className="space-y-1"><Label>Source / raison sociale / nom</Label><Input value={entryForm.source} onChange={e=>setEntryForm({...entryForm,source:e.target.value})} placeholder="Nom du financeur ou organisme"/></div><div className="space-y-1"><Label>Téléphone du contact</Label><Input type="tel" value={entryForm.contactPhone} onChange={e=>setEntryForm({...entryForm,contactPhone:e.target.value})} placeholder="+225 07 00 00 00 00"/></div>
