@@ -38,6 +38,8 @@ contacts(source_type,source_id,user_id,nom_complet,email,telephone,role_code,off
   where coalesce(c.statut_global,'actif') not in ('archive','supprime')
     and coalesce(c.statut,'actif') not in ('archive','supprime')
     and coalesce(c.is_internal,false) = false
+    and coalesce(c.id_unique,'') <> 'AC-INTERNAL'
+    and lower(trim(coalesce(c.nom_complet,''))) <> 'agricapital'
 
   union all
 
@@ -99,7 +101,7 @@ contacts(source_type,source_id,user_id,nom_complet,email,telephone,role_code,off
     select 1 from public.crm_party_links l
     join public.clients c on c.id = l.record_id
     where l.party_id = p.id and l.module_code = 'clients'
-      and coalesce(c.is_internal,false) = true
+      and (coalesce(c.is_internal,false) = true or c.id_unique = 'AC-INTERNAL' or lower(trim(coalesce(c.nom_complet,''))) = 'agricapital')
   )
 
   union all
