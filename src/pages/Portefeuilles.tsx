@@ -77,10 +77,11 @@ export default function Portefeuilles(){
     if(!canViewWallet){setProfiles([]);setPortefeuilles([]);setCommissions([]);setVersements([]);setLoading(false);return;}
     setLoading(true);
     try{
+      const commissionSelect = `id,profile_id,client_id,paiement_id,type_commission,offre_code,${isPdg ? "montant_base," : ""}taux_commission,montant_commission,periode,statut,date_calcul,client:clients(id,id_unique,nom_complet,famille_offre,formule_code,formule_nom),paiement:paiements(id,reference,date_paiement)`;
       const [visibleProfileRows,walletRows,commissionsData,versementRows,versementLines]=await Promise.all([
         fetchAllRows(()=> (supabase as any).rpc("list_visible_portfolio_profiles")),
         fetchAllRows(()=> (supabase as any).from("portefeuilles").select("*").order("updated_at",{ascending:false})),
-        fetchAllRows(()=> (supabase as any).from("commissions").select("id,profile_id,client_id,paiement_id,type_commission,offre_code,montant_base,taux_commission,montant_commission,periode,statut,date_calcul,client:clients(id,id_unique,nom_complet,famille_offre,formule_code,formule_nom),paiement:paiements(id,reference,date_paiement)").order("periode",{ascending:false})),
+        fetchAllRows(()=> (supabase as any).from("commissions").select(commissionSelect).order("periode",{ascending:false})),
         fetchAllRows(()=> (supabase as any).from("portefeuille_versements").select("*").order("periode_debut",{ascending:false})),
         fetchAllRows(()=> (supabase as any).from("portefeuille_versement_lignes").select("commission_id,versement_id")),
       ]);
