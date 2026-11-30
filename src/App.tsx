@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { LoaderCircle } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -70,9 +71,23 @@ const LegacyAcquisitionFallback = () => {
   return <NotFound />;
 };
 
+const RouteLoading = () => (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 px-5 backdrop-blur-sm" role="status" aria-live="polite" aria-label="Chargement de la page">
+    <div className="flex min-w-[220px] flex-col items-center gap-3 rounded-2xl border border-border/70 bg-card px-8 py-7 text-center shadow-xl">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <LoaderCircle className="h-7 w-7 animate-spin" />
+      </div>
+      <div>
+        <p className="text-sm font-bold text-foreground">Ouverture de la page</p>
+        <p className="mt-1 text-xs text-muted-foreground">Veuillez patienter quelques instants…</p>
+      </div>
+    </div>
+  </div>
+);
+
 const DomainRouter = () => {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<RouteLoading />}>
       <Routes>
       {/* Page d'accueil = Login */}
       <Route path="/" element={<Index />} />
