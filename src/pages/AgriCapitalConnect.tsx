@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CalendarDays, Check, Clock3, Files, Loader2, MessageCircle, Paperclip, Plus, Send, ShieldCheck, Users, Video } from "lucide-react";
+import { CalendarDays, Check, Clock3, Files, Loader2, MessageCircle, Paperclip, Plus, Send, ShieldCheck, Users, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import InternalCallRoom from "@/components/workspace/InternalCallRoom";
 import PlanificationBudgetaire from "@/pages/PlanificationBudgetaire";
@@ -57,7 +57,7 @@ export default function AgriCapitalConnect() {
   const [staffTeams, setStaffTeams] = useState<StaffTeam[]>([]);
   const [newTeams, setNewTeams] = useState<string[]>([]);
   const [meetingTeams, setMeetingTeams] = useState<string[]>([]);
-  const [messageFile, setMessageFile] = useState<File | null>(null);
+  const [messageFiles, setMessageFiles] = useState<File[]>([]);
   const [meetingFiles, setMeetingFiles] = useState<File[]>([]);
   const [meetingAudience, setMeetingAudience] = useState<"selected" | "all">("selected");
   const [meetings, setMeetings] = useState<Meeting[]>([]);
@@ -85,6 +85,7 @@ export default function AgriCapitalConnect() {
   const [externalGuestName, setExternalGuestName] = useState("");
   const [externalGuestEmail, setExternalGuestEmail] = useState("");
   const [meetingMembers, setMeetingMembers] = useState<string[]>([]);
+  const [meetingCoHosts, setMeetingCoHosts] = useState<string[]>([]);
 
   const loadConversations = useCallback(async () => {
     if (!profileId) return;
@@ -109,7 +110,7 @@ export default function AgriCapitalConnect() {
 
   const loadStaff = useCallback(async () => {
     const [{ data, error }, { data: roleData, error: roleError }, { data: teamData, error: teamError }] = await Promise.all([
-      (supabase as any).rpc("workspace_list_finance_users"),
+      (supabase as any).rpc("workspace_list_collaborators_with_roles"),
       (supabase as any).rpc("workspace_list_roles"),
       (supabase as any).rpc("workspace_list_teams_with_members"),
     ]);
@@ -289,10 +290,10 @@ export default function AgriCapitalConnect() {
     const roomToken = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : Math.random().toString(36).slice(2) + Date.now().toString(36);
-    const joinUrl = null;
+    const joinUrl = window.location.origin + "/reunion/" + roomToken;
     const roleMembers = staff.filter(s => (s.role_codes || []).some(role => meetingRoles.includes(role))).map(s => s.id);
     const teamMembers = staffTeams.filter(team => meetingTeams.includes(team.id)).flatMap(team => team.member_profile_ids || []);
-    const participantIds = Array.from(new Set([...meetingMembers, ...roleMembers, ...teamMembers]));
+    const participantIds = Array.from(new Set([...meetingMembers, ...roleMembers, ...teamMembers, ...meetingCoHosts]));
     const { data: created, error } = await (supabase as any).rpc("internal_create_meeting", {
       p_title: meetingTitle.trim(),
       p_description: meetingDescription.trim() || null,
