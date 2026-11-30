@@ -138,15 +138,7 @@ const Parcelles = () => {
   };
 
   const totalSurface = parcelles.reduce((s, p) => s + Number(p.surface_totale_ha || 0), 0);
-  // Part AgriCapital réellement non cédée : part contractuelle moins les hectares déjà attribués.
-  // Les parcelles appartenant directement aux clients et les dossiers fonciers non validés sont exclues.
-  const totalAgri = parcelles.reduce((sum, p) => {
-    const clientOwned = String(p.nom || "").toLowerCase().startsWith("parcelle client") || ["propriete_client","propriete","client"].includes(String(p.mode_surface || "").toLowerCase());
-    const unvalidated = ["a_valider", "brouillon", "en_attente"].includes(String(p.statut || "").toLowerCase());
-    if (clientOwned || unvalidated) return sum;
-    return sum + Math.max(0, Number(p.surface_agricapital_ha || 0) - Number(p.surface_attribuee_ha || 0));
-  }, 0);
-  const totalLots = lots.filter((lot: any) => !lot.client_id && !["attribue","attribuée","cede","cédé","cedee","cédée"].includes(String(lot.statut || "").toLowerCase())).length;
+  const totalAttributed = parcelles.reduce((sum, p) => sum + Math.max(0, Number(p.surface_attribuee_ha || 0)), 0);
 
   const statusLabel = (p: any, parcelClients: any[], parcelPlantations: any[]) => {
     const activePlantation = parcelPlantations.some((planting) => ["actif", "active", "plantee", "plantée", "en_cours"].includes(String(planting.statut || "").toLowerCase()));
@@ -177,8 +169,7 @@ const Parcelles = () => {
           <MetricProgressList className="metric-progress-two-mobile" items={[
             { label:"Parcelles", value:parcelles.length, progress:100 },
             { label:"Surface", value:totalSurface.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:100, color:"bg-sky-600" },
-            { label:"Part AgriCapital", value:totalAgri.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:totalSurface ? totalAgri / totalSurface * 100 : 0 },
-            { label:"Lots disponibles", value:totalLots, progress:parcelles.length ? Math.min(100,totalLots / Math.max(1,parcelles.length) * 100) : 0, color:"bg-amber-500" },
+            { label:"Surface attribuée", mobileLabel:"Attribuée", value:totalAttributed.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:totalSurface ? totalAttributed / totalSurface * 100 : 0, color:"bg-amber-500" },
           ]} />
 
           <div className="relative">
@@ -193,14 +184,13 @@ const Parcelles = () => {
                 <TableHead>Propriété</TableHead>
                 <TableHead>Total</TableHead>
                 <TableHead>Propriétaire</TableHead>
-                <TableHead>Part AgriCapital</TableHead>
                 <TableHead>Lots</TableHead>
                 <TableHead>Clients / plantations</TableHead>
                 <TableHead>Statut</TableHead><TableHead className="text-right">Actions</TableHead>
               </TableRow></TableHeader>
               <TableBody>
-                {loading ? <TableRow><TableCell colSpan={9} className="text-center py-8">Chargement…</TableCell></TableRow> :
-                filtered.length === 0 ? <TableRow><TableCell colSpan={9} className="text-center py-8">Aucune parcelle</TableCell></TableRow> :
+                {loading ? <TableRow><TableCell colSpan={8} className="text-center py-8">Chargement…</TableCell></TableRow> :
+                filtered.length === 0 ? <TableRow><TableCell colSpan={8} className="text-center py-8">Aucune parcelle</TableCell></TableRow> :
                 filtered.map((p) => {
                   const parcelClients = clientsByParcel.get(p.id) || [];
                   const parcelLots = lotsByParcel.get(p.id) || [];
@@ -211,7 +201,6 @@ const Parcelles = () => {
                     <TableCell><Badge variant={ownClient ? "secondary" : "default"} className={ownClient ? "border-[#22a45d]/35 bg-[#22a45d]/12 text-[#168348] dark:bg-[#22a45d]/20 dark:text-[#7be0a2]" : ""}>{ownClient ? "Propriété client" : "Foncier / partagé"}</Badge></TableCell>
                     <TableCell>{Number(p.surface_totale_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</TableCell>
                     <TableCell>{p.proprietaires_terres?.nom_complet ? (p.proprietaires_terres?.type_proprietaire === "personne_physique" ? formatTableRecipientName(p.proprietaires_terres.nom_complet, "client", p.proprietaires_terres.nom, p.proprietaires_terres.prenoms) : formatTablePersonName(p.proprietaires_terres.denomination_sociale || p.proprietaires_terres.nom_complet)) : (ownClient ? formatTableRecipientName(parcelClients[0]?.nom_complet, "client", parcelClients[0]?.nom, parcelClients[0]?.prenoms) : "—")}</TableCell>
-                    <TableCell>{Number(p.surface_agricapital_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</TableCell>
                     <TableCell>{parcelLots.length || "—"}</TableCell>
                     <TableCell className="max-w-[280px] text-xs">
                       {parcelPlantations.length ? [...new Map(parcelPlantations.map((plantation: any) => clients.find((client: any) => client.id === plantation.client_id)).filter(Boolean).map((client: any) => [client.id, client])).values()].map((client: any) => <div key={client.id} className="font-medium text-foreground">{formatTableRecipientName(client.nom_complet, "client", client.nom, client.prenoms)} <span className="font-normal text-muted-foreground">· {client.total_hectares} ha</span></div>) : "—"}
