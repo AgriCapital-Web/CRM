@@ -47,7 +47,8 @@ const searchKey=(value:any)=>String(value??"").normalize("NFD").replace(/[\u0300
 
 export default function Portefeuilles(){
   const { can }=usePermissions();
-  const { user }=useAuth();
+  const { user, userRoles }=useAuth();
+  const isPdg=userRoles.includes("pdg");
   const { toast }=useToast();
   const canViewWallet=can("portefeuilles.view")||can("portefeuilles.manage_payouts")||can("commissions.manage_payouts");
   const canManage=can("portefeuilles.manage_payouts")||can("commissions.manage_payouts");
@@ -84,8 +85,6 @@ export default function Portefeuilles(){
         fetchAllRows(()=> (supabase as any).from("portefeuille_versement_lignes").select("commission_id,versement_id")),
       ]);
       const profilesData=visibleProfileRows.map((p:any)=>({...p,roles:p.roles||[],teamMemberships:p.team_memberships||[]}));
-      const paidPayoutsByProfile=new Map<string,number>();
-      versementRows.filter((v:any)=>["paye","partiellement_paye"].includes(v.statut)).forEach((v:any)=>paidPayoutsByProfile.set(v.profile_id,(paidPayoutsByProfile.get(v.profile_id)||0)+Number(v.montant_paye||0)));
       const partialPaidByProfile=new Map<string,number>();
       versementRows.filter((v:any)=>v.statut==="partiellement_paye").forEach((v:any)=>partialPaidByProfile.set(v.profile_id,(partialPaidByProfile.get(v.profile_id)||0)+Number(v.montant_paye||0)));
       const activeCommissions = commissionsData.filter((row:any) => row.statut !== "annule");
@@ -94,7 +93,7 @@ export default function Portefeuilles(){
       const visibleWalletRows=profilesData.map((profile:any)=>{
         const wallet=walletRows.find((x:any)=>x.user_id===profile.user_id);
         const totals=commissionTotals.get(profile.id)||{gagne:0,solde:0,verse:0};
-        const totalVerse=paidPayoutsByProfile.get(profile.id) ?? Number(wallet?.total_verse||0);
+        const totalVerse=Number(wallet?.total_verse||0)+Number(partialPaidByProfile.get(profile.id)||0);
         const row={...(wallet||{}),id:wallet?.id||profile.id,user_id:profile.user_id,profile_id:profile.id,solde_commissions:Math.max(0,totals.solde-Number(partialPaidByProfile.get(profile.id)||0)),total_gagne:totals.gagne,total_verse:totalVerse,user:profile};
         return Number(row.solde_commissions)>0||Number(row.total_gagne)>0||Number(row.total_verse)>0?row:null;
       }).filter(Boolean);
@@ -275,13 +274,13 @@ export default function Portefeuilles(){
               </div>
               
               <div className="overflow-x-auto">
-                <Table searchable={false} className="responsive-data-table min-w-[1000px]"><TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Offre / formule</TableHead><TableHead>Type</TableHead><TableHead>Paiement</TableHead><TableHead>Base</TableHead><TableHead>Taux</TableHead><TableHead>Commission</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>
-                <TableBody>{detailRows.filter((c:any)=>searchKey(JSON.stringify(c)).includes(searchKey(search))).length===0?<TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">Aucune commission sur cette période.</TableCell></TableRow>:detailRows.filter((c:any)=>searchKey(JSON.stringify(c)).includes(searchKey(search))).map((c:any)=><TableRow key={c.id}>
+                <Table searchable={false} className="responsive-data-table min-w-[1000px]"><TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Offre / formule</TableHead><TableHead>Type</TableHead><TableHead>Paiement</TableHead>{isPdg&&<TableHead>Base</TableHead>}<TableHead>Taux</TableHead><TableHead>Commission</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>
+                <TableBody>{detailRows.filter((c:any)=>searchKey(JSON.stringify(c)).includes(searchKey(search))).length===0?<TableRow><TableCell colSpan={isPdg?8:7} className="py-8 text-center text-muted-foreground">Aucune commission sur cette période.</TableCell></TableRow>:detailRows.filter((c:any)=>searchKey(JSON.stringify(c)).includes(searchKey(search))).map((c:any)=><TableRow key={c.id}>
                   <TableCell>{c.type_commission==="bonus_palier"?"Bonus mensuel":formatTablePersonName(c.client?.nom_complet||"—")}<span className="block text-xs text-muted-foreground">{c.type_commission==="bonus_palier"?"Prime mensuelle":c.client?.id_unique ? `ID client : ${c.client.id_unique}` : "—"}</span></TableCell>
                   <TableCell>{c.type_commission==="bonus_palier"?(c.offre_code==="GLOBAL"?"Toutes offres":({PALMINVEST:"PalmInvest",TERRAPALM:"TerraPalm",PALMTERROIR_ESSENTIELLE:"PalmTerroir — Essentielle",PALMTERROIR_FLEXIBLE:"PalmTerroir — Flexible"} as Record<string,string>)[c.offre_code]||c.offre_code||"—"):(c.client?.famille_offre||"—")}{c.client?.formule_nom?` · ${c.client.formule_nom}`:""}</TableCell>
                   <TableCell><Badge variant="outline">{c.type_commission==="acquisition"?"Vente commerciale":c.type_commission==="recouvrement_mensuel"?"Recouvrement mensuel":c.type_commission==="bonus_palier"?"Bonus mensuel":c.type_commission==="technique"?"Commission technique":c.type_commission==="mobilisation_fonciere"?"Mobilisation foncière":c.type_commission||"—"}</Badge></TableCell>
                   <TableCell>{c.paiement?.reference||"—"}</TableCell>
-                  <TableCell>{c.type_commission==="acquisition"&&c.client?.famille_offre==="PALMINVEST"?Number(c.montant_base).toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha":money(c.montant_base)}</TableCell>
+                  {isPdg&&<TableCell>{c.type_commission==="acquisition"&&c.client?.famille_offre==="PALMINVEST"?Number(c.montant_base).toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha":money(c.montant_base)}</TableCell>}
                   <TableCell>{c.type_commission==="acquisition"&&c.client?.famille_offre==="PALMINVEST"?money(c.taux_commission)+"/ha":Number(c.taux_commission||0)>0?`${c.taux_commission}%`:"—"}</TableCell>
                   <TableCell className="font-semibold">{money(c.montant_commission)}</TableCell>
                   <TableCell>{c.periode?format(new Date(c.periode),"dd/MM/yyyy"):"—"}</TableCell>
