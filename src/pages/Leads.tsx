@@ -678,9 +678,9 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
         <MetricProgressList items={[
           { label:"Leads", value:totalLeads, progress:100 },
           { label:"Leads convertis", value:leadsConverted, progress:tauxConversion, color:"bg-emerald-600" },
-          { label:"Taux de conversion leads", value:tauxConversion+"%", progress:tauxConversion, color:"bg-sky-600" },
+          { label:"Conv. leads", value:tauxConversion+"%", progress:tauxConversion, color:"bg-sky-600", variant:"ring" },
           { label:"Prospects", value:totalProspects, progress:totalLeads ? Math.min(100,totalProspects / totalLeads * 100) : 0 },
-          { label:"Taux de conversion prospects", value:tauxConversionProspects+"%", progress:tauxConversionProspects, color:"bg-sky-600" },
+          { label:"Conv. prospects", value:tauxConversionProspects+"%", progress:tauxConversionProspects, color:"bg-violet-600", variant:"ring" },
           { label:"À relancer", value:stats.aRelancer, progress:totalLeads ? Math.min(100,stats.aRelancer / totalLeads * 100) : 0, color:"bg-amber-500", href:"/leads-relances" },
         ]} />
 
