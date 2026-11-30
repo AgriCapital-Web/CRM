@@ -63,7 +63,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const currentProfile = profile as any;
   const generatedSignature = useMemo(() => {
     const fullName = String(currentProfile?.nom_complet || [currentProfile?.prenoms, currentProfile?.nom].filter(Boolean).join(" ") || "Votre nom").trim();
-    const address = String(currentProfile?.email_professionnel || currentProfile?.email || connectionEmail || "").trim();
+    const address = String(connectionEmail || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = String(currentProfile?.telephone || currentProfile?.telephone_mobile || currentProfile?.phone || "").trim();
     const position = String(currentProfile?.poste || currentProfile?.fonction || "Équipe AgriCapital").trim();
     const photo = String(currentProfile?.photo_url || "").trim();
@@ -133,8 +133,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   useEffect(() => { void loadStatus(); }, [loadStatus]);
   useEffect(() => {
-    if (!mailboxes.length && !signatureHtml) setSignatureHtml(generatedSignature);
-  }, [generatedSignature, mailboxes.length, signatureHtml]);
+    if (!mailboxes.length) setSignatureHtml(generatedSignature);
+  }, [generatedSignature, mailboxes.length]);
   useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
   useEffect(() => { if (selectedMailbox) setSignatureHtml(selectedMailbox.signature_html || ""); }, [selectedMailbox?.id]);
 
