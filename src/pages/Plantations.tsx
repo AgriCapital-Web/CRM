@@ -301,10 +301,6 @@ const Plantations = () => {
                           <span className="block max-w-[12rem] truncate">{formatTableRecipientName(plantation.parcelles.proprietaires_terres.nom_complet || plantation.parcelles.proprietaires_terres.denomination_sociale, "client", plantation.parcelles.proprietaires_terres.nom, plantation.parcelles.proprietaires_terres.prenoms)}</span>
                           <span className="text-[10px] text-muted-foreground">Propriétaire foncier</span>
                         </span>
-                      ) : plantation.nom_plantation || plantation.nom ? (
-                        <span title={plantation.nom_plantation || plantation.nom}>
-                          <span className="block max-w-[12rem] truncate">{String(plantation.nom_plantation || plantation.nom).replace(/^.*propriété directe\s*[—-]\s*/i, "")}</span>
-                        </span>
                       ) : "—"}
                     </TableCell>
                     <TableCell title={plantation.parcelles?.nom || plantation.parcelles?.id_unique || plantation.lots_hectares?.parcelles?.nom || ""}>
