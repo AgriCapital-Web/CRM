@@ -195,7 +195,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
     for(const [name,result] of [["agenda",e],["tâches",t],["projets",p],["fiches de poste",j],["affectations",a],["organigramme",o],["notifications",n],["collaborateurs",s],["métadonnées RH",argumentsMeta]] as any){
       if(result.error)throw new Error("Chargement "+name+" : "+result.error.message);
     }
-    const orgMetaById = new Map((argumentsMeta.data||[]).map((row:Row)=>[String(row.id),row]));
+    const orgMetaById = new Map<string,Row>((argumentsMeta.data||[]).map((row:Row)=>[String(row.id),row] as [string,Row]));
     const enrichedOrg = (o.data||[]).map((row:Row)=>({...row,...(orgMetaById.get(String(row.profile_id||row.id))||{})}));
     const taskIds=(t.data||[]).map((row:Row)=>row.id).filter(Boolean);
     let participantMap=new Map<string,string[]>();
