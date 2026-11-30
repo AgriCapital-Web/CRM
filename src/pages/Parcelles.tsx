@@ -229,7 +229,6 @@ const Parcelles = () => {
                   <div><Label>Village</Label><p className="font-medium">{selectedParcel.village || "—"}</p></div>
                   <div><Label>Localisation</Label><p className="font-medium">{[selectedParcel.departements?.nom, selectedParcel.sous_prefectures?.nom, selectedParcel.districts?.nom, selectedParcel.regions?.nom].filter(Boolean).join(" · ") || "—"}</p></div>
                   <div><Label>Superficie totale</Label><p className="font-medium">{Number(selectedParcel.surface_totale_ha || 0).toLocaleString("fr-FR")} ha</p></div>
-                  {!isClientOwnedParcel(selectedParcel) && <div><Label>Part AgriCapital</Label><p className="font-medium">{Number(selectedParcel.surface_agricapital_ha || 0).toLocaleString("fr-FR")} ha</p></div>}
                   <div><Label>Statut</Label><p className="font-medium">{statusLabel(selectedParcel, clientsByParcel.get(selectedParcel.id) || [], plantationsByParcel.get(selectedParcel.id) || [])}</p></div>
                 </div>}
                 <div className="flex justify-end gap-2">{editParcel ? <><Button type="button" variant="outline" onClick={() => setEditParcel(false)} disabled={parcelSaving}>Annuler</Button><Button type="button" onClick={() => void saveParcel()} disabled={parcelSaving}>{parcelSaving ? "Enregistrement…" : "Enregistrer"}</Button></> : <><Button type="button" variant="outline" onClick={() => setSelectedParcel(null)}>Fermer</Button>{canEditParcel && <Button type="button" onClick={() => setEditParcel(true)}>Modifier</Button>}</>}</div>
