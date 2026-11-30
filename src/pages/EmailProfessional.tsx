@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
 
@@ -54,6 +53,7 @@ const EmailProfessional = () => {
   const [sendAt, setSendAt] = useState("");
   const [attachments, setAttachments] = useState<File[]>([]);
   const [savingDraft, setSavingDraft] = useState(false);
+  const [draftId, setDraftId] = useState<string | null>(null);
   const [connectionEmail, setConnectionEmail] = useState("");
   const [connectionName, setConnectionName] = useState(profile?.nom_complet || "AgriCapital");
   const [connectionPassword, setConnectionPassword] = useState("");
@@ -120,6 +120,7 @@ const EmailProfessional = () => {
 
   useEffect(() => { void loadStatus(); }, [loadStatus]);
   useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
+  useEffect(() => { if (selectedMailbox) setSignatureHtml(selectedMailbox.signature_html || ""); }, [selectedMailbox?.id]);
 
   const openMessage = async (item: MailItem) => {
     setSelectedUid(item.uid);
@@ -131,6 +132,7 @@ const EmailProfessional = () => {
   };
 
   const openCompose = (reply?: MailDetail) => {
+    setDraftId(null);
     setTo(reply ? reply.from : "");
     setCc(""); setBcc("");
     setSubject(reply ? (/^re:/i.test(reply.subject) ? reply.subject : `Re: ${reply.subject}`) : "");
@@ -144,7 +146,8 @@ const EmailProfessional = () => {
     setSavingDraft(true);
     try {
       const encoded = await Promise.all(attachments.map(fileToBase64));
-      await api("save-draft", { mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: encoded });
+      const result = await api("save-draft", { id: draftId || undefined, mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: encoded });
+      setDraftId(result.draft?.id || draftId);
       toast.success("Brouillon enregistré.");
       await loadQueues();
     } catch (error: any) { toast.error(error.message); }
@@ -166,12 +169,13 @@ const EmailProfessional = () => {
         toast.success("E-mail envoyé.");
         if (folder.toLowerCase().includes("sent")) await loadInbox();
       }
+      if (draftId) { await api("delete-draft", { id: draftId }); setDraftId(null); }
       setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setSendAt("");
     } catch (error: any) { toast.error(error.message); }
     finally { setSavingDraft(false); }
   };
 
-  const connectMailbox = async (event: React.FormEvent) => {
+  const connectMailbox = async (event: FormEvent) => {
     event.preventDefault();
     setConnecting(true);
     try {
@@ -201,6 +205,8 @@ const EmailProfessional = () => {
     setBodyHtml(editorRef.current?.innerHTML || "");
   };
   const selectDraft = (draft: any) => {
+    setDraftId(draft.id);
+    if (draft.mailbox_id) setMailboxId(draft.mailbox_id);
     setTo((draft.to_addresses || []).join(", ")); setCc((draft.cc_addresses || []).join(", "));
     setBcc((draft.bcc_addresses || []).join(", ")); setSubject(draft.subject || "");
     setBodyHtml(draft.html_body || ""); setAttachments([]);
