@@ -46,7 +46,7 @@ const Parcelles = () => {
           .select("id,id_unique,nom_complet,nom,prenoms,parcelle_id,formule_code,formule_nom,famille_offre,offre_code,total_hectares,statut,validation_statut")
           .not("parcelle_id", "is", null),
         (supabase as any).from("lots_hectares")
-          .select("id,reference,parcelle_id,client_id,surface_ha,statut,numero_h,created_at")
+          .select("id,reference,parcelle_id,client_id,surface_ha,surface_attribuee_ha,part_type,statut,numero_h,created_at")
           .order("created_at", { ascending: false }),
         (supabase as any).from("plantations").select("id,parcelle_id,client_id,statut,surface_reellement_plantee,superficie_ha"),
       ]);
@@ -138,7 +138,7 @@ const Parcelles = () => {
   };
 
   const totalSurface = parcelles.reduce((s, p) => s + Number(p.surface_totale_ha || 0), 0);
-  const totalAttributed = parcelles.reduce((sum, p) => sum + Math.max(0, Number(p.surface_attribuee_ha || 0)), 0);
+  const totalAttributed = lots.reduce((sum, lot) => sum + Math.max(Number(lot.surface_attribuee_ha || 0), String(lot.statut || "").toLowerCase() === "attribue" ? Number(lot.surface_ha || 0) : 0), 0);
 
   const statusLabel = (p: any, parcelClients: any[], parcelPlantations: any[]) => {
     const activePlantation = parcelPlantations.some((planting) => ["actif", "active", "plantee", "plantée", "en_cours"].includes(String(planting.statut || "").toLowerCase()));
