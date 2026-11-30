@@ -117,7 +117,7 @@ export const validiteTexte = (carte: CarteData) => {
 };
 
 export const verificationUrl = (code: string) =>
-  `https://app.agricapital.ci/verify/${code}`;
+  `https://verify.agricapital.ci/verify/${encodeURIComponent(code)}`;
 
 const initials = (nom: string) =>
   nom
