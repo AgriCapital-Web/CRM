@@ -215,12 +215,14 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   }, [meetingId, profileId, self?.name, self?.role, handleSignal, sendSignal, publishMediaState]);
 
   const toggleMic = () => {
+    if (!localStreamRef.current?.getAudioTracks().length) return toast.info("Aucun micro disponible sur cet appareil.");
     if (forceMuted) return toast.info("L'organisateur doit d'abord vous autoriser à réactiver le micro.");
     const next = !micMuted;
     localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !next; });
     setMicMuted(next); publishMediaState({ muted: next });
   };
   const toggleCamera = () => {
+    if (!localStreamRef.current?.getVideoTracks().length) return toast.info("Aucune caméra disponible sur cet appareil.");
     if (forceCameraOff) return toast.info("L'organisateur doit d'abord vous autoriser à réactiver la caméra.");
     const next = !cameraOff;
     localStreamRef.current?.getVideoTracks().forEach((track) => { track.enabled = !next; });
