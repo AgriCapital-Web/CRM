@@ -2225,15 +2225,30 @@ table [data-slot="table-row"], table tr { height: auto !important; }
 .kpi-grid .crm-indicator-value { font-size: 0.9rem !important; line-height: 1.2 !important; font-weight: 700 !important; }
 
 
-/* Indicateurs compacts : deux colonnes sur mobile, une seule ligne sur ordinateur. */
+/* Indicateurs compacts : libellé toujours au-dessus, graphique et valeur alignés dessous. */
 .metric-progress-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; align-items:stretch; }
 .metric-progress-list.metric-progress-three-mobile { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .metric-progress-list > * { min-width:0; }
-.metric-progress-item { min-width:0; min-height:5.6rem; height:100%; overflow:hidden; }
-.metric-progress-item .metric-label { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; line-height:1.25; }
-.metric-progress-item .metric-value { display:block; max-width:100%; overflow-wrap:anywhere; line-height:1.2; }
+.metric-progress-item { min-width:0; min-height:5.25rem; height:100%; overflow:hidden; }
+.metric-progress-item .metric-label { display:block; min-height:1.35em; overflow-wrap:anywhere; line-height:1.25; }
+.metric-progress-item .metric-label-mobile { display:none; }
+.metric-progress-item .metric-value { display:block; max-width:58%; overflow-wrap:anywhere; line-height:1.15; white-space:normal; }
+.metric-progress-item .metric-visual-row { min-height:2.4rem; }
+.metric-progress-item .metric-bar-track { min-width:2rem; }
+.metric-progress-item .metric-segments { min-width:2rem; }
 @media (min-width:768px) { .metric-progress-list, .metric-progress-list.metric-progress-three-mobile { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:.65rem; overflow:visible; } }
-@media (max-width:767px) { .metric-progress-item { min-height:5rem; padding:.5rem .55rem; } .metric-progress-list.metric-progress-three-mobile .metric-progress-item { min-height:5.25rem; padding:.42rem; } .metric-progress-list.metric-progress-three-mobile .metric-ring { width:2.15rem; height:2.15rem; } .metric-progress-list.metric-progress-three-mobile .metric-value { font-size:.78rem; } .metric-progress-item .metric-label { font-size:.65rem; } }
+@media (max-width:767px) {
+  .metric-progress-item { min-height:4.7rem; padding:.5rem .55rem; }
+  .metric-progress-list.metric-progress-three-mobile .metric-progress-item { min-height:4.9rem; padding:.42rem; }
+  .metric-progress-item .metric-label { font-size:.64rem; line-height:1.2; }
+  .metric-progress-item .metric-label-desktop { display:none; }
+  .metric-progress-item .metric-label-mobile { display:inline; }
+  .metric-progress-item .metric-value { font-size:.72rem; max-width:62%; }
+  .metric-progress-item .metric-visual-row { gap:.4rem; margin-top:.4rem; min-height:2rem; }
+  .metric-progress-item .metric-ring { width:2.05rem; height:2.05rem; }
+  .metric-progress-list.metric-progress-three-mobile .metric-ring { width:1.8rem; height:1.8rem; }
+  .metric-progress-list.metric-progress-three-mobile .metric-value { font-size:.68rem; }
+}
 
 /* Titres homogènes : noirs et affirmés dans toutes les pages du CRM. */
 h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot="alert-dialog-title"] { color:#111827 !important; font-weight:700 !important; }
