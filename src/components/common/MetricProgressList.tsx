@@ -25,17 +25,14 @@ const metricTones = [
   { bar: "bg-orange-500", hex: "#ea580c" },
 ];
 
-const variants: MetricProgressItem["variant"][] = ["number", "ring", "bar", "segments"];
-
 function getVariant(item: MetricProgressItem, index: number): NonNullable<MetricProgressItem["variant"]> {
   if (item.variant) return item.variant;
-  const seed = Array.from(item.label).reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return variants[(seed + index) % variants.length] || "bar";
+  if (/taux|conversion|progression|avancement|rendement/i.test(item.label)) return "ring";
+  return (["number", "bar", "segments"] as const)[index % 3] || "number";
 }
 
 export function MetricProgressList({ items, className = "" }: MetricProgressListProps) {
   const max = Math.max(1, ...items.map((item) => Number(item.progress ?? item.value) || 0));
-  const sharedColor = items.length > 1 && items.every((item) => item.color && item.color === items[0].color);
 
   return (
     <div className={`metric-progress-list min-w-0 ${className}`}>
@@ -43,38 +40,35 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
         const raw = Number(item.progress ?? item.value) || 0;
         const width = Math.max(0, Math.min(100, item.progress === undefined ? raw / max * 100 : raw));
         const tone = metricTones[index % metricTones.length];
-        const barColor = item.color && !sharedColor ? item.color : tone.bar;
+        const barColor = item.color || tone.bar;
         const variant = getVariant(item, index);
-
         const content = (
-          <div className={`metric-progress-item metric-progress-item--${variant} min-w-0 h-full rounded-xl border border-border/70 bg-card px-3 py-2.5 shadow-sm transition-all duration-200 hover:border-primary/30 hover:shadow-md`}>
+          <div className={`metric-progress-item metric-progress-item--${variant} min-w-0 rounded-xl border border-border/70 bg-card px-3 py-2.5 shadow-sm transition-colors hover:border-primary/30`}>
             {variant === "ring" ? (
               <div className="flex min-w-0 items-center gap-3">
                 <div className="metric-ring shrink-0" style={{ background: `conic-gradient(${tone.hex} ${width}%, hsl(var(--muted)) 0)` }} role="img" aria-label={`${item.label} : ${Math.round(width)} %`}>
                   <span>{Math.round(width)}<small>%</small></span>
                 </div>
-                <div className="min-w-0">
-                  <span className="block truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</span>
-                  <strong className="mt-0.5 block truncate text-base font-bold tabular-nums text-foreground">{item.value}</strong>
+                <div className="min-w-0 flex-1">
+                  <span className="metric-label block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</span>
+                  <strong className="metric-value mt-1 block text-base font-bold tabular-nums text-foreground">{item.value}</strong>
                 </div>
               </div>
             ) : variant === "number" ? (
-              <div className="flex h-full min-w-0 flex-col justify-between gap-2">
-                <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</span>
+              <div className="flex min-w-0 flex-col justify-between gap-2">
+                <span className="metric-label text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</span>
                 <div className="flex min-w-0 items-end justify-between gap-2">
-                  <strong className="min-w-0 truncate text-xl font-extrabold leading-none tracking-tight tabular-nums text-foreground">{item.value}</strong>
+                  <strong className="metric-value min-w-0 text-xl font-extrabold leading-none tracking-tight tabular-nums text-foreground">{item.value}</strong>
                   <span className="mb-0.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: tone.hex }} />
                 </div>
-                <div className="h-1 overflow-hidden rounded-full bg-muted">
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                   <div className={`h-full rounded-full ${barColor}`} style={{ width: width + "%" }} />
                 </div>
               </div>
             ) : variant === "segments" ? (
-              <div className="flex h-full min-w-0 flex-col justify-between gap-2">
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</span>
-                  <strong className="shrink-0 text-sm font-bold tabular-nums text-foreground">{item.value}</strong>
-                </div>
+              <div className="flex min-w-0 flex-col justify-between gap-2">
+                <span className="metric-label text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</span>
+                <strong className="metric-value text-sm font-bold tabular-nums text-foreground">{item.value}</strong>
                 <div className="grid grid-cols-10 gap-1" role="img" aria-label={`${item.label} : ${Math.round(width)} %`}>
                   {Array.from({ length: 10 }, (_, segment) => (
                     <span key={segment} className="h-2 rounded-sm" style={{ backgroundColor: segment < Math.round(width / 10) ? tone.hex : "hsl(var(--muted))" }} />
@@ -82,22 +76,21 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
                 </div>
               </div>
             ) : (
-              <div className="flex h-full min-w-0 flex-col justify-between gap-2">
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</span>
-                  <strong className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-foreground">{item.value}</strong>
+              <div className="flex min-w-0 flex-col justify-between gap-2">
+                <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                  <span className="metric-label min-w-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</span>
+                  <strong className="metric-value min-w-0 text-sm font-bold tabular-nums text-foreground sm:text-right">{item.value}</strong>
                 </div>
-                <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-2.5 min-w-0 overflow-hidden rounded-full bg-muted">
                   <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${barColor}`} style={{ width: width + "%" }} />
                 </div>
               </div>
             )}
           </div>
         );
-
         return item.href
-          ? <Link key={item.label + index} to={item.href} className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{content}</Link>
-          : <div key={item.label + index} className="h-full">{content}</div>;
+          ? <Link key={item.label + index} to={item.href} className="block min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{content}</Link>
+          : <div key={item.label + index} className="min-w-0">{content}</div>;
       })}
     </div>
   );
