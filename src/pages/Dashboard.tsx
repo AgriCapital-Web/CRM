@@ -895,13 +895,13 @@ const Dashboard = () => {
       ] : []),
       ...(canViewIndependentServiceProformas ? [{group:"Prestations",label:"Prestations indépendantes",value:stats.independentAcceptedProformas,href:"/acquisitions/prestations-independantes"}] : []),
     ]},
-    { label:"Pilotage foncier et agricole", icon:LandPlot, href:"/parcelles", show:canOwners || canParcelles || canPlantations || canTechnical, metrics:[
+    { label:"Pilotage foncier et agricole", icon:LandPlot, href:"/proprietaires-terres", show:canOwners || canParcelles || canPlantations || canTechnical, metrics:[
       ...(canOwners ? [{group:"Patrimoine foncier",label:"Propriétaires",value:stats.proprietaires,href:"/proprietaires-terres"}] : []),
       ...(canParcelles || canPlantations ? [
-        {group:"Patrimoine foncier",label:"Surface conventionnée",mobileLabel:"Surface conv.",value:num(stats.partnershipTotalHa)+" ha",href:"/parcelles"},
-        {group:"Patrimoine foncier",label:"Part AgriCapital",value:num(stats.agriCapitalAreaHa)+" ha",progress:stats.partnershipTotalHa ? stats.agriCapitalAreaHa / stats.partnershipTotalHa * 100 : 0,variant:"ring",href:"/parcelles"},
-        {group:"Patrimoine foncier",label:"Attribuée aux clients",value:num(stats.agriCapitalSoldToClientsHa)+" ha",progress:stats.agriCapitalAreaHa ? stats.agriCapitalSoldToClientsHa / stats.agriCapitalAreaHa * 100 : 0,variant:"bar",href:"/parcelles"},
-        {group:"Patrimoine foncier",label:"Surface restante",value:num(stats.partnershipRemainingHa)+" ha",progress:stats.partnershipTotalHa ? stats.partnershipRemainingHa / stats.partnershipTotalHa * 100 : 0,variant:"segments",href:"/parcelles"},
+        {group:"Patrimoine foncier",label:"Surface conventionnée",mobileLabel:"Surface conv.",value:num(stats.partnershipTotalHa)+" ha",href:"/proprietaires-terres"},
+        {group:"Patrimoine foncier",label:"Part AgriCapital",value:num(stats.agriCapitalAreaHa)+" ha",progress:stats.partnershipTotalHa ? stats.agriCapitalAreaHa / stats.partnershipTotalHa * 100 : 0,variant:"ring",href:"/proprietaires-terres"},
+        {group:"Patrimoine foncier",label:"Attribuée aux clients",value:num(stats.agriCapitalSoldToClientsHa)+" ha",progress:stats.agriCapitalAreaHa ? stats.agriCapitalSoldToClientsHa / stats.agriCapitalAreaHa * 100 : 0,variant:"bar",href:"/proprietaires-terres"},
+        {group:"Patrimoine foncier",label:"Part AgriCapital restante",mobileLabel:"Part restante",value:num(stats.foncierRemainingHa)+" ha",progress:stats.agriCapitalAreaHa ? stats.foncierRemainingHa / stats.agriCapitalAreaHa * 100 : 0,variant:"segments",href:"/proprietaires-terres"},
       ] : []),
       ...(canPlantations || canTechnical ? [
         {group:"Domaine agricole",label:"Plantations suivies",value:stats.plantations,href:"/plantations"},
