@@ -80,7 +80,11 @@
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^5.4.149",
     "pptxgenjs": "^3.12.0",
-    "exceljs": "^4.4.0"
+    "exceljs": "^4.4.0",
+    "imapflow": "^1.2.10",
+    "mailparser": "^3.7.4",
+    "nodemailer": "^7.0.5",
+    "sanitize-html": "^2.17.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
@@ -109,7 +113,11 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",
     "vite": "^8.3.4",
-    "vitest": "^4.1.5"
+    "vitest": "^4.1.5",
+    "@types/mailparser": "^3.4.6",
+    "@types/nodemailer": "^7.0.5",
+    "@types/sanitize-html": "^2.16.0",
+    "@vercel/node": "^5.5.30"
   },
   "engines": {
     "node": "24.x",
