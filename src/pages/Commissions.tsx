@@ -44,9 +44,19 @@ export default function Commissions() {
   const load = async () => {
     setLoading(true);
     try {
+      const commissionSelect = [
+        "id","profile_id","plantation_id","type_commission",
+        ...(isPdg ? ["montant_base"] : []),
+        "taux_commission","montant_commission","periode","date_calcul","statut","valide_par","date_validation",
+        "created_at","paiement_id","client_id","taux_applique","annee_contrat","intervention_id","offre_code",
+        "profile:profiles!commissions_profile_id_fkey(id,nom_complet,telephone,equipe_id,equipe:equipes!profiles_equipe_id_fkey(id,nom,type_equipe))",
+        "plantation:plantations(id_unique,nom_plantation)",
+        "client:clients(id,id_unique,nom_complet,nom,prenoms,famille_offre,formule_code,formule_nom,total_hectares)",
+        "payment_allocations:commission_payment_allocations(amount)",
+      ].join(",");
       const { data, error } = await (supabase as any)
         .from("commissions")
-        .select("*,profile:profiles!commissions_profile_id_fkey(id,nom_complet,telephone,equipe_id,equipe:equipes!profiles_equipe_id_fkey(id,nom,type_equipe)),plantation:plantations(id_unique,nom_plantation),client:clients(id,id_unique,nom_complet,nom,prenoms,famille_offre,formule_code,formule_nom,total_hectares),payment_allocations:commission_payment_allocations(amount)")
+        .select(commissionSelect)
         .order("created_at", { ascending: false })
         .limit(2000);
       if (error) throw error;
