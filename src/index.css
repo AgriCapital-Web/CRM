@@ -2228,9 +2228,12 @@ table [data-slot="table-row"], table tr { height: auto !important; }
 /* Indicateurs compacts : deux colonnes sur mobile, une seule ligne sur ordinateur. */
 .metric-progress-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; align-items:stretch; }
 .metric-progress-list.metric-progress-three-mobile { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.metric-progress-item { min-width:0; }
-@media (min-width:768px) { .metric-progress-list, .metric-progress-list.metric-progress-three-mobile { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); grid-template-columns:none; gap:.65rem; overflow-x:auto; } }
-@media (max-width:767px) { .metric-progress-item { padding:.45rem .5rem; } .metric-progress-item > div:first-child { gap:.25rem; } .metric-progress-item span, .metric-progress-item strong { font-size:.68rem; } }
+.metric-progress-list > * { min-width:0; }
+.metric-progress-item { min-width:0; min-height:5.6rem; height:100%; overflow:hidden; }
+.metric-progress-item .metric-label { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; line-height:1.25; }
+.metric-progress-item .metric-value { display:block; max-width:100%; overflow-wrap:anywhere; line-height:1.2; }
+@media (min-width:768px) { .metric-progress-list, .metric-progress-list.metric-progress-three-mobile { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:.65rem; overflow:visible; } }
+@media (max-width:767px) { .metric-progress-item { min-height:5rem; padding:.5rem .55rem; } .metric-progress-list.metric-progress-three-mobile .metric-progress-item { min-height:5.25rem; padding:.42rem; } .metric-progress-list.metric-progress-three-mobile .metric-ring { width:2.15rem; height:2.15rem; } .metric-progress-list.metric-progress-three-mobile .metric-value { font-size:.78rem; } .metric-progress-item .metric-label { font-size:.65rem; } }
 
 /* Titres homogènes : noirs et affirmés dans toutes les pages du CRM. */
 h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot="alert-dialog-title"] { color:#111827 !important; font-weight:700 !important; }
@@ -2282,3 +2285,11 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
   .metric-progress-item--bar { min-height: 4.65rem; }
   .metric-progress-item--number strong { font-size: 1.05rem; }
 }
+
+
+/* Prévenir les chevauchements dans les cartes, titres et graphiques du CRM. */
+[data-slot="card"], [data-slot="card-header"], [data-slot="card-content"], [data-slot="card-footer"] { min-width:0; max-width:100%; }
+[data-slot="card-title"] { min-width:0; max-width:100%; white-space:normal !important; overflow-wrap:anywhere; line-height:1.25; }
+.recharts-responsive-container, .recharts-wrapper { min-width:0 !important; max-width:100% !important; }
+.recharts-responsive-container { overflow:hidden; }
+.recharts-surface { max-width:100%; }
