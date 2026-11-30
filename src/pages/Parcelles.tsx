@@ -33,7 +33,7 @@ const Parcelles = () => {
   const [selectedParcel, setSelectedParcel] = useState<any | null>(null);
   const [editParcel, setEditParcel] = useState(false);
   const [parcelSaving, setParcelSaving] = useState(false);
-  const [parcelForm, setParcelForm] = useState({ nom: "", village: "", surface_totale_ha: "", surface_agricapital_ha: "", statut: "disponible" });
+  const [parcelForm, setParcelForm] = useState({ nom: "", village: "", surface_totale_ha: "", statut: "disponible" });
 
   const fetchData = async () => {
     setLoading(true);
@@ -114,20 +114,20 @@ const Parcelles = () => {
 
   const openParcel = (parcel: any) => {
     setSelectedParcel(parcel);
-    setParcelForm({ nom: parcel.nom || "", village: parcel.village || "", surface_totale_ha: String(parcel.surface_totale_ha ?? ""), surface_agricapital_ha: String(parcel.surface_agricapital_ha ?? ""), statut: parcel.statut || "disponible" });
+    setParcelForm({ nom: parcel.nom || "", village: parcel.village || "", surface_totale_ha: String(parcel.surface_totale_ha ?? ""), statut: parcel.statut || "disponible" });
     setEditParcel(false);
   };
   const saveParcel = async () => {
     if (!selectedParcel || !canEditParcel || parcelSaving) return;
-    const total = Number(parcelForm.surface_totale_ha), share = Number(parcelForm.surface_agricapital_ha);
-    if (!Number.isFinite(total) || total < 0 || !Number.isFinite(share) || share < 0 || share > total) {
+    const total = Number(parcelForm.surface_totale_ha);
+    if (!Number.isFinite(total) || total < 0) {
       toast({ title: "Surfaces invalides", variant: "destructive" }); return;
     }
     setParcelSaving(true);
     try {
       const { data, error } = await (supabase as any).from("parcelles").update({
         nom: parcelForm.nom.trim() || null, village: parcelForm.village.trim() || null,
-        surface_totale_ha: total, surface_agricapital_ha: share, statut: parcelForm.statut,
+        surface_totale_ha: total, statut: parcelForm.statut,
       }).eq("id", selectedParcel.id).select("*, proprietaires_terres(id,id_unique,nom_complet), districts(nom), regions(nom), departements(nom), sous_prefectures(nom)").single();
       if (error) throw error;
       setParcelles(current => current.map(row => row.id === data.id ? data : row));
@@ -219,8 +219,9 @@ const Parcelles = () => {
                 {editParcel ? <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1"><Label>Nom de la parcelle</Label><Input value={parcelForm.nom} onChange={e => setParcelForm(v => ({ ...v, nom: e.target.value }))} /></div>
                   <div className="space-y-1"><Label>Village</Label><Input value={parcelForm.village} onChange={e => setParcelForm(v => ({ ...v, village: e.target.value }))} /></div>
-                  <div className="space-y-1"><Label>Superficie totale (ha)</Label><Input type="number" min="0" step="0.01" value={parcelForm.surface_totale_ha} onChange={e => setParcelForm(v => ({ ...v, surface_totale_ha: e.target.value }))} /></div>
-                  {!isClientOwnedParcel(selectedParcel) && <div className="space-y-1"><Label>Part AgriCapital (ha)</Label><Input type="number" min="0" step="0.01" value={parcelForm.surface_agricapital_ha} onChange={e => setParcelForm(v => ({ ...v, surface_agricapital_ha: e.target.value }))} /></div>}
+                  <div className="space-y-1"><Label>Superficie totale (ha)</Label><Input type="number" min="0" step="0.01" disabled={!!selectedParcel.convention_id} value={parcelForm.surface_totale_ha} onChange={e => setParcelForm(v => ({ ...v, surface_totale_ha: e.target.value }))} />
+                    {!!selectedParcel.convention_id && <p className="text-xs text-muted-foreground">Surface définie par la convention foncière.</p>}</div>
+                  {!isClientOwnedParcel(selectedParcel) && }
                   <div className="space-y-1 sm:col-span-2"><Label>Statut</Label><Select value={parcelForm.statut} onValueChange={statut => setParcelForm(v => ({ ...v, statut }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="disponible">Disponible</SelectItem><SelectItem value="partiellement_attribuee">Partiellement attribuée</SelectItem><SelectItem value="saturee">Saturée</SelectItem><SelectItem value="validee">Validée</SelectItem><SelectItem value="a_valider">À valider</SelectItem></SelectContent></Select></div>
                 </div> : <div className="grid gap-3 sm:grid-cols-2">
                   <div><Label>Identifiant</Label><p className="font-medium">{selectedParcel.id_unique || "—"}</p></div>
