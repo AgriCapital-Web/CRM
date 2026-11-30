@@ -573,7 +573,7 @@ const ProprietairesTerres = () => {
   const lotsAgriCapital = activeConventions.reduce((sum, c) => sum + Math.max(0, Number(c.nombre_lots_agricapital || 0)), 0);
   const agriLots = lots.filter(l => String(l.part_type || "").toLowerCase() === "agricapital");
   const lotsAgriAttribues = agriLots.filter(l => String(l.statut || "").toLowerCase() === "attribue" || Number(l.surface_attribuee_ha || 0) > 0);
-  const surfaceAgriAttribuee = lotsAgriAttribues.reduce((sum, l) => sum + Number(l.surface_attribuee_ha ?? (String(l.statut || "").toLowerCase() === "attribue" ? l.surface_ha : 0) ?? 0), 0);
+  const surfaceAgriAttribuee = lotsAgriAttribues.reduce((sum, l) => sum + Math.max(Number(l.surface_attribuee_ha || 0), String(l.statut || "").toLowerCase() === "attribue" ? Number(l.surface_ha || 0) : 0), 0);
   const surfaceAgriLotifiee = agriLots.reduce((sum, l) => sum + Number(l.surface_ha || 0), 0);
   const lotsAgriDisponibles = agriLots.filter(l => !l.client_id && String(l.statut || "").toLowerCase() === "disponible");
   const surfaceAgriRestante = Math.max(0, partAgriCapital - surfaceAgriAttribuee);
