@@ -10,6 +10,7 @@ export default function RequiredPwaUpdate() {
   const [installing, setInstalling] = useState(false);
 
   useEffect(() => {
+    if (window.location.hostname === "verify.agricapital.ci") return;
     const show = (event: Event) => setDetail((event as CustomEvent<UpdateDetail>).detail || {});
     window.addEventListener("agri:pwa-update-required", show);
     if (navigator.serviceWorker?.controller && (window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true) && window.localStorage.getItem("agricapital-crm-update-accepted") !== "1.9.5") setDetail({ version: "1.9.5" });
