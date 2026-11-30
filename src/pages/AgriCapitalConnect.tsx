@@ -249,28 +249,35 @@ export default function AgriCapitalConnect() {
   };
 
   const sendMessage = async () => {
-    if (!profileId || !selected || (!draft.trim() && !messageFile) || sending) return;
+    if (!profileId || !selected || (!draft.trim() && !messageFiles.length) || sending) return;
     setSending(true);
-    let uploadedPath: string | null = null;
+    const uploadedPaths: string[] = [];
     try {
-      if (messageFile) {
-        const safeName = messageFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        uploadedPath = `${profileId}/messages/${crypto.randomUUID()}-${safeName}`;
-        const { error: uploadError } = await (supabase as any).storage.from("internal-message-attachments").upload(uploadedPath, messageFile, { contentType: messageFile.type || "application/octet-stream", upsert: false });
+      const uploaded: { file: File; path: string }[] = [];
+      for (const file of messageFiles) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = profileId + "/messages/" + crypto.randomUUID() + "-" + safeName;
+        const { error: uploadError } = await (supabase as any).storage.from("internal-message-attachments").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
         if (uploadError) throw uploadError;
+        uploadedPaths.push(path);
+        uploaded.push({ file, path });
       }
-      const body = draft.trim() || (messageFile ? `Pièce jointe : ${messageFile.name}` : "");
-      const { data: msg, error } = await (supabase as any).from("internal_messages").insert({ conversation_id: selected, sender_profile_id: profileId, body, message_type: messageFile ? "file" : "text" }).select("id").single();
+      const body = draft.trim() || uploaded.map(({ file }) => "Pièce jointe : " + file.name).join(" · ");
+      const { data: msg, error } = await (supabase as any).from("internal_messages")
+        .insert({ conversation_id: selected, sender_profile_id: profileId, body, message_type: uploaded.length ? "file" : "text" })
+        .select("id").single();
       if (error || !msg) throw error || new Error("Message non confirmé.");
-      if (messageFile && uploadedPath) {
-        const { error: metadataError } = await (supabase as any).from("internal_message_attachments").insert({ message_id: msg.id, conversation_id: selected, uploaded_by_profile_id: profileId, storage_path: uploadedPath, file_name: messageFile.name, mime_type: messageFile.type || null, file_size: messageFile.size });
+      if (uploaded.length) {
+        const rows = uploaded.map(({ file, path }) => ({ message_id: msg.id, conversation_id: selected, uploaded_by_profile_id: profileId,
+          storage_path: path, file_name: file.name, mime_type: file.type || null, file_size: file.size }));
+        const { error: metadataError } = await (supabase as any).from("internal_message_attachments").insert(rows);
         if (metadataError) throw metadataError;
       }
-      setDraft(""); setMessageFile(null);
+      setDraft(""); setMessageFiles([]);
       await loadMessages(selected);
     } catch (error) {
-      if (uploadedPath) await (supabase as any).storage.from("internal-message-attachments").remove([uploadedPath]);
-      console.error(error); toast.error("Le message ou le fichier n’a pas pu être envoyé. Vérifiez les droits et le format du fichier.");
+      if (uploadedPaths.length) await (supabase as any).storage.from("internal-message-attachments").remove(uploadedPaths);
+      console.error(error); toast.error("Le message ou les fichiers n’ont pas pu être envoyés. Vérifiez les droits et les formats.");
     } finally { setSending(false); }
   };
 
@@ -393,8 +400,15 @@ export default function AgriCapitalConnect() {
                 <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(""); }}><DialogContent className="flex h-[92dvh] w-[calc(100vw-1rem)] max-w-5xl flex-col overflow-hidden p-0 sm:h-[86dvh]"><Card className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-0 shadow-none">
                   <CardHeader className="border-b p-3 sm:p-4"><div className="flex items-center justify-between gap-2"><div className="min-w-0"><CardTitle className="truncate text-base">{selectedConversation?.title || (selectedConversation?.conversation_type === "direct" ? "Conversation privée" : selectedConversation?.conversation_type === "group" ? "Groupe d'équipe" : "Canal interne")}</CardTitle><p className="text-xs text-muted-foreground">Messages en temps réel · accusés de lecture</p></div><div className="flex shrink-0 gap-1"><Button variant="outline" size="sm" className="gap-1" onClick={() => void startVideoCall()} disabled={!selected}><Video className="h-4 w-4" /><span className="hidden sm:inline">Appel audio/vidéo</span><span className="sm:hidden">Appel</span></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => { setSelected(""); changeTab("activities"); }}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">Réunions</span></Button></div></div></CardHeader>
                   <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4">
-                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-3">{messages.map(m => <div key={m.id} className={`flex ${m.sender_profile_id === profileId ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] min-w-0 rounded-2xl px-3 py-2 ${m.sender_profile_id === profileId ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{m.sender_profile_id !== profileId && <p className="mb-1 text-[11px] font-semibold opacity-80">{staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"}</p>}<div className="whitespace-pre-wrap break-words text-sm">{(() => { const room = m.body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1]; return room ? <><span>Appel AgriCapital interne</span><Button type="button" size="sm" variant="secondary" className="mt-2 block" onClick={() => { setCallRoomId(room); setCallOpen(true); }}>Rejoindre l’appel audio/vidéo</Button></> : m.body.replace(/https:\/\/meet\.jit\.si\/[^\s]+/g, "Ancien lien d’appel externe."); })()}</div>{(messageAttachments[m.id] || []).map(a => a.url ? <a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2 break-all text-xs underline"><Paperclip className="h-3 w-3 shrink-0" />{a.file_name}</a> : <p key={a.id} className="mt-2 text-xs">{a.file_name}</p>)}<div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70"><span>{dateLabel(m.created_at)}</span>{m.sender_profile_id === profileId && <Check className="h-3 w-3" />}</div></div></div>)}{selected && !messages.length && <p className="py-12 text-center text-sm text-muted-foreground">Écrivez le premier message de cette conversation.</p>}</div>
-                    <form className="flex min-w-0 items-end gap-2 border-t pt-3" onSubmit={e => { e.preventDefault(); void sendMessage(); }}><label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border hover:bg-muted" title="Joindre un fichier"><Paperclip className="h-4 w-4" /><input type="file" className="sr-only" onChange={e => setMessageFile(e.target.files?.[0] || null)} disabled={!selected || sending} /></label><div className="min-w-0 flex-1 space-y-1">{messageFile && <p className="truncate text-xs text-muted-foreground">{messageFile.name}</p>}<Textarea value={draft} onChange={e => setDraft(e.target.value)} placeholder="Écrire un message…" rows={2} className="min-h-[44px] min-w-0 resize-y" disabled={!selected || sending} /></div><Button type="submit" size="icon" aria-label="Envoyer" disabled={!selected || (!draft.trim() && !messageFile) || sending}>{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></form>
+                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-3">{messages.map(m => <div key={m.id} className={`flex ${m.sender_profile_id === profileId ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] min-w-0 rounded-2xl px-3 py-2 ${m.sender_profile_id === profileId ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{m.sender_profile_id !== profileId && <p className="mb-1 text-[11px] font-semibold opacity-80">{staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"}</p>}<div className="whitespace-pre-wrap break-words text-sm">{(() => { const room = m.body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1]; return room ? <><span>Appel AgriCapital interne</span><Button type="button" size="sm" variant="secondary" className="mt-2 block" onClick={() => { setCallRoomId(room); setCallOpen(true); }}>Rejoindre l’appel audio/vidéo</Button></> : m.body.replace(/https:\/\/meet\.jit\.si\/[^\s]+/g, "Ancien lien d’appel externe."); })()}</div>{(messageAttachments[m.id] || []).map(a => <div key={a.id} className="mt-2 min-w-0 max-w-full">
+  {!a.url ? <p className="text-xs">{a.file_name}</p> :
+    a.mime_type?.startsWith("image/") ? <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.file_name} loading="lazy" className="max-h-48 max-w-full rounded-lg object-contain" /></a> :
+    a.mime_type?.startsWith("video/") ? <video src={a.url} controls playsInline className="max-h-56 w-full max-w-sm rounded-lg" /> :
+    a.mime_type?.startsWith("audio/") ? <audio src={a.url} controls className="w-full max-w-sm" /> :
+    a.mime_type === "application/pdf" ? <iframe src={a.url} title={a.file_name} className="h-56 w-full max-w-lg rounded-lg border bg-white" /> :
+    <a href={a.url} target="_blank" rel="noreferrer" download={a.file_name} className="flex items-center gap-2 break-all text-xs underline"><Paperclip className="h-3 w-3 shrink-0" />{a.file_name}</a>}
+</div>)}<div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70"><span>{dateLabel(m.created_at)}</span>{m.sender_profile_id === profileId && <Check className="h-3 w-3" />}</div></div></div>)}{selected && !messages.length && <p className="py-12 text-center text-sm text-muted-foreground">Écrivez le premier message de cette conversation.</p>}</div>
+                    <form className="flex min-w-0 items-end gap-2 border-t pt-3" onSubmit={e => { e.preventDefault(); void sendMessage(); }}><label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border hover:bg-muted" title="Joindre des fichiers"><Paperclip className="h-4 w-4" /><input type="file" multiple className="sr-only" onChange={e => setMessageFiles(current => [...current, ...Array.from(e.target.files || [])])} disabled={!selected || sending} /></label><div className="min-w-0 flex-1 space-y-1">{messageFiles.length > 0 && <div className="flex flex-wrap gap-1">{messageFiles.map((file, index) => <span key={index} className="flex max-w-full items-center gap-1 rounded bg-muted px-2 py-1 text-xs"><span className="max-w-40 truncate">{file.name}</span><button type="button" aria-label="Retirer le fichier" onClick={() => setMessageFiles(current => current.filter((_, i) => i !== index))}><X className="h-3 w-3" /></button></span>)}</div>}<Textarea value={draft} onChange={e => setDraft(e.target.value)} placeholder="Écrire un message…" rows={2} className="min-h-[44px] min-w-0 resize-y" disabled={!selected || sending} /></div><Button type="submit" size="icon" aria-label="Envoyer" disabled={!selected || (!draft.trim() && !messageFiles.length) || sending}>{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></form>
                   </CardContent>
                 </Card></DialogContent></Dialog>
               </div>
