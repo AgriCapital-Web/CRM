@@ -107,7 +107,7 @@ export default function Portefeuilles(){
     }catch(e:any){toast({variant:"destructive",title:"Portefeuilles indisponibles",description:e?.message||"Erreur de chargement."});}
     finally{setLoading(false);}
   };
-  useEffect(()=>{ void load(); },[canViewWallet]);
+  useEffect(()=>{ void load(); },[canViewWallet,isPdg]);
 
   // La RPC applique le périmètre côté base de données; la page ne reconstitue pas les droits côté navigateur.
   const visibleProfiles=useMemo(()=>profiles,[profiles]);
