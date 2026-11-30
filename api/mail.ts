@@ -6,8 +6,8 @@ import { simpleParser } from "mailparser";
 import sanitizeHtml from "sanitize-html";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
-const SUPABASE_URL = "https://rfzfsmpsuempafhkqhra.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmemZzbXBzdWVtcGFmaGtxaHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzExNDE5NjcsImV4cCI6MjA4NjcxNzk2N30.v3sQGr7QHdDqkg4EVHf8l702KKbcOZ8XiP9ALisJFl4";
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
+const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmemZzbXBzdWVtcGFmaGtxaHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzExNDE5NjcsImV4cCI6MjA4NjcxNzk2N30.v3sQGr7QHdDqkg4EVHf8l702KKbcOZ8XiP9ALisJFl4";
 const MAIL_HOST = "mail.agricapital.ci";
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
@@ -208,10 +208,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       const password = decryptPassword(mailbox);
       const smtp = makeSmtp(mailbox, password);
-      const info = await smtp.sendMail({
-        from: { name: mailbox.display_name, address: mailbox.email_address },
-        to, cc, bcc, subject, html, text: textBody || undefined, attachments,
-      });
+      let info: any;
+      try {
+        info = await smtp.sendMail({
+          from: { name: mailbox.display_name, address: mailbox.email_address },
+          to, cc, bcc, subject, html, text: textBody || undefined, attachments,
+        });
+      } finally { smtp.close(); }
       return res.status(200).json({ sent: true, messageId: info.messageId, accepted: info.accepted });
     }
 
@@ -237,7 +240,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               const snippet = String(parsed?.text || "").replace(/\s+/g, " ").trim().slice(0, 220);
               messages.push({ uid: item.uid, subject: item.envelope?.subject || parsed?.subject || "(Sans objet)",
                 from: parsed?.from?.text || addressText(item.envelope?.from), date: (item.internalDate || item.envelope?.date || parsed?.date || new Date()).toISOString(),
-                snippet, seen: (item.flags || []).includes("\\Seen"), flags: item.flags || [] });
+                snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []) });
             }
           }
           await client.from("mailbox_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", mailbox.id);
