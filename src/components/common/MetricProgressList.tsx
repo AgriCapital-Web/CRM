@@ -55,8 +55,8 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
   return (
     <div className={`metric-progress-list min-w-0 ${className}`}>
       {items.map((item, index) => {
-        const raw = Number(item.progress ?? item.value) || 0;
-        const width = Math.max(0, Math.min(100, item.progress === undefined ? raw / max * 100 : raw));
+        const raw = Number(item.progress ?? item.value);
+        const width = Math.max(0, Math.min(100, item.progress !== undefined ? (Number.isFinite(raw) ? raw : 0) : Number.isFinite(raw) ? raw / max * 100 : 100));
         const tone = metricTones[index % metricTones.length];
         const barColor = item.color || tone.bar;
         const variant = getVariant(item, index);
