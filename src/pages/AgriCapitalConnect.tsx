@@ -35,6 +35,7 @@ type StaffRole = { code: string; nom: string; court: string | null };
 type StaffTeam = { id: string; nom: string; member_profile_ids: string[] };
 type Meeting = { id: string; title: string; description: string | null; agenda: string | null; starts_at: string; ends_at: string; status: string; provider: string; provider_room_id?: string | null; join_url: string | null; created_by_profile_id: string };
 type MessageAttachment = { id: string; message_id: string; file_name: string; mime_type: string | null; storage_path: string; url?: string };
+type MeetingParticipant = { profile_id: string; participant_role: string | null };
 
 const dateLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]).join("").toUpperCase();
@@ -62,6 +63,7 @@ export default function AgriCapitalConnect() {
   const [meetingFiles, setMeetingFiles] = useState<File[]>([]);
   const [meetingAudience, setMeetingAudience] = useState<"selected" | "all">("selected");
   const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [meetingParticipants, setMeetingParticipants] = useState<Record<string, MeetingParticipant[]>>({});
   const [selected, setSelected] = useState<string>("");
   const [existingDirectConversationId, setExistingDirectConversationId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -158,6 +160,11 @@ export default function AgriCapitalConnect() {
     const rows = (data || []) as Meeting[];
     setMeetings(rows);
     const ids = rows.map(m => m.id);
+    if (ids.length) {
+      const { data: participantRows, error: participantError } = await (supabase as any).from("internal_meeting_participants").select("meeting_id,profile_id,participant_role").in("meeting_id", ids);
+      if (participantError) { console.warn("Participants des réunions indisponibles", participantError); setMeetingParticipants({}); }
+      else { const groupedParticipants: Record<string, MeetingParticipant[]> = {}; for (const participant of participantRows || []) (groupedParticipants[participant.meeting_id] ||= []).push(participant); setMeetingParticipants(groupedParticipants); }
+    } else setMeetingParticipants({});
     if (ids.length) {
       const { data: files, error: filesError } = await (supabase as any).from("internal_meeting_attachments").select("id,meeting_id,storage_path,file_name,mime_type,file_size").in("meeting_id", ids);
       if (filesError) console.warn("Documents de réunion indisponibles", filesError);
@@ -385,7 +392,37 @@ export default function AgriCapitalConnect() {
               {can("decision_center.view") && <TabsTrigger value="intelligence" aria-label="Centre de décision" title="Centre de décision" className="h-10 min-w-10 shrink-0 gap-2 px-3"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Centre de décision</span></TabsTrigger>}
             </TabsList>
             <TabsContent value="mail" className="mt-3 min-w-0"><EmailProfessional embedded /></TabsContent>
-            <TabsContent value="activities" className="mt-3 min-w-0 space-y-3"><Agri360Overview profileId={profileId} meetings={meetings} /><UnifiedAgenda profileId={profileId} meetings={meetings} onScheduleMeeting={(draft) => { if (draft) { setMeetingTitle(draft.title); setMeetingStart(draft.start); setMeetingEnd(draft.end); setMeetingDescription(draft.description); } setMeetingOpen(true); }} />
+            <TabsContent value="activities" className="mt-3 min-w-0 space-y-3">
+              <Agri360Overview profileId={profileId} meetings={meetings} />
+              <Card className="min-w-0 border-primary/20">
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
+                  <div className="min-w-0"><CardTitle className="flex items-center gap-2 text-base"><Video className="h-4 w-4 text-primary" />Mes réunions</CardTitle><p className="mt-1 text-xs text-muted-foreground">Retrouvez les réunions auxquelles vous avez accès et rejoignez-les depuis ici.</p></div>
+                  <Badge variant="outline">{meetings.filter(m => m.status !== "cancelled").length} réunion(s)</Badge>
+                </CardHeader>
+                <CardContent className="space-y-2 p-3 pt-0 sm:p-4 sm:pt-0">
+                  {meetings.filter(m => m.status !== "cancelled").length === 0 ? <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucune réunion accessible pour le moment. Les invitations qui vous sont destinées apparaîtront ici.</p> :
+                    meetings.filter(m => m.status !== "cancelled").sort((a,b) => a.starts_at.localeCompare(b.starts_at)).map(meeting => {
+                      const joinUrl = meeting.join_url || (meeting.provider_room_id ? window.location.origin + "/reunion/" + meeting.provider_room_id : null);
+                      const people = meetingParticipants[meeting.id] || [];
+                      const participantNames = people.map(p => staff.find(s => s.id === p.profile_id)?.nom_complet).filter(Boolean) as string[];
+                      const isOrganizer = meeting.created_by_profile_id === profileId;
+                      const isPast = new Date(meeting.ends_at).getTime() < Date.now();
+                      return <div key={meeting.id} className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{meeting.title}</p><Badge variant={isPast ? "secondary" : "outline"}>{isPast ? "Terminée" : "À venir"}</Badge>{isOrganizer && <Badge variant="outline">Organisateur</Badge>}</div>
+                          <p className="text-xs text-muted-foreground">{dateLabel(meeting.starts_at)} – {new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"}).format(new Date(meeting.ends_at))}</p>
+                          <p className="text-xs text-muted-foreground">{people.length} participant(s){participantNames.length ? " · " + participantNames.slice(0,4).join(", ") + (participantNames.length > 4 ? "…" : "") : ""}</p>
+                        </div>
+                        <div className="flex shrink-0 flex-wrap gap-2">
+                          {joinUrl && !isPast && <Button size="sm" onClick={() => window.open(joinUrl, "_blank", "noopener,noreferrer")}><Video className="mr-1.5 h-4 w-4" />Rejoindre</Button>}
+                          {joinUrl && <Button size="sm" variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(joinUrl); toast.success("Lien de réunion copié."); } catch { toast.error("Copie impossible sur cet appareil."); } }}><Files className="mr-1.5 h-4 w-4" />Copier le lien</Button>}
+                          {!joinUrl && <Badge variant="destructive">Lien indisponible</Badge>}
+                        </div>
+                      </div>;
+                    })}
+                </CardContent>
+              </Card>
+              <UnifiedAgenda profileId={profileId} meetings={meetings} onScheduleMeeting={(draft) => { if (draft) { setMeetingTitle(draft.title); setMeetingStart(draft.start); setMeetingEnd(draft.end); setMeetingDescription(draft.description); } setMeetingOpen(true); }} />
             <Dialog open={meetingOpen} onOpenChange={setMeetingOpen}><DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto overscroll-contain"><DialogHeader><DialogTitle>Nouvelle réunion</DialogTitle></DialogHeader><div className="space-y-3"><div className="space-y-1"><Label>Titre</Label><Input value={meetingTitle} onChange={e => setMeetingTitle(e.target.value)} placeholder="Réunion de coordination" /><p className="text-xs text-muted-foreground">La réunion et son appel audio/vidéo se rejoignent depuis cet espace de travail.</p></div><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Début</Label><Input type="datetime-local" value={meetingStart} onChange={e => setMeetingStart(e.target.value)} /></div><div className="space-y-1"><Label>Fin</Label><Input type="datetime-local" value={meetingEnd} onChange={e => setMeetingEnd(e.target.value)} /></div></div><div className="space-y-1"><Label>Ordre du jour</Label><Textarea value={meetingAgenda} onChange={e => setMeetingAgenda(e.target.value)} rows={3} /></div><div className="space-y-1"><Label>Description / préparation</Label><Textarea value={meetingDescription} onChange={e => setMeetingDescription(e.target.value)} rows={2} /></div><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-medium">Invité externe (facultatif)</p><div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Nom</Label><Input value={externalGuestName} onChange={e => setExternalGuestName(e.target.value)} placeholder="Nom de l’invité" /></div><div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" value={externalGuestEmail} onChange={e => setExternalGuestEmail(e.target.value)} placeholder="invite@exemple.ci" /></div></div><p className="text-xs text-muted-foreground">Un lien sécurisé à durée limitée sera créé et copié après l’enregistrement.</p></div><div className="space-y-1"><Label>Documents à joindre</Label><Input type="file" multiple onChange={e => setMeetingFiles(Array.from(e.target.files || []))} /><p className="text-xs text-muted-foreground">{meetingFiles.length ? `${meetingFiles.length} fichier(s) sélectionné(s)` : "PDF, images, documents Office et fichiers partagés (50 Mo maximum par fichier)."}</p></div><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => { setMeetingAudience("all"); setMeetingTeams([]); setMeetingRoles([]); setMeetingMembers(staff.filter(s => s.id !== profileId).map(s => s.id)); }}>Toute l’équipe</Button><Button type="button" size="sm" variant="ghost" onClick={() => { setMeetingAudience("selected"); setMeetingMembers([]); setMeetingCoHosts([]); setMeetingTeams([]); setMeetingRoles([]); }}>Effacer la sélection</Button></div><div className="space-y-1"><Label>Inviter des équipes</Label><div className="max-h-32 space-y-1 overflow-y-auto rounded-lg border p-2">{staffTeams.map(team => <label key={team.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"><input type="checkbox" checked={meetingTeams.includes(team.id)} onChange={e => setMeetingTeams(current => e.target.checked ? [...current, team.id] : current.filter(id => id !== team.id))} />{team.nom}<span className="ml-auto text-xs text-muted-foreground">{team.member_profile_ids.length} membre(s)</span></label>)}</div></div><div className="space-y-1"><Label>Sélectionner plusieurs rôles</Label><div className="flex flex-wrap gap-2 rounded-lg border p-2">{staffRoles.map(role => <label key={role.code} className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs"><input type="checkbox" checked={meetingRoles.includes(role.code)} onChange={e => setMeetingRoles(current => e.target.checked ? [...current, role.code] : current.filter(code => code !== role.code))} />{role.nom}</label>)}</div><p className="text-xs text-muted-foreground">Tous les membres des rôles cochés seront invités automatiquement.</p></div><Label>Inviter des collaborateurs</Label><div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border p-1.5">{staff.filter(s => s.id !== profileId).map(s => {
   const active = meetingMembers.includes(s.id);
   return <button key={s.id} type="button" aria-pressed={active} onClick={() => setMeetingMembers(current => active ? current.filter(id => id !== s.id) : [...current, s.id])} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "bg-primary/10 text-foreground" : "hover:bg-muted/70"}`}><span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">{s.nom_complet.split(/\\s+/).map((part: string) => part[0]).slice(0,2).join("").toUpperCase()}{active && <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background"><Check className="h-3 w-3" /></span>}</span><span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.nom_complet}</span></button>;
