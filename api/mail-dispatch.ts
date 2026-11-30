@@ -1,0 +1,67 @@
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { createClient } from "@supabase/supabase-js";
+import nodemailer from "nodemailer";
+import sanitizeHtml from "sanitize-html";
+import { createDecipheriv } from "node:crypto";
+
+const SUPABASE_URL = "https://rfzfsmpsuempafhkqhra.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmemZzbXBzdWVtcGFmaGtxaHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzExNDE5NjcsImV4cCI6MjA4NjcxNzk2N30.v3sQGr7QHdDqkg4EVHf8l702KKbcOZ8XiP9ALisJFl4";
+const key = () => {
+  const value = Buffer.from(process.env.MAIL_CREDENTIALS_ENCRYPTION_KEY || "", "base64");
+  if (value.length !== 32) throw new Error("Clé de chiffrement indisponible.");
+  return value;
+};
+const decrypt = (row: any) => {
+  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(row.password_iv, "base64"));
+  decipher.setAuthTag(Buffer.from(row.password_tag, "base64"));
+  return Buffer.concat([decipher.update(Buffer.from(row.password_ciphertext, "base64")), decipher.final()]).toString("utf8");
+};
+const safeHtml = (html: string) => sanitizeHtml(html || "", {
+  allowedTags: [...sanitizeHtml.defaults.allowedTags, "img", "h1", "h2", "u", "s", "span", "div", "table", "thead", "tbody", "tr", "td", "th"],
+  allowedAttributes: { a: ["href", "name", "target", "rel"], img: ["src", "alt", "width", "height"], "*": ["style"] },
+  allowedSchemes: ["http", "https", "mailto", "cid"],
+});
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+  const secret = process.env.MAIL_CRON_SECRET || "";
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: "Accès refusé." });
+  try {
+    const client = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: due, error } = await client.rpc("mail_claim_due_scheduled_messages", { p_secret: secret });
+    if (error) throw error;
+    let sent = 0, failed = 0;
+    for (const item of (due || []) as any[]) {
+      try {
+        const password = decrypt(item);
+        const transport = nodemailer.createTransport({
+          host: "mail.agricapital.ci", port: Number(item.smtp_port || 465), secure: Boolean(item.smtp_secure),
+          requireTLS: Number(item.smtp_port) === 587, auth: { user: item.email_address, pass: password },
+          tls: { rejectUnauthorized: true },
+        });
+        const attachments = (item.attachments || []).map((a: any) => ({
+          filename: String(a.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180),
+          content: Buffer.from(String(a.contentBase64 || ""), "base64"),
+          contentType: a.contentType || "application/octet-stream",
+        }));
+        await transport.sendMail({
+          from: { name: item.display_name || "AgriCapital", address: item.email_address },
+          to: item.to_addresses || [], cc: item.cc_addresses || [], bcc: item.bcc_addresses || [],
+          subject: item.subject, html: safeHtml(item.html_body || ""), text: item.text_body || undefined,
+          attachments, messageId: `<${item.id}@agricapital.ci>`,
+        });
+        transport.close();
+        await client.rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "sent", p_error: null });
+        sent++;
+      } catch (e: any) {
+        await client.rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "failed", p_error: String(e?.message || e).slice(0, 1800) });
+        failed++;
+      }
+    }
+    return res.status(200).json({ processed: sent + failed, sent, failed });
+  } catch (error: any) {
+    console.error("[api/mail-dispatch]", error);
+    return res.status(500).json({ error: String(error?.message || "Erreur de traitement").slice(0, 400) });
+  }
+}
