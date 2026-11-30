@@ -26,6 +26,13 @@ const displayOwnerName = (owner: any) => owner?.type_proprietaire === "personne_
   ? formatRecipientName(owner?.nom_complet, "client", owner?.nom, owner?.prenoms)
   : (owner?.denomination_sociale || owner?.nom_complet || "Propriétaire");
 
+const getAgriAllocatedHa = (parcel: any) => (parcel.lots_hectares || [])
+  .filter((lot: any) => String(lot.part_type || "").toLowerCase() === "agricapital")
+  .reduce((sum: number, lot: any) => sum + Math.max(
+    Number(lot.surface_attribuee_ha || 0),
+    String(lot.statut || "").toLowerCase() === "attribue" ? Number(lot.surface_ha || 0) : 0
+  ), 0);
+
 const ProprietaireTerreDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -129,13 +136,6 @@ const ProprietaireTerreDetail = () => {
   };
 
   useEffect(() => { void load(); }, [id]);
-
-  const getAgriAllocatedHa = (parcel: any) => (parcel.lots_hectares || [])
-    .filter((lot: any) => String(lot.part_type || "").toLowerCase() === "agricapital")
-    .reduce((sum: number, lot: any) => sum + Math.max(
-      Number(lot.surface_attribuee_ha || 0),
-      String(lot.statut || "").toLowerCase() === "attribue" ? Number(lot.surface_ha || 0) : 0
-    ), 0);
 
   const totals = useMemo(() => ({
     count: parcelles.length,
