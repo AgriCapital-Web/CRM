@@ -2258,7 +2258,6 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
 @keyframes agricapital-alert-pulse { 0%,100% { opacity:1; filter:drop-shadow(0 0 0 rgba(220,38,38,0)); } 50% { opacity:.35; filter:drop-shadow(0 0 9px rgba(220,38,38,.95)); } }
 .agricapital-alert-marker .agricapital-alert-pulse { animation:agricapital-alert-pulse 1s ease-in-out infinite; transform-origin:center; }
 
-@media (min-width:768px) { .metric-progress-item--number > div:last-child, .metric-progress-item--bar > div:last-child { min-height:.65rem; height:.65rem; } }
 
 
 /* Indicateurs premium : anneaux, chiffres clés, segments et barres. */
