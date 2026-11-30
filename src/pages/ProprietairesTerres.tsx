@@ -567,6 +567,17 @@ const ProprietairesTerres = () => {
     setActiveFormTab("identite");
   };
 
+  const activeConventions = conventions.filter(c => String(c.statut || "").toLowerCase() === "active");
+  const surfaceConventionnee = activeConventions.reduce((sum, c) => sum + Math.max(0, Number(c.surface_totale_ha || 0)), 0);
+  const partAgriCapital = activeConventions.reduce((sum, c) => sum + Math.max(0, Number(c.part_agricapital_ha || 0)), 0);
+  const lotsAgriCapital = activeConventions.reduce((sum, c) => sum + Math.max(0, Number(c.nombre_lots_agricapital || 0)), 0);
+  const agriLots = lots.filter(l => String(l.part_type || "").toLowerCase() === "agricapital");
+  const lotsAgriAttribues = agriLots.filter(l => String(l.statut || "").toLowerCase() === "attribue" || Number(l.surface_attribuee_ha || 0) > 0);
+  const surfaceAgriAttribuee = lotsAgriAttribues.reduce((sum, l) => sum + Number(l.surface_attribuee_ha || l.surface_ha || 0), 0);
+  const surfaceAgriLotifiee = agriLots.reduce((sum, l) => sum + Number(l.surface_ha || 0), 0);
+  const lotsAgriDisponibles = agriLots.filter(l => !l.client_id && String(l.statut || "").toLowerCase() === "disponible");
+  const surfaceAgriRestante = Math.max(0, partAgriCapital - surfaceAgriAttribuee);
+  const surfaceAgriADecouper = Math.max(0, partAgriCapital - surfaceAgriLotifiee);
   const pendingOwnerCount = proprietaires.filter(p => p.validation_statut === "a_valider").length;
   const filtered = proprietaires.filter(p =>
     p.id !== "1cf798ac-5940-4961-9f3e-b75145945494" &&
@@ -1033,7 +1044,12 @@ const ProprietairesTerres = () => {
           <MetricProgressList className="metric-progress-three-mobile" items={[
             { label: "Propriétaires", value: proprietaires.length, color: "bg-sky-600" },
             { label: "Parcelles", value: proprietaires.reduce((s, p) => s + Number(p.parcelles?.[0]?.count || 0), 0), color: "bg-amber-500" },
-            { label: "Surface", value: proprietaires.reduce((s, p) => s + (p.surface_totale_ha || 0), 0).toLocaleString("fr-FR") + " ha", progress: 100, color: "bg-violet-600" },
+            { label: "Surface conventionnée", mobileLabel: "Surface conv.", value: surfaceConventionnee.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: 100, color: "bg-violet-600" },
+            { label: "Part AgriCapital", value: partAgriCapital.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: surfaceConventionnee ? partAgriCapital / surfaceConventionnee * 100 : 0, color: "bg-emerald-600" },
+            { label: "Lots AgriCapital", value: lotsAgriCapital.toLocaleString("fr-FR", { maximumFractionDigits: 2 }), progress: surfaceConventionnee ? lotsAgriCapital / surfaceConventionnee * 100 : 0, color: "bg-cyan-600" },
+            { label: "Part non attribuée", mobileLabel: "Part restante", value: surfaceAgriRestante.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: partAgriCapital ? surfaceAgriRestante / partAgriCapital * 100 : 0, color: "bg-orange-500" },
+            { label: "Lots disponibles", mobileLabel: "Lots dispo.", value: lotsAgriDisponibles.length, progress: lotsAgriCapital ? lotsAgriDisponibles.length / lotsAgriCapital * 100 : 0, color: "bg-rose-600" },
+            { label: "Surface à découper", mobileLabel: "À découper", value: surfaceAgriADecouper.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: partAgriCapital ? surfaceAgriADecouper / partAgriCapital * 100 : 0, color: "bg-amber-600" },
           ]} />
 
           <div className="relative">
