@@ -88,7 +88,7 @@ const DomainRouter = () => {
       <Route path="/rejoindre-reunion" element={<ExternalMeetingGuest />} />
 
       {/* Vérification publique d'une carte du personnel (QR code) */}
-      {/* Unique parcours public de scan/vérification : app.agricapital.ci/verify */}
+      {/* Le QR ouvre verify.agricapital.ci hors du périmètre PWA, directement dans le navigateur. */}
       <Route path="/verify" element={<VerificationCarte />} />
       <Route path="/verify/:code" element={<VerificationCarte />} />
 
