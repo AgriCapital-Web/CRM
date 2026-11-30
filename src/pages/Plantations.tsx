@@ -57,6 +57,7 @@ const Plantations = () => {
         .select(`
           *,
           clients (nom, prenoms, nom_complet, id, id_unique, is_internal, type_client, type_client_foncier, proprietaire_id),
+          beneficiaire_profile:profiles!plantations_beneficiaire_profile_id_fkey (id, nom, prenoms, nom_complet),
           parcelles (
             id_unique, nom, village,
             proprietaires_terres (nom_complet, nom, prenoms, denomination_sociale, type_proprietaire)
@@ -139,10 +140,10 @@ const Plantations = () => {
       p.nom_plantation?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.nom?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       formatRecipientName(
-        p.clients?.nom_complet || p.lots_hectares?.clients?.nom_complet || p.parcelles?.proprietaires_terres?.nom_complet || p.parcelles?.proprietaires_terres?.denomination_sociale,
+        p.beneficiaire_profile?.nom_complet || p.clients?.nom_complet || p.lots_hectares?.clients?.nom_complet || p.parcelles?.proprietaires_terres?.nom_complet || p.parcelles?.proprietaires_terres?.denomination_sociale,
         "client",
-        p.clients?.nom || p.lots_hectares?.clients?.nom || p.parcelles?.proprietaires_terres?.nom,
-        p.clients?.prenoms || p.lots_hectares?.clients?.prenoms || p.parcelles?.proprietaires_terres?.prenoms
+        p.beneficiaire_profile?.nom || p.clients?.nom || p.lots_hectares?.clients?.nom || p.parcelles?.proprietaires_terres?.nom,
+        p.beneficiaire_profile?.prenoms || p.clients?.prenoms || p.lots_hectares?.clients?.prenoms || p.parcelles?.proprietaires_terres?.prenoms
       ).toLowerCase().includes(searchTerm.toLowerCase())
     )
   );
@@ -280,7 +281,12 @@ const Plantations = () => {
                       <Link to={`/plantations/${plantation.id}`} className="hover:underline" title={plantation.nom_plantation || plantation.nom || "Plantation"}><span className="block max-w-[9rem] truncate">{plantation.nom_plantation || plantation.nom || "Plantation"}</span><span className="text-[10px] text-muted-foreground">{plantation.id_unique || "—"}</span></Link>
                     </TableCell>
                     <TableCell className="font-medium">
-                      {plantation.clients ? (
+                      {plantation.beneficiaire_profile ? (
+                        <span title={formatTableRecipientName(plantation.beneficiaire_profile.nom_complet, "client", plantation.beneficiaire_profile.nom, plantation.beneficiaire_profile.prenoms)}>
+                          <span className="block max-w-[12rem] truncate">{formatTableRecipientName(plantation.beneficiaire_profile.nom_complet, "client", plantation.beneficiaire_profile.nom, plantation.beneficiaire_profile.prenoms)}</span>
+                          <span className="text-[10px] text-muted-foreground">Associé AgriCapital</span>
+                        </span>
+                      ) : plantation.clients ? (
                         <Link to={"/acquisitions/" + plantation.clients.id} className="hover:underline" title={formatTableRecipientName(plantation.clients.nom_complet, "client", plantation.clients.nom, plantation.clients.prenoms)}>
                           <span className="block max-w-[12rem] truncate">{formatTableRecipientName(plantation.clients.nom_complet, "client", plantation.clients.nom, plantation.clients.prenoms)}</span>
                           <span className="text-[10px] text-muted-foreground">{plantation.clients.id_unique || "Dossier"}</span>
