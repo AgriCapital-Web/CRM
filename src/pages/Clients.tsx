@@ -454,8 +454,8 @@ const Clients = () => {
             { label:"Actifs", value:stats.actifs, progress:stats.total ? stats.actifs / stats.total * 100 : 0 },
             { label:"Inactifs", value:stats.inactifs, progress:stats.total ? stats.inactifs / stats.total * 100 : 0, color:"bg-amber-500" },
             { label:"Surface", value:formatHectares(stats.totalHectares) + " ha", progress:100, color:"bg-sky-600" },
-            { label:"Non plantés", value:clientsNotYetPlanted, progress:stats.total ? clientsNotYetPlanted / stats.total * 100 : 0, color:"bg-amber-500" },
-            { label:"À planter", value:formatHectares(stats.superficieNonPlantee) + " ha", progress:stats.totalHectares ? stats.superficieNonPlantee / stats.totalHectares * 100 : 0 },
+            { label:"Avec plantation", value:Math.max(0, stats.total - clientsNotYetPlanted), progress:stats.total ? (stats.total - clientsNotYetPlanted) / stats.total * 100 : 0, color:"bg-emerald-600", variant:"ring" },
+            { label:"Surface à planter", value:formatHectares(stats.superficieNonPlantee) + " ha", progress:stats.totalHectares ? stats.superficieNonPlantee / stats.totalHectares * 100 : 0, variant:"bar" },
           ]} />
 
 
