@@ -60,6 +60,19 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [smtpPort, setSmtpPort] = useState("465");
   const [signatureHtml, setSignatureHtml] = useState("");
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
+  const currentProfile = profile as any;
+  const generatedSignature = useMemo(() => {
+    const fullName = String(currentProfile?.nom_complet || [currentProfile?.prenoms, currentProfile?.nom].filter(Boolean).join(" ") || "Votre nom").trim();
+    const address = String(currentProfile?.email_professionnel || currentProfile?.email || connectionEmail || "").trim();
+    const phone = String(currentProfile?.telephone || currentProfile?.telephone_mobile || currentProfile?.phone || "").trim();
+    const position = String(currentProfile?.poste || currentProfile?.fonction || "Équipe AgriCapital").trim();
+    const photo = String(currentProfile?.photo_url || "").trim();
+    const safe = (value: string) => escapeHtml(value);
+    const avatar = photo
+      ? '<img src="' + safe(photo) + '" alt="' + safe(fullName) + '" width="68" style="width:68px;height:68px;object-fit:cover;border-radius:50%;display:block">'
+      : '<img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="AgriCapital" width="68" style="width:68px;height:68px;object-fit:contain;display:block">';
+    return '<table cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse"><tr><td style="padding-right:14px;vertical-align:top">' + avatar + '</td><td style="border-left:3px solid #087443;padding-left:14px;vertical-align:top"><strong style="font-size:15px;color:#075b37">' + safe(fullName) + '</strong><br><span style="font-size:12px;color:#64756b">' + safe(position) + '</span><br><strong style="font-size:12px;color:#075b37">AGRICAPITAL SARL</strong><br>' + (address ? '<a href="mailto:' + safe(address) + '" style="font-size:12px;color:#075b37">' + safe(address) + '</a><br>' : '') + (phone ? '<span style="font-size:12px;color:#475569">' + safe(phone) + '</span><br>' : '') + '<a href="https://www.agricapital.ci" style="font-size:12px;color:#075b37">www.agricapital.ci</a></td></tr></table>';
+  }, [currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, currentProfile?.telephone, currentProfile?.telephone_mobile, currentProfile?.phone, currentProfile?.poste, currentProfile?.fonction, currentProfile?.photo_url, connectionEmail]);
 
   const api = useCallback(async (action: string, body?: any, params: Record<string, string> = {}) => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -119,6 +132,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, [api]);
 
   useEffect(() => { void loadStatus(); }, [loadStatus]);
+  useEffect(() => {
+    if (!mailboxes.length && !signatureHtml) setSignatureHtml(generatedSignature);
+  }, [generatedSignature, mailboxes.length, signatureHtml]);
   useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
   useEffect(() => { if (selectedMailbox) setSignatureHtml(selectedMailbox.signature_html || ""); }, [selectedMailbox?.id]);
 
@@ -232,7 +248,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <p className="text-sm text-muted-foreground">Créez d'abord votre adresse dans cPanel. Utilisez ensuite le mot de passe propre à cette boîte e-mail — jamais le mot de passe d'administration cPanel.</p>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom d'expéditeur</Label><Input value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><Input type="password" required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} /></div><div className="space-y-1"><Label>Port SMTP sécurisé</Label><Select value={smtpPort} onValueChange={setSmtpPort}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="465">465 — SSL/TLS</SelectItem><SelectItem value="587">587 — STARTTLS</SelectItem></SelectContent></Select></div></div>
-        <div className="space-y-1"><Label>Signature HTML</Label><div className="rounded-lg border bg-muted/20 p-3"><textarea className="min-h-28 w-full resize-y bg-transparent text-sm outline-none" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} placeholder={`<strong>${escapeHtml(profile?.nom_complet || "Votre nom")}</strong><br>AgriCapital SARL<br>www.agricapital.ci`} /></div></div>
+        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><p className="mb-3 text-xs text-muted-foreground">Générée depuis votre profil CRM avec votre identité, votre fonction, vos coordonnées, votre photo et la marque AgriCapital. Elle pourra être personnalisée après connexion.</p><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signatureHtml }} /></div></div>
         <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">IMAP : mail.agricapital.ci · port 993 SSL/TLS. SMTP : mail.agricapital.ci · port 465 SSL/TLS ou 587 STARTTLS.</div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}Tester et connecter la boîte</Button>
       </form></CardContent></Card> : <div className="grid min-h-[65vh] min-w-0 gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
