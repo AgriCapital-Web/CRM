@@ -94,7 +94,7 @@ const ProprietaireTerreDetail = () => {
       const [ownerRes, parcelRes, docRes] = await Promise.all([
         (supabase as any).from("proprietaires_terres").select("*").eq("id", id).maybeSingle(),
         (supabase as any).from("parcelles")
-          .select("*, districts(nom), regions(nom), departements(nom), sous_prefectures(nom)")
+          .select("*, districts(nom), regions(nom), departements(nom), sous_prefectures(nom), lots_hectares(id,part_type,statut,surface_ha,surface_attribuee_ha,client_id)")
           .eq("proprietaire_id", id)
           .order("created_at", { ascending: false }),
         (supabase as any).from("documents_convention").select("*").eq("proprietaire_id",id).order("created_at",{ascending:false}),
@@ -130,13 +130,19 @@ const ProprietaireTerreDetail = () => {
 
   useEffect(() => { void load(); }, [id]);
 
+  const getAgriAllocatedHa = (parcel: any) => (parcel.lots_hectares || [])
+    .filter((lot: any) => String(lot.part_type || "").toLowerCase() === "agricapital")
+    .reduce((sum: number, lot: any) => sum + Math.max(
+      Number(lot.surface_attribuee_ha || 0),
+      String(lot.statut || "").toLowerCase() === "attribue" ? Number(lot.surface_ha || 0) : 0
+    ), 0);
+
   const totals = useMemo(() => ({
     count: parcelles.length,
     total: parcelles.reduce((s, p) => s + Number(p.surface_totale_ha || 0), 0),
     available: parcelles.reduce((s, p) => {
       const ac = Number(p.surface_agricapital_ha ?? p.surface_totale_ha ?? 0);
-      const used = Number(p.surface_attribuee_ha || 0);
-      return s + Math.max(0, ac - used);
+      return s + Math.max(0, ac - getAgriAllocatedHa(p));
     }, 0),
   }), [parcelles]);
 
@@ -384,7 +390,7 @@ const ProprietaireTerreDetail = () => {
                     {parcelles.length === 0 ? <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">Aucune parcelle.</TableCell></TableRow> :
                       parcelles.map(p => {
                         const ac = Number(p.surface_agricapital_ha ?? p.surface_totale_ha ?? 0);
-                        const used = Number(p.surface_attribuee_ha || 0);
+                        const used = getAgriAllocatedHa(p);
                         const available = Math.max(0, ac - used);
                         return <TableRow key={p.id}>
                           <TableCell><div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-muted-foreground" /><span>{[p.village,p.departements?.nom,p.regions?.nom].filter(Boolean).join(", ") || "—"}</span></div></TableCell>
