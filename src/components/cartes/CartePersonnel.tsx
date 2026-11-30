@@ -649,7 +649,7 @@ export const CarteVerso = forwardRef<HTMLDivElement, { carte: CarteData }>(({ ca
                   lineHeight: "17px",
                 }}
               >
-                app.agricapital.ci/verify
+                verify.agricapital.ci/verify
               </p>
               <p style={{ margin: "4px 0 0", color: GRIS_MOYEN, fontSize: 9, lineHeight: "12px" }}>
                 Adresse officielle de vérification
