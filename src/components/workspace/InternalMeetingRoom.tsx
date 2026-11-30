@@ -60,6 +60,8 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const [forceCameraOff, setForceCameraOff] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
+  const [screenShareAllowed, setScreenShareAllowed] = useState(false);
+  const [screenRequests, setScreenRequests] = useState<Record<string, boolean>>({});
   const [connected, setConnected] = useState(false);
   const [ended, setEnded] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
@@ -141,6 +143,11 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       return;
     }
     if (signal.kind === "media") { setRemoteStates((current) => ({ ...current, [remoteId]: signal.state || {} })); return; }
+    if (signal.kind === "screen_request") {
+      if (canModerate) { setScreenRequests((current) => ({ ...current, [remoteId]: true })); toast.info("Un participant demande à partager son écran."); }
+      return;
+    }
+    if (signal.kind === "screen_allowed") { setScreenShareAllowed(true); toast.success("L'organisateur vous autorise à partager votre écran."); return; }
     if (signal.kind === "hand") { setRemoteStates((current) => ({ ...current, [remoteId]: { ...current[remoteId], handRaised: Boolean(signal.raised) } })); return; }
     if (signal.kind === "reaction") {
       setReactions((current) => ({ ...current, [remoteId]: String(signal.emoji || "👍") }));
@@ -168,7 +175,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         setForceCameraOff(false); toast.info("L'organisateur vous autorise à réactiver votre caméra.");
       }
     }
-  }, [profileId, makePeer, sendSignal, flushIce, participants, publishMediaState]);
+  }, [profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate]);
 
   useEffect(() => {
     let active = true;
@@ -247,9 +254,10 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       if (sender) await sender.replaceTrack(cameraTrack);
     }
     setLocalPreviewStream(localStreamRef.current);
-    setScreenSharing(false); publishMediaState({ screenSharing: false });
+    setScreenSharing(false); setScreenShareAllowed(false); publishMediaState({ screenSharing: false });
   }, [publishMediaState]);
   const shareScreen = async () => {
+    if (!canModerate && !screenShareAllowed) { sendSignal("screen_request"); toast.info("Votre demande de partage d’écran a été envoyée à l’organisateur."); return; }
     try {
       const display = await navigator.mediaDevices.getDisplayMedia({ video: true });
       const track = display.getVideoTracks()[0];
@@ -260,10 +268,14 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       }
       setLocalPreviewStream(display);
       track.onended = () => { void stopScreenShare(); };
-      setScreenSharing(true); publishMediaState({ screenSharing: true });
+      setScreenSharing(true); setScreenShareAllowed(false); publishMediaState({ screenSharing: true });
     } catch (error: any) { if (error?.name !== "NotAllowedError") toast.error("Le partage d'écran n'a pas pu démarrer."); }
   };
   const controlParticipant = (targetId: string, action: string) => sendSignal("control", { targetId, action });
+  const allowScreenShare = (targetId: string) => {
+    sendSignal("screen_allowed", {}, targetId);
+    setScreenRequests((current) => { const next = { ...current }; delete next[targetId]; return next; });
+  };
   const endForAll = async () => {
     if (!isHost) return;
     if (!window.confirm("Terminer cette réunion pour tous les participants ?")) return;
