@@ -61,6 +61,8 @@ const ProprietairesTerres = () => {
   const conversionLeadId = searchParams.get("lead_id");
   const conversionProspectId = searchParams.get("prospect_id");
   const [proprietaires, setProprietaires] = useState<any[]>([]);
+  const [conventions, setConventions] = useState<any[]>([]);
+  const [lots, setLots] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [pendingOnly, setPendingOnly] = useState(searchParams.get("validation") === "a_valider");
@@ -105,17 +107,32 @@ const ProprietairesTerres = () => {
   const fetchData = async () => {
     try {
       if (!navigator.onLine) {
-        const cached = await getCachedItems(STORES.PROPRIETAIRES_TERRES);
-        setProprietaires(sortByCrmIdentifier(cached));
+        const [cachedOwners, cachedConventions, cachedLots] = await Promise.all([
+          getCachedItems(STORES.PROPRIETAIRES_TERRES),
+          getCachedItems(STORES.CONVENTIONS_FONCIERES),
+          getCachedItems(STORES.LOTS_HECTARES),
+        ]);
+        setProprietaires(sortByCrmIdentifier(cachedOwners));
+        setConventions(cachedConventions);
+        setLots(cachedLots);
         setLoading(false);
         return;
       }
-      const { data, error } = await (supabase as any)
-        .from("proprietaires_terres")
-        .select("*, districts(nom), regions(nom), departements(nom), sous_prefectures(nom), parcelles(count)")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      setProprietaires(data || []);
+      const [ownersRes, conventionsRes, lotsRes] = await Promise.all([
+        (supabase as any).from("proprietaires_terres")
+          .select("*, districts(nom), regions(nom), departements(nom), sous_prefectures(nom), parcelles(count)")
+          .order("created_at", { ascending: false }),
+        (supabase as any).from("conventions_foncieres")
+          .select("id,proprietaire_id,parcelle_id,surface_totale_ha,part_agricapital_ha,nombre_lots_agricapital,statut"),
+        (supabase as any).from("lots_hectares")
+          .select("id,parcelle_id,convention_id,client_id,surface_ha,surface_attribuee_ha,surface_disponible_ha,statut,part_type"),
+      ]);
+      if (ownersRes.error) throw ownersRes.error;
+      if (conventionsRes.error) throw conventionsRes.error;
+      if (lotsRes.error) throw lotsRes.error;
+      setProprietaires(ownersRes.data || []);
+      setConventions(conventionsRes.data || []);
+      setLots(lotsRes.data || []);
     } catch (e: any) {
       toast({ variant: "destructive", title: "Erreur", description: getSafeErrorMessage(e) });
     } finally { setLoading(false); }
@@ -292,11 +309,7 @@ const ProprietairesTerres = () => {
       const ownerPct = 100 - agriPct;
       const partAgriHa = surfaceTotale ? (surfaceTotale * agriPct) / 100 : null;
       const partProprietaireHa = surfaceTotale ? (surfaceTotale * ownerPct) / 100 : null;
-      const nombreLots = Math.max(0, parseInt(formData.nombre_lots_agricapital || "0", 10) || 0);
-      const maxLots = Math.floor(partAgriHa || 0);
-      if (surfaceTotale && nombreLots > maxLots) {
-        throw new Error(`Le nombre de lots AgriCapital ne peut pas dépasser ${maxLots} lot(s) de 1 ha pour cette répartition.`);
-      }
+      const nombreLots = Number((partAgriHa || 0).toFixed(2));
       const cautionTotale = typeConvention === "plante_partage" && partProprietaireHa ? partProprietaireHa * 25000 : 0;
       const gps = String(formData.coordonnees_gps || "").split(/[,;\s]+/).map(Number).filter(Number.isFinite);
       const gpsLat = gps.length >= 2 ? gps[0] : null;
@@ -822,8 +835,9 @@ const ProprietairesTerres = () => {
                           <Input type="number" min="0" max="100" step="1" disabled value={formData.type_convention === "achat" ? "100" : "50"} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Nombre de lots AgriCapital (1 ha / lot)</Label>
-                          <Input type="number" min="0" step="1" value={formData.nombre_lots_agricapital ?? ""} onChange={e => update('nombre_lots_agricapital', e.target.value)} />
+                          <Label>Lots AgriCapital (1 lot = 1 ha)</Label>
+                          <Input type="number" min="0" step="0.01" disabled value={formData.surface_totale_declaree_ha ? (Number(formData.surface_totale_declaree_ha) * (formData.type_convention === "achat" ? 1 : 0.5)).toFixed(2) : "0"} />
+                          <p className="text-xs text-muted-foreground">Calcul automatique selon la part contractuelle, fractions comprises.</p>
                         </div>
                         <div className="space-y-2">
                           <Label>Date de signature convention</Label>
@@ -856,11 +870,11 @@ const ProprietairesTerres = () => {
                         const ownerPct = 100 - agriPct;
                         const agriHa = total * agriPct / 100;
                         const ownerHa = total * ownerPct / 100;
-                        const lots = Number(formData.nombre_lots_agricapital || 0);
+                        const lots = agriHa;
                         return <div className="p-3 rounded-md bg-primary/10 text-sm space-y-1">
                           <p>Part propriétaire : <strong>{ownerHa.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</strong> ({ownerPct}%)</p>
                           <p>Part AgriCapital : <strong>{agriHa.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</strong> ({agriPct}%)</p>
-                          <p>Lots AgriCapital : <strong>{lots}</strong> × 1 ha</p>
+                          <p>Lots AgriCapital : <strong>{lots.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}</strong> lot(s) équivalent(s)</p>
                           {formData.type_convention === "plante_partage" && <p>Caution foncière (25 000 FCFA × portion du Propriétaire) : <strong>{(ownerHa * 25000).toLocaleString('fr-FR')} FCFA</strong></p>}
                         </div>;
                       })()}
