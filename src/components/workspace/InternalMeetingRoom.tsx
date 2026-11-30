@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, ShieldCheck, Smile, Volume2 } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users } from "lucide-react";
 
 export type MeetingParticipant = {
   profileId: string;
@@ -20,7 +20,7 @@ function VideoTile({ name, stream, local, avatarUrl, state, reaction }: {
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (videoRef.current) videoRef.current.srcObject = stream; }, [stream]);
-  const cameraOff = Boolean(state?.cameraOff) || (!local && !stream?.getVideoTracks().length);
+  const cameraOff = !state?.screenSharing && (Boolean(state?.cameraOff) || (!local && !stream?.getVideoTracks().length));
   return <div className="relative flex min-h-[190px] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-lg sm:min-h-[230px]">
     {stream && !cameraOff ? <video ref={videoRef} autoPlay playsInline muted={local} className="h-full min-h-[190px] w-full object-cover sm:min-h-[230px]" /> : <div className="flex flex-col items-center gap-3 p-5 text-center">
       {avatarUrl ? <img src={avatarUrl} alt="" className="h-20 w-20 rounded-full object-cover ring-2 ring-white/20" /> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-bold">{name.split(" ").map((v) => v[0]).join("").slice(0, 2).toUpperCase()}</div>}
@@ -41,13 +41,14 @@ function VideoTile({ name, stream, local, avatarUrl, state, reaction }: {
 export default function InternalMeetingRoom({ meetingId, title, profileId, participants, onClose }: {
   meetingId: string; title: string; profileId: string; participants: MeetingParticipant[]; onClose: () => void;
 }) {
-  const localVideoRef = useRef<HTMLVideoElement>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const channelRef = useRef<any>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [localPreviewStream, setLocalPreviewStream] = useState<MediaStream | null>(null);
+  const mediaStateRef = useRef<MediaState>({ muted: false, cameraOff: false, screenSharing: false, handRaised: false });
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
   const [remoteStates, setRemoteStates] = useState<Record<string, MediaState>>({});
   const [reactions, setReactions] = useState<Record<string, string>>({});
@@ -72,11 +73,9 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   }, [profileId]);
 
   const publishMediaState = useCallback((next?: Partial<MediaState>) => {
-    sendSignal("media", { state: {
-      muted: next?.muted ?? micMuted, cameraOff: next?.cameraOff ?? cameraOff,
-      screenSharing: next?.screenSharing ?? screenSharing, handRaised: next?.handRaised ?? handRaised,
-    } });
-  }, [sendSignal, micMuted, cameraOff, screenSharing, handRaised]);
+    mediaStateRef.current = { ...mediaStateRef.current, ...next };
+    sendSignal("media", { state: mediaStateRef.current });
+  }, [sendSignal]);
 
   const makePeer = useCallback((remoteId: string) => {
     const existing = peersRef.current.get(remoteId);
@@ -85,8 +84,10 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
     ] });
-    const outgoing = screenStreamRef.current || localStreamRef.current;
-    outgoing?.getTracks().forEach((track) => pc.addTrack(track, outgoing));
+    const audioTracks = localStreamRef.current?.getAudioTracks() || [];
+    const videoTrack = screenStreamRef.current?.getVideoTracks()[0] || localStreamRef.current?.getVideoTracks()[0];
+    const outgoing = new MediaStream([...audioTracks, ...(videoTrack ? [videoTrack] : [])]);
+    outgoing.getTracks().forEach((track) => pc.addTrack(track, outgoing));
     pc.onicecandidate = (event) => { if (event.candidate) sendSignal("ice", { candidate: event.candidate.toJSON() }, remoteId); };
     pc.ontrack = (event) => {
       const stream = event.streams?.[0] || new MediaStream([event.track]);
