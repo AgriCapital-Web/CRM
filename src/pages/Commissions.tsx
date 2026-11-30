@@ -235,7 +235,7 @@ export default function Commissions() {
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <Table searchable={false} className="responsive-data-table min-w-[720px]">
-                  <TableHeader><TableRow><TableHead>Collaborateur</TableHead><TableHead>Type</TableHead><TableHead>Équipe</TableHead><TableHead>Opérations</TableHead>{isPdg && <TableHead>Base</TableHead>}<TableHead>Total commission</TableHead><TableHead>À valider</TableHead><TableHead>À payer</TableHead><TableHead>Payées</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Collaborateur</TableHead><TableHead>Type</TableHead><TableHead>Équipe</TableHead><TableHead>Opérations</TableHead>{isPdg && <TableHead>Base de calcul</TableHead>}<TableHead>Total commission</TableHead><TableHead>À valider</TableHead><TableHead>À payer</TableHead><TableHead>Payées</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {loading ? <TableRow><TableCell colSpan={isPdg ? 9 : 8} className="py-8 text-center">Chargement</TableCell></TableRow> :
                       filtered.length === 0 ? <TableRow><TableCell colSpan={isPdg ? 9 : 8} className="py-8 text-center text-muted-foreground">Aucune commission.</TableCell></TableRow> :
@@ -286,7 +286,7 @@ export default function Commissions() {
                   </div>
                   <div className="overflow-x-auto">
                     <Table searchable={false} className="min-w-[1120px]">
-                      <TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Offre</TableHead><TableHead>Type</TableHead>{isPdg && <TableHead>Base</TableHead>}<TableHead>Taux</TableHead><TableHead>Commission</TableHead><TableHead>Déjà payé</TableHead><TableHead>Solde</TableHead><TableHead>Période</TableHead><TableHead>Statut</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+                      <TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Offre</TableHead><TableHead>Type</TableHead>{isPdg && <TableHead>Base de calcul</TableHead>}<TableHead>Taux</TableHead><TableHead>Commission</TableHead><TableHead>Déjà payé</TableHead><TableHead>Solde</TableHead><TableHead>Période</TableHead><TableHead>Statut</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
                       <TableBody>{selected.details.map((d: any) =>
                         <TableRow key={d.id}>
                           <TableCell>{d.type_commission === "bonus_palier" ? "Bonus mensuel" : formatTableRecipientName(d.client?.nom_complet,"client",d.client?.nom,d.client?.prenoms)}</TableCell>
