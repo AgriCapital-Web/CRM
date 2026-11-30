@@ -995,7 +995,7 @@ const Dashboard = () => {
                       items={k.metrics.map((metric: any, metricIndex: number) => {
                         const numeric = Number(String(metric.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0;
                         const max = Math.max(1, ...k.metrics.map((item: any) => Number(String(item.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0));
-                        const variants = ["number", "segments", "bar", "number"];
+                        const variants = ["number", "segments", "bar", "number"] as const;
                         return {
                           label: metric.label,
                           value: loading ? "…" : metric.value,
@@ -1004,7 +1004,7 @@ const Dashboard = () => {
                           href: metric.href || k.href,
                         };
                       })}
-                    />}
+                    />
                   </section>
                 ))}
               </section>
