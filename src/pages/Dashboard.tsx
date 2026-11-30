@@ -416,7 +416,7 @@ const Dashboard = () => {
         plantedByPartnershipParcel.set(p.parcelle_id, (plantedByPartnershipParcel.get(p.parcelle_id) || 0) + amount);
       });
       const agriAllocatedByParcel = new Map<string, number>();
-      const lotById = new Map(lots.map((lot: any) => [String(lot.id), lot]));
+      const lotById = new Map<string, any>(lots.map((lot: any) => [String(lot.id), lot] as [string, any]));
       lots.filter((lot: any) => String(lot.part_type || "").toLowerCase() === "agricapital").forEach((lot: any) => {
         if (!lot.parcelle_id) return;
         const allocated = Math.max(
@@ -733,10 +733,10 @@ const Dashboard = () => {
       const successRateAverage = successRateRows.length
         ? Math.round(successRateRows.reduce((sum: number, p: any) => sum + Number(p.taux_reussite || 0), 0) / successRateRows.length)
         : 0;
-      const clientOfferById = new Map(allExternalClients.map((c: any) => [
+      const clientOfferById = new Map<string, string>(allExternalClients.map((c: any) => [
         String(c.id),
         `${c.famille_offre || ""} ${c.formule_code || ""} ${c.formule_nom || ""}`.toUpperCase(),
-      ]));
+      ] as [string, string]));
       const preparationEligibleIds = new Set([...technicalClientIds].filter((id: string) => {
         const offer = clientOfferById.get(String(id)) || "";
         if (offer.includes("PALMTERROIR")) return false;
