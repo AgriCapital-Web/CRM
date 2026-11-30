@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Users, Sprout, CreditCard, AlertCircle, MapPin, Bell, Award, Plus,
@@ -866,18 +867,18 @@ const Dashboard = () => {
       ...(canOwners ? [{group:"Patrimoine foncier",label:"Propriétaires",value:stats.proprietaires,href:"/proprietaires-terres"}] : []),
       ...(canParcelles || canPlantations ? [
         {group:"Patrimoine foncier",label:"Surface conventionnée",value:num(stats.partnershipTotalHa)+" ha",href:"/parcelles"},
-        {group:"Patrimoine foncier",label:"Part AgriCapital",value:num(stats.agriCapitalAreaHa)+" ha",href:"/parcelles"},
-        {group:"Patrimoine foncier",label:"Attribuée aux clients",value:num(stats.agriCapitalSoldToClientsHa)+" ha",href:"/parcelles"},
-        {group:"Patrimoine foncier",label:"Surface restante",value:num(stats.partnershipRemainingHa)+" ha",href:"/parcelles"},
+        {group:"Patrimoine foncier",label:"Part AgriCapital",value:num(stats.agriCapitalAreaHa)+" ha",progress:stats.partnershipTotalHa ? stats.agriCapitalAreaHa / stats.partnershipTotalHa * 100 : 0,variant:"ring",href:"/parcelles"},
+        {group:"Patrimoine foncier",label:"Attribuée aux clients",value:num(stats.agriCapitalSoldToClientsHa)+" ha",progress:stats.agriCapitalAreaHa ? stats.agriCapitalSoldToClientsHa / stats.agriCapitalAreaHa * 100 : 0,variant:"bar",href:"/parcelles"},
+        {group:"Patrimoine foncier",label:"Surface restante",value:num(stats.partnershipRemainingHa)+" ha",progress:stats.partnershipTotalHa ? stats.partnershipRemainingHa / stats.partnershipTotalHa * 100 : 0,variant:"segments",href:"/parcelles"},
       ] : []),
       ...(canPlantations || canTechnical ? [
         {group:"Domaine agricole",label:"Plantations suivies",value:stats.plantations,href:"/plantations"},
         {group:"Domaine agricole",label:"Surface contractualisée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
         {group:"Domaine agricole",label:"Objectif de plantation",value:num(stats.plantingTargetHa)+" ha",href:"/plantations"},
-        {group:"Domaine agricole",label:"Surface réellement plantée",value:num(stats.patrimoineTotalHa)+" ha",href:"/plantations"},
-        {group:"Domaine agricole",label:"Surface restant à planter",value:num(stats.remainingHa)+" ha",href:"/plantations"},
-        {group:"Avancement des plantations",label:"Plants mis en terre / prévus",value:technicalMetrics.plantsInstalled.toLocaleString("fr-FR")+" / "+technicalMetrics.plantsPlanned.toLocaleString("fr-FR"),href:"/plantations"},
-        {group:"Avancement des plantations",label:"Interventions réalisées / total",value:technicalMetrics.interventionsDone+" / "+technicalMetrics.interventionsTotal,href:"/terrain"},
+        {group:"Domaine agricole",label:"Surface réellement plantée",value:num(stats.patrimoineTotalHa)+" ha",progress:stats.plantingTargetHa ? stats.patrimoineTotalHa / stats.plantingTargetHa * 100 : 0,variant:"ring",href:"/plantations"},
+        {group:"Domaine agricole",label:"Surface restant à planter",value:num(stats.remainingHa)+" ha",progress:stats.plantingTargetHa ? stats.remainingHa / stats.plantingTargetHa * 100 : 0,variant:"bar",href:"/plantations"},
+        {group:"Avancement des plantations",label:"Plants mis en terre / prévus",value:technicalMetrics.plantsInstalled.toLocaleString("fr-FR")+" / "+technicalMetrics.plantsPlanned.toLocaleString("fr-FR"),progress:technicalMetrics.plantsPlanned ? technicalMetrics.plantsInstalled / technicalMetrics.plantsPlanned * 100 : 0,variant:"segments",href:"/plantations"},
+        {group:"Avancement des plantations",label:"Interventions réalisées / total",value:technicalMetrics.interventionsDone+" / "+technicalMetrics.interventionsTotal,progress:technicalMetrics.interventionsTotal ? technicalMetrics.interventionsDone / technicalMetrics.interventionsTotal * 100 : 0,variant:"ring",href:"/terrain"},
         {group:"Avancement des plantations",label:"Interventions en retard",value:technicalMetrics.interventionsLate,href:"/terrain"},
       ] : []),
     ]},
@@ -989,58 +990,21 @@ const Dashboard = () => {
                 {kpis.filter((k) => k.show && k.metrics.length > 0).map((k) => (
                   <section key={k.label} className="min-w-0 rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
                     <h2 className="mb-3 text-sm font-bold text-foreground sm:text-base">{k.label}</h2>
-                    {k.label === "Pilotage foncier et agricole" ? (
-                      <div className="grid min-w-0 gap-3 md:grid-cols-3">
-                        {["Patrimoine foncier", "Domaine agricole", "Avancement des plantations"].map((group, groupIndex) => {
-                          const rows = k.metrics.filter((metric: any) => metric.group === group);
-                          if (!rows.length) return null;
-                          const tones = [
-                            { panel:"border-sky-200 bg-sky-50/70", bar:"bg-sky-600" },
-                            { panel:"border-emerald-200 bg-emerald-50/70", bar:"bg-emerald-600" },
-                            { panel:"border-amber-200 bg-amber-50/70", bar:"bg-amber-500" },
-                          ];
-                          const tone = tones[groupIndex];
-                          return <div key={group} className={"min-w-0 rounded-xl border p-3 shadow-sm "+tone.panel}>
-                            <h3 className="mb-2 border-b border-black/10 pb-2 text-xs font-bold uppercase tracking-wide">{group}</h3>
-                            <div className="space-y-1.5">
-                              {rows.map((metric: any) => {
-                                const raw = Number(String(metric.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0;
-                                const max = Math.max(1, ...rows.map((item: any) => Number(String(item.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0));
-                                const pct = Math.min(100, raw / max * 100);
-                                return <Link key={metric.label} to={metric.href || k.href} className="block min-w-0 rounded-md border border-white/80 bg-white/75 px-2.5 py-2 hover:bg-white">
-                                  <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
-                                    <span className="min-w-0 truncate text-[11px] font-semibold text-slate-800" title={metric.label}>{metric.label}</span>
-                                    <span className="shrink-0 whitespace-nowrap text-xs font-bold tabular-nums text-slate-900">{loading ? "…" : metric.value}</span>
-                                  </div>
-                                  <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className={"h-full rounded-full "+tone.bar} style={{width:pct+"%"}} /></div>
-                                </Link>;
-                              })}
-                            </div>
-                          </div>;
-                        })}
-                      </div>
-                    ) : k.label === "Développement commercial" ? (
-                      <div className="grid min-w-0 gap-x-5 gap-y-2 sm:grid-cols-3">
-                        {k.metrics.map((metric: any, metricIndex: number) => {
-                          const barColors = ["bg-emerald-600", "bg-sky-600", "bg-amber-500", "bg-violet-600"];
-                          const max = Math.max(1, ...k.metrics.map((item: any) => Number(item.value) || 0));
-                          const pct = Math.min(100, (Number(metric.value) || 0) / max * 100);
-                          return <Link key={metric.label} to={metric.href || k.href} className="min-w-0 border-b border-border/60 py-1.5">
-                            <div className="mb-1 flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-800">{metric.label}</span><strong className="text-xs tabular-nums text-foreground">{loading ? "…" : num(metric.value)}</strong></div>
-                            <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className={"h-full rounded-full "+barColors[metricIndex % barColors.length]} style={{width:pct+"%"}} /></div>
-                          </Link>;
-                        })}
-                      </div>
-                    ) : (
-                      <div className="grid min-w-0 gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-                        {k.metrics.map((metric: any) => (
-                          <Link key={metric.label} to={metric.href || k.href} className="flex min-w-0 items-center justify-between gap-3 border-b border-border/60 py-1 last:border-0">
-                            <span className="min-w-0 truncate text-xs text-muted-foreground" title={metric.label}>{metric.label}</span>
-                            <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{loading ? "…" : metric.value}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
+                    <MetricProgressList
+                      className="dashboard-metric-list"
+                      items={k.metrics.map((metric: any, metricIndex: number) => {
+                        const numeric = Number(String(metric.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0;
+                        const max = Math.max(1, ...k.metrics.map((item: any) => Number(String(item.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0));
+                        const variants = ["number", "segments", "bar", "number"];
+                        return {
+                          label: metric.label,
+                          value: loading ? "…" : metric.value,
+                          progress: metric.progress ?? (numeric / max * 100),
+                          variant: metric.variant ?? variants[metricIndex % variants.length],
+                          href: metric.href || k.href,
+                        };
+                      })}
+                    />}
                   </section>
                 ))}
               </section>
