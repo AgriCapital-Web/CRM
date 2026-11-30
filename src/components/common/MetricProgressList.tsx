@@ -93,3 +93,5 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
     </div>
   );
 }
+
+export default MetricProgressList;
