@@ -1,0 +1,277 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import MainLayout from "@/components/layout/MainLayout";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock } from "lucide-react";
+import { toast } from "sonner";
+
+type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
+type MailItem = { uid: number; subject: string; from: string; date: string; snippet: string; seen: boolean };
+type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null };
+type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
+type FilePayload = { filename: string; contentType: string; contentBase64: string };
+
+const fileToBase64 = async (file: File): Promise<FilePayload> => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { filename: file.name, contentType: file.type || "application/octet-stream", contentBase64: btoa(binary) };
+};
+const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
+
+const EmailProfessional = () => {
+  const { profile } = useAuth();
+  const editorRef = useRef<HTMLDivElement>(null);
+  const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
+  const [mailboxId, setMailboxId] = useState("");
+  const [folder, setFolder] = useState("INBOX");
+  const [folders, setFolders] = useState<any[]>([]);
+  const [messages, setMessages] = useState<MailItem[]>([]);
+  const [messageDetail, setMessageDetail] = useState<MailDetail | null>(null);
+  const [selectedUid, setSelectedUid] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [tab, setTab] = useState("inbox");
+  const [scheduled, setScheduled] = useState<any[]>([]);
+  const [drafts, setDrafts] = useState<any[]>([]);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [to, setTo] = useState("");
+  const [cc, setCc] = useState("");
+  const [bcc, setBcc] = useState("");
+  const [subject, setSubject] = useState("");
+  const [bodyHtml, setBodyHtml] = useState("");
+  const [sendAt, setSendAt] = useState("");
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [connectionEmail, setConnectionEmail] = useState("");
+  const [connectionName, setConnectionName] = useState(profile?.nom_complet || "AgriCapital");
+  const [connectionPassword, setConnectionPassword] = useState("");
+  const [smtpPort, setSmtpPort] = useState("465");
+  const [signatureHtml, setSignatureHtml] = useState("");
+  const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
+
+  const api = useCallback(async (action: string, body?: any, params: Record<string, string> = {}) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) throw new Error("Votre session a expiré. Reconnectez-vous.");
+    const url = new URL("/api/mail", window.location.origin);
+    url.searchParams.set("action", action);
+    Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+    const response = await fetch(url.toString(), {
+      method: body === undefined ? "GET" : "POST",
+      headers: { Authorization: `Bearer ${session.access_token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "La messagerie n'a pas pu traiter la demande.");
+    return result;
+  }, []);
+
+  const loadStatus = useCallback(async () => {
+    try {
+      const result = await api("status");
+      const list = (result.mailboxes || []) as Mailbox[];
+      setMailboxes(list);
+      const chosen = list.find((m) => m.is_default) || list[0];
+      if (chosen) {
+        setMailboxId(chosen.id);
+        setSignatureHtml(chosen.signature_html || "");
+      }
+    } catch (error: any) { toast.error(error.message); }
+  }, [api]);
+
+  const loadFolders = useCallback(async () => {
+    if (!mailboxId) return;
+    try {
+      const result = await api("folders", undefined, { mailboxId });
+      setFolders(result.folders || []);
+    } catch (error: any) { toast.error(error.message); }
+  }, [api, mailboxId]);
+
+  const loadInbox = useCallback(async () => {
+    if (!mailboxId) return;
+    setLoading(true);
+    try {
+      const result = await api("list", undefined, { mailboxId, folder });
+      setMessages(result.messages || []);
+      setMessageDetail(null);
+      setSelectedUid(null);
+    } catch (error: any) { toast.error(error.message); }
+    finally { setLoading(false); }
+  }, [api, mailboxId, folder]);
+
+  const loadQueues = useCallback(async () => {
+    try {
+      const [s, d] = await Promise.all([api("scheduled"), api("drafts")]);
+      setScheduled(s.messages || []);
+      setDrafts(d.drafts || []);
+    } catch (error: any) { toast.error(error.message); }
+  }, [api]);
+
+  useEffect(() => { void loadStatus(); }, [loadStatus]);
+  useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
+
+  const openMessage = async (item: MailItem) => {
+    setSelectedUid(item.uid);
+    try {
+      const result = await api("read", undefined, { mailboxId, folder, uid: String(item.uid) });
+      setMessageDetail(result.message);
+      setMessages((current) => current.map((m) => m.uid === item.uid ? { ...m, seen: true } : m));
+    } catch (error: any) { toast.error(error.message); }
+  };
+
+  const openCompose = (reply?: MailDetail) => {
+    setTo(reply ? reply.from : "");
+    setCc(""); setBcc("");
+    setSubject(reply ? (/^re:/i.test(reply.subject) ? reply.subject : `Re: ${reply.subject}`) : "");
+    const signature = selectedMailbox?.signature_html || signatureHtml || "";
+    setBodyHtml(reply ? `<p></p><blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b">Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :<br>${escapeHtml(reply.text || "").replace(/\n/g, "<br>")}</blockquote>${signature}` : `<p></p>${signature}`);
+    setAttachments([]); setSendAt(""); setComposeOpen(true);
+  };
+
+  const saveDraft = async () => {
+    if (!mailboxId) return;
+    setSavingDraft(true);
+    try {
+      const encoded = await Promise.all(attachments.map(fileToBase64));
+      await api("save-draft", { mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: encoded });
+      toast.success("Brouillon enregistré.");
+      await loadQueues();
+    } catch (error: any) { toast.error(error.message); }
+    finally { setSavingDraft(false); }
+  };
+
+  const sendMail = async () => {
+    if (!mailboxId) return toast.error("Aucune boîte e-mail n'est connectée.");
+    setSavingDraft(true);
+    try {
+      const encoded = await Promise.all(attachments.map(fileToBase64));
+      const payload = { mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: encoded };
+      if (sendAt) {
+        await api("schedule", { ...payload, sendAt: new Date(sendAt).toISOString() });
+        toast.success("E-mail programmé.");
+        await loadQueues();
+      } else {
+        await api("send", payload);
+        toast.success("E-mail envoyé.");
+        if (folder.toLowerCase().includes("sent")) await loadInbox();
+      }
+      setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setSendAt("");
+    } catch (error: any) { toast.error(error.message); }
+    finally { setSavingDraft(false); }
+  };
+
+  const connectMailbox = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setConnecting(true);
+    try {
+      const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml });
+      setConnectionPassword("");
+      setMailboxes((current) => [result.mailbox, ...current.filter((m) => m.id !== result.mailbox.id)]);
+      setMailboxId(result.mailbox.id);
+      setSettingsOpen(false);
+      toast.success("Votre boîte professionnelle est connectée.");
+    } catch (error: any) { toast.error(error.message); }
+    finally { setConnecting(false); }
+  };
+
+  const updateSignature = async () => {
+    if (!mailboxId) return;
+    try {
+      await api("update-signature", { mailboxId, signatureHtml });
+      setMailboxes((current) => current.map((m) => m.id === mailboxId ? { ...m, signature_html: signatureHtml } : m));
+      toast.success("Signature mise à jour.");
+    } catch (error: any) { toast.error(error.message); }
+  };
+
+  const filteredMessages = useMemo(() => messages.filter((m) => [m.from, m.subject, m.snippet].join(" ").toLowerCase().includes(search.toLowerCase())), [messages, search]);
+  const runEditorCommand = (command: string, value?: string) => {
+    editorRef.current?.focus();
+    document.execCommand(command, false, value);
+    setBodyHtml(editorRef.current?.innerHTML || "");
+  };
+  const selectDraft = (draft: any) => {
+    setTo((draft.to_addresses || []).join(", ")); setCc((draft.cc_addresses || []).join(", "));
+    setBcc((draft.bcc_addresses || []).join(", ")); setSubject(draft.subject || "");
+    setBodyHtml(draft.html_body || ""); setAttachments([]);
+    setComposeOpen(true);
+  };
+  const cancelScheduled = async (id: string) => {
+    try { await api("cancel-scheduled", { id }); await loadQueues(); toast.success("Envoi programmé annulé."); }
+    catch (error: any) { toast.error(error.message); }
+  };
+
+  return <MainLayout>
+    <div className="mx-auto flex w-full max-w-[1500px] min-w-0 flex-col gap-4 p-3 sm:p-5">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Mail className="h-6 w-6" /></div><div><h1 className="text-xl font-bold sm:text-2xl">Messagerie professionnelle</h1><p className="text-sm text-muted-foreground">Vos e-mails AgriCapital, directement dans le CRM.</p></div></div>
+        <div className="flex flex-wrap items-center gap-2">
+          {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); }}><SelectTrigger className="w-[230px]"><SelectValue placeholder="Choisir une boîte" /></SelectTrigger><SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent></Select>}
+          <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings className="mr-2 h-4 w-4" />Configuration</Button>
+          {mailboxes.length > 0 && <Button onClick={() => openCompose()}><PenSquare className="mr-2 h-4 w-4" />Nouveau message</Button>}
+        </div>
+      </header>
+
+      {mailboxes.length === 0 ? <Card className="mx-auto w-full max-w-2xl"><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Connecter votre boîte AgriCapital</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
+        <p className="text-sm text-muted-foreground">Créez d'abord votre adresse dans cPanel. Utilisez ensuite le mot de passe propre à cette boîte e-mail — jamais le mot de passe d'administration cPanel.</p>
+        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom d'expéditeur</Label><Input value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
+        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><Input type="password" required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} /></div><div className="space-y-1"><Label>Port SMTP sécurisé</Label><Select value={smtpPort} onValueChange={setSmtpPort}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="465">465 — SSL/TLS</SelectItem><SelectItem value="587">587 — STARTTLS</SelectItem></SelectContent></Select></div></div>
+        <div className="space-y-1"><Label>Signature HTML</Label><div className="rounded-lg border bg-muted/20 p-3"><textarea className="min-h-28 w-full resize-y bg-transparent text-sm outline-none" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} placeholder={`<strong>${escapeHtml(profile?.nom_complet || "Votre nom")}</strong><br>AgriCapital SARL<br>www.agricapital.ci`} /></div></div>
+        <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">IMAP : mail.agricapital.ci · port 993 SSL/TLS. SMTP : mail.agricapital.ci · port 465 SSL/TLS ou 587 STARTTLS.</div>
+        <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}Tester et connecter la boîte</Button>
+      </form></CardContent></Card> : <div className="grid min-h-[65vh] min-w-0 gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <Card className="min-w-0">
+          <CardContent className="space-y-2 p-3">
+            <Button className="w-full" onClick={() => openCompose()}><PenSquare className="mr-2 h-4 w-4" />Nouveau message</Button>
+            <div className="pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Boîte de réception</div>
+            {folders.map((f) => <Button key={f.path} variant={folder === f.path ? "secondary" : "ghost"} className="w-full justify-start" onClick={() => { setFolder(f.path); setTab("inbox"); }}><Inbox className="mr-2 h-4 w-4" />{f.specialUse === "\\Sent" ? "Envoyés" : f.specialUse === "\\Trash" ? "Corbeille" : f.specialUse === "\\Drafts" ? "Brouillons" : f.name || f.path}</Button>)}
+            <Button variant={tab === "drafts" ? "secondary" : "ghost"} className="w-full justify-start" onClick={() => { setTab("drafts"); void loadQueues(); }}><FileText className="mr-2 h-4 w-4" />Brouillons <Badge className="ml-auto" variant="outline">{drafts.length}</Badge></Button>
+            <Button variant={tab === "scheduled" ? "secondary" : "ghost"} className="w-full justify-start" onClick={() => { setTab("scheduled"); void loadQueues(); }}><Clock3 className="mr-2 h-4 w-4" />Programmés <Badge className="ml-auto" variant="outline">{scheduled.length}</Badge></Button>
+          </CardContent>
+        </Card>
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="border-b p-3 sm:p-4"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><CardTitle className="text-base">{tab === "drafts" ? "Brouillons" : tab === "scheduled" ? "Envois programmés" : folder === "INBOX" ? "Boîte de réception" : folder}</CardTitle><div className="flex items-center gap-2"><div className="relative min-w-0 flex-1 sm:w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-8" placeholder="Rechercher dans les messages" value={search} onChange={(e) => setSearch(e.target.value)} /></div><Button size="icon" variant="outline" onClick={() => { void loadInbox(); void loadQueues(); }} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button></div></div></CardHeader>
+          <CardContent className="grid min-w-0 gap-0 p-0 md:grid-cols-[minmax(250px,0.85fr)_minmax(0,1.15fr)]">
+            <div className="min-w-0 border-b md:border-b-0 md:border-r">
+              {tab === "drafts" ? <div className="divide-y">{drafts.map((d) => <button key={d.id} className="w-full p-3 text-left hover:bg-muted/50" onClick={() => selectDraft(d)}><div className="font-medium">{d.subject || "(Sans objet)"}</div><div className="truncate text-xs text-muted-foreground">{(d.to_addresses || []).join(", ")}</div><div className="text-xs text-muted-foreground">{formatDate(d.updated_at)}</div></button>)}{!drafts.length && <p className="p-5 text-sm text-muted-foreground">Aucun brouillon.</p>}</div>
+              : tab === "scheduled" ? <div className="divide-y">{scheduled.map((s) => <div key={s.id} className="flex items-center justify-between gap-2 p-3"><div className="min-w-0"><p className="truncate font-medium">{s.subject}</p><p className="text-xs text-muted-foreground">{formatDate(s.send_at)} · {s.status}</p></div>{s.status === "scheduled" && <Button size="icon" variant="ghost" onClick={() => void cancelScheduled(s.id)}><Trash2 className="h-4 w-4" /></Button>}</div>)}{!scheduled.length && <p className="p-5 text-sm text-muted-foreground">Aucun envoi programmé.</p>}</div>
+              : <div className="divide-y">{filteredMessages.map((m) => <button key={m.uid} onClick={() => void openMessage(m)} className={`w-full min-w-0 p-3 text-left transition-colors hover:bg-muted/50 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><div className="flex items-center justify-between gap-2"><span className={`truncate text-sm ${m.seen ? "font-normal" : "font-semibold"}`}>{m.from}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className={`truncate text-sm ${m.seen ? "" : "font-semibold"}`}>{m.subject}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button>)}{!filteredMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : "Aucun message dans ce dossier."}</p>}</div>}
+            </div>
+            <div className="min-w-0 p-3 sm:p-4">
+              {messageDetail && tab === "inbox" ? <div className="space-y-3"><div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h2 className="break-words text-lg font-semibold">{messageDetail.subject}</h2><p className="break-all text-xs text-muted-foreground">De : {messageDetail.from}</p><p className="break-all text-xs text-muted-foreground">À : {messageDetail.to}</p><p className="text-xs text-muted-foreground">{formatDate(messageDetail.date)}</p></div><Button size="sm" variant="outline" onClick={() => openCompose(messageDetail)}><Reply className="mr-2 h-4 w-4" />Répondre</Button></div><div className="h-px bg-border" /><iframe title="Contenu du message" sandbox="" srcDoc={messageDetail.html} className="h-[48vh] w-full rounded-lg border bg-white" />{messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""; return <div key={i} className="min-w-0 rounded-lg border p-2"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} download={a.filename} className="text-primary"><Download className="h-4 w-4" /></a>}</div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="mt-2 max-h-40 max-w-full rounded object-contain" />}{src && a.contentType.startsWith("audio/") && <audio className="mt-2 w-full" controls src={src} />}{src && a.contentType.startsWith("video/") && <video className="mt-2 max-h-48 w-full rounded" controls src={src} />}{src && a.contentType === "application/pdf" && <iframe title={a.filename} src={src} className="mt-2 h-48 w-full rounded border" />}</div>; })}</div></div>}</div>
+              : <div className="flex min-h-[35vh] flex-col items-center justify-center gap-2 text-center text-muted-foreground"><Mail className="h-10 w-10 opacity-30" /><p className="text-sm">{tab === "inbox" ? "Sélectionnez un message pour le lire." : "Sélectionnez un élément dans la liste."}</p></div>}
+            </div>
+          </CardContent>
+        </Card>
+      </div>}
+
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
+        {selectedMailbox && <div className="space-y-3"><div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p><p className="text-xs text-muted-foreground">IMAP mail.agricapital.ci:993 SSL/TLS · SMTP mail.agricapital.ci:{selectedMailbox.smtp_port}</p></div><Label>Signature HTML</Label><textarea className="min-h-36 w-full rounded-md border bg-background p-3 text-sm" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} /><Button onClick={() => void updateSignature()}>Enregistrer la signature</Button></div>}
+        <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><Input type="email" placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /><Input placeholder="Nom d'expéditeur" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div><Input type="password" placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} /><Button type="submit" disabled={connecting}>{connecting ? "Connexion…" : "Tester et ajouter"}</Button></form>
+      </DialogContent></Dialog>
+
+      <Dialog open={composeOpen} onOpenChange={setComposeOpen}><DialogContent className="max-h-[95dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Nouveau message</DialogTitle></DialogHeader><div className="space-y-3">
+        <div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>À</Label><Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="destinataire@agricapital.ci" /></div><div className="space-y-1"><Label>Cc</Label><Input value={cc} onChange={(e) => setCc(e.target.value)} placeholder="facultatif" /></div></div>
+        <div className="space-y-1"><Label>Cci</Label><Input value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="facultatif" /></div>
+        <div className="space-y-1"><Label>Objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Objet du message" /></div>
+        <div className="flex flex-wrap gap-1 rounded-t-lg border border-b-0 bg-muted/30 p-2"><Button type="button" size="icon" variant="ghost" onClick={() => runEditorCommand("bold")}><Bold className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" onClick={() => runEditorCommand("italic")}><Italic className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" onClick={() => runEditorCommand("underline")}><Underline className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" onClick={() => runEditorCommand("insertUnorderedList")}><List className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" onClick={() => { const url = window.prompt("Adresse du lien"); if (url) runEditorCommand("createLink", url); }}><Link2 className="h-4 w-4" /></Button></div>
+        <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-56 max-h-[40vh] overflow-y-auto rounded-b-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-primary" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" />Joindre des fichiers<input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length} pièce(s) jointe(s) · 10 Mo maximum</span></div>
+        {attachments.map((f, i) => <div key={i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.name}</span><Button size="icon" variant="ghost" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
+        <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => void saveDraft()} disabled={savingDraft}>Brouillon</Button><Button type="button" onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : sendAt ? <CalendarClock className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}{sendAt ? "Programmer" : "Envoyer"}</Button></div></div>
+      </div></DialogContent></Dialog>
+    </div>
+  </MainLayout>;
+};
+
+export default EmailProfessional;
