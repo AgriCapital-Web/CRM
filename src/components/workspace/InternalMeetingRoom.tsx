@@ -174,11 +174,13 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       try {
         let stream: MediaStream;
         try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
-        catch { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); toast.warning("La caméra n'est pas disponible. Vous rejoignez avec le micro."); }
+        catch {
+          try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); toast.warning("La caméra n'est pas disponible. Vous rejoignez avec le micro."); }
+          catch { stream = new MediaStream(); toast.warning("Accès au micro et à la caméra refusé. Vous pouvez tout de même écouter la réunion."); }
+        }
         if (!active) { stream.getTracks().forEach((t) => t.stop()); return; }
-        localStreamRef.current = stream; setLocalStream(stream);
-        setCameraOff(!stream.getVideoTracks().length);
-        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+        localStreamRef.current = stream; setLocalStream(stream); setLocalPreviewStream(stream);
+        setCameraOff(!stream.getVideoTracks().length); setMicMuted(!stream.getAudioTracks().length);
         const channel = supabase.channel(`agricapital-meeting:${meetingId}`, {
           config: { private: true, broadcast: { self: false }, presence: { key: profileId } },
         });
@@ -189,7 +191,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
             setConnected(true);
             await channel.track({ profileId, name: self?.name || "Collaborateur", role: self?.role || "participant", joinedAt: new Date().toISOString() });
             sendSignal("hello");
-            publishMediaState({ muted: false, cameraOff: !stream.getVideoTracks().length });
+            publishMediaState({ muted: !stream.getAudioTracks().length, cameraOff: !stream.getVideoTracks().length });
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             toast.error("Impossible de rejoindre la salle privée. Vérifiez votre invitation.");
           }
@@ -240,7 +242,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       const sender = pc.getSenders().find((s) => s.track?.kind === "video");
       if (sender) await sender.replaceTrack(cameraTrack);
     }
-    if (localVideoRef.current) localVideoRef.current.srcObject = localStreamRef.current;
+    setLocalPreviewStream(localStreamRef.current);
     setScreenSharing(false); publishMediaState({ screenSharing: false });
   }, [publishMediaState]);
   const shareScreen = async () => {
@@ -252,7 +254,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         const sender = pc.getSenders().find((s) => s.track?.kind === "video");
         if (sender) await sender.replaceTrack(track);
       }
-      if (localVideoRef.current) localVideoRef.current.srcObject = display;
+      setLocalPreviewStream(display);
       track.onended = () => { void stopScreenShare(); };
       setScreenSharing(true); publishMediaState({ screenSharing: true });
     } catch (error: any) { if (error?.name !== "NotAllowedError") toast.error("Le partage d'écran n'a pas pu démarrer."); }
@@ -273,7 +275,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     </header>
     {ended ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><PhoneOff className="h-12 w-12 text-rose-300" /><h2 className="text-xl font-semibold">La réunion est terminée</h2><Button onClick={onClose}>Fermer</Button></div> : <>
       <div className="grid flex-1 grid-cols-1 content-start gap-3 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
-        <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /><video ref={localVideoRef} autoPlay playsInline muted className="hidden" /></div>
+        <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localPreviewStream || localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /></div>
         {remoteParticipants.map((p) => <div key={p.profileId} className="min-w-0 space-y-2">
           <VideoTile name={p.name} stream={remoteStreams[p.profileId] || null} avatarUrl={p.avatarUrl} state={remoteStates[p.profileId]} reaction={reactions[p.profileId]} />
           {canModerate && <div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "mute")}><MicOff className="mr-1 h-3 w-3" />Couper micro</Button><Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "camera_off")}><VideoOff className="mr-1 h-3 w-3" />Couper caméra</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_unmute")}>Autoriser micro</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_camera")}>Autoriser caméra</Button></div>}
