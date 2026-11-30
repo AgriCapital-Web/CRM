@@ -27,7 +27,11 @@ const metricTones = [
 
 function getVariant(item: MetricProgressItem, index: number): NonNullable<MetricProgressItem["variant"]> {
   if (item.variant) return item.variant;
-  if (/taux|conversion|progression|avancement|rendement/i.test(item.label)) return "ring";
+  const label = item.label.toLocaleLowerCase("fr-FR");
+  if (/taux|conversion|progression|avancement|rendement|réussite/.test(label)) return "ring";
+  if (/répartition|distribution|ventilation|part /.test(label)) return "segments";
+  if (/reste|à payer|à encaisser|à planter|solde|objectif|surface/.test(label)) return "bar";
+  if (/total|nombre|clients|leads|prospects|plantations|propriétaires|dossiers|commissions|encaissé/.test(label)) return "number";
   return (["number", "bar", "segments"] as const)[index % 3] || "number";
 }
 
