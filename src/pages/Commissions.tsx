@@ -120,7 +120,7 @@ export default function Commissions() {
     } finally { setValidatingId(null); }
   };
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [isPdg]);
   useRealtime({ table: "commissions", onChange: load });
 
   const groups = useMemo(() => {
