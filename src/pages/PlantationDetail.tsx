@@ -33,6 +33,7 @@ const PlantationDetail = () => {
   const [client, setClient] = useState<any>(null);
   const [parcelle, setParcelle] = useState<any>(null);
   const [proprietaire, setProprietaire] = useState<any>(null);
+  const [beneficiaire, setBeneficiaire] = useState<any>(null);
   const [attributions, setAttributions] = useState<any[]>([]);
   const [paiements, setPaiements] = useState<any[]>([]);
   const [interventions, setInterventions] = useState<any[]>([]);
@@ -50,8 +51,15 @@ const PlantationDetail = () => {
         .eq("id", id)
         .maybeSingle();
       if (pError) throw pError;
-      if (!p) { setPlantation(null); return; }
+      if (!p) { setPlantation(null); setBeneficiaire(null); return; }
       setPlantation(p);
+      if (p.beneficiaire_profile_id) {
+        const { data: beneficiary, error: beneficiaryError } = await (supabase as any).from("profiles")
+          .select("id,nom_complet,nom,prenoms,poste,relation_rh,email,telephone,photo_url")
+          .eq("id", p.beneficiaire_profile_id).maybeSingle();
+        if (beneficiaryError) throw beneficiaryError;
+        setBeneficiaire(beneficiary || null);
+      } else setBeneficiaire(null);
 
       const [clientRes, parcelRes, paymentRes, interventionRes] = await Promise.all([
         p.client_id ? (supabase as any).from("clients").select("*").eq("id", p.client_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -149,7 +157,7 @@ const PlantationDetail = () => {
           {isOwnLand ? (
             <Card>
               <CardHeader><CardTitle className="flex items-center gap-2"><LandPlot className="h-4 w-4" />Foncier</CardTitle></CardHeader>
-              <CardContent className="text-sm"><p className="font-medium">Parcelle propre</p><p className="mt-1 text-muted-foreground">{client?.localite || plantation.village || "Localisation enregistrée dans le dossier Client."}</p></CardContent>
+              <CardContent className="text-sm"><p className="font-medium">Parcelle propre</p><p className="mt-1 text-muted-foreground">Localité cadastrale : {client?.localite || plantation.village || "Non renseignée"}</p></CardContent>
             </Card>
           ) : isExternalLand ? (
             <Card>
@@ -163,6 +171,16 @@ const PlantationDetail = () => {
               </CardContent>
             </Card>
           ) : null}
+
+          {plantation?.beneficiaire_profile_id && (
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="h-4 w-4" />Associé bénéficiaire</CardTitle></CardHeader>
+              <CardContent className="flex min-w-0 items-center gap-3">
+                {beneficiaire?.photo_url ? <img src={beneficiaire.photo_url} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted"><UserRound className="h-5 w-5 text-muted-foreground" /></div>}
+                <div className="min-w-0"><p className="break-words font-semibold">{beneficiaire?.nom_complet || "Associé bénéficiaire rattaché"}</p><p className="text-sm text-muted-foreground">{beneficiaire?.poste || beneficiaire?.relation_rh || "Associé"}</p></div>
+              </CardContent>
+            </Card>
+          )}
 
           {isBeneficiaire && (
             <Card>
