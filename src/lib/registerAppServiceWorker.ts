@@ -1,9 +1,10 @@
 const PREVIEW_HOSTS = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
-const BUILD_VERSION = "1.9.4";
+const BUILD_VERSION = "1.9.5";
 const ACCEPTED_VERSION_KEY = "agricapital-crm-update-accepted";
 
 function registrationAllowed() {
   const host = window.location.hostname;
+  if (host === "verify.agricapital.ci") return false;
   const previewHost = host.startsWith("id-preview--") || host.startsWith("preview--") ||
     PREVIEW_HOSTS.some((root) => host === root || host.endsWith("." + root));
   return import.meta.env.PROD && window.top === window.self && !previewHost &&

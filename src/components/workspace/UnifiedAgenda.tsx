@@ -79,6 +79,18 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
   const [selected, setSelected] = useState<Item | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [hourPx, setHourPx] = useState(24);
+  const [collaborators, setCollaborators] = useState<any[]>([]);
+  const [participantIds, setParticipantIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    (supabase as any).rpc("workspace_list_collaborators_with_roles").then(({ data, error }: any) => {
+      if (!active) return;
+      if (error) { console.error("Collaborateurs", error); toast.error("La liste des collaborateurs n'a pas pu être chargée."); }
+      else setCollaborators(data || []);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const updateHourHeight = () => {
@@ -226,21 +238,31 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
     try {
       if (kind === "event") {
         const { data, error } = await (supabase as any).from("workspace_events").insert({
-          title: name, description: description.trim() || null, event_type: subtype, visibility,
+          title: name, description: description.trim() || null, event_type: subtype, visibility: participantIds.length ? "team" : visibility,
           starts_at: starts.toISOString(), ends_at: ends.toISOString(), all_day: allDay, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           location: location.trim() || null, status: "scheduled", created_by_profile_id: profileId,
           recurrence_rule: repeat, reminder_offset_minutes: reminder === "none" ? null : Number(reminder), alarm_enabled: reminder !== "none",
         }).select("id").single();
         if (error) throw error;
+        const selectedParticipants = participantIds.filter(id => id !== profileId);
+        if (selectedParticipants.length) {
+          const { error: participantError } = await (supabase as any).from("workspace_event_participants").insert(selectedParticipants.map(profile_id => ({ event_id: data.id, profile_id, response: "pending" })));
+          if (participantError) throw participantError;
+        }
         await scheduleReminders(data.id, starts);
         toast.success("Événement ajouté à l'agenda.");
       } else if (kind === "task") {
         const due = allDay ? new Date(`${date}T23:59:00`) : starts;
-        const { error } = await (supabase as any).from("workspace_tasks").insert({
+        const selectedParticipants = participantIds.filter(id => id !== profileId);
+        const { data, error } = await (supabase as any).from("workspace_tasks").insert({
           title: name, description: description.trim() || null, priority, due_at: due.toISOString(),
-          created_by_profile_id: profileId, assigned_to_profile_id: profileId,
-        });
+          created_by_profile_id: profileId, assigned_to_profile_id: selectedParticipants[0] || profileId,
+        }).select("id").single();
         if (error) throw error;
+        if (selectedParticipants.length) {
+          const { error: participantError } = await (supabase as any).from("workspace_task_participants").insert(selectedParticipants.map(profile_id => ({ task_id: data.id, profile_id })));
+          if (participantError) throw participantError;
+        }
         toast.success("Tâche ajoutée à l'agenda.");
       } else {
         const { error } = await (supabase as any).from("workspace_availability").insert({
@@ -251,6 +273,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
         toast.success("Disponibilité enregistrée.");
       }
       setOpen(false);
+      setParticipantIds([]);
       await load();
     } catch (err) {
       console.error("Agenda – enregistrement", err);
@@ -419,7 +442,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
     </div>
 
     {/* Fenêtre unique de création */}
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (value) setParticipantIds([]); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader><DialogTitle>Créer dans l'agenda</DialogTitle></DialogHeader>
         <div className="space-y-4">
@@ -451,6 +474,17 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
             <div className="col-span-2 space-y-1"><Label>Lieu</Label><Input value={location} onChange={e => setLocation(e.target.value)} placeholder="Ajouter un lieu" /></div>
           </div>}
           {kind === "task" && <div className="space-y-1"><Label>Priorité</Label><Select value={priority} onValueChange={setPriority}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{PRIORITIES.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>}
+          {(kind === "event" || kind === "task") && <div className="space-y-2">
+            <Label>Associer des collaborateurs</Label>
+            <div className="max-h-36 space-y-1 overflow-y-auto rounded-md border p-2">
+              {collaborators.filter(person => person.id !== profileId).map(person => <label key={person.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted/50">
+                <input type="checkbox" checked={participantIds.includes(person.id)} onChange={e => setParticipantIds(current => e.target.checked ? [...current, person.id] : current.filter(id => id !== person.id))} />
+                <span className="min-w-0 flex-1 truncate">{person.nom_complet}</span><span className="max-w-28 truncate text-xs text-muted-foreground">{person.poste || person.relation_rh || ""}</span>
+              </label>)}
+              {!collaborators.length && <p className="p-2 text-xs text-muted-foreground">Chargement des collaborateurs…</p>}
+            </div>
+            <p className="text-xs text-muted-foreground">Les personnes sélectionnées recevront une notification dans l'application, par e-mail et WhatsApp selon leurs coordonnées et préférences.</p>
+          </div>}
           {kind === "availability" && <div className="space-y-1"><Label>Statut</Label><Select value={availabilityType} onValueChange={setAvailabilityType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{AVAILABILITY_TYPES.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>}
           {kind === "meeting" && <p className="rounded-md border-l-4 border-primary bg-muted/40 p-2 text-xs text-muted-foreground">À l'étape suivante, vous ajoutez les participants, la visioconférence et les documents.</p>}
           {kind !== "availability" && <div className="space-y-1"><Label>Description</Label><Textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Ajouter une description" /></div>}

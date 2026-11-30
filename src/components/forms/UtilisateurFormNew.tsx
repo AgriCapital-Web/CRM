@@ -32,7 +32,7 @@ const userFormSchema = z.object({
     .max(255, "L'email ne peut pas dépasser 255 caractères"),
   nom: z.string().trim().min(1, "Le nom est obligatoire").max(100, "Le nom ne peut pas dépasser 100 caractères"),
   prenoms: z.string().trim().min(1, "Le prénom est obligatoire").max(100, "Le prénom ne peut pas dépasser 100 caractères"),
-  genre: z.enum(["M", "F"], { required_error: "Sélectionnez le genre." }),
+  genre: z.enum(["M", "F"], { error: "Sélectionnez le genre." }),
   telephone: z.string().nullish(),
   telephone_local: z.string().nullish(),
   telephone_secondaire: z.string().nullish(),

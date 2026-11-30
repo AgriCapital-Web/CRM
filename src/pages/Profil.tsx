@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
+import { CarteRecto, CarteVerso, type CarteData } from "@/components/cartes/CartePersonnel";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GenderAvatar } from "@/components/common/GenderAvatar";
-import { Shield, KeyRound, Save, Upload, UserRound, Camera, Check } from "lucide-react";
+import { Shield, KeyRound, Save, Upload, UserRound, Camera, Check, IdCard, FileDown, Printer, Loader2 } from "lucide-react";
 import { formatStructuredPersonName } from "@/lib/utils";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { uploadFile } from "@/utils/storage";
@@ -54,17 +57,81 @@ const Profil = () => {
   const [uploading, setUploading] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
+  const [myCard, setMyCard] = useState<CarteData | null>(null);
+  const [cardLoading, setCardLoading] = useState(true);
+  const [cardExporting, setCardExporting] = useState(false);
+  const cardFrontRef = useRef<HTMLDivElement>(null);
+  const cardBackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!user?.id) return;
     (async () => {
       const { data, error } = await (supabase as any).from("profiles").select("*").eq("user_id", user.id).maybeSingle();
       if (error) toast({ variant: "destructive", title: "Profil indisponible", description: error.message });
-      if (data) setProfile(data);
+      if (data) {
+        setProfile(data);
+        const { data: card, error: cardError } = await (supabase as any)
+          .from("cartes_personnel")
+          .select("id,matricule,code_verification,type_contrat,poste,departement,role_code,photo_url,date_delivrance,date_expiration,statut,mission,zone_intervention,statut_agent")
+          .eq("profile_id", data.id)
+          .maybeSingle();
+        if (cardError) {
+          console.error("Chargement de la carte personnelle impossible", cardError);
+          toast({ variant: "destructive", title: "Carte indisponible", description: "Votre badge n'a pas pu être chargé. Réessayez plus tard." });
+        } else if (card) {
+          setMyCard({
+            ...card,
+            nom_complet: data.nom_complet || formatStructuredPersonName(data.nom, data.prenoms),
+            poste: card.poste || data.poste || null,
+            role_label: data.relation_rh || data.poste || null,
+            role_codes: Array.isArray(data.role_codes) ? data.role_codes : [],
+            photo_url: card.photo_url || data.photo_url || null,
+            photo_bucket: card.photo_url ? "cartes-personnel" : "photos-profils",
+            email: data.email || user?.email || null,
+            telephone: data.telephone || null,
+          } as CarteData);
+        }
+      }
+      setCardLoading(false);
     })();
   }, [user?.id]);
 
   const set = (k: string, v: any) => setProfile((p: any) => ({ ...p, [k]: v }));
+
+  const exportStaffCard = async (mode: "download" | "print") => {
+    if (!myCard || !cardFrontRef.current || !cardBackRef.current) return;
+    const printWindow = mode === "print" ? window.open("about:blank", "_blank") : null;
+    if (mode === "print" && !printWindow) {
+      toast({ variant: "destructive", title: "Fenêtre bloquée", description: "Autorisez les fenêtres contextuelles pour ouvrir le document d'impression." });
+      return;
+    }
+    setCardExporting(true);
+    try {
+      await (document as any).fonts?.ready;
+      const renderSide = async (element: HTMLDivElement) => {
+        const images = Array.from(element.querySelectorAll("img"));
+        await Promise.all(images.map((img) => img.complete ? Promise.resolve() : new Promise<void>((resolve) => { img.onload = () => resolve(); img.onerror = () => resolve(); })));
+        return html2canvas(element, { scale: 4, width: 540, height: 856, backgroundColor: "#FFFFFF", useCORS: true, logging: false });
+      };
+      const front = await renderSide(cardFrontRef.current);
+      const back = await renderSide(cardBackRef.current);
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [54, 85.6], compress: true });
+      pdf.addImage(front.toDataURL("image/png"), "PNG", 0, 0, 54, 85.6);
+      pdf.addPage([54, 85.6], "portrait");
+      pdf.addImage(back.toDataURL("image/png"), "PNG", 0, 0, 54, 85.6);
+      const filename = "badge-agricapital-" + (myCard.matricule || "personnel") + ".pdf";
+      if (mode === "download") pdf.save(filename);
+      else if (printWindow) {
+        const url = URL.createObjectURL(pdf.output("blob"));
+        printWindow.location.href = url;
+        printWindow.onload = () => { try { printWindow.focus(); printWindow.print(); } catch { /* Le lecteur PDF conserve le bouton d'impression. */ } };
+      }
+      toast({ title: mode === "print" ? "Document d'impression prêt" : "Badge haute résolution téléchargé", description: "PDF recto-verso au format physique 54 × 85,6 mm." });
+    } catch (error: any) {
+      printWindow?.close();
+      toast({ variant: "destructive", title: "Export impossible", description: error?.message || "Le badge n'a pas pu être préparé." });
+    } finally { setCardExporting(false); }
+  };
 
   const upload = async (field: string, bucket: string, file: File) => {
     if (!user?.id) return;
@@ -191,6 +258,45 @@ const Profil = () => {
                 </div>
                 
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><IdCard className="h-5 w-5 text-primary" />Ma carte professionnelle</CardTitle>
+              <p className="text-sm text-muted-foreground">Votre badge reste votre carte professionnelle interne. Le QR code ouvre la fiche de visite numérique uniquement après son scan, dans le navigateur.</p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {cardLoading ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement de votre carte…</div>
+              : myCard ? <>
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{myCard.nom_complet}</p>
+                    <p className="text-sm text-muted-foreground">{myCard.poste || myCard.role_label || "Collaborateur AgriCapital"}</p>
+                    <p className="mt-1 font-mono text-xs text-muted-foreground">Matricule : {myCard.matricule}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">La carte de visite publique n'est pas affichée dans le profil : elle apparaît sur la page de vérification après scan du QR code.</p>
+                  </div>
+                  <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}>
+                    <div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}>
+                      <CarteRecto carte={myCard} />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  <Button onClick={() => void exportStaffCard("download")} disabled={cardExporting} className="w-full sm:w-auto">
+                    {cardExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+                    Télécharger le badge HD (PDF)
+                  </Button>
+                  <Button variant="outline" onClick={() => void exportStaffCard("print")} disabled={cardExporting} className="w-full sm:w-auto">
+                    <Printer className="mr-2 h-4 w-4" />Imprimer en haute résolution
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Fichier PDF recto-verso, format réel 54 × 85,6 mm, rendu haute résolution adapté à l'impression.</p>
+                <div aria-hidden="true" className="pointer-events-none fixed -left-[10000px] top-0" style={{width:540}}>
+                  <CarteRecto ref={cardFrontRef} carte={myCard} />
+                  <CarteVerso ref={cardBackRef} carte={myCard} />
+                </div>
+              </> : <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Aucune carte professionnelle n'est encore associée à votre profil. Contactez le service RH pour faire créer ou activer votre badge.</div>}
             </CardContent>
           </Card>
 

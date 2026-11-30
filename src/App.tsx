@@ -47,6 +47,8 @@ import BeneficiaireParticulier from "./pages/BeneficiaireParticulier";
 import TechnicienTerrain from "./pages/TechnicienTerrain";
 import Messagerie from "./pages/Messagerie";
 import AgriCapitalConnect from "./pages/AgriCapitalConnect";
+import EmailProfessional from "./pages/EmailProfessional";
+import InternalMeetingRoomPage from "./pages/InternalMeetingRoomPage";
 import AgriCapitalIntelligence from "./pages/AgriCapitalIntelligence";
 import ExternalMeetingGuest from "./pages/ExternalMeetingGuest";
 
@@ -86,7 +88,7 @@ const DomainRouter = () => {
       <Route path="/rejoindre-reunion" element={<ExternalMeetingGuest />} />
 
       {/* Vérification publique d'une carte du personnel (QR code) */}
-      {/* Unique parcours public de scan/vérification : app.agricapital.ci/verify */}
+      {/* Le QR ouvre verify.agricapital.ci hors du périmètre PWA, directement dans le navigateur. */}
       <Route path="/verify" element={<VerificationCarte />} />
       <Route path="/verify/:code" element={<VerificationCarte />} />
 
@@ -117,7 +119,9 @@ const DomainRouter = () => {
       <Route path="/acquisitions/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><NouvelleAcquisition /></ProtectedRoute>} />
             <Route path="/beneficiaire-particulier/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><BeneficiaireParticulier /></ProtectedRoute>} />
             <Route path="/beneficiaire-particulier" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_BENEFICIAIRE}><BeneficiaireParticulier /></ProtectedRoute>} />
-      <Route path="/messagerie" element={<Navigate to="/connect" replace />} />
+      <Route path="/messagerie" element={<Navigate to="/mail" replace />} />
+      <Route path="/mail" element={<ProtectedRoute requiredPermission={"messagerie.view" as any}><EmailProfessional /></ProtectedRoute>} />
+      <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />
       <Route path="/connect" element={<ProtectedRoute><AgriCapitalConnect /></ProtectedRoute>} />
       <Route path="/intelligence" element={<AgriCapitalIntelligence />} />
       <Route path="/espace-travail" element={<ProtectedRoute><Navigate to="/connect?module=documents" replace /></ProtectedRoute>} />
