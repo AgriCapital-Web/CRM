@@ -95,12 +95,10 @@
   ],
   "functions": {
     "api/mail.ts": {
-      "maxDuration": 60,
-      "runtime": "nodejs24.x"
+      "maxDuration": 60
     },
     "api/mail-dispatch.ts": {
-      "maxDuration": 60,
-      "runtime": "nodejs24.x"
+      "maxDuration": 60
     }
   }
 }
