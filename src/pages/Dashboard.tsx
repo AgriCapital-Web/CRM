@@ -881,7 +881,7 @@ const Dashboard = () => {
     { label:"Pilotage foncier et agricole", icon:LandPlot, href:"/parcelles", show:canOwners || canParcelles || canPlantations || canTechnical, metrics:[
       ...(canOwners ? [{group:"Patrimoine foncier",label:"Propriétaires",value:stats.proprietaires,href:"/proprietaires-terres"}] : []),
       ...(canParcelles || canPlantations ? [
-        {group:"Patrimoine foncier",label:"Surface conventionnée",value:num(stats.partnershipTotalHa)+" ha",href:"/parcelles"},
+        {group:"Patrimoine foncier",label:"Surface conventionnée",mobileLabel:"Surface conv.",value:num(stats.partnershipTotalHa)+" ha",href:"/parcelles"},
         {group:"Patrimoine foncier",label:"Part AgriCapital",value:num(stats.agriCapitalAreaHa)+" ha",progress:stats.partnershipTotalHa ? stats.agriCapitalAreaHa / stats.partnershipTotalHa * 100 : 0,variant:"ring",href:"/parcelles"},
         {group:"Patrimoine foncier",label:"Attribuée aux clients",value:num(stats.agriCapitalSoldToClientsHa)+" ha",progress:stats.agriCapitalAreaHa ? stats.agriCapitalSoldToClientsHa / stats.agriCapitalAreaHa * 100 : 0,variant:"bar",href:"/parcelles"},
         {group:"Patrimoine foncier",label:"Surface restante",value:num(stats.partnershipRemainingHa)+" ha",progress:stats.partnershipTotalHa ? stats.partnershipRemainingHa / stats.partnershipTotalHa * 100 : 0,variant:"segments",href:"/parcelles"},
@@ -890,10 +890,10 @@ const Dashboard = () => {
         {group:"Domaine agricole",label:"Plantations suivies",value:stats.plantations,href:"/plantations"},
         {group:"Domaine agricole",label:"Surface contractualisée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
         {group:"Domaine agricole",label:"Objectif de plantation",value:num(stats.plantingTargetHa)+" ha",href:"/plantations"},
-        {group:"Domaine agricole",label:"Surface réellement plantée",value:num(stats.patrimoineTotalHa)+" ha",progress:stats.plantingTargetHa ? stats.patrimoineTotalHa / stats.plantingTargetHa * 100 : 0,variant:"ring",href:"/plantations"},
-        {group:"Domaine agricole",label:"Surface restant à planter",value:num(stats.remainingHa)+" ha",progress:stats.plantingTargetHa ? stats.remainingHa / stats.plantingTargetHa * 100 : 0,variant:"bar",href:"/plantations"},
-        {group:"Avancement des plantations",label:"Plants mis en terre / prévus",value:technicalMetrics.plantsInstalled.toLocaleString("fr-FR")+" / "+technicalMetrics.plantsPlanned.toLocaleString("fr-FR"),progress:technicalMetrics.plantsPlanned ? technicalMetrics.plantsInstalled / technicalMetrics.plantsPlanned * 100 : 0,variant:"segments",href:"/plantations"},
-        {group:"Avancement des plantations",label:"Interventions réalisées / total",value:technicalMetrics.interventionsDone+" / "+technicalMetrics.interventionsTotal,progress:technicalMetrics.interventionsTotal ? technicalMetrics.interventionsDone / technicalMetrics.interventionsTotal * 100 : 0,variant:"ring",href:"/terrain"},
+        {group:"Domaine agricole",label:"Surface réellement plantée",mobileLabel:"Surface plantée",value:num(stats.patrimoineTotalHa)+" ha",progress:stats.plantingTargetHa ? stats.patrimoineTotalHa / stats.plantingTargetHa * 100 : 0,variant:"ring",href:"/plantations"},
+        {group:"Domaine agricole",label:"Surface restant à planter",mobileLabel:"À planter",value:num(stats.remainingHa)+" ha",progress:stats.plantingTargetHa ? stats.remainingHa / stats.plantingTargetHa * 100 : 0,variant:"bar",href:"/plantations"},
+        {group:"Avancement des plantations",label:"Plants mis en terre / prévus",mobileLabel:"Plants posés / prévus",value:technicalMetrics.plantsInstalled.toLocaleString("fr-FR")+" / "+technicalMetrics.plantsPlanned.toLocaleString("fr-FR"),progress:technicalMetrics.plantsPlanned ? technicalMetrics.plantsInstalled / technicalMetrics.plantsPlanned * 100 : 0,variant:"segments",href:"/plantations"},
+        {group:"Avancement des plantations",label:"Interventions réalisées / total",mobileLabel:"Interventions",value:technicalMetrics.interventionsDone+" / "+technicalMetrics.interventionsTotal,progress:technicalMetrics.interventionsTotal ? technicalMetrics.interventionsDone / technicalMetrics.interventionsTotal * 100 : 0,variant:"ring",href:"/terrain"},
         {group:"Avancement des plantations",label:"Interventions en retard",value:technicalMetrics.interventionsLate,href:"/terrain"},
       ] : []),
     ]},
@@ -959,7 +959,7 @@ const Dashboard = () => {
                     </div>
                     <div className="grid min-w-0 grid-cols-2 gap-2 xl:grid-cols-4">
                       {[
-                        { label:"Chiffre d'affaires prévisionnel", value:money(stats.forecastRevenue), tone:"border-slate-200 bg-slate-50", accent:"text-slate-800", note:"Objectif global" },
+                        { label:"CA prévisionnel", value:money(stats.forecastRevenue), tone:"border-slate-200 bg-slate-50", accent:"text-slate-800", note:"Objectif global" },
                         { label:"Total encaissé", value:money(stats.collected), tone:"border-emerald-200 bg-emerald-50", accent:"text-emerald-800", note:"Montant reçu" },
                         { label:"Reste à encaisser", value:money(stats.dueAmount), tone:"border-amber-200 bg-amber-50", accent:"text-amber-800", note:"Solde à recouvrer" },
                         { label:"Taux d'encaissement", value:num(stats.recoveryRate)+" %", tone:"border-sky-200 bg-sky-50", accent:"text-sky-800", note:"Part déjà encaissée" },
@@ -979,9 +979,9 @@ const Dashboard = () => {
                     </div>
                     <div className="grid min-w-0 gap-3 md:grid-cols-3">
                       {[
-                        { label:"Mensualité prévisionnelle", value:stats.monthlyForecast, pct:100, color:"bg-violet-600" },
+                        { label:"Mensualité prévue", value:stats.monthlyForecast, pct:100, color:"bg-violet-600" },
                         { label:"Mensualité encaissée", value:stats.monthlyCollected, pct:stats.monthlyForecast > 0 ? stats.monthlyCollected / stats.monthlyForecast * 100 : 0, color:"bg-emerald-600" },
-                        { label:"Taux d'encaissement mensuel", value:num(stats.monthlyCollectionRate)+" %", pct:stats.monthlyCollectionRate, color:"bg-rose-600", formatted:true },
+                        { label:"Taux mensuel", value:num(stats.monthlyCollectionRate)+" %", pct:stats.monthlyCollectionRate, color:"bg-rose-600", formatted:true },
                       ].map(item => (
                         <div key={item.label} className="min-w-0 rounded-lg border border-white/80 bg-white/80 p-2.5">
                           <div className="mb-1 flex items-center justify-between gap-2">
@@ -1013,6 +1013,7 @@ const Dashboard = () => {
                         const variants = ["number", "segments", "bar", "number"] as const;
                         return {
                           label: metric.label,
+                          mobileLabel: metric.mobileLabel,
                           value: loading ? "…" : metric.value,
                           progress: metric.progress ?? (numeric / max * 100),
                           variant: metric.variant ?? variants[metricIndex % variants.length],
