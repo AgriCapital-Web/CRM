@@ -59,8 +59,8 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: Wallet, label: "Portefeuilles", path: "/portefeuilles", permission: PERMISSIONS.VIEW_PORTEFEUILLES },
     { icon: Users, label: "Équipes", path: "/parametres?tab=equipes", permission: PERMISSIONS.VIEW_PARAMETRES },
     { icon: Ticket, label: "Support", path: "/support", permission: PERMISSIONS.VIEW_TICKETS },
-    { icon: Layers, label: "AgriCapital 360", path: "/connect", permission: "messagerie.view" as any },
-    { icon: Mail, label: "Messagerie professionnelle", path: "/mail", permission: "messagerie.view" as any },
+    { icon: Layers, label: "AgriCapital 360", path: "/connect" },
+    { icon: Mail, label: "Messagerie professionnelle", path: "/mail" },
     { icon: CloudUpload, label: "Synchronisation", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
   ];
 
