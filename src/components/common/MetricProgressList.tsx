@@ -26,6 +26,19 @@ const metricTones = [
   { bar: "bg-orange-500", hex: "#ea580c" },
 ];
 
+function compactMetricLabel(label: string): string {
+  return label
+    .replace(/chiffre d'affaires/gi, "CA")
+    .replace(/prévisionnel/gi, "prévision")
+    .replace(/surface réellement plantée/gi, "Surface plantée")
+    .replace(/surface restant à planter/gi, "À planter")
+    .replace(/interventions réalisées \/ total/gi, "Interventions")
+    .replace(/plants mis en terre \/ prévus/gi, "Plants posés / prévus")
+    .replace(/taux d'encaissement mensuel/gi, "Taux mensuel")
+    .replace(/mensualité prévisionnelle/gi, "Mensualité prévue")
+    .replace(/disponibles/gi, "dispo.");
+}
+
 function getVariant(item: MetricProgressItem, index: number): NonNullable<MetricProgressItem["variant"]> {
   if (item.variant) return item.variant;
   const label = item.label.toLocaleLowerCase("fr-FR");
@@ -51,7 +64,7 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
           <div className={`metric-progress-item metric-progress-item--${variant} min-w-0 rounded-xl border border-border/70 bg-card px-3 py-2.5 shadow-sm transition-colors hover:border-primary/30`}>
             <span className="metric-label block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               <span className="metric-label-desktop">{item.label}</span>
-              <span className="metric-label-mobile">{item.mobileLabel || item.label}</span>
+              <span className="metric-label-mobile">{item.mobileLabel || compactMetricLabel(item.label)}</span>
             </span>
             <div className="metric-visual-row mt-2 flex min-w-0 items-center gap-3">
               {variant === "ring" ? (
