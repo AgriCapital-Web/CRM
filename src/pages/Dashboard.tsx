@@ -426,13 +426,19 @@ const Dashboard = () => {
         agriAllocatedByParcel.set(lot.parcelle_id, (agriAllocatedByParcel.get(lot.parcelle_id) || 0) + Math.max(0, allocated));
       });
       const agriPlantedByParcel = new Map<string, number>();
+      const ownerPlantedByParcel = new Map<string, number>();
       plantations.forEach((plantation: any) => {
+        if (!plantation.parcelle_id) return;
         const lot = plantation.lot_id ? lotById.get(String(plantation.lot_id)) : null;
-        if (!lot || String(lot.part_type || "").toLowerCase() !== "agricapital" || !plantation.parcelle_id) return;
         const plantedArea = Math.max(0, Number(plantation.surface_reellement_plantee ?? plantation.superficie_activee ?? plantation.superficie_ha ?? 0));
-        const lotArea = Math.max(0, Number(lot.surface_ha || 0));
+        const lotArea = lot ? Math.max(0, Number(lot.surface_ha || 0)) : plantedArea;
         const area = Math.min(plantedArea, lotArea);
-        agriPlantedByParcel.set(plantation.parcelle_id, (agriPlantedByParcel.get(plantation.parcelle_id) || 0) + area);
+        const partType = String(lot?.part_type || "").toLowerCase();
+        if (partType === "agricapital") {
+          agriPlantedByParcel.set(plantation.parcelle_id, (agriPlantedByParcel.get(plantation.parcelle_id) || 0) + area);
+        } else if (partType === "proprietaire" || (!lot && String(plantation.role_attribution || "").toLowerCase() === "proprietaire")) {
+          ownerPlantedByParcel.set(plantation.parcelle_id, (ownerPlantedByParcel.get(plantation.parcelle_id) || 0) + area);
+        }
       });
       const partnershipMetrics = validatedPartnershipParcels.reduce((acc: any, p: any) => {
         const convention = conventionForParcel(p);
@@ -445,7 +451,7 @@ const Dashboard = () => {
         // La plantation réelle est plafonnée à la surface physique de la parcelle.
         const planted = Math.min(total, physicalParcelArea || total, Math.max(0, plantedByPartnershipParcel.get(p.id) || 0));
         const agriPlanted = Math.min(Math.max(0, agriShare - transferred), Math.max(0, agriPlantedByParcel.get(p.id) || 0));
-        const ownerPlanted = total > 0 ? Math.min(ownerShare, planted * ownerShare / total) : 0;
+        const ownerPlanted = Math.min(ownerShare, Math.max(0, ownerPlantedByParcel.get(p.id) || 0));
         acc.totalArea += total;
         acc.planted += planted;
         acc.ownerArea += ownerShare;
