@@ -22,6 +22,7 @@ import IndependentServiceGeo from "@/components/common/IndependentServiceGeo";
 import { COUNTRIES } from "@/components/common/CountryPhoneInput";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import InteractiveMap from "@/components/maps/InteractiveMap";
+import MetricProgressList from "@/components/common/MetricProgressList";
 
 type Customer={id:string;customer_type:string;display_name:string;telephone:string;email?:string|null;locality?:string|null;details:any};
 type Catalog={id:string;code:string;designation:string;description?:string|null;default_unit:string};
