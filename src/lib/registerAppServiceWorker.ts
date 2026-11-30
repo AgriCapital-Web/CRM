@@ -4,6 +4,7 @@ const ACCEPTED_VERSION_KEY = "agricapital-crm-update-accepted";
 
 function registrationAllowed() {
   const host = window.location.hostname;
+  if (host === "verify.agricapital.ci") return false;
   const previewHost = host.startsWith("id-preview--") || host.startsWith("preview--") ||
     PREVIEW_HOSTS.some((root) => host === root || host.endsWith("." + root));
   return import.meta.env.PROD && window.top === window.self && !previewHost &&
