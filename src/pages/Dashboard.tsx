@@ -189,6 +189,7 @@ const Dashboard = () => {
         proprietairesRes,
         parcellesRes,
         conventionsRes,
+        lotsRes,
         beneficiariesRes,
         interventionsRes,
         visitReportsRes,
@@ -239,6 +240,9 @@ const Dashboard = () => {
           : Promise.resolve({ data: [] }),
         canOwners || canParcelles || canPlantations
           ? (supabase as any).from("conventions_foncieres").select("id,parcelle_id,proprietaire_id,statut,surface_totale_ha,part_proprietaire_ha,part_agricapital_ha")
+          : Promise.resolve({ data: [] }),
+        canOwners || canParcelles || canPlantations
+          ? (supabase as any).from("lots_hectares").select("id,parcelle_id,convention_id,client_id,surface_ha,surface_attribuee_ha,statut,part_type")
           : Promise.resolve({ data: [] }),
         canPlantations || canClients
           ? (supabase as any).from("beneficiaire_attributions").select("id,client_id,statut,surface_attribuee_ha")
@@ -314,6 +318,7 @@ const Dashboard = () => {
       const proprietaires = proprietairesRes.data || [];
       const parcelles = parcellesRes.data || [];
       const conventions = conventionsRes.data || [];
+      const lots = lotsRes.data || [];
       const beneficiaries = beneficiariesRes.data || [];
       const interventions = interventionsRes.data || [];
       const visitReports = visitReportsRes.data || [];
@@ -410,13 +415,23 @@ const Dashboard = () => {
         const amount = Math.max(0, Number(p.surface_reellement_plantee ?? p.superficie_activee ?? 0));
         plantedByPartnershipParcel.set(p.parcelle_id, (plantedByPartnershipParcel.get(p.parcelle_id) || 0) + amount);
       });
+      const agriAllocatedByParcel = new Map<string, number>();
+      lots.filter((lot: any) => String(lot.part_type || "").toLowerCase() === "agricapital").forEach((lot: any) => {
+        if (!lot.parcelle_id) return;
+        const allocated = Math.max(
+          Number(lot.surface_attribuee_ha || 0),
+          String(lot.statut || "").toLowerCase() === "attribue" ? Number(lot.surface_ha || 0) : 0
+        );
+        agriAllocatedByParcel.set(lot.parcelle_id, (agriAllocatedByParcel.get(lot.parcelle_id) || 0) + Math.max(0, allocated));
+      });
       const partnershipMetrics = validatedPartnershipParcels.reduce((acc: any, p: any) => {
         const convention = conventionForParcel(p);
         const total = Math.max(0, Number(convention?.surface_totale_ha ?? p.surface_totale_ha ?? 0));
         const physicalParcelArea = Math.max(0, Number(p.surface_totale_ha || 0));
         const agriShare = Math.min(total, Math.max(0, Number(convention?.part_agricapital_ha ?? p.surface_agricapital_ha ?? 0)));
         const ownerShare = Math.min(Math.max(0, total - agriShare), Math.max(0, Number(convention?.part_proprietaire_ha ?? p.surface_proprietaire_ha ?? (total - agriShare))));
-        const transferred = Math.min(agriShare, Math.max(0, Number(p.surface_attribuee_ha || 0)));
+        // Seuls les lots explicitement rattachés à la part AgriCapital sont déduits.
+        const transferred = Math.min(agriShare, Math.max(0, agriAllocatedByParcel.get(p.id) || 0));
         // La plantation réelle est plafonnée à la surface physique de la parcelle.
         const planted = Math.min(total, physicalParcelArea || total, Math.max(0, plantedByPartnershipParcel.get(p.id) || 0));
         const agriPlanted = total > 0 ? Math.min(Math.max(0, agriShare - transferred), planted * agriShare / total) : 0;
