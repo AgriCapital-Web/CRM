@@ -14,13 +14,13 @@ GRANT SELECT, INSERT, DELETE ON public.workspace_task_participants TO authentica
 
 CREATE OR REPLACE FUNCTION public.workspace_task_is_creator(p_task_id uuid, p_profile_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp'
-AS $ SELECT p_profile_id=public.internal_current_profile_id() AND EXISTS (SELECT 1 FROM public.workspace_tasks t WHERE t.id=p_task_id AND t.created_by_profile_id=p_profile_id) $;
+AS $func$ SELECT p_profile_id=public.internal_current_profile_id() AND EXISTS (SELECT 1 FROM public.workspace_tasks t WHERE t.id=p_task_id AND t.created_by_profile_id=p_profile_id) $func$;
 REVOKE ALL ON FUNCTION public.workspace_task_is_creator(uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.workspace_task_is_creator(uuid,uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.workspace_task_has_participant(p_task_id uuid,p_profile_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public','pg_temp'
-AS $ SELECT p_profile_id=public.internal_current_profile_id() AND EXISTS (SELECT 1 FROM public.workspace_task_participants tp WHERE tp.task_id=p_task_id AND tp.profile_id=p_profile_id) $;
+AS $func$ SELECT p_profile_id=public.internal_current_profile_id() AND EXISTS (SELECT 1 FROM public.workspace_task_participants tp WHERE tp.task_id=p_task_id AND tp.profile_id=p_profile_id) $func$;
 REVOKE ALL ON FUNCTION public.workspace_task_has_participant(uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.workspace_task_has_participant(uuid,uuid) TO authenticated;
 
