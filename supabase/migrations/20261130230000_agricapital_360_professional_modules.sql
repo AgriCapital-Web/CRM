@@ -327,13 +327,4 @@ BEGIN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.workspace_task_participants;
   END IF;
 END $$;
-DO $
-BEGIN
-  PERFORM cron.unschedule('agricapital-mail-dispatch-every-minute');
-  PERFORM cron.schedule('agricapital-mail-dispatch-every-minute','* * * * *',$cmd$
-    SELECT net.http_post(url := 'https://app.agricapital.ci/api/mail-dispatch',
-      headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer '||COALESCE((SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name='mail_dispatch_secret'),'')),
-      body := '{}'::jsonb,timeout_milliseconds := 10000);
-  $cmd$);
-END $;
 COMMIT;
