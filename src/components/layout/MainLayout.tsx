@@ -106,7 +106,16 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     </DropdownMenu>
   );
   const SidebarContent = () => (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[#00643C] text-primary-foreground shadow-xl">
+    <div
+      className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[#00643C] text-primary-foreground shadow-xl"
+      onWheelCapture={(event) => {
+        if (event.deltaY === 0) return;
+        const scrollArea = event.currentTarget.querySelector<HTMLElement>("[data-sidebar-scroll]");
+        if (!scrollArea) return;
+        event.preventDefault();
+        scrollArea.scrollTop += event.deltaY;
+      }}
+    >
       <div className="shrink-0 border-b border-primary-foreground/10 px-4 py-3 bg-white/95 backdrop-blur">
         <button onClick={() => navigate('/dashboard')} className="flex w-full items-center justify-center">
           <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital 360 — La plateforme métier intelligente d’AgriCapital" className="w-full max-w-[220px] h-auto object-contain" />
@@ -115,7 +124,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         <p className="mt-2 text-center text-[10px] leading-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>
       </div>
 
-      <nav aria-label="Navigation principale" className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-2 py-1 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+      <nav data-sidebar-scroll aria-label="Navigation principale" className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-2 py-1 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
         {visibleMenuItems.length === 0 && (
           <div className="rounded-md bg-primary-foreground/10 px-3 py-4 text-xs text-primary-foreground/90">
             Aucun rôle attribué à votre compte. Contactez un administrateur ou reconnectez-vous.
