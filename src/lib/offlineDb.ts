@@ -4,7 +4,7 @@
  */
 
 const DB_NAME = 'agricapital_offline';
-const DB_VERSION = 17;
+const DB_VERSION = 18;
 
 export const STORES = {
   CLIENTS: 'clients',
@@ -62,9 +62,9 @@ export const STORES = {
 } as const;
 
 /**
- * Business records are authoritative in Supabase only.
- * IndexedDB may retain technical metadata and the authentication session, but never
- * serve as a fallback database for clients, finance, staff, projects, or other CRM records.
+ * Supabase reste la source de vérité. IndexedDB conserve une copie locale en lecture
+ * pour permettre la consultation hors connexion. Les mutations métier passent par
+ * offlineHttp et sa file HTTP idempotente ; l'ancienne file métier reste désactivée.
  */
 const NON_BUSINESS_STORES = new Set<string>([
   STORES.SYNC_QUEUE,
@@ -209,7 +209,6 @@ function normalizeStoreItem(storeName: string, item: any): any {
 }
 
 export async function putItem(storeName: string, item: any): Promise<void> {
-  if (isBusinessDataStore(storeName)) return;
   const store = await getStore(storeName, 'readwrite');
   const normalized = normalizeStoreItem(storeName, item);
   return new Promise((resolve, reject) => {
@@ -220,7 +219,7 @@ export async function putItem(storeName: string, item: any): Promise<void> {
 }
 
 export async function putItems(storeName: string, items: any[]): Promise<void> {
-  if (isBusinessDataStore(storeName) || !items.length) return;
+  if (!items.length) return;
   const db = await openDB();
   const tx = db.transaction(storeName, 'readwrite');
   const store = tx.objectStore(storeName);
@@ -232,7 +231,6 @@ export async function putItems(storeName: string, items: any[]): Promise<void> {
 }
 
 export async function getItem(storeName: string, key: IDBValidKey): Promise<any> {
-  if (isBusinessDataStore(storeName)) return undefined;
   const store = await getStore(storeName);
   return new Promise((resolve, reject) => {
     const req = store.get(key);
@@ -242,7 +240,6 @@ export async function getItem(storeName: string, key: IDBValidKey): Promise<any>
 }
 
 export async function getAllItems(storeName: string): Promise<any[]> {
-  if (isBusinessDataStore(storeName)) return [];
   const store = await getStore(storeName);
   return new Promise((resolve, reject) => {
     const req = store.getAll();
@@ -252,7 +249,6 @@ export async function getAllItems(storeName: string): Promise<any[]> {
 }
 
 export async function deleteItem(storeName: string, key: IDBValidKey): Promise<void> {
-  if (isBusinessDataStore(storeName)) return;
   const store = await getStore(storeName, 'readwrite');
   return new Promise((resolve, reject) => {
     const req = store.delete(key);
@@ -271,7 +267,6 @@ export async function clearStore(storeName: string): Promise<void> {
 }
 
 export async function countItems(storeName: string): Promise<number> {
-  if (isBusinessDataStore(storeName)) return 0;
   const store = await getStore(storeName);
   return new Promise((resolve, reject) => {
     const req = store.count();
