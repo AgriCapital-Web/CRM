@@ -327,15 +327,13 @@ BEGIN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.workspace_task_participants;
   END IF;
 END $$;
-UPDATE cron.job SET schedule='* * * * *' WHERE jobname IN ('agricapital-notification-automation','agricapital-360-workspace-webpush-every-minute');
-DO $$
-DECLARE j record;
+DO $
 BEGIN
-  FOR j IN SELECT jobid FROM cron.job WHERE jobname='agricapital-mail-dispatch-every-minute' LOOP PERFORM cron.unschedule(j.jobid); END LOOP;
+  PERFORM cron.unschedule('agricapital-mail-dispatch-every-minute');
   PERFORM cron.schedule('agricapital-mail-dispatch-every-minute','* * * * *',$cmd$
     SELECT net.http_post(url := 'https://app.agricapital.ci/api/mail-dispatch',
       headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer '||COALESCE((SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name='mail_dispatch_secret'),'')),
       body := '{}'::jsonb,timeout_milliseconds := 10000);
   $cmd$);
-END $$;
+END $;
 COMMIT;
