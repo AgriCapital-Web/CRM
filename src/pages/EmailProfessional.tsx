@@ -233,8 +233,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     catch (error: any) { toast.error(error.message); }
   };
 
-  return <>{!embedded && <MainLayout>
-    <div className="mx-auto flex w-full max-w-[1500px] min-w-0 flex-col gap-4 p-3 sm:p-5">
+  const content =     <div className="mx-auto flex w-full max-w-[1500px] min-w-0 flex-col gap-4 p-3 sm:p-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Mail className="h-6 w-6" /></div><div><h1 className="text-xl font-bold sm:text-2xl">Messagerie professionnelle</h1><p className="text-sm text-muted-foreground">Vos e-mails AgriCapital, directement dans le CRM.</p></div></div>
         <div className="flex flex-wrap items-center gap-2">
@@ -292,8 +291,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         {attachments.map((f, i) => <div key={i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.name}</span><Button size="icon" variant="ghost" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => void saveDraft()} disabled={savingDraft}>Brouillon</Button><Button type="button" onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : sendAt ? <CalendarClock className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}{sendAt ? "Programmer" : "Envoyer"}</Button></div></div>
       </div></DialogContent></Dialog>
-    </div>
-  {!embedded && </MainLayout>}</>;
+    </div>;
+  return embedded ? content : <MainLayout>{content}</MainLayout>;
 };
 
 export default EmailProfessional;
