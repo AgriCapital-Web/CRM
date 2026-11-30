@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import InternalMeetingRoom, { MeetingParticipant } from "@/components/workspace/InternalMeetingRoom";
+import InternalMeetingRoom, { type MeetingParticipant } from "@/components/workspace/InternalMeetingRoom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldAlert } from "lucide-react";
