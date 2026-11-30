@@ -1,0 +1,296 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, ShieldCheck, Smile, Volume2 } from "lucide-react";
+
+export type MeetingParticipant = {
+  profileId: string;
+  name: string;
+  role: string;
+  avatarUrl?: string | null;
+};
+
+type MediaState = { muted?: boolean; cameraOff?: boolean; screenSharing?: boolean; handRaised?: boolean };
+type Signal = { kind: string; from: string; to?: string; [key: string]: any };
+
+function VideoTile({ name, stream, local, avatarUrl, state, reaction }: {
+  name: string; stream: MediaStream | null; local?: boolean; avatarUrl?: string | null; state?: MediaState; reaction?: string;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => { if (videoRef.current) videoRef.current.srcObject = stream; }, [stream]);
+  const cameraOff = Boolean(state?.cameraOff) || (!local && !stream?.getVideoTracks().length);
+  return <div className="relative flex min-h-[190px] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-lg sm:min-h-[230px]">
+    {stream && !cameraOff ? <video ref={videoRef} autoPlay playsInline muted={local} className="h-full min-h-[190px] w-full object-cover sm:min-h-[230px]" /> : <div className="flex flex-col items-center gap-3 p-5 text-center">
+      {avatarUrl ? <img src={avatarUrl} alt="" className="h-20 w-20 rounded-full object-cover ring-2 ring-white/20" /> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-bold">{name.split(" ").map((v) => v[0]).join("").slice(0, 2).toUpperCase()}</div>}
+      <span className="text-sm text-white/80">{cameraOff ? "Caméra désactivée" : "En attente de la caméra"}</span>
+    </div>}
+    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent p-3 pt-8">
+      <span className="truncate text-sm font-semibold text-white">{name}{local ? " (vous)" : ""}</span>
+      <div className="flex shrink-0 items-center gap-1.5 text-white">
+        {state?.muted && <MicOff className="h-4 w-4 text-rose-300" />}
+        {state?.screenSharing && <MonitorUp className="h-4 w-4 text-emerald-300" />}
+        {state?.handRaised && <Hand className="h-4 w-4 text-amber-300" />}
+      </div>
+    </div>
+    {reaction && <div className="absolute right-3 top-3 rounded-full bg-black/50 px-3 py-2 text-3xl">{reaction}</div>}
+  </div>;
+}
+
+export default function InternalMeetingRoom({ meetingId, title, profileId, participants, onClose }: {
+  meetingId: string; title: string; profileId: string; participants: MeetingParticipant[]; onClose: () => void;
+}) {
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
+  const channelRef = useRef<any>(null);
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
+  const [remoteStates, setRemoteStates] = useState<Record<string, MediaState>>({});
+  const [reactions, setReactions] = useState<Record<string, string>>({});
+  const [micMuted, setMicMuted] = useState(false);
+  const [cameraOff, setCameraOff] = useState(false);
+  const [forceMuted, setForceMuted] = useState(false);
+  const [forceCameraOff, setForceCameraOff] = useState(false);
+  const [handRaised, setHandRaised] = useState(false);
+  const [screenSharing, setScreenSharing] = useState(false);
+  const [connected, setConnected] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [participantsOpen, setParticipantsOpen] = useState(false);
+
+  const self = participants.find((p) => p.profileId === profileId);
+  const canModerate = self?.role === "host" || self?.role === "moderator";
+  const isHost = self?.role === "host";
+  const remoteParticipants = useMemo(() => participants.filter((p) => p.profileId !== profileId), [participants, profileId]);
+
+  const sendSignal = useCallback((kind: string, payload: Record<string, any> = {}, to?: string) => {
+    if (!channelRef.current) return;
+    void channelRef.current.send({ type: "broadcast", event: "signal", payload: { kind, from: profileId, ...(to ? { to } : {}), ...payload } });
+  }, [profileId]);
+
+  const publishMediaState = useCallback((next?: Partial<MediaState>) => {
+    sendSignal("media", { state: {
+      muted: next?.muted ?? micMuted, cameraOff: next?.cameraOff ?? cameraOff,
+      screenSharing: next?.screenSharing ?? screenSharing, handRaised: next?.handRaised ?? handRaised,
+    } });
+  }, [sendSignal, micMuted, cameraOff, screenSharing, handRaised]);
+
+  const makePeer = useCallback((remoteId: string) => {
+    const existing = peersRef.current.get(remoteId);
+    if (existing) return existing;
+    const pc = new RTCPeerConnection({ iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+    ] });
+    const outgoing = screenStreamRef.current || localStreamRef.current;
+    outgoing?.getTracks().forEach((track) => pc.addTrack(track, outgoing));
+    pc.onicecandidate = (event) => { if (event.candidate) sendSignal("ice", { candidate: event.candidate.toJSON() }, remoteId); };
+    pc.ontrack = (event) => {
+      const stream = event.streams?.[0] || new MediaStream([event.track]);
+      setRemoteStreams((current) => ({ ...current, [remoteId]: stream }));
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "failed") toast.error("La connexion vidéo avec un participant a échoué. Vérifiez le réseau.");
+    };
+    peersRef.current.set(remoteId, pc);
+    return pc;
+  }, [sendSignal]);
+
+  const flushIce = useCallback(async (remoteId: string, pc: RTCPeerConnection) => {
+    const pending = pendingIceRef.current.get(remoteId) || [];
+    pendingIceRef.current.delete(remoteId);
+    for (const candidate of pending) { try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (error) { console.warn("ICE candidate ignoré", error); } }
+  }, []);
+
+  const handleSignal = useCallback(async (signal: Signal) => {
+    if (!signal || signal.from === profileId || (signal.to && signal.to !== profileId)) return;
+    const remoteId = signal.from;
+    if (signal.kind === "hello") {
+      if (profileId.localeCompare(remoteId) < 0) {
+        const pc = makePeer(remoteId);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        sendSignal("offer", { sdp: pc.localDescription }, remoteId);
+      }
+      return;
+    }
+    if (signal.kind === "offer") {
+      const pc = makePeer(remoteId);
+      await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+      await flushIce(remoteId, pc);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      sendSignal("answer", { sdp: pc.localDescription }, remoteId);
+      return;
+    }
+    if (signal.kind === "answer") {
+      const pc = peersRef.current.get(remoteId);
+      if (pc) { await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp)); await flushIce(remoteId, pc); }
+      return;
+    }
+    if (signal.kind === "ice") {
+      const pc = peersRef.current.get(remoteId);
+      if (pc?.remoteDescription) { try { await pc.addIceCandidate(new RTCIceCandidate(signal.candidate)); } catch (error) { console.warn("ICE candidate ignoré", error); } }
+      else pendingIceRef.current.set(remoteId, [...(pendingIceRef.current.get(remoteId) || []), signal.candidate]);
+      return;
+    }
+    if (signal.kind === "media") { setRemoteStates((current) => ({ ...current, [remoteId]: signal.state || {} })); return; }
+    if (signal.kind === "hand") { setRemoteStates((current) => ({ ...current, [remoteId]: { ...current[remoteId], handRaised: Boolean(signal.raised) } })); return; }
+    if (signal.kind === "reaction") {
+      setReactions((current) => ({ ...current, [remoteId]: String(signal.emoji || "👍") }));
+      window.setTimeout(() => setReactions((current) => { const next = { ...current }; delete next[remoteId]; return next; }), 3200);
+      return;
+    }
+    if (signal.kind === "end") { setEnded(true); return; }
+    if (signal.kind === "control") {
+      const sender = participants.find((p) => p.profileId === remoteId);
+      if (!sender || !["host", "moderator"].includes(sender.role)) return;
+      const target = signal.targetId;
+      if (target !== "all" && target !== profileId) return;
+      const stream = localStreamRef.current;
+      if (signal.action === "mute" || signal.action === "mute_all") {
+        stream?.getAudioTracks().forEach((track) => { track.enabled = false; });
+        setMicMuted(true); setForceMuted(true); publishMediaState({ muted: true });
+        toast.info("Votre micro a été coupé par l'organisateur.");
+      } else if (signal.action === "camera_off" || signal.action === "camera_off_all") {
+        stream?.getVideoTracks().forEach((track) => { track.enabled = false; });
+        setCameraOff(true); setForceCameraOff(true); publishMediaState({ cameraOff: true });
+        toast.info("Votre caméra a été coupée par l'organisateur.");
+      } else if (signal.action === "allow_unmute") {
+        setForceMuted(false); toast.info("L'organisateur vous autorise à réactiver votre micro.");
+      } else if (signal.action === "allow_camera") {
+        setForceCameraOff(false); toast.info("L'organisateur vous autorise à réactiver votre caméra.");
+      }
+    }
+  }, [profileId, makePeer, sendSignal, flushIce, participants, publishMediaState]);
+
+  useEffect(() => {
+    let active = true;
+    const start = async () => {
+      try {
+        let stream: MediaStream;
+        try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+        catch { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); toast.warning("La caméra n'est pas disponible. Vous rejoignez avec le micro."); }
+        if (!active) { stream.getTracks().forEach((t) => t.stop()); return; }
+        localStreamRef.current = stream; setLocalStream(stream);
+        setCameraOff(!stream.getVideoTracks().length);
+        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+        const channel = supabase.channel(`agricapital-meeting:${meetingId}`, {
+          config: { private: true, broadcast: { self: false }, presence: { key: profileId } },
+        });
+        channelRef.current = channel;
+        channel.on("broadcast", { event: "signal" }, ({ payload }: any) => { void handleSignal(payload as Signal).catch((error) => console.error("Signal de réunion", error)); });
+        channel.subscribe(async (status: string) => {
+          if (status === "SUBSCRIBED" && active) {
+            setConnected(true);
+            await channel.track({ profileId, name: self?.name || "Collaborateur", role: self?.role || "participant", joinedAt: new Date().toISOString() });
+            sendSignal("hello");
+            publishMediaState({ muted: false, cameraOff: !stream.getVideoTracks().length });
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            toast.error("Impossible de rejoindre la salle privée. Vérifiez votre invitation.");
+          }
+        });
+      } catch (error: any) {
+        console.error(error);
+        toast.error(error?.message || "Accès au micro ou à la caméra impossible.");
+      }
+    };
+    void start();
+    return () => {
+      active = false;
+      channelRef.current?.unsubscribe();
+      channelRef.current = null;
+      peersRef.current.forEach((pc) => pc.close());
+      peersRef.current.clear();
+      localStreamRef.current?.getTracks().forEach((track) => track.stop());
+      screenStreamRef.current?.getTracks().forEach((track) => track.stop());
+      localStreamRef.current = null; screenStreamRef.current = null;
+    };
+  }, [meetingId, profileId, self?.name, self?.role, handleSignal, sendSignal, publishMediaState]);
+
+  const toggleMic = () => {
+    if (forceMuted) return toast.info("L'organisateur doit d'abord vous autoriser à réactiver le micro.");
+    const next = !micMuted;
+    localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !next; });
+    setMicMuted(next); publishMediaState({ muted: next });
+  };
+  const toggleCamera = () => {
+    if (forceCameraOff) return toast.info("L'organisateur doit d'abord vous autoriser à réactiver la caméra.");
+    const next = !cameraOff;
+    localStreamRef.current?.getVideoTracks().forEach((track) => { track.enabled = !next; });
+    setCameraOff(next); publishMediaState({ cameraOff: next });
+  };
+  const toggleHand = () => {
+    const next = !handRaised; setHandRaised(next); sendSignal("hand", { raised: next }); publishMediaState({ handRaised: next });
+  };
+  const react = (emoji: string) => {
+    setReactions((current) => ({ ...current, [profileId]: emoji }));
+    sendSignal("reaction", { emoji });
+    window.setTimeout(() => setReactions((current) => { const next = { ...current }; delete next[profileId]; return next; }), 3200);
+  };
+  const stopScreenShare = useCallback(async () => {
+    screenStreamRef.current?.getTracks().forEach((track) => track.stop());
+    screenStreamRef.current = null;
+    const cameraTrack = localStreamRef.current?.getVideoTracks()[0] || null;
+    for (const pc of peersRef.current.values()) {
+      const sender = pc.getSenders().find((s) => s.track?.kind === "video");
+      if (sender) await sender.replaceTrack(cameraTrack);
+    }
+    if (localVideoRef.current) localVideoRef.current.srcObject = localStreamRef.current;
+    setScreenSharing(false); publishMediaState({ screenSharing: false });
+  }, [publishMediaState]);
+  const shareScreen = async () => {
+    try {
+      const display = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      const track = display.getVideoTracks()[0];
+      screenStreamRef.current = display;
+      for (const pc of peersRef.current.values()) {
+        const sender = pc.getSenders().find((s) => s.track?.kind === "video");
+        if (sender) await sender.replaceTrack(track);
+      }
+      if (localVideoRef.current) localVideoRef.current.srcObject = display;
+      track.onended = () => { void stopScreenShare(); };
+      setScreenSharing(true); publishMediaState({ screenSharing: true });
+    } catch (error: any) { if (error?.name !== "NotAllowedError") toast.error("Le partage d'écran n'a pas pu démarrer."); }
+  };
+  const controlParticipant = (targetId: string, action: string) => sendSignal("control", { targetId, action });
+  const endForAll = async () => {
+    if (!isHost) return;
+    if (!window.confirm("Terminer cette réunion pour tous les participants ?")) return;
+    sendSignal("end");
+    await supabase.from("internal_meetings").update({ status: "completed" }).eq("id", meetingId);
+    setEnded(true);
+  };
+
+  return <div className="flex min-h-[70vh] min-w-0 flex-col overflow-hidden rounded-2xl bg-slate-950 text-white">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+      <div className="min-w-0"><p className="truncate text-base font-semibold">{title}</p><p className="text-xs text-white/60">{connected ? "Salle connectée" : "Connexion en cours…"} · {participants.length} participant(s)</p></div>
+      <div className="flex items-center gap-2"><Badge variant="outline" className="border-white/20 text-white">{canModerate ? "Organisateur / co-hôte" : "Participant"}</Badge><Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => setParticipantsOpen((v) => !v)}><Users className="mr-2 h-4 w-4" />Participants</Button></div>
+    </header>
+    {ended ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><PhoneOff className="h-12 w-12 text-rose-300" /><h2 className="text-xl font-semibold">La réunion est terminée</h2><Button onClick={onClose}>Fermer</Button></div> : <>
+      <div className="grid flex-1 grid-cols-1 content-start gap-3 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /><video ref={localVideoRef} autoPlay playsInline muted className="hidden" /></div>
+        {remoteParticipants.map((p) => <div key={p.profileId} className="min-w-0 space-y-2">
+          <VideoTile name={p.name} stream={remoteStreams[p.profileId] || null} avatarUrl={p.avatarUrl} state={remoteStates[p.profileId]} reaction={reactions[p.profileId]} />
+          {canModerate && <div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "mute")}><MicOff className="mr-1 h-3 w-3" />Couper micro</Button><Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "camera_off")}><VideoOff className="mr-1 h-3 w-3" />Couper caméra</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_unmute")}>Autoriser micro</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_camera")}>Autoriser caméra</Button></div>}
+        </div>)}
+      </div>
+      {participantsOpen && <div className="max-h-48 overflow-y-auto border-t border-white/10 bg-slate-900 p-3"><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" />Participants</div>{participants.map((p) => <div key={p.profileId} className="flex items-center justify-between gap-2 border-b border-white/5 py-2 text-sm"><span className="truncate">{p.name}{p.profileId === profileId ? " (vous)" : ""}</span><span className="shrink-0 text-xs text-white/50">{p.role === "host" ? "Organisateur" : p.role === "moderator" ? "Co-hôte" : "Participant"}</span></div>)}</div>}
+      <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-slate-900 p-3">
+        <Button size="icon" variant={micMuted ? "destructive" : "secondary"} onClick={toggleMic} title={forceMuted ? "Micro bloqué par l'organisateur" : "Micro"}><>{micMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</></Button>
+        <Button size="icon" variant={cameraOff ? "destructive" : "secondary"} onClick={toggleCamera} title={forceCameraOff ? "Caméra bloquée par l'organisateur" : "Caméra"}>{cameraOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}</Button>
+        <Button size="icon" variant={screenSharing ? "default" : "secondary"} onClick={() => screenSharing ? void stopScreenShare() : void shareScreen()} title="Partager l'écran"><MonitorUp className="h-4 w-4" /></Button>
+        <Button size="icon" variant={handRaised ? "default" : "secondary"} onClick={toggleHand} title="Lever la main"><Hand className="h-4 w-4" /></Button>
+        {["👍","👎","❤️","👏","🎉","😮","🙏"].map((emoji) => <Button key={emoji} size="icon" variant="ghost" className="text-lg text-white hover:bg-white/10" onClick={() => react(emoji)} title={`Réagir ${emoji}`}>{emoji}</Button>)}
+        {canModerate && <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => controlParticipant("all", "mute_all")}><MicOff className="mr-1 h-4 w-4" />Couper tous les micros</Button>}
+        {canModerate && <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => controlParticipant("all", "camera_off_all")}><VideoOff className="mr-1 h-4 w-4" />Couper toutes les caméras</Button>}
+        {isHost && <Button size="sm" variant="destructive" onClick={() => void endForAll()}>Terminer pour tous</Button>}
+        <Button size="icon" variant="destructive" onClick={onClose} title="Quitter la réunion"><PhoneOff className="h-4 w-4" /></Button>
+      </footer>
+      <p className="px-3 pb-2 text-center text-[11px] text-white/40">La salle WebRTC intégrée convient aux petites réunions d'équipe. Pour les grandes réunions, un serveur SFU dédié (LiveKit) devra être raccordé.</p>
+    </>}
+  </div>;
+}
