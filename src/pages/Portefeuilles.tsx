@@ -93,8 +93,10 @@ export default function Portefeuilles(){
       const visibleWalletRows=profilesData.map((profile:any)=>{
         const wallet=walletRows.find((x:any)=>x.user_id===profile.user_id);
         const totals=commissionTotals.get(profile.id)||{gagne:0,solde:0,verse:0};
-        const totalVerse=Number(wallet?.total_verse||0)+Number(partialPaidByProfile.get(profile.id)||0);
-        const row={...(wallet||{}),id:wallet?.id||profile.id,user_id:profile.user_id,profile_id:profile.id,solde_commissions:Math.max(0,totals.solde-Number(partialPaidByProfile.get(profile.id)||0)),total_gagne:totals.gagne,total_verse:totalVerse,user:profile};
+        const partialPaid=Number(partialPaidByProfile.get(profile.id)||0);
+        const totalVerse=Number(wallet?.total_verse||0)+partialPaid;
+        const totalRetire=Number(wallet?.total_retire||0)+partialPaid;
+        const row={...(wallet||{}),id:wallet?.id||profile.id,user_id:profile.user_id,profile_id:profile.id,solde_commissions:Math.max(0,totals.solde-partialPaid),total_gagne:totals.gagne,total_verse:totalVerse,total_retire:totalRetire,user:profile};
         return Number(row.solde_commissions)>0||Number(row.total_gagne)>0||Number(row.total_verse)>0?row:null;
       }).filter(Boolean);
       setProfiles(profilesData);
