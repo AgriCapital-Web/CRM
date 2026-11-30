@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,6 +26,8 @@ const statusVariant = (s: string) => s === "payee" ? "default" : s === "validee"
 export default function Commissions() {
   const { toast } = useToast();
   const { can, capabilities } = usePermissions();
+  const { userRoles } = useAuth();
+  const isPdg = userRoles.includes("pdg");
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -118,13 +121,14 @@ export default function Commissions() {
       const key = row.profile_id || String(row.profile?.nom_complet || "sans-commercial").trim().toLowerCase();
       const current = map.get(key) || {
         key, profile_id: row.profile_id, nom: formatUserShortName(row.profile?.nom_complet || "Collaborateur non renseigné"), nom_table: formatTablePersonName(row.profile?.nom_complet || "Collaborateur non renseigné"), type: row.type_commission === "technique" ? "Technicien" : "Commercial", equipes: new Set<string>(),
-        total: 0, base: 0, count: 0, calculee: 0, validee: 0, payee: 0, aPayer: 0, details: []
+        total: 0, baseHectares: 0, baseMoney: 0, count: 0, calculee: 0, validee: 0, payee: 0, aPayer: 0, details: []
       };
       if (row.type_commission === "technique") current.type = current.type === "Commercial" ? "Mixte" : current.type;
       else if (current.type === "Technicien") current.type = "Mixte";
       if (row.commissionTeam?.nom) current.equipes.add(row.commissionTeam.nom);
       current.total += Number(row.montant_commission || 0);
-      current.base += Number(row.montant_base || 0);
+      if (row.type_commission === "acquisition" && row.client?.famille_offre === "PALMINVEST") current.baseHectares += Number(row.montant_base || 0);
+      else current.baseMoney += Number(row.montant_base || 0);
       current.count += 1;
       if (row.statut === "calculee") current.calculee += Number(row.remainingAmount || 0);
       if (row.statut === "validee") { current.validee += Number(row.remainingAmount || 0); current.aPayer += Number(row.remainingAmount || 0); }
@@ -231,16 +235,16 @@ export default function Commissions() {
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <Table searchable={false} className="responsive-data-table min-w-[720px]">
-                  <TableHeader><TableRow><TableHead>Collaborateur</TableHead><TableHead>Type</TableHead><TableHead>Équipe</TableHead><TableHead>Opérations</TableHead><TableHead>Base</TableHead><TableHead>Total commission</TableHead><TableHead>À valider</TableHead><TableHead>À payer</TableHead><TableHead>Payées</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Collaborateur</TableHead><TableHead>Type</TableHead><TableHead>Équipe</TableHead><TableHead>Opérations</TableHead>{isPdg && <TableHead>Base</TableHead>}<TableHead>Total commission</TableHead><TableHead>À valider</TableHead><TableHead>À payer</TableHead><TableHead>Payées</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {loading ? <TableRow><TableCell colSpan={9} className="py-8 text-center">Chargement</TableCell></TableRow> :
-                      filtered.length === 0 ? <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">Aucune commission.</TableCell></TableRow> :
+                    {loading ? <TableRow><TableCell colSpan={isPdg ? 9 : 8} className="py-8 text-center">Chargement</TableCell></TableRow> :
+                      filtered.length === 0 ? <TableRow><TableCell colSpan={isPdg ? 9 : 8} className="py-8 text-center text-muted-foreground">Aucune commission.</TableCell></TableRow> :
                       filtered.map((g: any) => <TableRow key={g.key} className="h-10 cursor-pointer hover:bg-muted/40" onClick={() => setSelected(g)}>
                         <TableCell className="font-medium">{g.nom_table}</TableCell>
                         <TableCell><Badge variant="outline">{g.type}</Badge></TableCell>
                         <TableCell>{g.equipe}</TableCell>
                         <TableCell>{g.count}</TableCell>
-                        <TableCell>{money(g.base)}</TableCell>
+                        {isPdg && <TableCell>{g.baseHectares > 0 && g.baseMoney > 0 ? "Mixte" : g.baseHectares > 0 ? `${g.baseHectares.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha` : money(g.baseMoney)}</TableCell>}
                         <TableCell className="font-bold">{money(g.total)}</TableCell>
                         <TableCell>{money(g.calculee)}</TableCell>
                         <TableCell>{money(g.aPayer)}</TableCell>
@@ -282,13 +286,13 @@ export default function Commissions() {
                   </div>
                   <div className="overflow-x-auto">
                     <Table searchable={false} className="min-w-[1120px]">
-                      <TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Offre</TableHead><TableHead>Type</TableHead><TableHead>Base</TableHead><TableHead>Taux</TableHead><TableHead>Commission</TableHead><TableHead>Déjà payé</TableHead><TableHead>Solde</TableHead><TableHead>Période</TableHead><TableHead>Statut</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+                      <TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Offre</TableHead><TableHead>Type</TableHead>{isPdg && <TableHead>Base</TableHead>}<TableHead>Taux</TableHead><TableHead>Commission</TableHead><TableHead>Déjà payé</TableHead><TableHead>Solde</TableHead><TableHead>Période</TableHead><TableHead>Statut</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
                       <TableBody>{selected.details.map((d: any) =>
                         <TableRow key={d.id}>
                           <TableCell>{d.type_commission === "bonus_palier" ? "Bonus mensuel" : formatTableRecipientName(d.client?.nom_complet,"client",d.client?.nom,d.client?.prenoms)}</TableCell>
                           <TableCell>{d.type_commission === "bonus_palier" ? d.offre_code === "GLOBAL" ? "Toutes offres" : ({ PALMINVEST: "PalmInvest", TERRAPALM: "TerraPalm", PALMTERROIR_ESSENTIELLE: "PalmTerroir — Essentielle", PALMTERROIR_FLEXIBLE: "PalmTerroir — Flexible" } as Record<string, string>)[d.offre_code] || d.offre_code || "—" : d.client?.famille_offre || d.client?.formule_code || "—"}{d.client?.formule_nom ? ` · ${d.client.formule_nom}` : ""}</TableCell>
                           <TableCell><Badge variant="outline">{typeLabel(d.type_commission)}</Badge></TableCell>
-                          <TableCell>{d.type_commission === "acquisition" && d.client?.famille_offre === "PALMINVEST" ? Number(d.montant_base).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha" : money(d.montant_base)}</TableCell>
+                          {isPdg && <TableCell>{d.type_commission === "acquisition" && d.client?.famille_offre === "PALMINVEST" ? Number(d.montant_base).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha" : money(d.montant_base)}</TableCell>}
                           <TableCell>{d.type_commission === "acquisition" && d.client?.famille_offre === "PALMINVEST" ? money(d.taux_commission) + "/ha" : Number(d.taux_commission || 0) > 0 ? `${d.taux_commission}%` : "—"}</TableCell>
                           <TableCell className="font-semibold">{money(d.montant_commission)}</TableCell>
                           <TableCell>{money(d.paidAmount || 0)}</TableCell>
