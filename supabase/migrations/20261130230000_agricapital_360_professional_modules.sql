@@ -139,6 +139,9 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+DROP TRIGGER IF EXISTS workspace_event_participants_notify ON public.workspace_event_participants;
+CREATE TRIGGER workspace_event_participants_notify AFTER INSERT ON public.workspace_event_participants FOR EACH ROW EXECUTE FUNCTION public.workspace_notify_event_participant();
+
 CREATE OR REPLACE FUNCTION public.workspace_sync_meeting_participant_to_event()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','pg_temp'
 AS $$
