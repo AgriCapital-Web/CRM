@@ -22,10 +22,12 @@ function VideoTile({ name, stream, local, avatarUrl, state, reaction }: {
   useEffect(() => { if (videoRef.current) videoRef.current.srcObject = stream; }, [stream]);
   const cameraOff = !state?.screenSharing && (Boolean(state?.cameraOff) || (!local && !stream?.getVideoTracks().length));
   return <div className="relative flex min-h-[190px] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-lg sm:min-h-[230px]">
-    {stream && !cameraOff ? <video ref={videoRef} autoPlay playsInline muted={local} className="h-full min-h-[190px] w-full object-cover sm:min-h-[230px]" /> : <div className="flex flex-col items-center gap-3 p-5 text-center">
+    {stream && <video ref={videoRef} autoPlay playsInline muted={local} className={cameraOff ? "absolute h-px w-px opacity-0" : "h-full min-h-[190px] w-full object-cover sm:min-h-[230px]"} />}
+    {cameraOff && <div className="flex flex-col items-center gap-3 p-5 text-center">
       {avatarUrl ? <img src={avatarUrl} alt="" className="h-20 w-20 rounded-full object-cover ring-2 ring-white/20" /> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-bold">{name.split(" ").map((v) => v[0]).join("").slice(0, 2).toUpperCase()}</div>}
-      <span className="text-sm text-white/80">{cameraOff ? "Caméra désactivée" : "En attente de la caméra"}</span>
+      <span className="text-sm text-white/80">{state?.screenSharing ? "Partage d'écran" : "Caméra désactivée"}</span>
     </div>}
+    {!stream && !cameraOff && <div className="flex flex-col items-center gap-3 p-5 text-center"><div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-bold">{name.split(" ").map((v) => v[0]).join("").slice(0, 2).toUpperCase()}</div><span className="text-sm text-white/80">En attente de la caméra</span></div>}
     <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent p-3 pt-8">
       <span className="truncate text-sm font-semibold text-white">{name}{local ? " (vous)" : ""}</span>
       <div className="flex shrink-0 items-center gap-1.5 text-white">
