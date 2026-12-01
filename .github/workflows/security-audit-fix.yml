@@ -34,7 +34,6 @@ jobs:
           path: audit-report.json
           if-no-files-found: warn
       - name: Verify application
-        id: verify
         run: |
           npm ci
           npm test
@@ -45,7 +44,7 @@ jobs:
           node -e "const r=require('./audit-report.json'); const counts=r.metadata?.vulnerabilities||{}; console.log('Final npm audit:',JSON.stringify(counts)); if((counts.total||0)>0) { console.error('Dependency advisories remain; see npm-security-audit artifact.'); process.exit(1); }"
 
       - name: Commit the verified lockfile
-        if: always() && steps.verify.outcome == 'success'
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
