@@ -3,7 +3,7 @@ const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
 const HTTP_QUEUE_STORE = "http_mutations";
-const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261201-v196", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261201-v196", "/icons/icon-crm-square.svg?v=20261201-v196"];
+const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261201-v196", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261201-v196", "/apple-touch-icon.png?v=20261201-v196"];
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", (event) => {
@@ -101,7 +101,7 @@ self.addEventListener("push", (event) => {
     }
     await self.registration.showNotification(payload.title || "AgriCapital 360", {
       body: payload.body || payload.message || "",
-      icon: payload.icon || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
+      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261201-v196",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
       tag: "agricapital-notification-" + id,
       renotify: false,
