@@ -42,6 +42,7 @@ import IdentitesCentrales from "./pages/IdentitesCentrales";
 import RelancesLeadsProspects from "./pages/RelancesLeadsProspects";
 import SyncQueue from "./pages/SyncQueue";
 import PublicLead from "./pages/PublicLead";
+import RemunerationPublique from "./pages/RemunerationPublique";
 import VerificationCarte from "./pages/VerificationCarte";
 import BeneficiaireParticulier from "./pages/BeneficiaireParticulier";
 import TechnicienTerrain from "./pages/TechnicienTerrain";
@@ -85,6 +86,7 @@ const DomainRouter = () => {
 
       {/* Formulaire public prospects */}
       <Route path="/leads/public" element={<PublicLead />} />
+      <Route path="/remuneration" element={<RemunerationPublique />} />
       <Route path="/rejoindre-reunion" element={<ExternalMeetingGuest />} />
 
       {/* Vérification publique d'une carte du personnel (QR code) */}
