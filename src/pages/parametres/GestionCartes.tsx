@@ -4,7 +4,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { PERMISSIONS, roleLabel } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { logAdminAction } from "@/lib/audit";
-import { uploaderPhotoCarte, CARTE_BUCKET } from "@/lib/photoCarte";
 import { CarteRecto, CarteVerso, CONTRATS, STATUTS_AGENT, contratLabel, CarteData, highestRoleCode } from "@/components/cartes/CartePersonnel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -216,23 +215,6 @@ const GestionCartes = () => {
     return `AC-${String((nums.length ? Math.max(...nums) : 0) + 1).padStart(4, "0")}`;
   };
 
-  const changerPhoto = async (carte: Row, file: File) => {
-    try {
-      const path = await uploaderPhotoCarte(carte.profile_id, carte.id, file);
-      const { error } = await (supabase as any).from("cartes_personnel").update({ photo_url: path, updated_by: user?.id || null }).eq("id", carte.id);
-      if (error) throw error;
-      await logAdminAction({
-        action: "carte_photo_maj",
-        entite: "cartes_personnel",
-        entite_id: carte.id,
-        details: `Photo traitée et enregistrée pour la carte ${carte.matricule}`,
-      });
-      toast.success("Photo de la carte mise à jour");
-      await load();
-    } catch (e: any) {
-      toast.error(e?.message || "Échec du traitement de la photo");
-    }
-  };
 
   const exporter = async (ref: RefObject<HTMLDivElement>, nom: string) => {
     const source = ref.current;
@@ -408,21 +390,6 @@ const GestionCartes = () => {
             </>
           )}
           <DialogFooter className="shrink-0 flex-wrap gap-2">
-            {peutModifierPhoto && <label className="inline-flex">
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const input = e.currentTarget;
-                  const selectedFile = input.files?.[0];
-                  // Allow selecting the same photo again after a failed upload or correction.
-                  input.value = "";
-                  if (selectedFile && carteSelection) void changerPhoto(carteSelection, selectedFile);
-                }}
-              />
-              <Button variant="outline" asChild><span><Upload className="mr-1 h-4 w-4" />Photo</span></Button>
-            </label>}
             <Button
               variant="outline"
               onClick={async () => {
