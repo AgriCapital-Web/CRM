@@ -7,6 +7,8 @@ import { PERMISSIONS } from "@/lib/roles";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import FoncierLeadDialog from "@/components/foncier/FoncierLeadDialog";
+import FoncierMobilizerReferralDialog from "@/components/foncier/FoncierMobilizerReferralDialog";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetricProgressList } from "@/components/common/MetricProgressList";
@@ -52,7 +54,8 @@ const displayOwnerTableName = (owner: any) => owner?.type_proprietaire === "pers
 
 const ProprietairesTerres = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, userRoles } = useAuth();
+  const isFoncierRole = userRoles.some((role) => ["mobilisateur_foncier", "superviseur_mobilisation_fonciere", "responsable_foncier"].includes(role));
   const { can } = usePermissions();
   const canCreateProprietaire = can("proprietaires.create");
   const canEditProprietaire = can("proprietaires.update");
@@ -67,6 +70,8 @@ const ProprietairesTerres = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [pendingOnly, setPendingOnly] = useState(searchParams.get("validation") === "a_valider");
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [foncierLeadOpen, setFoncierLeadOpen] = useState(false);
+  const [mobilizerReferralOpen, setMobilizerReferralOpen] = useState(false);
   const [editingOwner, setEditingOwner] = useState<any>(null);
   const [ownerReadOnly, setOwnerReadOnly] = useState(false);
   const [activeFormTab, setActiveFormTab] = useState("identite");
@@ -232,7 +237,12 @@ const ProprietairesTerres = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (editingOwner ? !canEditProprietaire : !canCreateProprietaire) {
-      toast({ variant: "destructive", title: "Accès refusé", description: editingOwner ? "Seuls le PDG et les rôles Relation client & Support autorisés peuvent modifier un propriétaire foncier." : "Votre rôle ne permet pas de créer un propriétaire foncier." });
+      toast({ variant: "destructive", title: "Accès refusé", description: editingOwner ? "Votre rôle ne permet pas de modifier ce propriétaire foncier." : "Votre rôle ne permet pas de créer un propriétaire foncier." });
+      return;
+    }
+    if (!formData.district_id || !formData.region_id || !formData.departement_id) {
+      setActiveFormTab("localisation");
+      toast({ variant: "destructive", title: "Localisation incomplète", description: "Sélectionnez le district, la région et le département correspondant à votre périmètre avant d’enregistrer." });
       return;
     }
     const type = formData.type_proprietaire;
@@ -635,6 +645,7 @@ const ProprietairesTerres = () => {
   return (
     <ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PROPRIETAIRES}>
       <MainLayout>
+        {isFoncierRole && user?.id && <><FoncierLeadDialog open={foncierLeadOpen} onOpenChange={setFoncierLeadOpen} userId={user.id} onCreated={() => { void fetchData(); }} /><FoncierMobilizerReferralDialog open={mobilizerReferralOpen} onOpenChange={setMobilizerReferralOpen} userId={user.id} /></>}
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
@@ -642,6 +653,7 @@ const ProprietairesTerres = () => {
               <p className="text-muted-foreground mt-1">{filtered.length} affiché(s) · {proprietaires.length} propriétaire(s)</p>
             </div>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+            {isFoncierRole && <div className="flex flex-wrap items-center gap-2"><Button type="button" onClick={() => setFoncierLeadOpen(true)}><Plus className="mr-2 h-4 w-4" />Nouveau lead foncier</Button><Button type="button" variant="outline" onClick={() => setMobilizerReferralOpen(true)}>Recommander un mobilisateur</Button></div>}
             <Dialog open={isFormOpen} onOpenChange={(open) => { setIsFormOpen(open); if (!open) { resetForm(); setEditingOwner(null); setOwnerReadOnly(false); } }}>
               {canCreateProprietaire && <DialogTrigger asChild>
                 <Button onClick={() => { resetForm(); setEditingOwner(null); setOwnerReadOnly(false); setActiveFormTab("identite"); }}><Plus className="mr-2 h-4 w-4" />Nouvelle convention</Button>
