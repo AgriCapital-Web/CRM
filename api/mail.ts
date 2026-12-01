@@ -62,13 +62,13 @@ const getMailbox = async (client: any, userId: string, mailboxId?: string) => {
   return data as Mailbox;
 };
 const makeImap = (mailbox: Mailbox, password: string) => new ImapFlow({
-  host: MAIL_HOST, port: 993, secure: true,
+  host: mailbox.imap_host || MAIL_HOST, port: Number(mailbox.imap_port || 993), secure: true,
   auth: { user: mailbox.email_address, pass: password },
   logger: false, tls: { rejectUnauthorized: true },
 });
 const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_port" | "smtp_secure" | "display_name">, password: string) =>
   nodemailer.createTransport({
-    host: MAIL_HOST, port: mailbox.smtp_port, secure: mailbox.smtp_secure,
+    host: mailbox.smtp_host || MAIL_HOST, port: mailbox.smtp_port, secure: mailbox.smtp_secure,
     requireTLS: mailbox.smtp_port === 587,
     auth: { user: mailbox.email_address, pass: password },
     tls: { rejectUnauthorized: true },
@@ -117,20 +117,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (password.length < 8) return res.status(400).json({ error: "Le mot de passe de la boîte e-mail est requis." });
       const smtpPort = Number(body.smtpPort || 465);
       if (![465, 587].includes(smtpPort)) return res.status(400).json({ error: "Le port SMTP doit être 465 ou 587." });
+      const imapHost = String(body.imapHost || MAIL_HOST).trim().toLowerCase();
+      const smtpHost = String(body.smtpHost || MAIL_HOST).trim().toLowerCase();
+      const validHost = (host: string) => host.length <= 253 && /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i.test(host);
+      if (!validHost(imapHost) || !validHost(smtpHost)) return res.status(400).json({ error: "Nom de serveur IMAP ou SMTP invalide." });
+      encryptionKey();
       const displayName = String(body.displayName || "AgriCapital").trim().slice(0, 120);
-      const probe: any = { email_address: email, display_name: displayName, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
-      const imap = makeImap({ ...probe, imap_host: MAIL_HOST, imap_port: 993 } as Mailbox, password);
+      const probe: any = { email_address: email, display_name: displayName, imap_host: imapHost, imap_port: 993, smtp_host: smtpHost, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
+      const imap = makeImap(probe as Mailbox, password);
       try { await imap.connect(); await imap.logout(); } catch (e: any) { try { imap.close(); } catch { /* Fermeture de secours : conserver l’erreur IMAP initiale. */ } return res.status(400).json({ error: `Connexion IMAP impossible : ${String(e?.message || e).slice(0, 240)}` }); }
       const smtp = makeSmtp(probe, password);
-      try { await smtp.verify(); } catch (e: any) { return res.status(400).json({ error: `Connexion SMTP impossible : ${String(e?.message || e).slice(0, 240)}` }); }
+      try {
+        await smtp.verify();
+      } catch (e: any) {
+        return res.status(400).json({ error: `Connexion SMTP impossible : ${String(e?.message || e).slice(0, 240)}` });
+      } finally {
+        smtp.close();
+      }
       const { data: profile } = await client.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
       const encrypted = encryptPassword(password);
       const payload = {
         owner_user_id: user.id, owner_profile_id: profile?.id || null, email_address: email, display_name: displayName,
-        imap_host: MAIL_HOST, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: smtpPort, smtp_secure: smtpPort === 465,
+        imap_host: imapHost, imap_port: 993, smtp_host: smtpHost, smtp_port: smtpPort, smtp_secure: smtpPort === 465,
         ...encrypted, signature_html: sanitize(String(body.signatureHtml || "")), is_default: true, last_error: null, updated_at: new Date().toISOString(),
       };
-      await client.from("mailbox_connections").update({ is_default: false }).eq("owner_user_id", user.id);
+      const { error: defaultError } = await client.from("mailbox_connections").update({ is_default: false }).eq("owner_user_id", user.id);
+      if (defaultError) throw defaultError;
       const { data, error } = await client.from("mailbox_connections").upsert(payload, { onConflict: "owner_user_id,email_address" })
         .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,is_default").single();
       if (error) throw error;
