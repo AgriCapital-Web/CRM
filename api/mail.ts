@@ -73,7 +73,7 @@ const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_port" | "smtp_s
     auth: { user: mailbox.email_address, pass: password },
     tls: { rejectUnauthorized: true },
   });
-const closeImap = async (imap: ImapFlow) => { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch {} } };
+const closeImap = async (imap: ImapFlow) => { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch { /* Fermeture de secours : conserver l’erreur initiale. */ } } };
 const emails = (value: unknown): string[] => {
   const list = Array.isArray(value) ? value : String(value || "").split(/[;,\n]/);
   return list.map((item: any) => String(item?.address || item || "").trim()).filter((v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
@@ -120,7 +120,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const displayName = String(body.displayName || "AgriCapital").trim().slice(0, 120);
       const probe: any = { email_address: email, display_name: displayName, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
       const imap = makeImap({ ...probe, imap_host: MAIL_HOST, imap_port: 993 } as Mailbox, password);
-      try { await imap.connect(); await imap.logout(); } catch (e: any) { try { imap.close(); } catch {} return res.status(400).json({ error: `Connexion IMAP impossible : ${String(e?.message || e).slice(0, 240)}` }); }
+      try { await imap.connect(); await imap.logout(); } catch (e: any) { try { imap.close(); } catch { /* Fermeture de secours : conserver l’erreur IMAP initiale. */ } return res.status(400).json({ error: `Connexion IMAP impossible : ${String(e?.message || e).slice(0, 240)}` }); }
       const smtp = makeSmtp(probe, password);
       try { await smtp.verify(); } catch (e: any) { return res.status(400).json({ error: `Connexion SMTP impossible : ${String(e?.message || e).slice(0, 240)}` }); }
       const { data: profile } = await client.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
