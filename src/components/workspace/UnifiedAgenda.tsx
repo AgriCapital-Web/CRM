@@ -61,6 +61,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
   // Formulaire « Créer » tout-en-un
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind>("event");
   const [title, setTitle] = useState("");
   const [subtype, setSubtype] = useState("appointment");
@@ -199,6 +200,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
   const openCreate = (k: Kind = "event", at?: Date, allDayDefault = false) => {
     const start = at || (() => { const n = new Date(); n.setMinutes(0,0,0); n.setHours(n.getHours()+1); return n; })();
     const end = new Date(start.getTime() + 3600000);
+    setEditingId(null);
     setKind(k); setTitle(""); setDescription(""); setLocation(""); setRepeat("none"); setReminder("15"); setPriority("normal");
     setSubtype("appointment"); setAvailabilityType("busy"); setVisibility("team");
     setDate(dayKey(start)); setEndDate(dayKey(end)); setStartTime(hhmm(start)); setEndTime(hhmm(end)); setAllDay(allDayDefault);
@@ -237,33 +239,51 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
     setSaving(true);
     try {
       if (kind === "event") {
-        const { data, error } = await (supabase as any).from("workspace_events").insert({
+        const eventPayload = {
           title: name, description: description.trim() || null, event_type: subtype, visibility: participantIds.length ? "team" : visibility,
           starts_at: starts.toISOString(), ends_at: ends.toISOString(), all_day: allDay, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           location: location.trim() || null, status: "scheduled", created_by_profile_id: profileId,
           recurrence_rule: repeat, reminder_offset_minutes: reminder === "none" ? null : Number(reminder), alarm_enabled: reminder !== "none",
-        }).select("id").single();
-        if (error) throw error;
+          updated_at: new Date().toISOString(),
+        };
+        const request = editingId
+          ? await (supabase as any).from("workspace_events").update(eventPayload).eq("id", editingId).select("id").single()
+          : await (supabase as any).from("workspace_events").insert(eventPayload).select("id").single();
+        if (request.error) throw request.error;
+        const eventId = editingId || request.data.id;
         const selectedParticipants = participantIds.filter(id => id !== profileId);
+        if (editingId) {
+          const { error: deleteParticipantsError } = await (supabase as any).from("workspace_event_participants").delete().eq("event_id", eventId);
+          if (deleteParticipantsError) throw deleteParticipantsError;
+        }
         if (selectedParticipants.length) {
-          const { error: participantError } = await (supabase as any).from("workspace_event_participants").insert(selectedParticipants.map(profile_id => ({ event_id: data.id, profile_id, response: "pending" })));
+          const { error: participantError } = await (supabase as any).from("workspace_event_participants").insert(selectedParticipants.map(profile_id => ({ event_id: eventId, profile_id, response: "pending" })));
           if (participantError) throw participantError;
         }
-        await scheduleReminders(data.id, starts);
-        toast.success("Événement ajouté à l'agenda.");
+        if (!editingId) await scheduleReminders(eventId, starts);
+        toast.success(editingId ? "Événement modifié." : "Événement ajouté à l'agenda.");
       } else if (kind === "task") {
         const due = allDay ? new Date(`${date}T23:59:00`) : starts;
         const selectedParticipants = participantIds.filter(id => id !== profileId);
-        const { data, error } = await (supabase as any).from("workspace_tasks").insert({
+        const taskPayload = {
           title: name, description: description.trim() || null, priority, due_at: due.toISOString(),
           created_by_profile_id: profileId, assigned_to_profile_id: selectedParticipants[0] || profileId,
-        }).select("id").single();
-        if (error) throw error;
+          updated_at: new Date().toISOString(),
+        };
+        const request = editingId
+          ? await (supabase as any).from("workspace_tasks").update(taskPayload).eq("id", editingId).select("id").single()
+          : await (supabase as any).from("workspace_tasks").insert(taskPayload).select("id").single();
+        if (request.error) throw request.error;
+        const taskId = editingId || request.data.id;
+        if (editingId) {
+          const { error: deleteParticipantsError } = await (supabase as any).from("workspace_task_participants").delete().eq("task_id", taskId);
+          if (deleteParticipantsError) throw deleteParticipantsError;
+        }
         if (selectedParticipants.length) {
-          const { error: participantError } = await (supabase as any).from("workspace_task_participants").insert(selectedParticipants.map(profile_id => ({ task_id: data.id, profile_id })));
+          const { error: participantError } = await (supabase as any).from("workspace_task_participants").insert(selectedParticipants.map(profile_id => ({ task_id: taskId, profile_id })));
           if (participantError) throw participantError;
         }
-        toast.success("Tâche ajoutée à l'agenda.");
+        toast.success(editingId ? "Tâche modifiée." : "Tâche ajoutée à l'agenda.");
       } else {
         const { error } = await (supabase as any).from("workspace_availability").insert({
           profile_id: profileId, availability_type: availabilityType, starts_at: starts.toISOString(), ends_at: ends.toISOString(),
@@ -296,6 +316,37 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
     const { error } = await (supabase as any).from("workspace_tasks").update({ status: "done", completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", selected.rawId);
     if (error) { console.error(error); return toast.error("Impossible de terminer cette tâche."); }
     toast.success("Tâche terminée."); setSelected(null); await load();
+  };
+
+  const editSelected = async () => {
+    if (!selected || !["event", "task"].includes(selected.kind)) return;
+    const item = selected;
+    setEditingId(item.rawId);
+    setKind(item.kind);
+    setTitle(item.title);
+    setDescription(item.description || "");
+    setLocation(item.location || "");
+    setDate(dayKey(new Date(item.starts_at)));
+    setEndDate(dayKey(new Date(item.ends_at)));
+    setStartTime(hhmm(new Date(item.starts_at)));
+    setEndTime(hhmm(new Date(item.ends_at)));
+    setAllDay(item.all_day);
+    setSubtype(item.kind === "event" ? item.subtype : "appointment");
+    setPriority(item.kind === "task" ? item.subtype : "normal");
+    setRepeat(item.recurrence_rule || "none");
+    setReminder("15");
+    setVisibility("team");
+    const table = item.kind === "task" ? "workspace_task_participants" : "workspace_event_participants";
+    const key = item.kind === "task" ? "task_id" : "event_id";
+    const { data, error } = await (supabase as any).from(table).select("profile_id").eq(key, item.rawId);
+    if (error) {
+      console.error("Chargement des participants", error);
+      toast.error("Les participants n'ont pas pu être chargés.");
+      return;
+    }
+    setParticipantIds((data || []).map((row: any) => row.profile_id));
+    setSelected(null);
+    setOpen(true);
   };
 
   const navigate = (dir: number) => setCursor(old => {
@@ -515,6 +566,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
             {selected.recurrence_rule && selected.recurrence_rule !== "none" && <p className="text-xs text-muted-foreground">{REPEATS.find(([v]) => v === selected.recurrence_rule)?.[1]}</p>}
           </div>
           <div className="flex flex-wrap justify-end gap-2 pt-2">
+            {["event", "task"].includes(selected.kind) && (!selected.owner || selected.owner === profileId) && <Button size="sm" variant="outline" onClick={() => void editSelected()}>Modifier</Button>}
             {selected.kind === "task" && selected.status !== "done" && <Button size="sm" onClick={() => void completeTask()}><CheckCircle2 className="mr-1 h-4 w-4" />Terminer</Button>}
             {selected.kind !== "meeting" && selected.kind !== "payment" && (!selected.owner || selected.owner === profileId) && <Button size="sm" variant="outline" onClick={() => void removeSelected()}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>}
           </div>
