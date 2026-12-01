@@ -46,6 +46,7 @@ const GestionRoles = () => {
   const { departements } = useDepartementsEntreprise();
 
   const [profiles, setProfiles] = useState<any[]>([]);
+  const [futureRoles, setFutureRoles] = useState<RoleDefinition[]>([]);
   const [userRoles, setUserRoles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -106,17 +107,20 @@ const GestionRoles = () => {
         }
         return { data: allProfiles, error: null };
       };
-      const [{ data: profilesData, error: profilesError }, { data: rolesData, error: rolesError }, { data: permissionData, error: permissionError }] = await Promise.all([
+      const [{ data: profilesData, error: profilesError }, { data: rolesData, error: rolesError }, { data: permissionData, error: permissionError }, { data: futureRolesData, error: futureRolesError }] = await Promise.all([
         profileQuery(),
         supabase.from("user_roles").select("*"),
         (supabase as any).from("app_permissions").select("*").eq("actif", true).order("module").order("code"),
+        (supabase as any).from("app_roles").select("*").eq("actif", false).order("niveau").order("nom"),
       ]);
       if (profilesError) throw profilesError;
       if (rolesError) throw rolesError;
       if (permissionError) throw permissionError;
+      if (futureRolesError) throw futureRolesError;
       setProfiles((profilesData || []).filter((profile: any) => profile.type_compte === "interne"));
       setUserRoles(rolesData || []);
       setCustomPermissions(permissionData || []);
+      setFutureRoles((futureRolesData || []).map((r: any) => ({ code:r.code, nom:r.nom, court:r.court, description:r.description, niveau:r.niveau, niveauLabel:r.niveau_label, couleur:"bg-muted text-muted-foreground" })));
     } catch (error: any) {
       console.error("[GestionRoles] chargement impossible", error);
       setProfiles([]); setUserRoles([]);
@@ -745,6 +749,30 @@ const GestionRoles = () => {
               </TableBody>
             </Table>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Postes prévus pour les prochaines phases</CardTitle>
+          <CardDescription>Ces rôles sont préparés dans le référentiel et disposent déjà d’une matrice de permissions. Ils restent inactifs et ne peuvent pas être attribués à un compte tant que le poste n’est pas ouvert.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table searchable={false}>
+              <TableHeader><TableRow><TableHead>Poste à prévoir</TableHead><TableHead>Niveau</TableHead><TableHead>Description</TableHead><TableHead className="text-center">Permissions préparées</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {futureRoles.map((role) => <TableRow key={role.code}>
+                  <TableCell className="font-medium">{role.nom}<p className="text-xs text-muted-foreground">{role.code}</p></TableCell>
+                  <TableCell><Badge variant="outline">{role.niveauLabel} ({role.niveau})</Badge></TableCell>
+                  <TableCell><span className="text-sm text-muted-foreground">{role.description}</span></TableCell>
+                  <TableCell className="text-center">{canManageRoles && <Button variant="ghost" size="icon" className="h-7 w-7" title={`Configurer les permissions (${(matrix[role.code] || []).length})`} aria-label={`Configurer les permissions de ${role.nom}`} onClick={() => openPermissions(role)}><ShieldCheck className="h-4 w-4" /></Button>}<span className="ml-1 text-xs text-muted-foreground">{(matrix[role.code] || []).length}</span></TableCell>
+                  <TableCell><Badge variant="secondary">Prévu · Inactif</Badge></TableCell>
+                </TableRow>)}
+              </TableBody>
+            </Table>
+          </div>
+          {futureRoles.length===0&&<p className="p-4 text-sm text-muted-foreground">Aucun poste futur n’est enregistré.</p>}
         </CardContent>
       </Card>
 
