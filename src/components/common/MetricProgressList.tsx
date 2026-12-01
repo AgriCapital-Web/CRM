@@ -49,14 +49,33 @@ function getVariant(item: MetricProgressItem, index: number): NonNullable<Metric
   return (["number", "bar", "segments"] as const)[index % 3] || "number";
 }
 
+const metricNumber = (value: ReactNode): number => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value !== "string") return 0;
+  const normalized = value.replace(/\u00a0/g, " ").trim();
+  const ratio = normalized.match(/(-?[\d\s.,]+)\s*\/\s*(-?[\d\s.,]+)/);
+  const parse = (part: string) => Number(part.replace(/\s/g, "").replace(",", ".")) || 0;
+  if (ratio) {
+    const total = parse(ratio[2]);
+    return total > 0 ? Math.max(0, Math.min(100, parse(ratio[1]) / total * 100)) : 0;
+  }
+  const match = normalized.match(/-?[\d\s.,]+/);
+  return match ? parse(match[0]) : 0;
+};
+
 export function MetricProgressList({ items, className = "" }: MetricProgressListProps) {
-  const max = Math.max(1, ...items.map((item) => Number(item.progress ?? item.value) || 0));
+  const max = Math.max(1, ...items.map((item) => metricNumber(item.value)));
 
   return (
     <div className={`metric-progress-list min-w-0 ${className}`}>
       {items.map((item, index) => {
-        const raw = Number(item.progress ?? item.value);
-        const width = Math.max(0, Math.min(100, item.progress !== undefined ? (Number.isFinite(raw) ? raw : 0) : Number.isFinite(raw) ? raw / max * 100 : 100));
+        const parsedValue = metricNumber(item.value);
+        const ratioInValue = typeof item.value === "string" && /\d\s*\/\s*\d/.test(item.value);
+        const width = Math.max(0, Math.min(100,
+          item.progress !== undefined ? (Number.isFinite(Number(item.progress)) ? Number(item.progress) : 0)
+          : ratioInValue ? parsedValue
+          : parsedValue / max * 100
+        ));
         const tone = metricTones[index % metricTones.length];
         const barColor = item.color || tone.bar;
         const variant = getVariant(item, index);
