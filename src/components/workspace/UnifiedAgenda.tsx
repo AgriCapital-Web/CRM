@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Bell, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, RefreshCw, Trash2, UserX, Video, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
-type MeetingItem = { id: string; title: string; description: string | null; agenda: string | null; starts_at: string; ends_at: string; status: string; provider: string; join_url: string | null };
+type MeetingItem = { id: string; title: string; description: string | null; agenda: string | null; starts_at: string; ends_at: string; status: string; provider: string; join_url: string | null; created_by_profile_id?: string };
 type Kind = "event" | "task" | "meeting" | "availability" | "payment";
 type Item = {
   id: string; rawId: string; kind: Kind; title: string; description: string | null; subtype: string;
@@ -52,7 +52,7 @@ const time = (iso: string) => fr(new Date(iso), { hour: "2-digit", minute: "2-di
 const monthsInView = (v: ViewMode) => v === "quarter" ? 3 : v === "semester" ? 6 : v === "year" ? 12 : 1;
 const periodStartMonth = (d: Date, v: ViewMode) => v === "quarter" ? Math.floor(d.getMonth()/3)*3 : v === "semester" ? Math.floor(d.getMonth()/6)*6 : v === "year" ? 0 : d.getMonth();
 
-export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void }) {
+export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { id?: string; title: string; start: string; end: string; description: string }) => void }) {
   const [view, setView] = useState<ViewMode>("month");
   const [cursor, setCursor] = useState(() => new Date());
   const [rows, setRows] = useState<Item[]>([]);
@@ -162,7 +162,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
       })),
       ...meetings.filter(m => m.status !== "cancelled").map(m => ({
         id: "m-" + m.id, rawId: m.id, kind: "meeting" as Kind, title: m.title, description: m.agenda || m.description, subtype: "meeting",
-        starts_at: m.starts_at, ends_at: m.ends_at, all_day: false, location: null, status: m.status, join_url: m.join_url,
+        starts_at: m.starts_at, ends_at: m.ends_at, all_day: false, location: null, status: m.status, join_url: m.join_url, owner: m.created_by_profile_id,
       })),
     ];
     setRows(items);
@@ -319,8 +319,14 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
   };
 
   const editSelected = async () => {
-    if (!selected || !["event", "task"].includes(selected.kind)) return;
+    if (!selected) return;
     const item = selected;
+    if (item.kind === "meeting") {
+      onScheduleMeeting({ id: item.rawId, title: item.title, start: new Date(item.starts_at).toISOString().slice(0, 16), end: new Date(item.ends_at).toISOString().slice(0, 16), description: item.description || "" });
+      setSelected(null);
+      return;
+    }
+    if (!["event", "task"].includes(item.kind)) return;
     setEditingId(item.rawId);
     setKind(item.kind);
     setTitle(item.title);
@@ -566,7 +572,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
             {selected.recurrence_rule && selected.recurrence_rule !== "none" && <p className="text-xs text-muted-foreground">{REPEATS.find(([v]) => v === selected.recurrence_rule)?.[1]}</p>}
           </div>
           <div className="flex flex-wrap justify-end gap-2 pt-2">
-            {["event", "task"].includes(selected.kind) && (!selected.owner || selected.owner === profileId) && <Button size="sm" variant="outline" onClick={() => void editSelected()}>Modifier</Button>}
+            {["event", "task", "meeting"].includes(selected.kind) && (!selected.owner || selected.owner === profileId) && <Button size="sm" variant="outline" onClick={() => void editSelected()}>Modifier</Button>}
             {selected.kind === "task" && selected.status !== "done" && <Button size="sm" onClick={() => void completeTask()}><CheckCircle2 className="mr-1 h-4 w-4" />Terminer</Button>}
             {selected.kind !== "meeting" && selected.kind !== "payment" && (!selected.owner || selected.owner === profileId) && <Button size="sm" variant="outline" onClick={() => void removeSelected()}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>}
           </div>
