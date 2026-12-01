@@ -32,7 +32,7 @@ export default function FoncierLeadDialog({ open, onOpenChange, userId, onCreate
     try {
       const { error } = await (supabase as any).from("leads").insert({
         nom: nom.trim().toUpperCase(), prenoms: prenoms.trim().toUpperCase(), nom_complet: `${prenoms.trim()} ${nom.trim()}`,
-        telephone, telephone_indicatif: code, telephone_local: localPhone, email: email.trim() || null,
+        telephone, email: email.trim() || null,
         district_id: geo.districtId, region_id: geo.regionId, departement_id: geo.departementId,
         sous_prefecture_id: geo.sousPrefectureId || null, village_id: geo.villageId || null,
         localite: localite.trim() || geo.villageName || null, lieu_residence: localite.trim() || geo.villageName || null, region_residence: geo.regionName || null,
