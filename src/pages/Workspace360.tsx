@@ -115,6 +115,7 @@ function OrganizationTree({items}:{items:Row[]}) {
   {code:"chef_equipe_technique",label:"Chef d’équipe technique",level:"team"},
   {code:"chef_equipe_service_client",label:"Chef d’équipe Relation client & Support",level:"team"},
   {code:"chef_plantation",label:"Chef de Plantation",level:"team"},
+  {code:"responsable_pepinieres",label:"Responsable Pépinières & Plants",level:"team"},
   {code:"chef_pepiniere",label:"Chef de Pépinière",level:"team"},
   {code:"superviseur_recolte",label:"Superviseur Récolte & Collecte",level:"team"},
  ];
