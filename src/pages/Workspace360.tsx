@@ -152,6 +152,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
  const [taskOpen,setTaskOpen]=useState(false);
  const [editingEventId,setEditingEventId]=useState<string|null>(null);
  const [editingTaskId,setEditingTaskId]=useState<string|null>(null);
+ const [editingTaskAssignedTo,setEditingTaskAssignedTo]=useState<string|null>(null);
  const [jobOpen,setJobOpen]=useState(false);
  const [assignJobOpen,setAssignJobOpen]=useState(false);
  const [loading,setLoading]=useState(false);
@@ -250,7 +251,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
  const saveTask=async()=>{
   if(!title.trim()){toast.error("Le titre de la tâche est obligatoire.");return;}
   const invited=taskParticipants.filter(id=>id!==profileId);
-  const payload={title:title.trim(),description:description||null,priority,due_at:due?new Date(due).toISOString():null,assigned_to_profile_id:invited[0]||profileId,updated_at:new Date().toISOString()};
+  const payload={title:title.trim(),description:description||null,priority,due_at:due?new Date(due).toISOString():null,assigned_to_profile_id:invited[0]||editingTaskAssignedTo||profileId,updated_at:new Date().toISOString()};
   const request=editingTaskId
    ? await (supabase as any).from("workspace_tasks").update(payload).eq("id",editingTaskId).select("id").single()
    : await (supabase as any).from("workspace_tasks").insert({ ...payload, created_by_profile_id: profileId }).select("id").single();
@@ -258,7 +259,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
   const taskId=editingTaskId||request.data.id;
   if(editingTaskId){const {error}=await (supabase as any).from("workspace_task_participants").delete().eq("task_id",taskId);if(error){toast.error("Les collaborateurs n'ont pas pu être actualisés : "+error.message);return;}}
   if(invited.length){const {error:inviteError}=await (supabase as any).from("workspace_task_participants").insert(invited.map(profile_id=>({task_id:taskId,profile_id})));if(inviteError){toast.error("Tâche enregistrée, mais certains collaborateurs n'ont pas été associés : "+inviteError.message);return;}}
-  setEditingTaskId(null);setTitle("");setDescription("");setDue("");setTaskParticipants([]);setTaskOpen(false);toast.success(editingTaskId?"Tâche modifiée.":"Tâche créée.");await load();
+  setEditingTaskId(null);setEditingTaskAssignedTo(null);setTitle("");setDescription("");setDue("");setTaskParticipants([]);setTaskOpen(false);toast.success(editingTaskId?"Tâche modifiée.":"Tâche créée.");await load();
  };
  const updateTask=async(task:Row,status:string)=>{
   const {error}=await (supabase as any).from("workspace_tasks").update({status,completed_at:status==="done"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",task.id);
@@ -274,7 +275,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
   setEventParticipants((data||[]).map((row:Row)=>row.profile_id));setEventOpen(true);
  };
  const editTask=async(task:Row)=>{
-  setEditingTaskId(task.id);setEditingEventId(null);setTitle(task.title||"");setDescription(task.description||"");
+  setEditingTaskId(task.id);setEditingTaskAssignedTo(task.assigned_to_profile_id||null);setEditingEventId(null);setTitle(task.title||"");setDescription(task.description||"");
   setPriority(task.priority||"normal");setDue(task.due_at?new Date(task.due_at).toISOString().slice(0,16):"");
   const {data,error}=await (supabase as any).from("workspace_task_participants").select("profile_id").eq("task_id",task.id);
   if(error){toast.error("Impossible de charger les collaborateurs.");return;}
