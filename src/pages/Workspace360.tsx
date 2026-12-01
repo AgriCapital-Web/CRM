@@ -207,7 +207,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
     const orgMetaById = new Map<string,Row>((argumentsMeta.data||[]).map((row:Row)=>[String(row.id),row] as [string,Row]));
     const enrichedOrg = (o.data||[]).map((row:Row)=>({...row,...(orgMetaById.get(String(row.profile_id||row.id))||{})}));
     const taskIds=(t.data||[]).map((row:Row)=>row.id).filter(Boolean);
-    let participantMap=new Map<string,string[]>();
+    const participantMap=new Map<string,string[]>();
     if(taskIds.length){
       const {data:taskParticipantRows,error:taskParticipantError}=await (supabase as any).from("workspace_task_participants").select("task_id,profile_id").in("task_id",taskIds);
       if(taskParticipantError)throw new Error("Chargement des collaborateurs associés : "+taskParticipantError.message);
