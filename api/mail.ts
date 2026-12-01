@@ -9,6 +9,8 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmemZzbXBzdWVtcGFmaGtxaHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzExNDE5NjcsImV4cCI6MjA4NjcxNzk2N30.v3sQGr7QHdDqkg4EVHf8l702KKbcOZ8XiP9ALisJFl4";
 const MAIL_HOST = "mail.agricapital.ci";
+const MAIL_CONNECT_HOST = process.env.MAIL_CONNECT_HOST || "91.204.209.51";
+const MAIL_TLS_SERVERNAME = process.env.MAIL_TLS_SERVERNAME || MAIL_HOST;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 type Mailbox = {
@@ -62,16 +64,16 @@ const getMailbox = async (client: any, userId: string, mailboxId?: string) => {
   return data as Mailbox;
 };
 const makeImap = (mailbox: Mailbox, password: string) => new ImapFlow({
-  host: MAIL_HOST, port: 993, secure: true,
+  host: MAIL_CONNECT_HOST, port: 993, secure: true,
   auth: { user: mailbox.email_address, pass: password },
-  logger: false, tls: { rejectUnauthorized: true },
+  logger: false, tls: { rejectUnauthorized: true, servername: MAIL_TLS_SERVERNAME },
 });
 const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_port" | "smtp_secure" | "display_name">, password: string) =>
   nodemailer.createTransport({
-    host: MAIL_HOST, port: mailbox.smtp_port, secure: mailbox.smtp_secure,
+    host: MAIL_CONNECT_HOST, port: mailbox.smtp_port, secure: mailbox.smtp_secure,
     requireTLS: mailbox.smtp_port === 587,
     auth: { user: mailbox.email_address, pass: password },
-    tls: { rejectUnauthorized: true },
+    tls: { rejectUnauthorized: true, servername: MAIL_TLS_SERVERNAME },
   });
 const closeImap = async (imap: ImapFlow) => { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch { /* Fermeture de secours : conserver l’erreur initiale. */ } } };
 const emails = (value: unknown): string[] => {
