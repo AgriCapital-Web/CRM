@@ -46,7 +46,7 @@ const GestionRoles = () => {
   const { departements } = useDepartementsEntreprise();
 
   const [profiles, setProfiles] = useState<any[]>([]);
-  const [futureRoles, setFutureRoles] = useState<RoleDefinition[]>([]);
+  const [futureRoles, setFutureRoles] = useState<Array<RoleDefinition & { actif: boolean }>>([]);
   const [userRoles, setUserRoles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -111,7 +111,7 @@ const GestionRoles = () => {
         profileQuery(),
         supabase.from("user_roles").select("*"),
         (supabase as any).from("app_permissions").select("*").eq("actif", true).order("module").order("code"),
-        (supabase as any).from("app_roles").select("*").eq("actif", false).order("niveau").order("nom"),
+        (supabase as any).from("app_roles").select("*").order("niveau").order("nom"),
       ]);
       if (profilesError) throw profilesError;
       if (rolesError) throw rolesError;
@@ -120,7 +120,8 @@ const GestionRoles = () => {
       setProfiles((profilesData || []).filter((profile: any) => profile.type_compte === "interne"));
       setUserRoles(rolesData || []);
       setCustomPermissions(permissionData || []);
-      setFutureRoles((futureRolesData || []).map((r: any) => ({ code:r.code, nom:r.nom, court:r.court, description:r.description, niveau:r.niveau, niveauLabel:r.niveau_label, couleur:"bg-muted text-muted-foreground" })));
+      const assignedRoleCodes = new Set((rolesData || []).map((assignment: any) => assignment.role));
+      setFutureRoles((futureRolesData || []).filter((r: any) => !assignedRoleCodes.has(r.code)).map((r: any) => ({ code:r.code, nom:r.nom, court:r.court, description:r.description, niveau:r.niveau, niveauLabel:r.niveau_label, couleur:"bg-muted text-muted-foreground", actif:r.actif !== false })));
     } catch (error: any) {
       console.error("[GestionRoles] chargement impossible", error);
       setProfiles([]); setUserRoles([]);
@@ -754,8 +755,8 @@ const GestionRoles = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Postes prévus pour les prochaines phases</CardTitle>
-          <CardDescription>Ces rôles sont préparés dans le référentiel et disposent déjà d’une matrice de permissions. Ils restent inactifs et ne peuvent pas être attribués à un compte tant que le poste n’est pas ouvert.</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Postes non pourvus et postes prévisionnels</CardTitle>
+          <CardDescription>Ces postes figurent dans le référentiel avec leur matrice de permissions. Ils ne sont pas attribués actuellement. Avant toute affectation, vérifiez la fiche de poste, le périmètre d’intervention et les droits associés.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto rounded-lg border">
@@ -767,7 +768,7 @@ const GestionRoles = () => {
                   <TableCell><Badge variant="outline">{role.niveauLabel} ({role.niveau})</Badge></TableCell>
                   <TableCell><span className="text-sm text-muted-foreground">{role.description}</span></TableCell>
                   <TableCell className="text-center">{canManageRoles && <Button variant="ghost" size="icon" className="h-7 w-7" title={`Configurer les permissions (${(matrix[role.code] || []).length})`} aria-label={`Configurer les permissions de ${role.nom}`} onClick={() => openPermissions(role)}><ShieldCheck className="h-4 w-4" /></Button>}<span className="ml-1 text-xs text-muted-foreground">{(matrix[role.code] || []).length}</span></TableCell>
-                  <TableCell><Badge variant="secondary">Prévu · Inactif</Badge></TableCell>
+                  <TableCell><Badge variant="secondary">{role.actif ? "Disponible · non attribué" : "Inactif"}</Badge></TableCell>
                 </TableRow>)}
               </TableBody>
             </Table>

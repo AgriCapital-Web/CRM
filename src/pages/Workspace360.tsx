@@ -34,7 +34,7 @@ const ROLE_LABEL: Record<string,string> = {
  comptable:"Comptable", assistant_administratif:"Assistant", service_client:"Support",
  commercial:"Commercial", technicien:"Technicien", mobilisateur_foncier:"Mobilisateur",
  superviseur_mobilisation_fonciere:"SMF",
- responsable_marketing:"Marketing", responsable_financier:"Finance", responsable_foncier:"Foncier", responsable_investisseurs:"Investisseurs", responsable_agronomie:"Agronomie", responsable_pepinieres:"Pépinières", responsable_logistique:"Logistique", responsable_qualite_durabilite:"Qualité / HSE", responsable_juridique_conformite:"Juridique", responsable_si_data:"SI / Data", responsable_transformation_industrielle:"Agro-industrie", responsable_export_negoce:"Export", controleur_interne:"Contrôle interne", assistant_rh:"Assistant RH", assistant_comptable:"Assistant comptable", gestionnaire_stocks:"Stocks", chef_plantation:"Chef plantation", chef_pepiniere:"Chef pépinière", superviseur_recolte:"Récolte", charge_formation_producteurs:"Formation producteurs",
+ responsable_marketing:"Marketing", responsable_relation_client:"Relation client", responsable_financier:"Finance", responsable_foncier:"Foncier", responsable_investisseurs:"Investisseurs", responsable_agronomie:"Agronomie", responsable_pepinieres:"Pépinières", responsable_logistique:"Logistique", responsable_qualite_durabilite:"Qualité / HSE", responsable_juridique_conformite:"Juridique", responsable_si_data:"SI / Data", responsable_transformation_industrielle:"Agro-industrie", responsable_export_negoce:"Export", controleur_interne:"Contrôle interne", assistant_rh:"Assistant RH", assistant_comptable:"Assistant comptable", gestionnaire_stocks:"Stocks", chef_plantation:"Chef plantation", chef_pepiniere:"Chef pépinière", superviseur_recolte:"Récolte", charge_formation_producteurs:"Formation producteurs",
 };
 const ROLE_COLOR: Record<string,string> = {
  pdg:"border-l-slate-800", dg:"border-l-slate-700", associe_actionnaire:"border-l-violet-600",
@@ -64,6 +64,8 @@ function OrganizationCard({node,onSelect}:{node:Row;onSelect:(node:Row)=>void}) 
    <span className="mt-0.5 block text-muted-foreground">{position}</span>
    {node.departement&&<span className="mt-1 block">{node.departement}</span>}
    {zone&&<span className="block text-muted-foreground">{zone}</span>}
+   {(node.manager_name||node.reports_to_role)&&<span className="block text-muted-foreground">Rattachement : {node.manager_name || ROLE_LABEL[String(node.reports_to_role)] || node.reports_to_role}{!node.manager_name?" · poste non pourvu":""}</span>}
+   {node.rattachement_a_verifier&&<span className="block font-medium text-amber-700">Rattachement à confirmer</span>}
    {node.relation_rh&&<span className="block text-muted-foreground">{node.relation_rh}</span>}
    {node.type_compte&&<span className="block text-muted-foreground">{node.type_compte}</span>}
    {node.telephone&&<span className="mt-1 block text-muted-foreground">{node.telephone}</span>}
@@ -78,9 +80,9 @@ function OrganizationTree({items}:{items:Row[]}) {
  const all=unique(items);
  const take=(codes:string[])=>all.filter(n=>codes.includes(role(n)));
  const pdg=take(["pdg"]), dg=take(["dg"]), associates=take(["associe_actionnaire"]);
- const executiveCodes=["responsable_operations","manager_commercial_national","manager_technique_national","responsable_marketing","responsable_financier","comptable","responsable_foncier","responsable_investisseurs","responsable_agronomie","responsable_logistique","responsable_qualite_durabilite","responsable_juridique_conformite","responsable_si_data","responsable_transformation_industrielle","responsable_export_negoce","controleur_interne","ressources_humaines","superviseur_mobilisation_fonciere"];
- const executive=take(executiveCodes), districts=take(["responsable_district"]), zones=take(["responsable_commercial","responsable_technique_zone"]);
- const teams=take(["chef_equipe_commercial","chef_equipe_technique","chef_equipe_service_client","responsable_pepinieres","chef_plantation","chef_pepiniere","superviseur_recolte"]);
+ const executiveCodes=["responsable_operations","manager_commercial_national","manager_technique_national","responsable_marketing","responsable_relation_client","responsable_financier","comptable","responsable_foncier","responsable_investisseurs","responsable_agronomie","responsable_logistique","responsable_qualite_durabilite","responsable_juridique_conformite","responsable_si_data","responsable_transformation_industrielle","responsable_export_negoce","controleur_interne","ressources_humaines"];
+ const executive=take(executiveCodes), districts=take(["responsable_district","superviseur_mobilisation_fonciere","responsable_pepinieres"]), zones=take(["responsable_commercial","responsable_technique_zone"]);
+ const teams=take(["chef_equipe_commercial","chef_equipe_technique","chef_equipe_service_client","chef_plantation","chef_pepiniere","superviseur_recolte"]);
  const known=new Set([...pdg,...dg,...associates,...executive,...districts,...zones,...teams].map(n=>String(n.profile_id||n.id)));
  const departments=[
   {id:"commercial",title:"Équipe commerciale",codes:["commercial"]},
@@ -97,6 +99,7 @@ function OrganizationTree({items}:{items:Row[]}) {
   {code:"manager_commercial_national",label:"Responsable Commercial National",level:"direction"},
   {code:"manager_technique_national",label:"Responsable Technique National",level:"direction"},
   {code:"responsable_marketing",label:"Responsable Marketing",level:"direction"},
+  {code:"responsable_relation_client",label:"Responsable Relation Client & Support",level:"direction"},
   {code:"responsable_financier",label:"Responsable Financier",level:"direction"},
   {code:"responsable_foncier",label:"Responsable Développement Foncier",level:"direction"},
   {code:"responsable_investisseurs",label:"Responsable Relations Investisseurs",level:"direction"},
@@ -109,13 +112,14 @@ function OrganizationTree({items}:{items:Row[]}) {
   {code:"responsable_export_negoce",label:"Responsable Export & Négoce",level:"direction"},
   {code:"controleur_interne",label:"Contrôleur Interne & Risques",level:"direction"},
   {code:"responsable_district",label:"Responsable de district",level:"district"},
+  {code:"superviseur_mobilisation_fonciere",label:"Superviseur de zone foncière",level:"district"},
+  {code:"responsable_pepinieres",label:"Responsable Pépinières & Plants",level:"district"},
   {code:"responsable_commercial",label:"Responsable Commercial de Zone",level:"zone"},
   {code:"responsable_technique_zone",label:"Responsable Technique de Zone",level:"zone"},
   {code:"chef_equipe_commercial",label:"Chef d’équipe commercial",level:"team"},
   {code:"chef_equipe_technique",label:"Chef d’équipe technique",level:"team"},
   {code:"chef_equipe_service_client",label:"Chef d’équipe Relation client & Support",level:"team"},
   {code:"chef_plantation",label:"Chef de Plantation",level:"team"},
-  {code:"responsable_pepinieres",label:"Responsable Pépinières & Plants",level:"team"},
   {code:"chef_pepiniere",label:"Chef de Pépinière",level:"team"},
   {code:"superviseur_recolte",label:"Superviseur Récolte & Collecte",level:"team"},
  ];
@@ -133,7 +137,7 @@ function OrganizationTree({items}:{items:Row[]}) {
   <Connector/>
   <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Directions et fonctions rattachées à la Direction générale</Heading><RowCards people={executive} empty={vacancies("direction",executive)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"/></section>
   <Connector/>
-  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Responsables de district</Heading><RowCards people={districts} empty={vacancies("district",districts)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
+  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Responsables territoriaux et de filières</Heading><RowCards people={districts} empty={vacancies("district",districts)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
   <Connector/>
   <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Responsables de zone · sous l’autorité du RD</Heading><RowCards people={zones} empty={vacancies("zone",zones)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
   <Connector/>
