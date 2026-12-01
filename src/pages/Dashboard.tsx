@@ -965,8 +965,8 @@ const Dashboard = () => {
 
 
           {!isClientOnly && (
-            <section aria-label="Vue d’ensemble AgriCapital 360" className="space-y-2">
-              <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">AgriCapital 360</p><h2 className="text-base font-bold tracking-tight text-foreground">Vue d’ensemble</h2></div><span className="text-xs text-muted-foreground">Actualisé à {connectionTime}</span></div>
+            <section aria-label="Vue d’ensemble" className="space-y-2">
+              <div className="flex flex-wrap items-end justify-between gap-2"><h2 className="text-base font-bold tracking-tight text-foreground">Vue d’ensemble</h2><span className="text-xs text-muted-foreground">Actualisé à {connectionTime}</span></div>
               {canDashboardExecutiveFinance && (
                 <div className="space-y-3">
                   <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
