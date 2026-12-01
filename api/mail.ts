@@ -66,7 +66,7 @@ const makeImap = (mailbox: Mailbox, password: string) => new ImapFlow({
   auth: { user: mailbox.email_address, pass: password },
   logger: false, tls: { rejectUnauthorized: true },
 });
-const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_port" | "smtp_secure" | "display_name">, password: string) =>
+const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_host" | "smtp_port" | "smtp_secure" | "display_name">, password: string) =>
   nodemailer.createTransport({
     host: mailbox.smtp_host || MAIL_HOST, port: mailbox.smtp_port, secure: mailbox.smtp_secure,
     requireTLS: mailbox.smtp_port === 587,
