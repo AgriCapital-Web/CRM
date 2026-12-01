@@ -34,7 +34,7 @@ const ROLE_LABEL: Record<string,string> = {
  comptable:"Comptable", assistant_administratif:"Assistant", service_client:"Support",
  commercial:"Commercial", technicien:"Technicien", mobilisateur_foncier:"Mobilisateur",
  superviseur_mobilisation_fonciere:"SMF",
- responsable_marketing:"Marketing", responsable_financier:"Finance", responsable_foncier:"Foncier", responsable_investisseurs:"Investisseurs", responsable_agronomie:"Agronomie", responsable_pepinieres:"Pépinières", responsable_logistique:"Logistique", responsable_qualite_durabilite:"Qualité / HSE", responsable_juridique_conformite:"Juridique", responsable_si_data:"SI / Data", responsable_transformation_industrielle:"Agro-industrie", responsable_export_negoce:"Export", controleur_interne:"Contrôle interne", assistant_rh:"Assistant RH", assistant_comptable:"Assistant comptable", gestionnaire_stocks:"Stocks", chef_plantation:"Chef plantation", chef_pepiniere:"Chef pépinière", superviseur_recolte:"Récolte", charge_formation_producteurs:"Formation producteurs",
+ responsable_marketing:"Marketing", responsable_relation_client:"Relation client", responsable_financier:"Finance", responsable_foncier:"Foncier", responsable_investisseurs:"Investisseurs", responsable_agronomie:"Agronomie", responsable_pepinieres:"Pépinières", responsable_logistique:"Logistique", responsable_qualite_durabilite:"Qualité / HSE", responsable_juridique_conformite:"Juridique", responsable_si_data:"SI / Data", responsable_transformation_industrielle:"Agro-industrie", responsable_export_negoce:"Export", controleur_interne:"Contrôle interne", assistant_rh:"Assistant RH", assistant_comptable:"Assistant comptable", gestionnaire_stocks:"Stocks", chef_plantation:"Chef plantation", chef_pepiniere:"Chef pépinière", superviseur_recolte:"Récolte", charge_formation_producteurs:"Formation producteurs",
 };
 const ROLE_COLOR: Record<string,string> = {
  pdg:"border-l-slate-800", dg:"border-l-slate-700", associe_actionnaire:"border-l-violet-600",
@@ -78,7 +78,7 @@ function OrganizationTree({items}:{items:Row[]}) {
  const all=unique(items);
  const take=(codes:string[])=>all.filter(n=>codes.includes(role(n)));
  const pdg=take(["pdg"]), dg=take(["dg"]), associates=take(["associe_actionnaire"]);
- const executiveCodes=["responsable_operations","manager_commercial_national","manager_technique_national","responsable_marketing","responsable_financier","comptable","responsable_foncier","responsable_investisseurs","responsable_agronomie","responsable_logistique","responsable_qualite_durabilite","responsable_juridique_conformite","responsable_si_data","responsable_transformation_industrielle","responsable_export_negoce","controleur_interne","ressources_humaines","superviseur_mobilisation_fonciere"];
+ const executiveCodes=["responsable_operations","manager_commercial_national","manager_technique_national","responsable_marketing","responsable_relation_client","responsable_financier","comptable","responsable_foncier","responsable_investisseurs","responsable_agronomie","responsable_logistique","responsable_qualite_durabilite","responsable_juridique_conformite","responsable_si_data","responsable_transformation_industrielle","responsable_export_negoce","controleur_interne","ressources_humaines","superviseur_mobilisation_fonciere"];
  const executive=take(executiveCodes), districts=take(["responsable_district"]), zones=take(["responsable_commercial","responsable_technique_zone"]);
  const teams=take(["chef_equipe_commercial","chef_equipe_technique","chef_equipe_service_client","responsable_pepinieres","chef_plantation","chef_pepiniere","superviseur_recolte"]);
  const known=new Set([...pdg,...dg,...associates,...executive,...districts,...zones,...teams].map(n=>String(n.profile_id||n.id)));
@@ -97,6 +97,7 @@ function OrganizationTree({items}:{items:Row[]}) {
   {code:"manager_commercial_national",label:"Responsable Commercial National",level:"direction"},
   {code:"manager_technique_national",label:"Responsable Technique National",level:"direction"},
   {code:"responsable_marketing",label:"Responsable Marketing",level:"direction"},
+  {code:"responsable_relation_client",label:"Responsable Relation Client & Support",level:"direction"},
   {code:"responsable_financier",label:"Responsable Financier",level:"direction"},
   {code:"responsable_foncier",label:"Responsable Développement Foncier",level:"direction"},
   {code:"responsable_investisseurs",label:"Responsable Relations Investisseurs",level:"direction"},
