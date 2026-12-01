@@ -264,7 +264,6 @@ const Profil = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><IdCard className="h-5 w-5 text-primary" />Ma carte professionnelle</CardTitle>
-              <p className="text-sm text-muted-foreground">Votre badge reste votre carte professionnelle interne. Le QR code ouvre la fiche de visite numérique uniquement après son scan, dans le navigateur.</p>
             </CardHeader>
             <CardContent className="space-y-4">
               {cardLoading ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement de votre carte…</div>
@@ -274,7 +273,6 @@ const Profil = () => {
                     <p className="font-semibold">{myCard.nom_complet}</p>
                     <p className="text-sm text-muted-foreground">{myCard.poste || myCard.role_label || "Collaborateur AgriCapital"}</p>
                     <p className="mt-1 font-mono text-xs text-muted-foreground">Matricule : {myCard.matricule}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">La carte de visite publique n'est pas affichée dans le profil : elle apparaît sur la page de vérification après scan du QR code.</p>
                   </div>
                   <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}>
                     <div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}>
@@ -291,12 +289,11 @@ const Profil = () => {
                     <Printer className="mr-2 h-4 w-4" />Imprimer en haute résolution
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">Fichier PDF recto-verso, format réel 54 × 85,6 mm, rendu haute résolution adapté à l'impression.</p>
                 <div aria-hidden="true" className="pointer-events-none fixed -left-[10000px] top-0" style={{width:540}}>
                   <CarteRecto ref={cardFrontRef} carte={myCard} />
                   <CarteVerso ref={cardBackRef} carte={myCard} />
                 </div>
-              </> : <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Aucune carte professionnelle n'est encore associée à votre profil. Contactez le service RH pour faire créer ou activer votre badge.</div>}
+              </> : <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Aucune carte professionnelle associée.</div>}
             </CardContent>
           </Card>
 
@@ -389,7 +386,7 @@ const Profil = () => {
             <CardHeader><CardTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5" />Sécurité</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <Label>Nouveau mot de passe</Label>
-              <Input className="h-9 text-sm" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Saisissez librement votre nouveau mot de passe" />
+              <Input className="h-9 text-sm" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
               <Button onClick={changePassword} disabled={passwordSaving || !newPassword}><KeyRound className="mr-2 h-4 w-4" />{passwordSaving ? "Modification…" : "Modifier le mot de passe"}</Button>
             </CardContent>
           </Card>
