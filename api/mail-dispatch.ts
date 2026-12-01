@@ -36,9 +36,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         const password = decrypt(item);
         const transport = nodemailer.createTransport({
-          host: "mail.agricapital.ci", port: Number(item.smtp_port || 465), secure: Boolean(item.smtp_secure),
+          host: process.env.MAIL_CONNECT_HOST || "91.204.209.51", port: Number(item.smtp_port || 465), secure: Boolean(item.smtp_secure),
           requireTLS: Number(item.smtp_port) === 587, auth: { user: item.email_address, pass: password },
-          tls: { rejectUnauthorized: true },
+          tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci" },
         });
         const attachments = (item.attachments || []).map((a: any) => ({
           filename: String(a.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180),

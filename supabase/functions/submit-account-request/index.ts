@@ -33,7 +33,7 @@ const escapeHtml = (value: unknown): string =>
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  const step = "init";
+  let step = "init";
   try {
     const admin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -48,6 +48,7 @@ serve(async (req) => {
       departement_geo_id: requestedDepartementGeoId, sous_prefecture_id: requestedSousPrefectureId,
       departement, justification, photo_url,
     } = body ?? {};
+    step = "validate_body";
     const cleanNomComplet = String(nom_complet || [nom, prenoms].filter(Boolean).join(" ")).trim();
     const nameParts = cleanNomComplet.split(/\s+/).filter(Boolean);
     const cleanNom = String(nom || nameParts[0] || "").trim();
@@ -61,9 +62,11 @@ serve(async (req) => {
     if (!username || !password || !email || !cleanNomComplet || !telephone || !role_souhaite || !["M", "F"].includes(String(genre))) {
       return json({ error: "Champs obligatoires manquants (identifiant, mot de passe, email, nom, téléphone, genre, rôle).", step: "validate_body" }, 400);
     }
+    if (String(password).length < 8) return json({ error: "Le mot de passe doit contenir au moins 8 caractères.", step: "validate_password" }, 400);
     if (!String(username).trim()) {
       return json({ error: "Veuillez saisir un nom d'utilisateur.", step: "validate_username" }, 400);
     }
+    step = "validate_role";
     const roleCode = String(role_souhaite) === "responsable_zone" ? "responsable_district" : String(role_souhaite);
     const { data: publicRole, error: publicRoleError } = await admin
       .from("v_public_signup_roles")
@@ -76,6 +79,7 @@ serve(async (req) => {
 
     // Le niveau de couverture vient du catalogue en base : aucun mapping de rôle
     // divergent n'est maintenu dans cette fonction.
+    step = "validate_geo";
     const scope = String(publicRole.niveau_couverture || "global");
     const validScopes = ["global", "district", "region", "departement", "sous_prefecture"];
     if (!validScopes.includes(scope)) return json({ error: "Le niveau de couverture du poste est invalide.", step: "validate_geo" }, 400);
@@ -117,6 +121,7 @@ serve(async (req) => {
       }
     }
 
+    step = "check_existing_account";
     const cleanUsername = String(username).trim();
     const cleanEmail = String(email).trim().toLowerCase();
 
@@ -143,6 +148,7 @@ serve(async (req) => {
 
     // Création du compte auth SANS confirmation d'email :
     // le demandeur doit prouver qu'il possède l'adresse avant toute activation.
+    step = "create_auth_user";
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
       email: cleanEmail,
       password: String(password),
@@ -189,6 +195,7 @@ serve(async (req) => {
 
 
     // Profil inactif jusqu'à validation
+    step = "save_profile";
     const profilePayload = {
       id: userId,
       user_id: userId,
@@ -216,6 +223,7 @@ serve(async (req) => {
       return json({ error: "Le profil et le numéro de téléphone n'ont pas pu être enregistrés.", step: "save_profile" }, 400);
     }
 
+    step = "save_request";
     const { error: reqErr } = await admin.from("account_requests").insert({
       nom_complet: cleanNomComplet,
       nom: cleanNom,

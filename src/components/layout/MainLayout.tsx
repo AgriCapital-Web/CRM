@@ -26,6 +26,7 @@ interface MainLayoutProps { children: ReactNode; }
 const MainLayout = ({ children }: MainLayoutProps) => {
   const { signOut, profile, userRoles } = useAuth();
   const { can } = usePermissions();
+  const isFoncierRole = userRoles.some((role) => ["mobilisateur_foncier", "superviseur_mobilisation_fonciere", "responsable_foncier"].includes(role));
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -65,10 +66,10 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: CloudUpload, label: "Synchronisation", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
   ];
 
-  const visibleMenuItems = menuItems.filter(item => item.label === "AgriCapital 360"
+  const visibleMenuItems = menuItems.filter(item => !(isFoncierRole && item.path === "/leads") && (item.label === "AgriCapital 360"
     ? (can("messagerie.view") || can("finance.view") || can("documents.view") || can("decision_center.view"))
     : item.path === "/finance" ? (can("finance.view") || can("finance.payroll"))
-    : can(item.permission));
+    : can(item.permission)));
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/connect"].includes(item.path)) },
     { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
