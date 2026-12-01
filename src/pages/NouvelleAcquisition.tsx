@@ -163,11 +163,30 @@ const normalizeWorkflowSteps = (items: any[], offer: any): Step[] => {
     if (!kingPalm && code === "parcelle") return false;
     return true;
   }).map((item: any) => ({ ...item }));
-  if (kingPalm && !filtered.some((item: any) => String(item.code).toLowerCase() === "parcelle")) {
+  const hasStep = (code: string) => filtered.some((item: any) => String(item.code || "").toLowerCase() === code);
+  if (!hasStep("offre")) filtered.unshift({
+    code: "offre", titre: "Offre et superficie", ordre: 1, obligatoire: true,
+  });
+  if (!hasStep("client")) filtered.splice(Math.min(1, filtered.length), 0, {
+    code: "client",
+    titre: kingPalm ? "Informations du souscripteur" : "Informations de l’acquéreur",
+    ordre: 2,
+    obligatoire: true,
+  });
+  if (kingPalm && !hasStep("parcelle")) {
     filtered.splice(Math.min(2, filtered.length), 0, {
       code: "parcelle", titre: "Identification de la parcelle", ordre: 3, obligatoire: false,
     });
   }
+  if (offer?.necessite_cotitulaire && !hasStep("cotitulaire")) {
+    const confirmationIndex = filtered.findIndex((item: any) => String(item.code || "").toLowerCase() === "confirmation");
+    filtered.splice(confirmationIndex < 0 ? filtered.length : confirmationIndex, 0, {
+      code: "cotitulaire", titre: "Cotitulaire / mandataire", ordre: filtered.length + 1, obligatoire: true,
+    });
+  }
+  if (!hasStep("confirmation")) filtered.push({
+    code: "confirmation", titre: "Confirmation", ordre: filtered.length + 1, obligatoire: true,
+  });
   return filtered.map((item: any, index: number) => ({ ...item, ordre: index + 1 }));
 };
 
@@ -471,8 +490,14 @@ const NouvelleAcquisition = () => {
   const validateStep=async()=>{
     if(!step)return false;
     if(step.code==="offre" && !recordId){
-      if(!formData.commercial_id||!formData.offre_id||Number(formData.superficie_prevue)<=0){
-        toast({variant:"destructive",title:"Étape incomplète",description:"Sélectionnez le commercial responsable, une offre et renseignez la superficie."}); return false;
+      if(!formData.commercial_id){
+        toast({variant:"destructive",title:"Commercial manquant",description:"Sélectionnez le commercial responsable du dossier."}); return false;
+      }
+      if(!formData.offre_id){
+        toast({variant:"destructive",title:"Offre manquante",description:"Sélectionnez l’offre AgriCapital correspondant au projet."}); return false;
+      }
+      if(Number(formData.superficie_prevue)<=0){
+        toast({variant:"destructive",title:"Superficie manquante",description:"Renseignez une superficie supérieure à zéro hectare."}); return false;
       }
       const configuredFormulas = Array.isArray(formData.offre?.formules_configuration) ? formData.offre.formules_configuration : [];
       if(configuredFormulas.length === 0){
