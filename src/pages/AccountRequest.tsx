@@ -144,8 +144,16 @@ const AccountRequest = () => {
       toast({ variant: "destructive", title: "Genre requis", description: "Sélectionnez le genre avant d’envoyer votre demande." });
       return;
     }
+    if (formData.password.length < 8) {
+      toast({ variant: "destructive", title: "Mot de passe trop court", description: "Utilisez au moins 8 caractères." });
+      return;
+    }
     if (formData.password !== formData.password_confirm) {
       toast({ variant: "destructive", title: "Erreur", description: "Les mots de passe ne correspondent pas." });
+      return;
+    }
+    if (!formData.poste) {
+      toast({ variant: "destructive", title: "Poste requis", description: "Sélectionnez le poste souhaité." });
       return;
     }
     setIsSubmitting(true);
@@ -203,7 +211,7 @@ const AccountRequest = () => {
 
       toast({
         title: "Demande envoyée",
-        description: "Votre demande a été enregistrée. Le PDG validera le compte et activera le rôle choisi. Aucune confirmation email séparée ne sera nécessaire après validation.",
+        description: "Votre demande a été enregistrée. Vérifiez votre boîte e-mail pour confirmer l’adresse, puis attendez la validation du compte par AgriCapital.",
       });
       navigate("/login");
     } catch (error: any) {
@@ -266,8 +274,8 @@ const AccountRequest = () => {
               <Label className="text-sm font-semibold flex items-center gap-2"><KeyRound className="h-4 w-4" /> Identifiants de connexion *</Label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Field label="Nom d'utilisateur *" icon={<AtSign />}><Input required autoComplete="username" value={formData.username} onChange={(e) => setFormData({ ...formData, username: e.target.value })} placeholder="ex: kouassi.jean" /></Field>
-                <Field label="Mot de passe *"><Input required type="password" autoComplete="new-password" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} placeholder="Saisir librement votre mot de passe" /></Field>
-                <Field label="Confirmer *"><Input required type="password" autoComplete="new-password" value={formData.password_confirm} onChange={(e) => setFormData({ ...formData, password_confirm: e.target.value })} placeholder="Répéter le mot de passe" /></Field>
+                <Field label="Mot de passe *"><Input required type="password" autoComplete="new-password" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} placeholder="8 caractères minimum" minLength={8} /></Field>
+                <Field label="Confirmer *"><Input required type="password" autoComplete="new-password" value={formData.password_confirm} onChange={(e) => setFormData({ ...formData, password_confirm: e.target.value })} placeholder="Répéter le mot de passe" minLength={8} /></Field>
               </div>
             </div>
 
@@ -275,7 +283,7 @@ const AccountRequest = () => {
               <div className="rounded-lg border-2 border-destructive/40 bg-destructive/5 p-4 space-y-2">
                 <p className="text-sm font-semibold text-destructive">Votre demande n’a pas pu être envoyée.</p>
                 
-                <p className="text-sm text-muted-foreground">Vérifiez les informations saisies et réessayez. Si le problème persiste, contactez le service client AgriCapital.</p>
+                <p className="text-sm text-muted-foreground">Étape : {errorDetail.etape || "non précisée"} · HTTP {errorDetail.statut_http || "—"}</p><p className="text-sm text-destructive break-words">{errorDetail.raison || "Vérifiez les informations saisies et réessayez."}</p>
                 
                 
               </div>
