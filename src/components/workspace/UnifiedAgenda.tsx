@@ -62,6 +62,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingAssignedToId, setEditingAssignedToId] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind>("event");
   const [title, setTitle] = useState("");
   const [subtype, setSubtype] = useState("appointment");
@@ -203,6 +204,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
     const start = at || (() => { const n = new Date(); n.setMinutes(0,0,0); n.setHours(n.getHours()+1); return n; })();
     const end = new Date(start.getTime() + 3600000);
     setEditingId(null);
+    setEditingAssignedToId(null);
     setKind(k); setTitle(""); setDescription(""); setLocation(""); setRepeat("none"); setReminder("15"); setPriority("normal");
     setSubtype("appointment"); setAvailabilityType("busy"); setVisibility("team");
     setDate(dayKey(start)); setEndDate(dayKey(end)); setStartTime(hhmm(start)); setEndTime(hhmm(end)); setAllDay(allDayDefault);
@@ -269,7 +271,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
         const selectedParticipants = participantIds.filter(id => id !== profileId);
         const taskPayload = {
           title: name, description: description.trim() || null, priority, due_at: due.toISOString(),
-          assigned_to_profile_id: selectedParticipants[0] || profileId,
+          assigned_to_profile_id: selectedParticipants[0] || editingAssignedToId || profileId,
           updated_at: new Date().toISOString(),
         };
         const request = editingId
@@ -286,6 +288,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
           if (participantError) throw participantError;
         }
         toast.success(editingId ? "Tâche modifiée." : "Tâche ajoutée à l'agenda.");
+        setEditingAssignedToId(null);
       } else {
         const { error } = await (supabase as any).from("workspace_availability").insert({
           profile_id: profileId, availability_type: availabilityType, starts_at: starts.toISOString(), ends_at: ends.toISOString(),
@@ -332,6 +335,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
     const canEdit = item.owner === profileId || (item.kind === "task" && (item.assigned_to_profile_id === profileId || item.participant_profile_ids?.includes(profileId)));
     if (!canEdit) { toast.error("Vous ne pouvez pas modifier cet élément."); return; }
     setEditingId(item.rawId);
+    setEditingAssignedToId(item.kind === "task" ? item.assigned_to_profile_id || null : null);
     setKind(item.kind);
     setTitle(item.title);
     setDescription(item.description || "");
