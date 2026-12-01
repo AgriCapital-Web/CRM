@@ -271,7 +271,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
         const selectedParticipants = participantIds.filter(id => id !== profileId);
         const taskPayload = {
           title: name, description: description.trim() || null, priority, due_at: due.toISOString(),
-          assigned_to_profile_id: selectedParticipants[0] || editingAssignedToId || profileId,
+          assigned_to_profile_id: editingAssignedToId || selectedParticipants[0] || profileId,
           updated_at: new Date().toISOString(),
         };
         const request = editingId
