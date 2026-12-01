@@ -85,8 +85,8 @@ const Profil = () => {
             poste: card.poste || data.poste || null,
             role_label: data.relation_rh || data.poste || null,
             role_codes: Array.isArray(data.role_codes) ? data.role_codes : [],
-            photo_url: card.photo_url || data.photo_url || null,
-            photo_bucket: card.photo_url ? "cartes-personnel" : "photos-profils",
+            photo_url: data.photo_url || null,
+            photo_bucket: "photos-profils",
             email: data.email || user?.email || null,
             telephone: data.telephone || null,
           } as CarteData);
@@ -264,7 +264,6 @@ const Profil = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><IdCard className="h-5 w-5 text-primary" />Ma carte professionnelle</CardTitle>
-              <p className="text-sm text-muted-foreground">Votre badge reste votre carte professionnelle interne. Le QR code ouvre la fiche de visite numérique uniquement après son scan, dans le navigateur.</p>
             </CardHeader>
             <CardContent className="space-y-4">
               {cardLoading ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement de votre carte…</div>
@@ -274,7 +273,6 @@ const Profil = () => {
                     <p className="font-semibold">{myCard.nom_complet}</p>
                     <p className="text-sm text-muted-foreground">{myCard.poste || myCard.role_label || "Collaborateur AgriCapital"}</p>
                     <p className="mt-1 font-mono text-xs text-muted-foreground">Matricule : {myCard.matricule}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">La carte de visite publique n'est pas affichée dans le profil : elle apparaît sur la page de vérification après scan du QR code.</p>
                   </div>
                   <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}>
                     <div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}>
