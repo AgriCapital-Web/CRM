@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -55,17 +55,16 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
 
   useEffect(() => {
     let mounted = true;
-    if (!formData.lead_id && formData.commercial_id !== undefined) return;
+    if (String(formData.commercial_id || "").trim()) return;
     setLoadingCommercialDefault(true);
     (async () => {
       try {
         if (formData.lead_id) {
           const { data, error } = await (supabase as any).rpc("get_lead_commercial_for_conversion", { _lead_id: formData.lead_id });
-          if (mounted && !error) {
-            updateFormData({ commercial_id: data || "" });
-            if (data) return;
+          if (mounted && !error && data) {
+            updateFormData({ commercial_id: data });
+            return;
           }
-          if (mounted) return;
         }
         const { data, error } = await (supabase as any).rpc("get_default_commercial_for_client");
         if (mounted && !error && data) updateFormData({ commercial_id: data });
@@ -74,7 +73,7 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
       }
     })();
     return () => { mounted = false; };
-  }, [formData.lead_id, updateFormData]);
+  }, [formData.lead_id, formData.commercial_id, updateFormData]);
 
   const { data: catalogueOffres, isLoading: catalogueLoading } = useQuery({
     queryKey: ["offres-acquisition"],
@@ -92,6 +91,9 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
         formules_configuration: Array.isArray(snapshotOffer.formules_configuration) ? snapshotOffer.formules_configuration : [] } as Offre] : [])
     : (catalogueOffres || []);
   const selectedOfferForForm: any = offres.find((item:any) => item.id === formData.offre_id) || snapshotOffer;
+  const selectedFormulas: any[] = Array.isArray(selectedOfferForForm?.formules_configuration)
+    ? selectedOfferForForm.formules_configuration.filter((formula: any) => Boolean(formula?.code && formula?.nom))
+    : [];
   const offerFamilyForForm = String(selectedOfferForForm?.famille_offre || "").toUpperCase();
   const superficieLabel = offerFamilyForForm === "PALMTERROIR" ? "Superficie nette de la parcelle" : "Superficie contractuelle";
   const isLoading = !contractReadOnly && catalogueLoading;
@@ -227,7 +229,7 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
       {showCommercial && (
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base sm:text-lg">Commercial</CardTitle>
+            <CardTitle className="text-base sm:text-lg">Commercial responsable *</CardTitle>
           </CardHeader>
           <CardContent>
             <CommercialCombobox
@@ -239,6 +241,68 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader><CardTitle>Offre et formule *</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>Offre AgriCapital *</Label>
+            <Select
+              value={formData.offre_id || selectedOfferForForm?.id || ""}
+              onValueChange={(id) => {
+                const offer: any = offres.find((item) => item.id === id);
+                if (!offer) return;
+                updateFormData({
+                  offre_id: id,
+                  offre,
+                  offre_code: offer.code || null,
+                  famille_offre: offer.famille_offre || null,
+                  offre_snapshot: null,
+                  formule_code: "",
+                  formule_nom: "",
+                  formule_confirmed: false,
+                  type_client: offer.type_offre === "sans_terre" ? "sans_terre" : "avec_terre",
+                });
+              }}
+              disabled={contractReadOnly || !offres.length}
+            >
+              <SelectTrigger><SelectValue placeholder="Sélectionner une offre" /></SelectTrigger>
+              <SelectContent>
+                {familles.map(([famille, items]) => (
+                  <SelectGroup key={famille}>
+                    <SelectLabel>{famille}</SelectLabel>
+                    {items.map((offer: any) => <SelectItem key={offer.id} value={offer.id}>{offer.nom}</SelectItem>)}
+                  </SelectGroup>
+                ))}
+              </SelectContent>
+            </Select>
+            {!offres.length && <p className="text-sm text-destructive">Aucune offre active n'est disponible. Vérifiez le catalogue des offres.</p>}
+          </div>
+          {selectedOfferForForm && (
+            <div className="space-y-2">
+              <Label>Formule *</Label>
+              <Select
+                value={formData.formule_code || ""}
+                onValueChange={(code) => {
+                  const formula = selectedFormulas.find((item) => item.code === code);
+                  updateFormData({
+                    formule_code: code,
+                    formule_nom: formula?.nom || "",
+                    formule_confirmed: false,
+                  });
+                }}
+                disabled={contractReadOnly || !selectedFormulas.length}
+              >
+                <SelectTrigger><SelectValue placeholder={selectedFormulas.length ? "Sélectionner une formule" : "Aucune formule configurée"} /></SelectTrigger>
+                <SelectContent>
+                  {selectedFormulas.map((formula: any) => <SelectItem key={formula.code} value={formula.code}>{formula.nom}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {!selectedFormulas.length && <p className="text-sm text-destructive">Cette offre ne possède aucune formule active. Complétez sa configuration avant de créer un dossier.</p>}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
