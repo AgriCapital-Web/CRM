@@ -232,14 +232,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         if (action === "list") {
           const status = await imap.status(folder, { messages: true });
-          const start = Math.max(1, Number(status.messages || 0) - 39);
+          const messageCount = status && typeof status === "object" ? Number(status.messages || 0) : 0;
+          const start = Math.max(1, messageCount - 39);
           const messages: any[] = [];
-          if (Number(status.messages || 0) > 0) {
+          if (messageCount > 0) {
             for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, source: true })) {
+              if (!item) continue;
               const parsed = item.source ? await simpleParser(item.source) : null;
               const snippet = String(parsed?.text || "").replace(/\s+/g, " ").trim().slice(0, 220);
+              const rawDate = item.internalDate || item.envelope?.date || parsed?.date || new Date();
+              const messageDate = rawDate instanceof Date ? rawDate : new Date(rawDate);
               messages.push({ uid: item.uid, subject: item.envelope?.subject || parsed?.subject || "(Sans objet)",
-                from: parsed?.from?.text || addressText(item.envelope?.from), date: (item.internalDate || item.envelope?.date || parsed?.date || new Date()).toISOString(),
+                from: parsed?.from?.text || addressText(item.envelope?.from), date: messageDate.toISOString(),
                 snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []) });
             }
           }
@@ -250,7 +254,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const uid = Number(req.query.uid);
           if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
           const item = await imap.fetchOne(uid, { uid: true, envelope: true, flags: true, internalDate: true, source: true }, { uid: true });
-          if (!item?.source) return res.status(404).json({ error: "Message introuvable." });
+          if (!item || !item.source) return res.status(404).json({ error: "Message introuvable." });
           const parsed = await simpleParser(item.source);
           await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
           const parsedAttachments = (parsed.attachments || []).map((a: any) => ({
