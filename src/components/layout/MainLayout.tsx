@@ -17,7 +17,7 @@ import { useGlobalRealtime } from "@/hooks/useGlobalRealtime";
 import {
   LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History, CalendarDays,
   BarChart3, Ticket, Wallet, FileText, Settings, UserCircle, Wifi, WifiOff, RefreshCw, Signal,
-  LandPlot, Layers, Target, CloudUpload, MessageSquare, Download, Mail
+  LandPlot, Layers, Target, CloudUpload, MessageSquare, Download
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -61,7 +61,6 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: Users, label: "Équipes", path: "/parametres?tab=equipes", permission: PERMISSIONS.VIEW_PARAMETRES },
     { icon: Ticket, label: "Support", path: "/support", permission: PERMISSIONS.VIEW_TICKETS },
     { icon: Layers, label: "AgriCapital 360", path: "/connect" },
-    { icon: Mail, label: "Messagerie professionnelle", path: "/mail" },
     { icon: CloudUpload, label: "Synchronisation", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
   ];
 
@@ -74,7 +73,6 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
     { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/plantations", "/terrain"].includes(item.path)) },
     { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
-    { label: "COMMUNICATION", items: visibleMenuItems.filter(item => ["/mail"].includes(item.path)) },
     { label: "ORGANISATION", items: visibleMenuItems.filter(item => ["/parametres?tab=equipes", "/support", "/synchronisation"].includes(item.path)) },
   ].filter(group => group.items.length > 0);
   const handleLogout = async () => { await signOut(); navigate("/"); };
@@ -172,6 +170,9 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
             <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Profil</span>
           </Button>
+          <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/remuneration" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/remuneration"); setOpen(false); }}>
+            <Wallet className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Rémunération</span>
+          </Button>
           {can("parametres.view") && (
             <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
               <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Paramètres</span>
@@ -181,7 +182,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
           </Button>
         </div>
-        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version 1.9.6</p>
+        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">Version 1.9.7</p>
       </div>
     </div>
   );
