@@ -87,7 +87,7 @@ const attachmentsForSend = (items: AttachmentInput[] = []) => {
     return { filename: item.filename.replace(/[\r\n]/g, "").slice(0, 180), content, contentType: item.contentType || "application/octet-stream" };
   });
 };
-const addressText = (items: any) => Array.isArray(items) ? items.map((x) => x?.name ? `${x.name} <${x.address}>` : x?.address).filter(Boolean).join(", ") : "";
+const addressText = (items: any) => (Array.isArray(items) ? items : items ? [items] : []).map((x) => x?.name ? `${x.name} <${x.address}>` : x?.address).filter(Boolean).join(", ");
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -243,7 +243,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               const rawDate = item.internalDate || item.envelope?.date || parsed?.date || new Date();
               const messageDate = rawDate instanceof Date ? rawDate : new Date(rawDate);
               messages.push({ uid: item.uid, subject: item.envelope?.subject || parsed?.subject || "(Sans objet)",
-                from: parsed?.from?.text || addressText(item.envelope?.from), date: messageDate.toISOString(),
+                from: addressText(parsed?.from) || addressText(item.envelope?.from), date: messageDate.toISOString(),
                 snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []) });
             }
           }
@@ -263,8 +263,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           }));
           const html = sanitize(parsed.html || parsed.textAsHtml || `<pre>${String(parsed.text || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</pre>`);
           return res.status(200).json({ message: { uid, subject: parsed.subject || item.envelope?.subject || "(Sans objet)",
-            from: parsed.from?.text || addressText(item.envelope?.from), to: parsed.to?.text || addressText(item.envelope?.to),
-            cc: parsed.cc?.text || addressText(item.envelope?.cc), date: parsed.date || item.internalDate || null,
+            from: addressText(parsed.from) || addressText(item.envelope?.from), to: addressText(parsed.to) || addressText(item.envelope?.to),
+            cc: addressText(parsed.cc) || addressText(item.envelope?.cc), date: parsed.date || item.internalDate || null,
             text: parsed.text || "", html, attachments: parsedAttachments } });
         }
       } finally { lock.release(); }
