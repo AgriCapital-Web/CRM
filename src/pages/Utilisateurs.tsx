@@ -27,6 +27,12 @@ import { getSafeErrorMessage } from "@/lib/safeError";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAppRoles } from "@/hooks/useReferentiels";
 
+const normalizePermissionSearch = (value: unknown) => String(value ?? "")
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .toLocaleLowerCase("fr")
+  .trim();
+
 const displayStaffName = (profile: any) => profile?.nom || profile?.prenoms ? formatStructuredPersonName(profile.nom, profile.prenoms) : formatUserShortName(profile?.nom_complet || "Utilisateur");
 
 const Utilisateurs = () => {
@@ -43,6 +49,7 @@ const Utilisateurs = () => {
   const [adminAction, setAdminAction] = useState<null | "roles" | "password" | "username" | "permissions">(null);
   const [permissionCatalog, setPermissionCatalog] = useState<any[]>([]);
   const [permissionOverrides, setPermissionOverrides] = useState<Record<string, string>>({});
+  const [permissionSearch, setPermissionSearch] = useState("");
   const [adminTarget, setAdminTarget] = useState<any>(null);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [primaryRole, setPrimaryRole] = useState<string>("");
@@ -59,6 +66,17 @@ const Utilisateurs = () => {
   const canManageRoles = can("roles.manage_permissions");
   const canResetPasswords = can("utilisateurs.reset_password");
   const canDeleteUsers = can("utilisateurs.delete");
+  const permissionSearchTerms = normalizePermissionSearch(permissionSearch).split(/\s+/).filter(Boolean);
+  const filteredPermissionCatalog = permissionCatalog.filter((permission: any) => {
+    const searchable = normalizePermissionSearch([
+      permission.libelle,
+      permission.code,
+      permission.module,
+      permission.description,
+      permission.categorie,
+    ].filter(Boolean).join(" "));
+    return permissionSearchTerms.every((term) => searchable.includes(term));
+  });
 
   const fetchUtilisateurs = async () => {
     try {
@@ -537,9 +555,24 @@ const Utilisateurs = () => {
           )}
 
           {adminAction === "permissions" && (
-            <div className="max-h-[58dvh] space-y-2 overflow-y-auto pr-1">
+            <div className="space-y-3">
               <p className="text-xs text-muted-foreground">« Hériter du rôle » conserve les droits du ou des rôles attribués. Une autorisation individuelle peut accorder ou retirer un accès sans modifier ces rôles.</p>
-              {permissionCatalog.map((permission: any) => (
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={permissionSearch}
+                  onChange={(event) => setPermissionSearch(event.target.value)}
+                  placeholder="Rechercher par rôle, permission, module ou mot-clé…"
+                  aria-label="Rechercher une permission individuelle"
+                  className="pl-9"
+                />
+              </div>
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>{filteredPermissionCatalog.length} permission(s) trouvée(s)</span>
+                {permissionSearch && <button type="button" className="font-medium text-primary hover:underline" onClick={() => setPermissionSearch("")}>Effacer la recherche</button>}
+              </div>
+              <div className="max-h-[48dvh] space-y-2 overflow-y-auto pr-1">
+              {filteredPermissionCatalog.map((permission: any) => (
                 <div key={permission.code} className="grid grid-cols-[minmax(0,1fr)_150px] items-center gap-2 rounded-md border p-2">
                   <div className="min-w-0">
                     <p className="text-sm font-medium">{permission.libelle || permission.code}</p>
@@ -556,6 +589,12 @@ const Utilisateurs = () => {
                   </select>
                 </div>
               ))}
+              {filteredPermissionCatalog.length === 0 && (
+                <div className="rounded-md border border-dashed p-5 text-center text-sm text-muted-foreground">
+                  Aucune permission ne correspond à « {permissionSearch} ».
+                </div>
+              )}
+              </div>
             </div>
           )}
 
