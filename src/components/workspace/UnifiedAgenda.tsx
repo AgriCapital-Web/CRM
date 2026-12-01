@@ -116,7 +116,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
     setLoading(true);
     const [e, t, a, pay, taskParticipants] = await Promise.all([
       (supabase as any).from("workspace_events")
-        .select("id,title,description,event_type,starts_at,ends_at,all_day,location,status,recurrence_rule,linked_meeting_id,created_by_profile_id")
+        .select("id,title,description,event_type,starts_at,ends_at,all_day,location,status,visibility,recurrence_rule,linked_meeting_id,created_by_profile_id")
         .gte("ends_at", range.from.toISOString()).lte("starts_at", range.to.toISOString())
         .neq("status", "cancelled").order("starts_at").limit(1000),
       (supabase as any).from("workspace_tasks")
