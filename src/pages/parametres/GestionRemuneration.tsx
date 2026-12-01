@@ -157,9 +157,10 @@ export default function GestionRemuneration() {
     {loading ? <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">Chargement…</div> : (
       <>
         <Tabs defaultValue="commercial-readonly" className="space-y-4">
-          <TabsList className="grid h-auto w-full grid-cols-2">
+          <TabsList className="grid h-auto w-full grid-cols-3">
             <TabsTrigger value="commercial-readonly" className="gap-2 py-2"><Users className="h-4 w-4" /><span>Commercial</span></TabsTrigger>
-            <TabsTrigger value="technique-readonly" className="gap-2 py-2"><Wrench className="h-4 w-4" /><span>Technique</span></TabsTrigger>\n            <TabsTrigger value="foncier-readonly" className="gap-2 py-2"><MapPin className="h-4 w-4" /><span>Foncier</span></TabsTrigger>
+            <TabsTrigger value="technique-readonly" className="gap-2 py-2"><Wrench className="h-4 w-4" /><span>Technique</span></TabsTrigger>
+            <TabsTrigger value="foncier-readonly" className="gap-2 py-2"><MapPin className="h-4 w-4" /><span>Foncier</span></TabsTrigger>
           </TabsList>
           <TabsContent value="commercial-readonly" className="space-y-4">
             <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
@@ -200,16 +201,22 @@ export default function GestionRemuneration() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="foncier-readonly">\n            <Card><CardHeader className="pb-3"><CardTitle className="text-base">Rémunération foncière</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">\n              {(() => { const perHa = byCode.get(RULES.foncierPerHectare); const bonus = byCode.get(RULES.foncierBonus); return <><div className="rounded-md border p-3"><div className="text-sm font-medium">Par hectare mobilisé — paiement unique</div><div className="mt-2 text-lg font-semibold tabular-nums">{perHa ? money(perHa.montant) + " FCFA / ha" : "Non configuré"}</div></div><div className="rounded-md border p-3"><div className="text-sm font-medium">Bonus par tranche complète</div><div className="mt-2 text-lg font-semibold tabular-nums">{bonus ? money(bonus.montant) + " FCFA / " + (bonus.annee_application ?? 50) + " ha" : "Non configuré"}</div></div></>; })()}\n            </CardContent></Card>\n          </TabsContent>\n          <TabsContent value="technique-readonly">
+          <TabsContent value="foncier-readonly">
+            <Card><CardHeader className="pb-3"><CardTitle className="text-base">Rémunération foncière</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">
+              {(() => { const perHa = byCode.get(RULES.foncierPerHectare); const bonus = byCode.get(RULES.foncierBonus); return <><div className="rounded-md border p-3"><div className="text-sm font-medium">Par hectare mobilisé — paiement unique</div><div className="mt-2 text-lg font-semibold tabular-nums">{perHa ? money(perHa.montant) + " FCFA / ha" : "Non configuré"}</div></div><div className="rounded-md border p-3"><div className="text-sm font-medium">Bonus par tranche complète</div><div className="mt-2 text-lg font-semibold tabular-nums">{bonus ? money(bonus.montant) + " FCFA / " + (bonus.annee_application ?? 50) + " ha" : "Non configuré"}</div></div></>; })()}
+            </CardContent></Card>
+          </TabsContent>
+          <TabsContent value="technique-readonly">
             <Card><CardHeader className="pb-3"><CardTitle className="text-base">Commissions techniques</CardTitle></CardHeader><CardContent>
               {(() => { const row = byCode.get(RULES.technical); return row ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"><div><div className="font-medium">Commission technique par intervention réalisée</div><div className="text-xs text-muted-foreground">{row.actif === false ? "Inactive" : "Active"}</div></div><div className="text-lg font-semibold tabular-nums">{money(row.montant)} FCFA</div></div> : <p className="text-sm text-muted-foreground">Règle non configurée dans la base de données.</p>; })()}
             </CardContent></Card>
           </TabsContent>
         </Tabs>
         <Dialog open={editOpen} onOpenChange={setEditOpen}><DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-5xl"><div className="flex justify-end"><Button onClick={() => void save()} disabled={saving || loading}><Save className="mr-2 h-4 w-4" />{saving?"Enregistrement…":"Enregistrer les paramètres"}</Button></div><Tabs defaultValue="commercial" className="space-y-4">
-      <TabsList className="grid h-auto w-full grid-cols-2">
+      <TabsList className="grid h-auto w-full grid-cols-3">
         <TabsTrigger value="commercial" className="gap-2 py-2"><Users className="h-4 w-4" /><span>Commercial</span></TabsTrigger>
-        <TabsTrigger value="technique" className="gap-2 py-2"><Wrench className="h-4 w-4" /><span>Technique</span></TabsTrigger>\n        <TabsTrigger value="foncier" className="gap-2 py-2"><MapPin className="h-4 w-4" /><span>Foncier</span></TabsTrigger>
+        <TabsTrigger value="technique" className="gap-2 py-2"><Wrench className="h-4 w-4" /><span>Technique</span></TabsTrigger>
+        <TabsTrigger value="foncier" className="gap-2 py-2"><MapPin className="h-4 w-4" /><span>Foncier</span></TabsTrigger>
         </TabsList>
 
       <TabsContent value="commercial" className="space-y-4">
@@ -251,7 +258,14 @@ export default function GestionRemuneration() {
         </Card>
       </TabsContent>
 
-      <TabsContent value="foncier" className="space-y-3">\n        <Card><CardHeader className="pb-3"><CardTitle className="text-base">Rémunération foncière</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">\n          <RuleEditor code={RULES.foncierPerHectare} label="Rémunération par hectare mobilisé — paiement unique" unit="money" />\n          <RuleEditor code={RULES.foncierBonus} label="Bonus mensuel par tranche complète de 50 hectares" unit="money" />\n        </CardContent></Card>\n      </TabsContent>\n\n      <TabsContent value="technique" className="space-y-3">
+      <TabsContent value="foncier" className="space-y-3">
+        <Card><CardHeader className="pb-3"><CardTitle className="text-base">Rémunération foncière</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">
+          <RuleEditor code={RULES.foncierPerHectare} label="Rémunération par hectare mobilisé — paiement unique" unit="money" />
+          <RuleEditor code={RULES.foncierBonus} label="Bonus mensuel par tranche complète de 50 hectares" unit="money" />
+        </CardContent></Card>
+      </TabsContent>
+
+      <TabsContent value="technique" className="space-y-3">
         <Card><CardHeader className="pb-3"><CardTitle className="text-base">Commissions techniques</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">
           <div className="md:col-span-2"><RuleEditor code={RULES.technical} label="Commission technique par intervention réalisée" unit="money" /></div>
         </CardContent></Card>
