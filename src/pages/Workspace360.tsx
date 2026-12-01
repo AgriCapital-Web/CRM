@@ -305,14 +305,8 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
   const {error}=await (supabase as any).from("workspace_job_assignments").insert({profile_id:assignProfile,job_description_id:assignJob,assigned_by_profile_id:profileId});
   if(error){toast.error("Affectation impossible : "+error.message);return;}
   if(job?.role_code&&person?.user_id){
-   const [{data:assignedRole},{data:currentPrimary}]=await Promise.all([
-    (supabase as any).from("app_roles").select("niveau").eq("code",job.role_code).single(),
-    (supabase as any).from("user_roles").select("role").eq("user_id",person.user_id).eq("is_primary",true).maybeSingle()
-   ]);
-   const {data:currentRole}=currentPrimary
-    ? await (supabase as any).from("app_roles").select("niveau").eq("code",currentPrimary.role).maybeSingle()
-    : {data:null};
-   const shouldBecomePrimary=!currentPrimary || Number(assignedRole?.niveau??99)<=Number(currentRole?.niveau??99);
+   const {data:currentPrimary}=await (supabase as any).from("user_roles").select("role").eq("user_id",person.user_id).eq("is_primary",true).maybeSingle();
+   const shouldBecomePrimary=!currentPrimary || !["pdg","associe_actionnaire"].includes(String(currentPrimary.role));
    const {data:existingRole,error:roleReadError}=await (supabase as any).from("user_roles").select("id").eq("user_id",person.user_id).eq("role",job.role_code).maybeSingle();
    if(roleReadError){console.error(roleReadError);toast.warning("Fiche affectée ; synchronisation du rôle à vérifier.");}
    else if(shouldBecomePrimary){
