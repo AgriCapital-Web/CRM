@@ -289,7 +289,7 @@ const Profil = () => {
                     <Printer className="mr-2 h-4 w-4" />Imprimer en haute résolution
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">Fichier PDF recto-verso, format réel 54 × 85,6 mm, rendu haute résolution adapté à l'impression.</p>
+                
                 <div aria-hidden="true" className="pointer-events-none fixed -left-[10000px] top-0" style={{width:540}}>
                   <CarteRecto ref={cardFrontRef} carte={myCard} />
                   <CarteVerso ref={cardBackRef} carte={myCard} />
