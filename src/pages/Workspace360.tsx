@@ -296,35 +296,10 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
  };
  const assignJobToStaff=async()=>{
   if(!canManageHR||!assignProfile||!assignJob||!profileId)return;
-  const [{data:job,error:jobError},{data:person,error:personError}]=await Promise.all([
-   (supabase as any).from("workspace_job_descriptions").select("role_code").eq("id",assignJob).single(),
-   (supabase as any).from("profiles").select("user_id").eq("id",assignProfile).single()
-  ]);
-  if(jobError||personError){toast.error(jobError?.message||personError?.message||"Poste ou collaborateur introuvable.");return;}
   const {error:closeError}=await (supabase as any).from("workspace_job_assignments").update({effective_to:new Date().toISOString().slice(0,10)}).eq("profile_id",assignProfile).is("effective_to",null);
   if(closeError){toast.error(closeError.message);return;}
   const {error}=await (supabase as any).from("workspace_job_assignments").insert({profile_id:assignProfile,job_description_id:assignJob,assigned_by_profile_id:profileId});
   if(error){toast.error("Affectation impossible : "+error.message);return;}
-  if(job?.role_code&&person?.user_id){
-   const {data:currentPrimary}=await (supabase as any).from("user_roles").select("role").eq("user_id",person.user_id).eq("is_primary",true).maybeSingle();
-   const shouldBecomePrimary=!currentPrimary || !["pdg","associe_actionnaire"].includes(String(currentPrimary.role));
-   const {data:existingRole,error:roleReadError}=await (supabase as any).from("user_roles").select("id").eq("user_id",person.user_id).eq("role",job.role_code).maybeSingle();
-   if(roleReadError){console.error(roleReadError);toast.warning("Fiche affectée ; synchronisation du rôle à vérifier.");}
-   else if(shouldBecomePrimary){
-    const {error:clearPrimaryError}=await (supabase as any).from("user_roles").update({is_primary:false}).eq("user_id",person.user_id).eq("is_primary",true);
-    if(clearPrimaryError){console.error(clearPrimaryError);toast.warning("Fiche affectée ; rôle principal non actualisé.");}
-    else if(existingRole){
-     const {error:promoteError}=await (supabase as any).from("user_roles").update({is_primary:true}).eq("id",existingRole.id);
-     if(promoteError){console.error(promoteError);toast.warning("Fiche affectée ; rôle principal non actualisé.");}
-    }else{
-     const {error:roleInsertError}=await (supabase as any).from("user_roles").insert({user_id:person.user_id,role:job.role_code,is_primary:true});
-     if(roleInsertError){console.error(roleInsertError);toast.warning("Fiche affectée ; le rôle n'a pas pu être synchronisé.");}
-    }
-   }else if(!existingRole){
-    const {error:roleInsertError}=await (supabase as any).from("user_roles").insert({user_id:person.user_id,role:job.role_code,is_primary:false});
-    if(roleInsertError){console.error(roleInsertError);toast.warning("Fiche affectée ; le rôle n'a pas pu être synchronisé.");}
-   }
-  }
   setAssignJobOpen(false);toast.success("Fiche affectée au collaborateur.");await load();
  };
  const acknowledge=async(a:Row,response:"acknowledged"|"questions")=>{
