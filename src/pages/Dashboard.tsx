@@ -1025,14 +1025,26 @@ const Dashboard = () => {
                     <MetricProgressList
                       className="dashboard-metric-list"
                       items={k.metrics.map((metric: any, metricIndex: number) => {
-                        const numeric = Number(String(metric.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0;
-                        const max = Math.max(1, ...k.metrics.map((item: any) => Number(String(item.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0));
+                        const parseMetric = (value: unknown) => {
+                          const text = String(value ?? "").replace(/\u00a0/g, " ").trim();
+                          const ratio = text.match(/([\d\s,.]+)\s*\/\s*([\d\s,.]+)/);
+                          const parsePart = (part: string) => Number(part.replace(/\s/g, "").replace(",", ".")) || 0;
+                          if (ratio) {
+                            const total = parsePart(ratio[2]);
+                            return total > 0 ? Math.max(0, Math.min(100, parsePart(ratio[1]) / total * 100)) : 0;
+                          }
+                          const match = text.match(/-?[\d\s,.]+/);
+                          return match ? parsePart(match[0]) : 0;
+                        };
+                        const ratioValue = /[\d\s,.]+\s*\/\s*[\d\s,.]+/.test(String(metric.value ?? ""));
+                        const numeric = parseMetric(metric.value);
+                        const max = Math.max(1, ...k.metrics.map((item: any) => parseMetric(item.value)));
                         const variants = ["number", "segments", "bar", "number"] as const;
                         return {
                           label: metric.label,
                           mobileLabel: metric.mobileLabel,
                           value: loading ? "…" : metric.value,
-                          progress: metric.progress ?? (numeric / max * 100),
+                          progress: metric.progress ?? (ratioValue ? numeric : numeric / max * 100),
                           variant: metric.variant ?? variants[metricIndex % variants.length],
                           href: metric.href || k.href,
                         };
