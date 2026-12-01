@@ -57,6 +57,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [connectionEmail, setConnectionEmail] = useState("");
   const [connectionName, setConnectionName] = useState(profile?.nom_complet || "AgriCapital");
   const [connectionPassword, setConnectionPassword] = useState("");
+  const [imapHost, setImapHost] = useState("mail.agricapital.ci");
+  const [smtpHost, setSmtpHost] = useState("mail.agricapital.ci");
   const [smtpPort, setSmtpPort] = useState("465");
   const [signatureHtml, setSignatureHtml] = useState("");
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
@@ -195,7 +197,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     event.preventDefault();
     setConnecting(true);
     try {
-      const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml });
+      const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, imapHost, smtpHost, smtpPort: Number(smtpPort), signatureHtml });
       setConnectionPassword("");
       setMailboxes((current) => [result.mailbox, ...current.filter((m) => m.id !== result.mailbox.id)]);
       setMailboxId(result.mailbox.id);
@@ -246,6 +248,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       {mailboxes.length === 0 ? <Card className="mx-auto w-full max-w-2xl"><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Connecter votre boîte AgriCapital</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom d'expéditeur</Label><Input value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><Input type="password" required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} /></div><div className="space-y-1"><Label>Port SMTP sécurisé</Label><Select value={smtpPort} onValueChange={setSmtpPort}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="465">465 — SSL/TLS</SelectItem><SelectItem value="587">587 — STARTTLS</SelectItem></SelectContent></Select></div></div>
+        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Serveur IMAP</Label><Input required value={imapHost} onChange={(e) => setImapHost(e.target.value.trim())} placeholder="mail.agricapital.ci" /></div><div className="space-y-1"><Label>Serveur SMTP</Label><Input required value={smtpHost} onChange={(e) => setSmtpHost(e.target.value.trim())} placeholder="mail.agricapital.ci" /></div></div>
         <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signatureHtml }} /></div></div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}Tester et connecter la boîte</Button>
       </form></CardContent></Card> : <div className="grid min-h-[65vh] min-w-0 gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
