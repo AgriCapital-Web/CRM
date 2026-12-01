@@ -251,7 +251,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
  const saveTask=async()=>{
   if(!title.trim()){toast.error("Le titre de la tâche est obligatoire.");return;}
   const invited=taskParticipants.filter(id=>id!==profileId);
-  const payload={title:title.trim(),description:description||null,priority,due_at:due?new Date(due).toISOString():null,assigned_to_profile_id:invited[0]||editingTaskAssignedTo||profileId,updated_at:new Date().toISOString()};
+  const payload={title:title.trim(),description:description||null,priority,due_at:due?new Date(due).toISOString():null,assigned_to_profile_id:editingTaskAssignedTo||invited[0]||profileId,updated_at:new Date().toISOString()};
   const request=editingTaskId
    ? await (supabase as any).from("workspace_tasks").update(payload).eq("id",editingTaskId).select("id").single()
    : await (supabase as any).from("workspace_tasks").insert({ ...payload, created_by_profile_id: profileId }).select("id").single();
