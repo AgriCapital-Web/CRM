@@ -305,9 +305,27 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
   const {error}=await (supabase as any).from("workspace_job_assignments").insert({profile_id:assignProfile,job_description_id:assignJob,assigned_by_profile_id:profileId});
   if(error){toast.error("Affectation impossible : "+error.message);return;}
   if(job?.role_code&&person?.user_id){
+   const [{data:assignedRole},{data:currentPrimary}]=await Promise.all([
+    (supabase as any).from("app_roles").select("niveau").eq("code",job.role_code).single(),
+    (supabase as any).from("user_roles").select("role").eq("user_id",person.user_id).eq("is_primary",true).maybeSingle()
+   ]);
+   const {data:currentRole}=currentPrimary
+    ? await (supabase as any).from("app_roles").select("niveau").eq("code",currentPrimary.role).maybeSingle()
+    : {data:null};
+   const shouldBecomePrimary=!currentPrimary || Number(assignedRole?.niveau??99)<=Number(currentRole?.niveau??99);
    const {data:existingRole,error:roleReadError}=await (supabase as any).from("user_roles").select("id").eq("user_id",person.user_id).eq("role",job.role_code).maybeSingle();
    if(roleReadError){console.error(roleReadError);toast.warning("Fiche affectée ; synchronisation du rôle à vérifier.");}
-   else if(!existingRole){
+   else if(shouldBecomePrimary){
+    const {error:clearPrimaryError}=await (supabase as any).from("user_roles").update({is_primary:false}).eq("user_id",person.user_id).eq("is_primary",true);
+    if(clearPrimaryError){console.error(clearPrimaryError);toast.warning("Fiche affectée ; rôle principal non actualisé.");}
+    else if(existingRole){
+     const {error:promoteError}=await (supabase as any).from("user_roles").update({is_primary:true}).eq("id",existingRole.id);
+     if(promoteError){console.error(promoteError);toast.warning("Fiche affectée ; rôle principal non actualisé.");}
+    }else{
+     const {error:roleInsertError}=await (supabase as any).from("user_roles").insert({user_id:person.user_id,role:job.role_code,is_primary:true});
+     if(roleInsertError){console.error(roleInsertError);toast.warning("Fiche affectée ; le rôle n'a pas pu être synchronisé.");}
+    }
+   }else if(!existingRole){
     const {error:roleInsertError}=await (supabase as any).from("user_roles").insert({user_id:person.user_id,role:job.role_code,is_primary:false});
     if(roleInsertError){console.error(roleInsertError);toast.warning("Fiche affectée ; le rôle n'a pas pu être synchronisé.");}
    }
