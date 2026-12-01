@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 import { PERMISSIONS, roleLabel } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
-import { logAdminAction } from "@/lib/audit";
 import { CarteRecto, CarteVerso, CONTRATS, STATUTS_AGENT, contratLabel, CarteData, highestRoleCode } from "@/components/cartes/CartePersonnel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, IdCard, Printer, Search, Upload } from "lucide-react";
+import { Download, IdCard, Printer, Search } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -31,10 +29,8 @@ const STATUTS = [
 ];
 
 const GestionCartes = () => {
-  const { user } = useAuth();
   const { can } = usePermissions();
   const peutVoir = can("utilisateurs.view");
-  const peutModifierPhoto = can("utilisateurs.update");
   const peutGerer = peutVoir;
 
   const [profiles, setProfiles] = useState<Row[]>([]);
@@ -121,14 +117,6 @@ const GestionCartes = () => {
   }, []);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
-    if (!peutModifierPhoto) return;
-    void supabase.functions.invoke("process-card-photo", { body: { mode: "batch" } })
-      .then(({ error }) => {
-        if (error) console.warn("[GestionCartes] traitement automatique des photos", error);
-      });
-  }, [peutModifierPhoto]);
-
   const carteDe = useCallback((profileId: string) => cartes.find((c) => c.profile_id === profileId), [cartes]);
 
   /** Rôles exclus : comptes non salariés — la carte est réservée aux équipes AgriCapital. */
@@ -278,7 +266,6 @@ const GestionCartes = () => {
     return ;
   }
 
-  const carteSelection = selected ? carteDe(selected.id) : null;
   const dataSelection = lignes.find((l) => l.profile.id === selected?.id)?.data;
 
   if (!peutVoir) return null;
