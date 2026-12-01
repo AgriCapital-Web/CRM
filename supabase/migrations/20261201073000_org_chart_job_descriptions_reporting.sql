@@ -174,8 +174,9 @@ create or replace view public.v_workspace_organization_chart as  WITH staff_base
     district_name,
     manager_name,
     manager_photo_url,
-    role_level > 1 AND manager_profile_id IS NULL AS rattachement_a_verifier,
-    employee_gender
+    role_level > 1 AND manager_profile_id IS NULL AND reports_to_role IS NULL AS rattachement_a_verifier,
+    employee_gender,
+    reports_to_role
    FROM ranked
-  WHERE manager_rank = 1 OR manager_rank IS NULL;;
+  WHERE manager_rank = 1 OR manager_rank IS NULL;
 commit;
