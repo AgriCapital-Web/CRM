@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { RefreshCw, Save, Users, Wrench } from "lucide-react";
+import { RefreshCw, Save, Users, Wrench, MapPin } from "lucide-react";
 
 type Rule = {
   id: string;
@@ -35,6 +35,8 @@ const RULES = {
   flexibleSale: "COMMERCIAL_ACQUISITION_FLEXIBLE",
   flexibleRecovery: "COMMERCIAL_REC_FLEXIBLE",
   technical: "TECHNIQUE_MISE_EN_TERRE",
+  foncierPerHectare: "FONCIER_MOBILISATION_PAR_HECTARE",
+  foncierBonus: "FONCIER_BONUS_MENSUEL_50_HECTARES",
 } as const;
 
 const BONUS_TIERS = [
@@ -58,8 +60,8 @@ export default function GestionRemuneration() {
   const load = async () => {
     setLoading(true);
     const { data, error } = await (supabase as any).from("grille_remuneration").select("*")
-      .in("role_cible", ["commercial", "equipe_technique"])
-      .in("type_remuneration", ["acquisition", "recouvrement_mensuel", "commission_technique", "bonus_palier"]);
+      .in("role_cible", ["commercial", "equipe_technique", "mobilisateur_foncier"])
+      .in("type_remuneration", ["acquisition", "recouvrement_mensuel", "commission_technique", "bonus_palier", "mobilisation_fonciere"]);
     if (error) toast({ variant: "destructive", title: "Rémunération indisponible", description: error.message });
     else setRows((data || []) as Rule[]);
     setLoading(false);
@@ -120,7 +122,7 @@ export default function GestionRemuneration() {
         </label>
       </div>
       <div className="min-w-0">
-        <label className="mb-1 block text-xs text-muted-foreground">{unit === "money" ? (code === RULES.palmInvestSale ? "Montant par hectare (FCFA/ha)" : "Montant (FCFA)") : "Taux (%)"}</label>
+        <label className="mb-1 block text-xs text-muted-foreground">{unit === "money" ? (code === RULES.palmInvestSale || code === RULES.foncierPerHectare ? "Montant par hectare (FCFA/ha)" : "Montant (FCFA)") : "Taux (%)"}</label>
         <Input className="h-9 text-right tabular-nums" type="number" min="0" step={unit === "money" ? "500" : "0.1"} value={unit === "money" ? row.montant ?? "" : row.taux_pourcentage ?? ""} onChange={event => update(code, unit === "money" ? { montant: event.target.value } : { taux_pourcentage: event.target.value })} />
       </div>
     </div>;
@@ -157,7 +159,7 @@ export default function GestionRemuneration() {
         <Tabs defaultValue="commercial-readonly" className="space-y-4">
           <TabsList className="grid h-auto w-full grid-cols-2">
             <TabsTrigger value="commercial-readonly" className="gap-2 py-2"><Users className="h-4 w-4" /><span>Commercial</span></TabsTrigger>
-            <TabsTrigger value="technique-readonly" className="gap-2 py-2"><Wrench className="h-4 w-4" /><span>Technique</span></TabsTrigger>
+            <TabsTrigger value="technique-readonly" className="gap-2 py-2"><Wrench className="h-4 w-4" /><span>Technique</span></TabsTrigger>\n            <TabsTrigger value="foncier-readonly" className="gap-2 py-2"><MapPin className="h-4 w-4" /><span>Foncier</span></TabsTrigger>
           </TabsList>
           <TabsContent value="commercial-readonly" className="space-y-4">
             <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
@@ -170,7 +172,7 @@ export default function GestionRemuneration() {
                 <Card key={section.title}>
                   <CardHeader className="pb-3"><CardTitle className="text-base">{section.title}</CardTitle></CardHeader>
                   <CardContent className="grid gap-3">
-                    {[{ code: section.sale, label: "Commission de vente — paiement unique", unit: "money" as const }, { code: section.recovery, label: "Commission sur chaque mensualité encaissée", unit: "percent" as const }].map(rule => {
+                    {[{ code: section.sale, label: "Commission de vente — paiement unique", unit: "money" as const }, { code: section.recovery, label: "Commission sur chaque mensualité encaissée pendant toute la durée du contrat", unit: "percent" as const }].map(rule => {
                       const row = byCode.get(rule.code);
                       return <div key={rule.code} className="rounded-md border p-3">
                         <div className="font-medium text-sm">{rule.label}</div>
@@ -198,7 +200,7 @@ export default function GestionRemuneration() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="technique-readonly">
+          <TabsContent value="foncier-readonly">\n            <Card><CardHeader className="pb-3"><CardTitle className="text-base">Rémunération foncière</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">\n              {(() => { const perHa = byCode.get(RULES.foncierPerHectare); const bonus = byCode.get(RULES.foncierBonus); return <><div className="rounded-md border p-3"><div className="text-sm font-medium">Par hectare mobilisé — paiement unique</div><div className="mt-2 text-lg font-semibold tabular-nums">{perHa ? money(perHa.montant) + " FCFA / ha" : "Non configuré"}</div></div><div className="rounded-md border p-3"><div className="text-sm font-medium">Bonus par tranche complète</div><div className="mt-2 text-lg font-semibold tabular-nums">{bonus ? money(bonus.montant) + " FCFA / " + (bonus.annee_application ?? 50) + " ha" : "Non configuré"}</div></div></>; })()}\n            </CardContent></Card>\n          </TabsContent>\n          <TabsContent value="technique-readonly">
             <Card><CardHeader className="pb-3"><CardTitle className="text-base">Commissions techniques</CardTitle></CardHeader><CardContent>
               {(() => { const row = byCode.get(RULES.technical); return row ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"><div><div className="font-medium">Commission technique par intervention réalisée</div><div className="text-xs text-muted-foreground">{row.actif === false ? "Inactive" : "Active"}</div></div><div className="text-lg font-semibold tabular-nums">{money(row.montant)} FCFA</div></div> : <p className="text-sm text-muted-foreground">Règle non configurée dans la base de données.</p>; })()}
             </CardContent></Card>
@@ -207,7 +209,7 @@ export default function GestionRemuneration() {
         <Dialog open={editOpen} onOpenChange={setEditOpen}><DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-5xl"><div className="flex justify-end"><Button onClick={() => void save()} disabled={saving || loading}><Save className="mr-2 h-4 w-4" />{saving?"Enregistrement…":"Enregistrer les paramètres"}</Button></div><Tabs defaultValue="commercial" className="space-y-4">
       <TabsList className="grid h-auto w-full grid-cols-2">
         <TabsTrigger value="commercial" className="gap-2 py-2"><Users className="h-4 w-4" /><span>Commercial</span></TabsTrigger>
-        <TabsTrigger value="technique" className="gap-2 py-2"><Wrench className="h-4 w-4" /><span>Technique</span></TabsTrigger>
+        <TabsTrigger value="technique" className="gap-2 py-2"><Wrench className="h-4 w-4" /><span>Technique</span></TabsTrigger>\n        <TabsTrigger value="foncier" className="gap-2 py-2"><MapPin className="h-4 w-4" /><span>Foncier</span></TabsTrigger>
         </TabsList>
 
       <TabsContent value="commercial" className="space-y-4">
@@ -249,7 +251,7 @@ export default function GestionRemuneration() {
         </Card>
       </TabsContent>
 
-      <TabsContent value="technique" className="space-y-3">
+      <TabsContent value="foncier" className="space-y-3">\n        <Card><CardHeader className="pb-3"><CardTitle className="text-base">Rémunération foncière</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">\n          <RuleEditor code={RULES.foncierPerHectare} label="Rémunération par hectare mobilisé — paiement unique" unit="money" />\n          <RuleEditor code={RULES.foncierBonus} label="Bonus mensuel par tranche complète de 50 hectares" unit="money" />\n        </CardContent></Card>\n      </TabsContent>\n\n      <TabsContent value="technique" className="space-y-3">
         <Card><CardHeader className="pb-3"><CardTitle className="text-base">Commissions techniques</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">
           <div className="md:col-span-2"><RuleEditor code={RULES.technical} label="Commission technique par intervention réalisée" unit="money" /></div>
         </CardContent></Card>
