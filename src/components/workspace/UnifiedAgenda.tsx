@@ -17,7 +17,7 @@ type Kind = "event" | "task" | "meeting" | "availability" | "payment";
 type Item = {
   id: string; rawId: string; kind: Kind; title: string; description: string | null; subtype: string;
   starts_at: string; ends_at: string; all_day: boolean; location: string | null; status: string;
-  recurrence_rule?: string | null; owner?: string | null; join_url?: string | null;
+  recurrence_rule?: string | null; owner?: string | null; assigned_to_profile_id?: string | null; participant_profile_ids?: string[]; visibility?: string | null; join_url?: string | null;
 };
 type ViewMode = "day" | "week" | "month" | "quarter" | "semester" | "year";
 
@@ -114,7 +114,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [e, t, a, pay] = await Promise.all([
+    const [e, t, a, pay, taskParticipants] = await Promise.all([
       (supabase as any).from("workspace_events")
         .select("id,title,description,event_type,starts_at,ends_at,all_day,location,status,recurrence_rule,linked_meeting_id,created_by_profile_id")
         .gte("ends_at", range.from.toISOString()).lte("starts_at", range.to.toISOString())
@@ -127,7 +127,8 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
         .select("id,profile_id,availability_type,starts_at,ends_at,note")
         .gte("ends_at", range.from.toISOString()).lte("starts_at", range.to.toISOString()).limit(1000),
       (supabase as any).from("paiements")
-        .select("id,montant,date_echeance,type_paiement,clients(nom_complet)").eq("statut", "en_attente")
+        .select("id,montant,date_echeance,type_paiement,clients(nom_complet)").eq("statut", "en_attente"),
+      (supabase as any).from("workspace_task_participants").select("task_id,profile_id")
         .not("date_echeance", "is", null).gte("date_echeance", dayKey(range.from)).lte("date_echeance", dayKey(range.to)).limit(1000),
     ]);
     if (e.error || t.error || a.error) {
@@ -139,13 +140,14 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
       ...((e.data || []) as any[]).filter(x => !(x.linked_meeting_id && meetingIds.has(x.linked_meeting_id))).map(x => ({
         id: x.id, rawId: x.id, kind: (x.event_type === "meeting" ? "meeting" : "event") as Kind, title: x.title, description: x.description,
         subtype: x.event_type, starts_at: x.starts_at, ends_at: x.ends_at, all_day: !!x.all_day, location: x.location,
-        status: x.status, recurrence_rule: x.recurrence_rule, owner: x.created_by_profile_id,
+        status: x.status, recurrence_rule: x.recurrence_rule, owner: x.created_by_profile_id, visibility: x.visibility,
       })),
       ...((t.data || []) as any[]).map(x => {
         const due = new Date(x.due_at);
         return { id: "t-" + x.id, rawId: x.id, kind: "task" as Kind, title: x.title, description: x.description, subtype: x.priority,
           starts_at: due.toISOString(), ends_at: new Date(due.getTime() + 30*60000).toISOString(), all_day: false, location: null,
-          status: x.status, owner: x.created_by_profile_id };
+          status: x.status, owner: x.created_by_profile_id, assigned_to_profile_id: x.assigned_to_profile_id,
+          participant_profile_ids: (taskParticipants.data || []).filter((p: any) => p.task_id === x.id).map((p: any) => p.profile_id) };
       }),
       ...((a.data || []) as any[]).map(x => ({
         id: "a-" + x.id, rawId: x.id, kind: "availability" as Kind,
@@ -242,13 +244,13 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
         const eventPayload = {
           title: name, description: description.trim() || null, event_type: subtype, visibility: participantIds.length ? "team" : visibility,
           starts_at: starts.toISOString(), ends_at: ends.toISOString(), all_day: allDay, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          location: location.trim() || null, status: "scheduled", created_by_profile_id: profileId,
+          location: location.trim() || null, status: "scheduled",
           recurrence_rule: repeat, reminder_offset_minutes: reminder === "none" ? null : Number(reminder), alarm_enabled: reminder !== "none",
           updated_at: new Date().toISOString(),
         };
         const request = editingId
           ? await (supabase as any).from("workspace_events").update(eventPayload).eq("id", editingId).select("id").single()
-          : await (supabase as any).from("workspace_events").insert(eventPayload).select("id").single();
+          : await (supabase as any).from("workspace_events").insert({ ...eventPayload, created_by_profile_id: profileId }).select("id").single();
         if (request.error) throw request.error;
         const eventId = editingId || request.data.id;
         const selectedParticipants = participantIds.filter(id => id !== profileId);
@@ -267,12 +269,12 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
         const selectedParticipants = participantIds.filter(id => id !== profileId);
         const taskPayload = {
           title: name, description: description.trim() || null, priority, due_at: due.toISOString(),
-          created_by_profile_id: profileId, assigned_to_profile_id: selectedParticipants[0] || profileId,
+          assigned_to_profile_id: selectedParticipants[0] || profileId,
           updated_at: new Date().toISOString(),
         };
         const request = editingId
           ? await (supabase as any).from("workspace_tasks").update(taskPayload).eq("id", editingId).select("id").single()
-          : await (supabase as any).from("workspace_tasks").insert(taskPayload).select("id").single();
+          : await (supabase as any).from("workspace_tasks").insert({ ...taskPayload, created_by_profile_id: profileId }).select("id").single();
         if (request.error) throw request.error;
         const taskId = editingId || request.data.id;
         if (editingId) {
@@ -327,6 +329,8 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
       return;
     }
     if (!["event", "task"].includes(item.kind)) return;
+    const canEdit = item.owner === profileId || (item.kind === "task" && (item.assigned_to_profile_id === profileId || item.participant_profile_ids?.includes(profileId)));
+    if (!canEdit) { toast.error("Vous ne pouvez pas modifier cet élément."); return; }
     setEditingId(item.rawId);
     setKind(item.kind);
     setTitle(item.title);
@@ -341,7 +345,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
     setPriority(item.kind === "task" ? item.subtype : "normal");
     setRepeat(item.recurrence_rule || "none");
     setReminder("15");
-    setVisibility("team");
+    setVisibility(item.visibility || "team");
     const table = item.kind === "task" ? "workspace_task_participants" : "workspace_event_participants";
     const key = item.kind === "task" ? "task_id" : "event_id";
     const { data, error } = await (supabase as any).from(table).select("profile_id").eq(key, item.rawId);
@@ -572,7 +576,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting }
             {selected.recurrence_rule && selected.recurrence_rule !== "none" && <p className="text-xs text-muted-foreground">{REPEATS.find(([v]) => v === selected.recurrence_rule)?.[1]}</p>}
           </div>
           <div className="flex flex-wrap justify-end gap-2 pt-2">
-            {["event", "task", "meeting"].includes(selected.kind) && (!selected.owner || selected.owner === profileId) && <Button size="sm" variant="outline" onClick={() => void editSelected()}>Modifier</Button>}
+            {(["event", "meeting"].includes(selected.kind) && selected.owner === profileId || selected.kind === "task" && (selected.owner === profileId || selected.assigned_to_profile_id === profileId || selected.participant_profile_ids?.includes(profileId))) && <Button size="sm" variant="outline" onClick={() => void editSelected()}>Modifier</Button>}
             {selected.kind === "task" && selected.status !== "done" && <Button size="sm" onClick={() => void completeTask()}><CheckCircle2 className="mr-1 h-4 w-4" />Terminer</Button>}
             {selected.kind !== "meeting" && selected.kind !== "payment" && (!selected.owner || selected.owner === profileId) && <Button size="sm" variant="outline" onClick={() => void removeSelected()}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>}
           </div>
