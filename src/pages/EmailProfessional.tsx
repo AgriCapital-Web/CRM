@@ -237,7 +237,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const content =     <div className="mx-auto flex w-full max-w-[1500px] min-w-0 flex-col gap-4 p-3 sm:p-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Mail className="h-6 w-6" /></div><div><h1 className="text-xl font-bold sm:text-2xl">Messagerie professionnelle</h1><p className="text-sm text-muted-foreground">Vos e-mails AgriCapital, directement dans le CRM.</p></div></div>
+        <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Mail className="h-6 w-6" /></div><div><h1 className="text-xl font-bold sm:text-2xl">Messagerie professionnelle</h1></div></div>
         <div className="flex flex-wrap items-center gap-2">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); }}><SelectTrigger className="w-[230px]"><SelectValue placeholder="Choisir une boîte" /></SelectTrigger><SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent></Select>}
           <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings className="mr-2 h-4 w-4" />Configuration</Button>
@@ -278,7 +278,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       </div>}
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
-        {selectedMailbox && <div className="space-y-3"><div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p><p className="text-xs text-muted-foreground">IMAP mail.agricapital.ci:993 SSL/TLS · SMTP mail.agricapital.ci:{selectedMailbox.smtp_port}</p></div><Label>Signature HTML</Label><textarea className="min-h-36 w-full rounded-md border bg-background p-3 text-sm" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} /><Button onClick={() => void updateSignature()}>Enregistrer la signature</Button></div>}
+        {selectedMailbox && <div className="space-y-3"><div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p></div><Label>Signature HTML</Label><textarea className="min-h-36 w-full rounded-md border bg-background p-3 text-sm" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} /><Button onClick={() => void updateSignature()}>Enregistrer la signature</Button></div>}
         <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><Input type="email" placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /><Input placeholder="Nom d'expéditeur" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div><Input type="password" placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} /><Button type="submit" disabled={connecting}>{connecting ? "Connexion…" : "Tester et ajouter"}</Button></form>
       </DialogContent></Dialog>
 
