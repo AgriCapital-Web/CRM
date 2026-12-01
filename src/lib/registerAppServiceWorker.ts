@@ -1,5 +1,5 @@
 const PREVIEW_HOSTS = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
-const BUILD_VERSION = "1.9.6";
+const BUILD_VERSION = "1.9.7";
 const ACCEPTED_VERSION_KEY = "agricapital-crm-update-accepted";
 
 function registrationAllowed() {
@@ -47,19 +47,24 @@ export async function registerAppServiceWorker() {
 
     let reloading = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (reloading || window.localStorage.getItem(ACCEPTED_VERSION_KEY) !== BUILD_VERSION) return;
+      if (reloading) return;
       reloading = true;
       window.location.reload();
     });
 
-    const notifyWaiting = () => {
-      if (isInstalledPwa() && registration.waiting && navigator.serviceWorker.controller) requestMandatoryUpdate(registration);
+    const activateWaitingWorker = () => {
+      if (!registration.waiting || !navigator.serviceWorker.controller) return;
+      if (isInstalledPwa()) requestMandatoryUpdate(registration);
+      else registration.waiting.postMessage({ type: "SKIP_WAITING" });
     };
+    const notifyWaiting = () => activateWaitingWorker();
     registration.addEventListener("updatefound", () => {
       const installing = registration.installing;
       if (!installing) return;
       installing.addEventListener("statechange", () => {
-        if (isInstalledPwa() && installing.state === "installed" && navigator.serviceWorker.controller) requestMandatoryUpdate(registration);
+        if (installing.state !== "installed" || !navigator.serviceWorker.controller) return;
+        if (isInstalledPwa()) requestMandatoryUpdate(registration);
+        else installing.postMessage({ type: "SKIP_WAITING" });
       });
     });
     notifyWaiting();
