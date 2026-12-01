@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import logoAgriCapital from "@/assets/logo-agricapital-v2.png";
 
 const Login = () => {
   const [username, setUsername] = useState("");
@@ -70,9 +71,9 @@ const Login = () => {
         
         <div className="relative z-10 flex w-full min-w-0 max-w-full flex-col items-center px-2 text-center">
           <img
-            src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official"
+            src={logoAgriCapital}
             alt="Logo officiel AgriCapital 360"
-            onError={(event) => { const image = event.currentTarget; if (!image.dataset.fallback) { image.dataset.fallback = "1"; image.src = "/images/Logo%20%20AgriCapital%20-360%C2%B0.jpg?v=20261024-fallback"; } }}
+            
             className="mx-auto mb-[clamp(1rem,3vh,2rem)] block h-auto w-[min(88vw,34rem)] max-w-full max-h-[55svh] rounded-lg bg-white p-2 object-contain shadow-2xl"
           />
           
@@ -91,7 +92,7 @@ const Login = () => {
 
         <div className="login-brand-mobile lg:hidden mb-5 w-full min-w-0 flex flex-col items-center px-1 py-2">
           <img
-            src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official"
+            src={logoAgriCapital}
             alt="AgriCapital 360"
             className="login-brand-mobile__logo mx-auto block h-auto max-w-[min(72vw,20rem)] object-contain"
           />
