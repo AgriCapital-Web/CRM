@@ -37,15 +37,6 @@ jobs:
           npm --version
           npm --version | grep -E '^12[.]'
 
-      - name: Régénérer le verrouillage npm à partir des dépendances déclarées
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Archiver le verrouillage npm vérifié
-        uses: actions/upload-artifact@v4
-        with:
-          name: regenerated-package-lock
-          path: package-lock.json
-
       - name: Vérifier la cohérence du verrouillage npm et installer
         run: npm ci
 
