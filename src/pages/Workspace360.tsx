@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import { formatUserShortName } from "@/lib/utils";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -156,7 +157,7 @@ function OrganizationTree({items}:{items:Row[]}) {
 }
 
 export default function Workspace360({ embedded = false }: { embedded?: boolean } = {}) {
- const {user,profile}=useAuth();
+ const {user,profile,loading:authLoading}=useAuth();
  const {capabilities,can}=usePermissions();
  const [tab,setTab]=useState<Tab>("agenda");
  const [eventOpen,setEventOpen]=useState(false);
@@ -347,5 +348,6 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
 
   {tab==="notifications"&&<Card><CardHeader><CardTitle>Centre de notifications</CardTitle></CardHeader><CardContent className="space-y-2">{notifications.map(n=><div key={n.id} className="flex items-start justify-between gap-3 rounded-lg border p-3"><div><p className="font-medium">{n.title}</p><p className="text-sm text-muted-foreground">{n.body||n.notification_type} · {fmt(n.created_at)}</p>{n.read_at&&<Badge variant="outline">Lue</Badge>}</div>{!n.read_at&&<Button size="sm" variant="outline" onClick={()=>void markRead(n)}>Marquer comme lue</Button>}</div>)}{!notifications.length&&<p className="text-sm text-muted-foreground">Aucune notification.</p>}</CardContent></Card>}
  </div>;
+  if (!authLoading && profile?.type_compte !== "interne") return <Navigate to="/connect" replace />;
   return embedded ? workspaceContent : <ProtectedRoute><MainLayout>{workspaceContent}</MainLayout></ProtectedRoute>;
 }
