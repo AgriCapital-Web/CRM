@@ -204,7 +204,7 @@ const Dashboard = () => {
         teamMembersRes,
         roleRowsRes
       ] = await Promise.all([
-        canClients || canTechnical || canPlantations
+        canClients || canTechnical || canPlantations || canCommercialTeamPerformance
           ? (supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,nombre_plantations,total_hectares,superficie_ha,region_id,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant")
           : Promise.resolve({ data: [], count: 0 }),
         canViewIndependentServiceCustomers
@@ -222,7 +222,7 @@ const Dashboard = () => {
         canClients || canPlantations
           ? (supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at")
           : Promise.resolve({ data: [] }),
-        canPlantations || canTechnical
+        canPlantations || canTechnical || canTechnicalTeamPerformance
           ? (supabase as any).from("plantations").select("id,id_unique,client_id,parcelle_id,lot_id,role_attribution,acquisition_id,superficie_ha,superficie_activee,surface_reellement_plantee,date_plantation,date_activation,statut_global,created_at,region_id,departement_id,village_nom,village,alerte_non_paiement,alerte_visite_retard,nombre_plants_prevus,nombre_plants_mis_en_terre,taux_reussite,localisation_gps_lat,localisation_gps_lng,prochaine_visite")
           : Promise.resolve({ data: [] }),
         canPayments
@@ -249,7 +249,7 @@ const Dashboard = () => {
         canPlantations || canClients
           ? (supabase as any).from("beneficiaire_attributions").select("id,client_id,statut,surface_attribuee_ha")
           : Promise.resolve({ data: [] }),
-        canTechnical || canPlantations
+        canTechnical || canPlantations || canTechnicalTeamPerformance
           ? (supabase as any).from("interventions_techniques").select("id,type_intervention,statut,date_intervention,plantation_id,client_id,agent_technique_id")
           : Promise.resolve({ data: [] }),
         canTechnical
