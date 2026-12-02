@@ -90,9 +90,19 @@ serve(async (req) => {
         .eq("type_paiement","REDEVANCE")
         .order("date_echeance",{ascending:true});
 
-      const overdue=(pending||[]).filter(p=>p.date_echeance && p.date_echeance<today);
-      const upcoming=(pending||[]).filter(p=>p.date_echeance && p.date_echeance>=today && p.date_echeance<=in3Days);
-      const arrears=overdue.reduce((s,p)=>s+Number(p.montant||0),0);
+      const currentDueDate=String(client.prochaine_echeance||"").slice(0,10);
+      const isCurrentDue=(payment:any)=>!currentDueDate || payment.date_echeance===currentDueDate;
+      const overdue=(pending||[]).filter(p=>p.date_echeance && p.date_echeance<today && isCurrentDue(p));
+      const upcoming=(pending||[]).filter(p=>p.date_echeance && p.date_echeance>=today && p.date_echeance<=in3Days && isCurrentDue(p));
+      const {data:paymentState,error:paymentStateError}=await supabase
+        .rpc("portal_current_payment_state",{_client_id:client.id});
+      if(paymentStateError) throw paymentStateError;
+      const statePiBalance=Number(paymentState?.paiement_initial?.solde||0);
+      const piOfficial=Number(paymentState?.paiement_initial?.montant_officiel||0);
+      const arrearsFromState=Number(paymentState?.mensualite?.montant_arriere||0);
+      const arrears=monthlyActive
+        ? (arrearsFromState>0 ? arrearsFromState : 0)
+        : overdue.reduce((s,p)=>s+Number(p.montant||0),0);
       const maxDue=overdue.length?overdue[0].date_echeance:null;
       const daysLate=maxDue?Math.max(1,Math.floor((Date.now()-new Date(maxDue).getTime())/86400000)):0;
 
@@ -104,8 +114,9 @@ serve(async (req) => {
       }
 
       if((mode==="upcoming"||mode==="both")) {
-        if(customActive && Number(initial.solde||0)>0) {
-          const solde=Number(initial.solde);
+        const soldeInitiale = piOfficial>0 ? statePiBalance : Number(initial.solde||0);
+        if(customActive && soldeInitiale>0) {
+          const solde=soldeInitiale;
           const message=`AgriCapital (notification automatique): solde du paiement initial de ${formatMontant(solde)} F CFA. Consultez votre situation sur pay.agricapital.ci.`;
         const sent=await sendRoutedNotification(supabase,client,{telephone:client.telephone},message,`solde-pi:${client.id}:${today}`);
           results.upcoming.push({client_id:client.id,type:"solde_pi",montant:solde,...sent});

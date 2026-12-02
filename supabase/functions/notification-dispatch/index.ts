@@ -1505,6 +1505,15 @@ async function runScheduledAutomations() {
     value.setUTCDate(value.getUTCDate() + days);
     return value.toISOString().slice(0, 10);
   };
+  const addMonths = (date: string, months: number) => {
+    const value = new Date(date + "T12:00:00.000Z");
+    const day = value.getUTCDate();
+    value.setUTCDate(1);
+    value.setUTCMonth(value.getUTCMonth() + months);
+    const lastDay = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 0)).getUTCDate();
+    value.setUTCDate(Math.min(day, lastDay));
+    return value.toISOString().slice(0, 10);
+  };
   const dayDiff = (later: string, earlier: string) =>
     Math.floor((Date.parse(later + "T00:00:00Z") - Date.parse(earlier + "T00:00:00Z")) / 86400000);
   const formatDate = (date: string) => {
@@ -1512,24 +1521,22 @@ async function runScheduledAutomations() {
     return day + "/" + month + "/" + year;
   };
 
-  // Règle métier : 30 jours = un mois. Seuls les clients officiels payants
-  // avec au moins une plantation activée sont concernés. Les bénéficiaires gratuits,
-  // propriétaires fonciers, fiches internes et plantations non activées sont exclus.
   const { data: clients, error: clientsError } = await admin.from("clients")
-    .select("id,id_unique,nom_complet,type_client,is_internal,statut_global,compte_actif,mensualite_montant,prochaine_echeance,contrat_debut_at")
+    .select("id,id_unique,nom_complet,type_client,is_internal,statut_global,compte_actif,mensualite_montant,prochaine_echeance,contrat_debut_at,jours_payes,taux_journalier_ha,total_hectares,paiement_personnalise")
     .in("type_client", ["client", "avec_terre"])
-    .eq("is_internal", false)
+    .or("is_internal.is.null,is_internal.eq.false")
     .eq("compte_actif", true)
-    .gt("mensualite_montant", 0)
-    .not("statut_global", "in", '("archive","supprime")')
     .limit(1000);
   if (clientsError) throw clientsError;
 
+  const clientIds = (clients || []).map((client: any) => client.id);
+  if (!clientIds.length) return results;
+
   const { data: plantations, error: plantationsError } = await admin.from("plantations")
-    .select("id,client_id,date_activation,statut,statut_global,superficie_ha")
-    .not("client_id", "is", null)
+    .select("id,client_id,acquisition_id,date_activation,statut,statut_global,superficie_ha,superficie_activee")
+    .in("client_id", clientIds)
     .not("date_activation", "is", null)
-    .limit(2000);
+    .limit(4000);
   if (plantationsError) throw plantationsError;
 
   const activeByClient = new Map<string, any[]>();
@@ -1541,20 +1548,132 @@ async function runScheduledAutomations() {
     activeByClient.set(plantation.client_id, list);
   }
 
-  for (const client of clients || []) {
-    const activePlantations = activeByClient.get(client.id) || [];
-    const monthlyAmount = Number(client.mensualite_montant || 0);
-    if (!activePlantations.length || monthlyAmount <= 0) continue;
+  const { data: acquisitions, error: acquisitionsError } = await admin.from("acquisitions")
+    .select("id,client_id,created_at,statut")
+    .in("client_id", clientIds)
+    .limit(4000);
+  if (acquisitionsError) throw acquisitionsError;
 
-    // Darius has an explicit, manually scheduled exception in the CRM. Respect it
-    // rather than recalculating from the older activation date or sending early.
+  const cancelledStatuses = new Set(["annule", "annulee", "annulée", "cancelled", "supprime", "supprimee", "supprimé", "refuse", "refusee", "refusé"]);
+  const acquisitionsByClient = new Map<string, any[]>();
+  const activeAcquisitions = (acquisitions || []).filter((item: any) =>
+    !cancelledStatuses.has(String(item.statut || "").toLowerCase()));
+  for (const acquisition of activeAcquisitions) {
+    const list = acquisitionsByClient.get(acquisition.client_id) || [];
+    list.push(acquisition);
+    acquisitionsByClient.set(acquisition.client_id, list);
+  }
+
+  const acquisitionIds = activeAcquisitions.map((item: any) => item.id);
+  const piDateByAcquisition = new Map<string, string>();
+  if (acquisitionIds.length) {
+    const { data: initialPayments, error: initialPaymentsError } = await admin.from("paiements")
+      .select("acquisition_id,date_paiement,created_at")
+      .in("acquisition_id", acquisitionIds)
+      .eq("statut", "valide")
+      .eq("est_paiement_initial", true)
+      .order("date_paiement", { ascending: true });
+    if (initialPaymentsError) throw initialPaymentsError;
+    for (const payment of initialPayments || []) {
+      const paymentDate = String(payment.date_paiement || payment.created_at || "").slice(0, 10);
+      if (payment.acquisition_id && paymentDate && !piDateByAcquisition.has(payment.acquisition_id)) {
+        piDateByAcquisition.set(payment.acquisition_id, paymentDate);
+      }
+    }
+  }
+
+  for (const client of clients || []) {
+    if (client.is_internal === true || /agricapital/i.test(String(client.nom_complet || ""))) continue;
+    const clientAcquisitions = acquisitionsByClient.get(client.id) || [];
+
+    // Les acquisitions sont calculées par hectare effectivement planté et par PI acquitté.
+    // Une avance ou une mensualité validée est déduite par acquisition avant tout rappel.
+    if (clientAcquisitions.length) {
+      let overdueAmount = 0;
+      let earliestOverdueDate: string | null = null;
+      let maxDaysLate = 0;
+      let nextDueDate: string | null = null;
+      let nextDueAmount = 0;
+
+      for (const acquisition of clientAcquisitions) {
+        const { data: state, error: stateError } = await admin.rpc("acquisition_current_payment_state", {
+          _acquisition_id: acquisition.id,
+        });
+        if (stateError) throw stateError;
+
+        const monthly = state?.mensualite || {};
+        const amountDue = Math.max(0, Number(monthly.montant_a_payer || 0));
+        const monthStart = piDateByAcquisition.get(acquisition.id) || String(acquisition.created_at || today).slice(0, 10);
+        const monthsElapsed = Math.max(0, Number(monthly.mensualites_arrivees || 0));
+        const calculatedDueDate = addMonths(monthStart, 1);
+        const effectiveDueDate = String(monthly.prochaine_echeance || addMonths(monthStart, monthsElapsed + 1)).slice(0, 10);
+
+        if (amountDue > 0 && effectiveDueDate < today) {
+          overdueAmount += amountDue;
+          if (!earliestOverdueDate || effectiveDueDate < earliestOverdueDate) earliestOverdueDate = effectiveDueDate;
+          maxDaysLate = Math.max(maxDaysLate, dayDiff(today, effectiveDueDate));
+        } else if (amountDue <= 0) {
+          const candidate = effectiveDueDate || calculatedDueDate;
+          if (!nextDueDate || candidate < nextDueDate) {
+            nextDueDate = candidate;
+            nextDueAmount = Math.max(0, Number(monthly.montant_prochaine_echeance || monthly.montant || 0));
+          }
+        }
+      }
+
+      const effectiveDate = earliestOverdueDate || nextDueDate;
+      if (effectiveDate && client.prochaine_echeance !== effectiveDate) {
+        const { error: dateError } = await admin.from("clients")
+          .update({ prochaine_echeance: effectiveDate }).eq("id", client.id);
+        if (dateError) throw dateError;
+      }
+
+      if (overdueAmount > 0 && earliestOverdueDate) {
+        const paymentKey = String(client.id) + ":" + clientAcquisitions.map((item: any) => item.id).sort().join(",") + ":" + earliestOverdueDate;
+        results.push(await runEvent("paiement_retard", {
+          client_id: client.id,
+          paiement_id: paymentKey,
+          montant: String(Math.round(overdueAmount)),
+          date_echeance: formatDate(earliestOverdueDate),
+          jours_retard: String(maxDaysLate),
+        }));
+      } else if (nextDueDate === plusDeuxJours && nextDueAmount > 0) {
+        const paymentKey = String(client.id) + ":" + clientAcquisitions.map((item: any) => item.id).sort().join(",") + ":" + nextDueDate;
+        results.push(await runEvent("paiement_echeance", {
+          client_id: client.id,
+          paiement_id: paymentKey,
+          montant: String(Math.round(nextDueAmount)),
+          date_echeance: formatDate(nextDueDate),
+        }));
+      }
+
+      await admin.rpc("actualiser_statut_client", { p_client_id: client.id });
+      continue;
+    }
+
+    const customMonthly = client.paiement_personnalise?.mensualite?.active === true
+      && Number(client.paiement_personnalise?.mensualite?.montant || 0) > 0;
+    if (customMonthly) {
+      // Les échéanciers personnalisés sont traités par les paiements en attente
+      // et leurs dates propres, pas par le calcul journalier standard.
+      await admin.rpc("actualiser_statut_client", { p_client_id: client.id });
+      continue;
+    }
+
+    const activePlantations = activeByClient.get(client.id) || [];
+    const activeArea = activePlantations.reduce((sum: number, plantation: any) =>
+      sum + Math.max(0, Number(plantation.superficie_activee ?? plantation.superficie_ha ?? 0)), 0);
+    if (activeArea <= 0) continue;
+
+    // Darius conserve son échéancier exceptionnel saisi manuellement.
     const isDarius = client.id_unique === "AC_C000002" ||
       String(client.nom_complet || "").toLocaleUpperCase("fr-FR").includes("DARIUS");
     if (isDarius && client.prochaine_echeance) {
       const dueDate = String(client.prochaine_echeance).slice(0, 10);
       const paymentKey = String(client.id) + ":" + dueDate;
       const context = {
-        client_id: client.id, paiement_id: paymentKey, montant: String(Math.round(monthlyAmount)),
+        client_id: client.id, paiement_id: paymentKey,
+        montant: String(Math.round(Number(client.mensualite_montant || 0))),
         date_echeance: formatDate(dueDate),
       };
       if (dueDate < today) {
@@ -1568,44 +1687,48 @@ async function runScheduledAutomations() {
     }
 
     const activationDate = activePlantations
-      .map((plantation) => String(plantation.date_activation).slice(0, 10))
+      .map((plantation: any) => String(plantation.date_activation).slice(0, 10))
       .sort()[0];
     const baseDate = String(client.contrat_debut_at || activationDate).slice(0, 10);
-    const firstDueDate = addDays(baseDate, 30);
-    let overdueDueDate: string | null = null;
-    let upcomingDueDate: string;
+    const totalArea = Math.max(0, Number(client.total_hectares || activeArea));
+    const dailyRatePerHa = Math.max(0, Number(client.taux_journalier_ha || 0));
+    const dailyRate = dailyRatePerHa > 0
+      ? dailyRatePerHa * activeArea
+      : (Number(client.mensualite_montant || 0) / Math.max(totalArea, activeArea, 0.0001) / 30) * activeArea;
+    const monthlyAmount = dailyRate * 30;
+    if (monthlyAmount <= 0) continue;
 
-    if (firstDueDate > today) {
-      upcomingDueDate = firstDueDate;
-    } else {
-      const elapsed = Math.max(0, dayDiff(today, firstDueDate));
-      const cyclesElapsed = Math.floor(elapsed / 30);
-      overdueDueDate = addDays(firstDueDate, cyclesElapsed * 30);
-      upcomingDueDate = addDays(overdueDueDate, 30);
-    }
+    const paidDays = Math.max(0, Number(client.jours_payes || 0));
+    const elapsedDays = Math.max(0, dayDiff(today, baseDate));
+    const nextDueDate = addDays(baseDate, Math.max(30, paidDays));
+    const daysLate = nextDueDate < today ? dayDiff(today, nextDueDate) : 0;
+    const uncoveredDays = Math.max(0, elapsedDays - paidDays);
+    const arrearsAmount = Math.max(0, uncoveredDays * dailyRate);
 
-    // Store the next scheduled 30-day due date for the CRM UI.
-    if (client.prochaine_echeance !== upcomingDueDate) {
+    if (client.prochaine_echeance !== nextDueDate) {
       const { error: dateError } = await admin.from("clients")
-        .update({ prochaine_echeance: upcomingDueDate }).eq("id", client.id);
+        .update({ prochaine_echeance: nextDueDate }).eq("id", client.id);
       if (dateError) throw dateError;
     }
 
-    if (overdueDueDate && overdueDueDate < today) {
-      const paymentKey = String(client.id) + ":" + overdueDueDate;
+    if (daysLate > 0 && uncoveredDays > 0 && arrearsAmount > 0) {
       results.push(await runEvent("paiement_retard", {
-        client_id: client.id, paiement_id: paymentKey,
-        montant: String(Math.round(monthlyAmount)), date_echeance: formatDate(overdueDueDate),
-        jours_retard: String(dayDiff(today, overdueDueDate)),
+        client_id: client.id,
+        paiement_id: String(client.id) + ":" + nextDueDate,
+        montant: String(Math.round(arrearsAmount)),
+        date_echeance: formatDate(nextDueDate),
+        jours_retard: String(daysLate),
       }));
-    }
-    if (upcomingDueDate === plusDeuxJours) {
-      const paymentKey = String(client.id) + ":" + upcomingDueDate;
+    } else if (nextDueDate === plusDeuxJours) {
       results.push(await runEvent("paiement_echeance", {
-        client_id: client.id, paiement_id: paymentKey,
-        montant: String(Math.round(monthlyAmount)), date_echeance: formatDate(upcomingDueDate),
+        client_id: client.id,
+        paiement_id: String(client.id) + ":" + nextDueDate,
+        montant: String(Math.round(monthlyAmount)),
+        date_echeance: formatDate(nextDueDate),
       }));
     }
+
+    await admin.rpc("actualiser_statut_client", { p_client_id: client.id });
   }
 
   const { data: scheduled, error: scheduledError } = await admin.from("notification_campaigns").select("id")
@@ -1614,7 +1737,6 @@ async function runScheduledAutomations() {
   for (const campaign of scheduled || []) results.push(await runCampaign(campaign.id));
   return results;
 }
-
 const BRAND_LOGO_URL = "https://www.agricapital.ci/logo-agricapital.png";
 function escapeEmailHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
