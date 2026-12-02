@@ -1,5 +1,5 @@
 const PREVIEW_HOSTS = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
-const BUILD_VERSION = "1.9.8";
+export const APP_APP_BUILD_VERSION = "1.9.10";
 const ACCEPTED_VERSION_KEY = "agricapital-crm-update-accepted";
 
 function registrationAllowed() {
@@ -24,7 +24,7 @@ function isInstalledPwa() {
 
 function requestMandatoryUpdate(registration?: ServiceWorkerRegistration) {
   window.dispatchEvent(new CustomEvent("agri:pwa-update-required", {
-    detail: { registration, version: BUILD_VERSION },
+    detail: { registration, version: APP_BUILD_VERSION },
   }));
 }
 
@@ -37,9 +37,6 @@ export async function registerAppServiceWorker() {
 
   try {
     const hadController = Boolean(navigator.serviceWorker.controller);
-    const accepted = window.localStorage.getItem(ACCEPTED_VERSION_KEY);
-    if (!hadController) window.localStorage.setItem(ACCEPTED_VERSION_KEY, BUILD_VERSION);
-    else if (isInstalledPwa() && accepted !== BUILD_VERSION) requestMandatoryUpdate(undefined);
 
     const registration = await navigator.serviceWorker.register("/sw.js", {
       scope: "/", updateViaCache: "none",
@@ -102,7 +99,7 @@ export async function acceptMandatoryPwaUpdate(registration?: ServiceWorkerRegis
     });
     waiting = target.waiting;
   }
-  window.localStorage.setItem(ACCEPTED_VERSION_KEY, BUILD_VERSION);
+  window.localStorage.setItem(ACCEPTED_VERSION_KEY, APP_BUILD_VERSION);
   if (waiting) { waiting.postMessage({ type: "SKIP_WAITING" }); return; }
   // Aucun nouveau worker n’est en attente : recharger la version publiée sans effacer les données locales.
   window.location.reload();
