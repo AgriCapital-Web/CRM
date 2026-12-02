@@ -77,11 +77,12 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const phone = String(currentProfile?.telephone || currentProfile?.telephone_mobile || currentProfile?.phone || "").trim();
     const position = String(currentProfile?.poste || currentProfile?.fonction || "Équipe AgriCapital").trim();
     const safe = (value: string) => escapeHtml(value);
-    const avatar = '<img src="cid:agricapital-profile-photo" alt="' + safe(fullName) + '" width="68" style="width:68px;height:68px;object-fit:cover;border-radius:50%;display:block">';
-    return '<table cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse"><tr><td style="padding-right:14px;vertical-align:top">' + avatar + '</td><td style="border-left:3px solid #087443;padding-left:14px;vertical-align:top"><strong style="font-size:15px;color:#075b37">' + safe(fullName) + '</strong><br><span style="font-size:12px;color:#64756b">' + safe(position) + '</span><br><strong style="font-size:12px;color:#075b37">AGRICAPITAL SARL</strong><br>' + (address ? '<a href="mailto:' + safe(address) + '" style="font-size:12px;color:#075b37">' + safe(address) + '</a><br>' : '') + (phone ? '<span style="font-size:12px;color:#475569">' + safe(phone) + '</span><br>' : '') + '<a href="https://www.agricapital.ci" style="font-size:12px;color:#075b37">www.agricapital.ci</a></td></tr></table>';
+    const avatar = currentProfile?.photo_url ? '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="' + safe(fullName) + '" width="60" height="60" style="width:60px;height:60px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td>' : '';
+    const logo = '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" width="76" style="width:76px;max-width:76px;height:auto;display:block"></td>';
+    return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;max-width:480px"><tr>' + avatar + logo + '<td style="border-left:3px solid #087443;padding:2px 0 2px 12px;vertical-align:middle"><strong style="font-size:14px;line-height:1.3;color:#075b37">' + safe(fullName) + '</strong><br><span style="font-size:12px;color:#64756b">' + safe(position) + '</span><br><strong style="font-size:12px;color:#075b37">AGRICAPITAL SARL</strong><br>' + (address ? '<a href="mailto:' + safe(address) + '" style="font-size:12px;color:#075b37;text-decoration:none">' + safe(address) + '</a><br>' : '') + (phone ? '<span style="font-size:12px;color:#475569">' + safe(phone) + '</span><br>' : '') + '<a href="https://www.agricapital.ci" style="font-size:12px;color:#075b37;text-decoration:none">www.agricapital.ci</a></td></tr></table>';
   }, [currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, currentProfile?.telephone, currentProfile?.telephone_mobile, currentProfile?.phone, currentProfile?.poste, currentProfile?.fonction, connectionEmail]);
   const signaturePreviewHtml = useMemo(() => (signatureHtml || generatedSignature)
-    .replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png")
+    .replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=")
     .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png"}"`),
     [signatureHtml, generatedSignature, signaturePhotoUrl]);
 
@@ -190,7 +191,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setTo(reply ? reply.from : "");
     setCc(""); setBcc("");
     setSubject(reply ? (/^re:/i.test(reply.subject) ? reply.subject : `Re: ${reply.subject}`) : "");
-    const signatureFallback = refreshedPhoto || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
+    const signatureFallback = refreshedPhoto || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
     const signature = (selectedMailbox?.signature_html || signatureHtml || "")
       .replace(/cid:agricapital-profile-photo/g, signatureFallback)
       .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signatureFallback}"`);
