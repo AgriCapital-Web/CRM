@@ -47,9 +47,9 @@ export default function AgriCapitalConnect() {
   const canViewMessaging = can("messagerie.view");
   const profileId = profile?.id as string | undefined;
   const initialModule = searchParams.get("module");
-  const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "meetings" ? "activities" : initialModule;
+  const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "meetings" ? "activities" : initialModule === "mail" && !canViewMessaging ? null : initialModule;
   const [tab, setTab] = useState(normalizedInitialModule || (canViewMessaging ? "activities" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation"));
-  useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "meetings" ? "activities" : requested; setTab(module || (canViewMessaging ? "activities" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation")); }, [searchParams, canViewMessaging]);
+  useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "meetings" ? "activities" : requested === "mail" && !canViewMessaging ? null : requested; setTab(module || (canViewMessaging ? "activities" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation")); }, [searchParams, canViewMessaging]);
   const changeTab = (value: string) => { setTab(value); setSearchParams({ module: value }); };
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -386,12 +386,12 @@ export default function AgriCapitalConnect() {
                 <TabsTrigger value="organisation" aria-label="Organisation" title="Organisation" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Users className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Organisation</span></TabsTrigger>
                 <TabsTrigger value="rh" aria-label="Suivi RH" title="Suivi RH" className="h-10 min-w-10 shrink-0 gap-2 px-3"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Suivi RH</span></TabsTrigger>
               </>}
-              <TabsTrigger value="mail" aria-label="Mail professionnel" title="Mail professionnel" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Mail className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Mail professionnel</span></TabsTrigger>
+              {canViewMessaging && <TabsTrigger value="mail" aria-label="Messagerie professionnelle" title="Messagerie professionnelle" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Mail className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Messagerie</span></TabsTrigger>}
               {can("documents.view") && <TabsTrigger value="documents" aria-label="Documents et édition" title="Documents et édition" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Files className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Documents & édition</span></TabsTrigger>}
               {can("finance.view") && <TabsTrigger value="budgets" aria-label="Planification et budgets" title="Planification et budgets" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Files className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Planification & budgets</span></TabsTrigger>}
               {can("decision_center.view") && <TabsTrigger value="intelligence" aria-label="Centre de décision" title="Centre de décision" className="h-10 min-w-10 shrink-0 gap-2 px-3"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Centre de décision</span></TabsTrigger>}
             </TabsList>
-            <TabsContent value="mail" className="mt-3 min-w-0"><EmailProfessional embedded /></TabsContent>
+            {canViewMessaging && <TabsContent value="mail" className="mt-3 min-w-0"><EmailProfessional embedded /></TabsContent>}
             <TabsContent value="activities" className="mt-3 min-w-0 space-y-3">
               <Agri360Overview profileId={profileId} meetings={meetings} />
               <Card className="min-w-0 border-primary/20">
