@@ -41,6 +41,9 @@ type MonthlyGeoRecord = {
   localite?: string | null;
   village_nom?: string | null;
   village?: string | null;
+  commercial_id?: string | null;
+  created_by?: string | null;
+  parcelle_id?: string | null;
 };
 type MonthlyZoneAssignment = {
   user_id?: string | null;
