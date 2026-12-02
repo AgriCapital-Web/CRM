@@ -637,3 +637,29 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Aucun changement de schéma Supabase n’est requis par ces évolutions d’interface ; aucune migration de données métier n’est appliquée dans cette version.
 - Contrôles de validation et déploiement : à compléter après CI et vérification de la version en production.
 - Règle de livraison : chaque version et chaque évolution fonctionnelle doivent désormais être inscrites dans cette feuille de route et dans le journal de versions, avec fichiers concernés, migration éventuelle, tests, commit et statut du déploiement.
+
+
+## Vérification publique des cartes — 2 décembre 2026
+
+### Diagnostic confirmé
+- Le dépôt `AgriCapital-Web/CRM` contient le module `src/pages/VerificationCarte.tsx`, appelé par les routes `/verify` et `/verify/:code`.
+- Les QR codes de `src/components/cartes/CartePersonnel.tsx` pointent vers `https://verify.agricapital.ci/verify/{code}`.
+- Avant correction, la route `/` affichait toujours `Index` (connexion CRM), y compris sur le sous-domaine `verify.agricapital.ci`. Le sous-domaine doit afficher directement `VerificationCarte`.
+- `src/lib/registerAppServiceWorker.ts` exclut déjà explicitement `verify.agricapital.ci` du service worker. La page `/verify/:code` reste disponible sur l'origine `app.agricapital.ci` dans la PWA CRM.
+- La fonction Edge `verifier-carte` est active (version 69, `verify_jwt=false`) et utilise `SUPABASE_SERVICE_ROLE_KEY` pour appeler la RPC. La fonction SQL `public.verifier_carte(text)` est exécutable par `service_role`, non exécutable par `anon`/utilisateurs authentifiés directement.
+- Contrôle SQL : 21 cartes au total, 21 actives, 21 avec code de vérification. Aucune migration ni modification de données métier requise.
+
+### DNS et hébergement
+- `verify.agricapital.ci` est déjà rattaché au projet Vercel `crm` et marqué `verified=true`.
+- La zone `agricapital.ci` utilise cependant les serveurs DNS externes `dns1.tpecloud.top` et `dns2.tpecloud.top`. Les enregistrements consultés dans la zone DNS Vercel ne sont donc pas la preuve de publication chez TPECloud.
+- Configuration recommandée par Vercel pour le sous-domaine : CNAME, nom/hôte `verify`, cible `b62bfa6aecce97b5.vercel-dns-017.com.`.
+- Le contrôle Vercel signale également un conflit A sur le domaine racine `agricapital.ci` (valeur observée : `91.204.209.51`). Ne pas modifier cet enregistrement racine dans le cadre de cette correction : il peut desservir le site principal. Le CNAME du sous-domaine est l'action ciblée.
+- La zone DNS étant gérée par TPECloud, la publication effective du CNAME doit être faite dans leur gestionnaire DNS. Le déploiement applicatif ne peut pas créer cet enregistrement chez le fournisseur externe.
+
+### Correction applicative — version 2.0.2
+- `src/App.tsx` : la racine de `verify.agricapital.ci` affiche désormais directement `VerificationCarte`. La racine des autres domaines conserve son comportement existant (connexion CRM).
+- L'invite d'installation PWA est masquée sur le sous-domaine de vérification. Le service worker reste désactivé sur cet hôte.
+- La route QR `/verify/:code` est conservée, et la route reste accessible dans la PWA CRM via `app.agricapital.ci/verify/:code`.
+- Version package/manifeste/affichage : 2.0.2 ; cache PWA : `agricapital-crm-v51`.
+- Aucune migration Supabase.
+- Build, déploiement Vercel et test final du domaine public : à confirmer après publication DNS.

@@ -53,6 +53,8 @@ import AgriCapitalIntelligence from "./pages/AgriCapitalIntelligence";
 import ExternalMeetingGuest from "./pages/ExternalMeetingGuest";
 
 import NotFound from "./pages/NotFound";
+const IS_CARD_VERIFICATION_HOST = typeof window !== "undefined" && window.location.hostname.toLowerCase() === "verify.agricapital.ci";
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -76,7 +78,7 @@ const DomainRouter = () => {
   return (
       <Routes>
       {/* Page d'accueil = Login */}
-      <Route path="/" element={<Index />} />
+      <Route path="/" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <Index />} />
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
@@ -166,7 +168,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <InstallPrompt />
+          {!IS_CARD_VERIFICATION_HOST && <InstallPrompt />}
           <RequiredPwaUpdate />
           <DomainRouter />
         </BrowserRouter>

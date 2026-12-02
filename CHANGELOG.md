@@ -2,6 +2,25 @@
 
 Ce journal est maintenu à chaque livraison. Chaque entrée précise les changements fonctionnels, les éventuelles migrations, les vérifications et le statut de production.
 
+## 2.0.2 — 2 décembre 2026
+
+### Vérification des cartes professionnelles
+- Sur l'hôte `verify.agricapital.ci`, la racine `/` affiche directement la page publique de vérification au lieu de la connexion CRM.
+- Les QR codes conservent leur URL `/verify/{code}`. La page reste également accessible depuis l'application et la PWA sur `app.agricapital.ci`.
+- Le sous-domaine de vérification ne propose pas l'installation PWA et ne reçoit pas le service worker CRM.
+
+### Contrôles
+- Fonction Supabase `verifier-carte` active, version 69, appelée côté serveur avec la clé de service.
+- Fonction SQL `verifier_carte(text)` exécutable par `service_role`, non exécutable directement par `anon`.
+- Registre contrôlé : 21 cartes, toutes actives et dotées d'un code de vérification.
+- Aucune migration Supabase requise.
+- DNS externe à publier chez TPECloud : CNAME `verify` vers `b62bfa6aecce97b5.vercel-dns-017.com.`. La configuration DNS Vercel indique que le domaine est vérifié mais que la zone reste hébergée chez TPECloud ; la publication du CNAME reste nécessaire avant validation publique du sous-domaine.
+
+### Version et PWA
+- Version applicative et manifeste : 2.0.2.
+- Cache du service worker : `agricapital-crm-v51`.
+- Déploiement et contrôle de production : en attente.
+
 ## 2.0.1 — 2 décembre 2026
 
 ### Formulaire client
