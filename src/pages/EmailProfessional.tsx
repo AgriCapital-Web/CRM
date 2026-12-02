@@ -113,8 +113,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       headers: { Authorization: `Bearer ${session.access_token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "La messagerie n'a pas pu traiter la demande.");
+    const raw = await response.text();
+    let result: any = {};
+    try { result = raw ? JSON.parse(raw) : {}; } catch {
+      const trace = response.headers.get("x-vercel-id");
+      throw new Error(`Le serveur de messagerie a renvoyé une réponse invalide (HTTP ${response.status}).${trace ? ` Référence : ${trace}.` : ""}`);
+    }
+    if (!response.ok) {
+      const trace = response.headers.get("x-vercel-id");
+      throw new Error([result.error || `Erreur HTTP ${response.status}.`, trace ? `Référence : ${trace}.` : ""].filter(Boolean).join(" "));
+    }
     return result;
   }, []);
 
