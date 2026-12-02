@@ -37,3 +37,8 @@ Ces fichiers sont des instantanés des sources actuellement déployées, récup�
 | `wave-verification` | 11 | non | 1 |
 
 Les fichiers sont conservés sous `migration/recovered-edge-functions/app/` avec leur structure de fichiers renvoyée par Supabase. Ne pas redéployer directement ces snapshots sur Supabase ni les convertir mécaniquement en API Node.js : leurs dépendances, autorisations, variables d'environnement, appels aux schémas et comportements doivent être audités.
+
+
+## Vérification des migrations SQL historiques
+
+La base Supabase principale conserve les instructions SQL historiques dans `supabase_migrations.schema_migrations.statements`. Les 939 versions de l'historique qui n'avaient pas de fichier correspondant dans le dépôt ont été récupérées en lecture seule et archivées sous `migration/recovered-sql-history/app/`. Ces archives ne doivent jamais être rejouées.
