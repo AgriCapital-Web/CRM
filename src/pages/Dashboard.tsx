@@ -172,6 +172,7 @@ const Dashboard = () => {
   const [topClients, setTopClients] = useState<any[]>([]);
   const [regional, setRegional] = useState<any[]>([]);
   const [teamPerformance, setTeamPerformance] = useState<any[]>([]);
+  const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ zone: null, team: null, commercial: null, technician: null, mobilizer: null });
   const fetchStats = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -696,6 +697,66 @@ const Dashboard = () => {
           });
         });
         setTeamPerformance([...teamMap.values()].sort((a,b)=>(b.clients+b.interventions)-(a.clients+a.interventions)).slice(0,10));
+
+        // Classement du mois en cours : les scores reposent uniquement sur des
+        // opérations datées et attribuées à un collaborateur ou à une équipe.
+        const profileName = (id: string) => {
+          const p = profileByUser.get(id) || profileById.get(id);
+          return String((p as any)?.nom_complet || (p as any)?.username || "Collaborateur");
+        };
+        const monthClients = commercialClients.filter((cl: any) => String(cl.created_at || "").slice(0, 7) === currentMonth);
+        const monthInterventions = interventions.filter((item: any) => String(item.date_intervention || "").slice(0, 7) === currentMonth);
+        const commercialScores = new Map<string, number>();
+        monthClients.forEach((cl: any) => {
+          const id = String(cl.commercial_id || cl.created_by || "");
+          if (id) commercialScores.set(id, (commercialScores.get(id) || 0) + 1);
+        });
+        const technicianScores = new Map<string, number>();
+        monthInterventions.forEach((item: any) => {
+          const id = String(item.agent_technique_id || "");
+          if (id) technicianScores.set(id, (technicianScores.get(id) || 0) + 1);
+        });
+        const mobilizerScores = new Map<string, number>();
+        leads.filter((lead: any) => String(lead.created_at || "").slice(0, 7) === currentMonth && /foncier|proprietaire|parcelle/i.test(String(lead.type_lead || ""))).forEach((lead: any) => {
+          const id = String(lead.assigned_to || "");
+          if (id) mobilizerScores.set(id, (mobilizerScores.get(id) || 0) + 1);
+        });
+        const monthlyTeamScores = new Map<string, any>();
+        const addTeamScore = (personId: string, expectedType: string) => {
+          const p = profileByUser.get(personId) || profileById.get(personId);
+          const keys = [personId, String((p as any)?.id || ""), String((p as any)?.user_id || "")].filter(Boolean);
+          const teamIds = keys.reduce((set, key) => {
+            (teamsByMember.get(key) || new Set<string>()).forEach((id) => set.add(id));
+            return set;
+          }, new Set<string>());
+          teamIds.forEach((teamId) => {
+            if (teamTypeById.get(teamId) !== expectedType) return;
+            const row = monthlyTeamScores.get(teamId) || { id: teamId, nom: teamNameById.get(teamId) || "Équipe", score: 0 };
+            row.score += 1;
+            monthlyTeamScores.set(teamId, row);
+          });
+        };
+        monthClients.forEach((cl: any) => addTeamScore(String(cl.commercial_id || cl.created_by || ""), "commercial"));
+        monthInterventions.forEach((item: any) => addTeamScore(String(item.agent_technique_id || ""), "technique"));
+        const zoneScores = new Map<string, number>();
+        plantations.filter((item: any) => String(item.date_plantation || item.date_activation || item.created_at || "").slice(0, 7) === currentMonth).forEach((item: any) => {
+          const id = String(item.region_id || "");
+          if (id) zoneScores.set(id, (zoneScores.get(id) || 0) + 1);
+        });
+        const regionNames = new Map(regions.map((region: any) => [String(region.id), String(region.nom || "Zone")]));
+        const best = (scores: Map<string, number>, kind: string) => {
+          const entry = [...scores.entries()].sort((a, b) => b[1] - a[1])[0];
+          return entry ? { name: profileName(entry[0]), score: entry[1], kind } : null;
+        };
+        const bestZoneEntry = [...zoneScores.entries()].sort((a, b) => b[1] - a[1])[0];
+        const bestTeam = [...monthlyTeamScores.values()].sort((a, b) => b.score - a.score)[0] || null;
+        setMonthlyHighlights({
+          zone: bestZoneEntry ? { name: regionNames.get(bestZoneEntry[0]) || "Zone", score: bestZoneEntry[1] } : null,
+          team: bestTeam,
+          commercial: best(commercialScores, "client(s) attribué(s)"),
+          technician: best(technicianScores, "intervention(s) réalisée(s)"),
+          mobilizer: best(mobilizerScores, "lead(s) foncier(s) suivi(s)"),
+        });
       }
 
       // Le pilotage technique couvre toutes les plantations et tous les parcours visibles,
@@ -1073,9 +1134,11 @@ const Dashboard = () => {
                 </section>
               )}
 
+              <section aria-labelledby="dashboard-ops-performance" className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-border bg-muted/20 p-3 shadow-sm sm:p-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="md:col-span-2 xl:col-span-3"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Pilotage opérationnel & performance</h2><p className="mt-1 text-xs text-muted-foreground">Activité terrain, répartition des résultats et classement du mois.</p></div>
               {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
-                <section aria-labelledby="dashboard-operations" className="space-y-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
-                  <div><h2 id="dashboard-operations" className="text-lg font-extrabold uppercase tracking-wide">Opérations et suivi technique</h2></div>
+                <section aria-labelledby="dashboard-operations" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
+                  <div><h3 id="dashboard-operations" className="text-sm font-bold">Opérations & suivi technique</h3></div>
                 <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
                   <Card>
                     <CardHeader><CardTitle className="text-base flex items-center gap-2"><Tractor className="h-5 w-5 text-primary" />Parcours de plantation</CardTitle></CardHeader>
@@ -1093,10 +1156,10 @@ const Dashboard = () => {
                 </section>
               )}
 
-              <section aria-labelledby="dashboard-performance" className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm md:grid-cols-2 xl:grid-cols-3 sm:p-4">
-                <div className="md:col-span-2 xl:col-span-3"><h2 id="dashboard-performance" className="text-lg font-extrabold uppercase tracking-wide">Performance et répartition</h2></div>
+              <section aria-labelledby="dashboard-performance" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
+                <h3 id="dashboard-performance" className="mb-3 text-sm font-bold">Répartition & équipes</h3>
 {teamPerformance.length > 0 && (
-                <div className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4 md:col-span-2 xl:col-span-3">
+                <div className="min-w-0 rounded-xl border border-border bg-card p-2.5 sm:p-3">
                   <h3 className="mb-3 text-sm font-semibold">Équipes</h3>
                   <div className="space-y-2">
                     <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(70px,.6fr)_minmax(90px,.8fr)_minmax(90px,.8fr)] gap-3 border-b pb-2 text-[11px] font-semibold text-muted-foreground sm:grid">
@@ -1132,6 +1195,21 @@ const Dashboard = () => {
 
 
 
+              </section>
+
+              <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
+                <div className="mb-3 flex items-center justify-between gap-2"><div><h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Zones & équipes du mois</h3><p className="text-[11px] text-muted-foreground">Meilleur résultat enregistré sur le mois en cours</p></div><Award className="h-5 w-5 shrink-0 text-amber-500" /></div>
+                <div className="space-y-2">
+                  {monthlyHighlights.zone && <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50/70 px-2.5 py-2"><span className="text-xs font-medium text-emerald-900">Zone en tête</span><strong className="text-xs text-emerald-900">{monthlyHighlights.zone.name} · {monthlyHighlights.zone.score} plantation(s)</strong></div>}
+                  {monthlyHighlights.team && <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-50/70 px-2.5 py-2"><span className="text-xs font-medium text-sky-900">Meilleure équipe</span><strong className="text-xs text-sky-900">{monthlyHighlights.team.nom} · {monthlyHighlights.team.score} action(s)</strong></div>}
+                  {[
+                    ["Meilleur commercial", monthlyHighlights.commercial],
+                    ["Meilleur technicien", monthlyHighlights.technician],
+                    ["Mobilisateur foncier", monthlyHighlights.mobilizer],
+                  ].filter(([, item]) => Boolean(item)).map(([label, item]: any) => <div key={label} className="flex items-center justify-between gap-2 border-b border-border/60 py-1.5 last:border-0"><span className="min-w-0 truncate text-xs text-muted-foreground">{label}</span><span className="min-w-0 text-right text-xs font-semibold">{item.name} <span className="font-normal text-muted-foreground">· {item.score} {item.kind}</span></span></div>)}
+                  {!monthlyHighlights.zone && !monthlyHighlights.team && !monthlyHighlights.commercial && !monthlyHighlights.technician && !monthlyHighlights.mobilizer && <p className="rounded-lg bg-muted/40 px-3 py-4 text-center text-xs text-muted-foreground">Les classements apparaîtront dès qu’une activité datée sera enregistrée ce mois-ci.</p>}
+                </div>
+              </section>
               </section>
 
               {(canPlantations || canClients || canPayments || canTechnical || canLeads) && (
