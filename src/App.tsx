@@ -97,6 +97,7 @@ const DomainRouter = () => {
       {/* Formulaire public prospects */}
       <Route path="/leads/public" element={<PublicLead />} />
       <Route path="/remuneration" element={<RemunerationPublique />} />
+      <Route path="/remuneration/:profile" element={<RemunerationPublique />} />
       <Route path="/rejoindre-reunion" element={<ExternalMeetingGuest />} />
 
       {/* Vérification publique d'une carte du personnel (QR code) */}
