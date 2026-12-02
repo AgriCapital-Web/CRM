@@ -777,15 +777,14 @@ const Dashboard = () => {
           const teamIds = new Set<string>();
           keys.forEach((key) => (teamsByMember.get(key) || new Set<string>()).forEach((id) => teamIds.add(id)));
           teamIds.forEach((teamId) => {
-            const expectedType = kind === "sale" ? "commercial" : "technique";
-            if (teamTypeById.get(teamId) !== expectedType) return;
+            const rawType = normalizeGeoName(teamTypeById.get(teamId) || "");
             const rawTeamName = String(teamNameById.get(teamId) || "");
             const teamAreaName = rawTeamName.replace(/_[CT]\d+$/i, "").replace(/[_-]+/g, " ").trim();
-            const teamTypeLabel = expectedType === "commercial" ? "équipe commerciale" : "équipe technique";
+            const teamTypeLabel = rawType.includes("commercial") ? "équipe commerciale" : rawType.includes("technique") ? "équipe technique" : rawType ? "équipe " + rawType : "équipe";
             const row = monthlyTeamScores.get(teamId) || {
               id: teamId,
               nom: teamAreaName ? teamAreaName + " — " + teamTypeLabel : teamTypeLabel,
-              type: expectedType,
+              type: rawType || "equipe",
               score: 0,
               sales: 0,
               interventions: 0,
