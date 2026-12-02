@@ -1522,7 +1522,7 @@ async function runScheduledAutomations() {
   };
 
   const { data: clients, error: clientsError } = await admin.from("clients")
-    .select("id,id_unique,nom_complet,type_client,is_internal,statut_global,compte_actif,mensualite_montant,prochaine_echeance,contrat_debut_at,jours_payes,taux_journalier_ha,total_hectares")
+    .select("id,id_unique,nom_complet,type_client,is_internal,statut_global,compte_actif,mensualite_montant,prochaine_echeance,contrat_debut_at,jours_payes,taux_journalier_ha,total_hectares,paiement_personnalise")
     .in("type_client", ["client", "avec_terre"])
     .eq("is_internal", false)
     .eq("compte_actif", true)
@@ -1647,6 +1647,15 @@ async function runScheduledAutomations() {
         }));
       }
 
+      await admin.rpc("actualiser_statut_client", { p_client_id: client.id });
+      continue;
+    }
+
+    const customMonthly = client.paiement_personnalise?.mensualite?.active === true
+      && Number(client.paiement_personnalise?.mensualite?.montant || 0) > 0;
+    if (customMonthly) {
+      // Les échéanciers personnalisés sont traités par les paiements en attente
+      // et leurs dates propres, pas par le calcul journalier standard.
       await admin.rpc("actualiser_statut_client", { p_client_id: client.id });
       continue;
     }
