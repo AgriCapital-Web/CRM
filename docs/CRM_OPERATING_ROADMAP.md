@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 24 novembre 2026**  
+**Dernière mise à jour : 2 décembre 2026**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -665,12 +665,31 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Build, déploiement Vercel et test final du domaine public : à confirmer après publication DNS.
 
 
-## Livraison 2.0.3 — vérification publique, classement et indicateurs
+## Livraison 2.0.3 — vérification publique, pilotage, rémunération et audit — 2 décembre 2026
 
+### Tableau de bord
 - Canonicalisation des URL de vérification de cartes vers `https://verify.agricapital.ci` ; redirection des anciennes URL sur `app.agricapital.ci/verify`.
 - Le sous-domaine de vérification ne charge plus le service worker ni les composants PWA du CRM.
-- Classement zones/équipes recalculé sur les acquisitions datées et les interventions au statut `realisee`, avec attribution par `commercial_id` / `created_by`, `agent_technique_id`, membres des équipes et géographie département/région.
-- Affichage limité aux deux meilleurs résultats de chaque catégorie, sans ligne ni texte pour les catégories sans données. Repli sur le dernier mois actif lorsque le mois civil en cours ne contient aucune opération.
-- Progressions positives visibles même sous 2,5 % dans les composants partagés ; zéro réel reste vide.
-- Version 2.0.3, cache PWA v52 ; aucune migration de schéma Supabase prévue.
-- Statut de validation et de publication : à confirmer après les workflows GitHub Actions et le déploiement Vercel.
+- « Zones & équipes du mois » utilise les acquisitions datées et les interventions réalisées, avec attribution par `commercial_id`, `created_by`, `agent_technique_id`, `profiles.equipe_id`, `equipe_membres` et `zone_assignments`.
+- La géographie est rapprochée à partir des clients, plantations, parcelles, sous-préfectures, départements, régions et districts. Les libellés sont normalisés pour regrouper les variantes comme « Daloa » et « DALOA ».
+- Affichage limité aux deux premiers résultats de chaque catégorie. Les catégories sans activité sont masquées sans texte explicatif. Si le mois courant est vide, le dernier mois actif est utilisé.
+- Les barres et segments affichent toute valeur positive, même 1 % ; un zéro réel reste vide.
+
+### Rémunération
+- Accueil avec trois cartes : Commercial, Technique et Mobilisation foncière ; accès aux routes dédiées `/remuneration/commercial`, `/remuneration/technique` et `/remuneration/foncier`.
+- Les barèmes sont lus depuis `v_public_remuneration` et ne sont pas affichés sur l'accueil.
+- Commissions de commercialisation par hectare : PalmInvest 10 000 FCFA/ha, TerraPalm 10 000 FCFA/ha, Essentielle 15 000 FCFA/ha, Flexible 5 000 FCFA/ha.
+- Les descriptions de ces quatre règles ont été corrigées dans `grille_remuneration`, sans changement des montants.
+
+### Données réelles et limites
+- Décembre 2026 : aucune acquisition ni intervention réalisée datée du mois. Le classement reprend donc novembre 2026 : 5 acquisitions et 15 interventions réalisées.
+- Les tables de production contiennent deux équipes : `Daloa_C1` et `Daloa_T1`. Les zones visibles dans les activités de novembre sont Daloa et Haut-Sassandra.
+- Aucune équipe, affectation de zone ou acquisition/intervention géolocalisée à Grand-Lahou n'a été retrouvée dans les sources CRM consultées. La fiche de lead contenant « Grand-Lahou » n'a pas de rattachement géographique ni d'activité commerciale/technique associée ; elle n'est donc pas comptée.
+- L'audit Supabase confirme 52 fonctions Edge CRM et 37 Vitrine ; 939 entrées SQL historiques CRM et 24 Vitrine ont été archivées. 392 migrations Git-only CRM et 53 Vitrine, ainsi que 29 doublons CRM et 1 Vitrine, restent à comparer sémantiquement avant suppression. Aucun rejeu SQL ni changement de schéma n'a été effectué.
+- Les deux entrées CRM sans `statements` en base ont leurs fichiers SQL correspondants dans Git ; les 47 entrées Vitrine ont toutes un contenu SQL.
+
+### Version et publication
+- Version 2.0.3 et cache PWA v52.
+- La PR `#119` regroupe les corrections du tableau de bord, les espaces de rémunération et l'audit de migration. Les PR `#118` et `#120` ont été clôturées comme doublons de travail.
+- Un aperçu précédent (commit `fde2b13`) a passé TypeScript et les tests (21 réussis, 1 ignoré). Le dernier commit n'a pas pu être recompilé : Vercel a atteint sa limite quotidienne gratuite de créations de déploiement API (retour 24 h).
+- PR `#119` non fusionnée ; production inchangée. La validation finale et le déploiement attendent la remise à zéro du quota Vercel ou une évolution du plan.
