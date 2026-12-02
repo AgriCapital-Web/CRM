@@ -30,7 +30,7 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Aucun changement de schéma Supabase requis ; seule la description de quatre règles commerciales a été corrigée dans la base.
 - Audit SQL : 939 versions historiques CRM et 24 Vitrine archivées ; 392 versions Git-only CRM et 53 Vitrine restent à comparer au schéma réel avant suppression ; 29 doublons de préfixe CRM et 1 Vitrine restent à rapprocher.
 - Deux entrées CRM d’historique sans `statements` (`20261130230000` et `20261130230500`) ont chacune leur fichier SQL correspondant dans Git. Vitrine ne comporte aucune entrée d’historique sans SQL.
-- Contrôles CI et déploiement production : en attente.
+- GitHub Actions : TypeScript, tests, compilation et lint passés (0 erreur, 2 902 avertissements). Aperçu et déploiement Vercel : en attente du renouvellement du quota API quotidien.
 - Le DNS public de `verify.agricapital.ci` reste à contrôler sur la zone TPEcloud ; le domaine est déjà rattaché et vérifié dans Vercel.
 - Les 939 entrées SQL historiques CRM et 24 Vitrine absentes de Git ont été récupérées depuis `supabase_migrations.schema_migrations.statements`, puis archivées hors du dossier de migrations actives.
 
