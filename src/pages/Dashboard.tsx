@@ -210,7 +210,7 @@ const Dashboard = () => {
         zoneAssignmentsRes
       ] = await Promise.all([
         canClients || canTechnical || canPlantations || canCommercialTeamPerformance
-          ? (supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant")
+          ? (supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant")
           : Promise.resolve({ data: [], count: 0 }),
         canViewIndependentServiceCustomers
           ? (supabase as any).from("independent_service_customers").select("id").is("archived_at", null)
@@ -814,15 +814,16 @@ const Dashboard = () => {
           const assignedDepartmentId = assignedType === "departement" || assignedType === "department" ? assignedZoneId : String(assignedSubPrefecture?.departement_id || "");
           const assignedRegionId = assignedType === "region" ? assignedZoneId : "";
           const assignedDistrictId = assignedType === "district" ? assignedZoneId : "";
+          const rawDistrictId = String(client?.district_id || plantation?.district_id || parcel?.district_id || assignedDistrictId || actorProfile?.district_id || "");
           const rawDepartmentId = String(client?.departement_id || plantation?.departement_id || parcel?.departement_id || clientSubPrefecture?.departement_id || plantationSubPrefecture?.departement_id || parcelSubPrefecture?.departement_id || assignedDepartmentId || "");
-          const rawRegionId = String(client?.region_id || plantation?.region_id || parcel?.region_id || assignedRegionId || districtById.get(assignedDistrictId)?.region_id || actorProfile?.region_id || "");
+          const rawRegionId = String(client?.region_id || plantation?.region_id || parcel?.region_id || assignedRegionId || departmentById.get(rawDepartmentId)?.region_id || districtById.get(rawDistrictId)?.region_id || actorProfile?.region_id || "");
           const locality = String(client?.localite || plantation?.localite || plantation?.village_nom || plantation?.village || parcel?.village || clientSubPrefecture?.nom || plantationSubPrefecture?.nom || parcelSubPrefecture?.nom || assignedSubPrefecture?.nom || actorProfile?.ville || "").trim();
           // Une localité identique au nom d'un département doit rejoindre ce département
           // (ex. « DALOA » et « Daloa »), au lieu de créer un doublon de classement.
           const localityKey = normalizeGeoName(locality);
           const departmentId = rawDepartmentId || departmentIdByName.get(localityKey) || "";
           const regionId = rawRegionId || String(departmentById.get(departmentId)?.region_id || regionIdByName.get(localityKey) || "");
-          const districtId = assignedDistrictId || String(actorProfile?.district_id || "");
+          const districtId = rawDistrictId;
           const zoneKey = departmentId ? "department:" + departmentId : regionId ? "region:" + regionId : districtId ? "district:" + districtId : localityKey ? "locality:" + localityKey : "";
           if (!zoneKey) return;
           const zoneName = departmentNameById.get(departmentId) || regionNameById.get(regionId) || String(districtById.get(districtId)?.nom || locality);
