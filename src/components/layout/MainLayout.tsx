@@ -181,7 +181,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
           </Button>
         </div>
-        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version 2.0.2</p>
+        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version 2.0.3</p>
       </div>
     </div>
   );

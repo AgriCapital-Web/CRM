@@ -18,7 +18,7 @@ const Progress = React.forwardRef<
     >
       <ProgressPrimitive.Indicator
         className="h-full w-full flex-1 rounded-full bg-[#00643C] transition-[transform,width] duration-500 ease-out"
-        style={{ transform: `translateX(-${100 - safeValue}%)`, backgroundColor: "#00643C" }}
+        style={{ width: safeValue > 0 ? `${Math.max(2.5, safeValue)}%` : "0%", flex: "none", backgroundColor: "#00643C" }}
       />
     </ProgressPrimitive.Root>
   );

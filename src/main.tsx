@@ -33,7 +33,9 @@ window.addEventListener("vite:preloadError", (event) => {
   }
 });
 
-void registerAppServiceWorker();
+if (window.location.hostname.toLowerCase() !== "verify.agricapital.ci") {
+  void registerAppServiceWorker();
+}
 
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>

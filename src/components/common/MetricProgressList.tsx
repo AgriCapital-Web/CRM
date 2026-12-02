@@ -64,11 +64,15 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
         // Une progression à zéro avec une valeur réelle reste visible :
         // on affiche alors une comparaison relative au sein du groupe.
         const relativeWidth = valueNumber > 0 ? valueNumber / maxValue * 100 : 0;
-        const width = Math.max(0, Math.min(100,
+        const displayPercent = Math.max(0, Math.min(100,
           item.progress !== undefined && Number.isFinite(raw) && (raw > 0 || valueNumber <= 0)
             ? raw
             : relativeWidth
         ));
+        // Une valeur positive garde une trace visuelle même sous 2,5 %.
+        const width = displayPercent > 0 ? Math.max(2.5, displayPercent) : 0;
+        // Un indicateur positif doit toujours allumer au moins un segment, même sous 5 %.
+        const activeSegments = width > 0 ? Math.max(1, Math.min(10, Math.ceil(width / 10))) : 0;
         const tone = metricTones[index % metricTones.length];
         const barColor = item.color || tone.bar;
         const variant = getVariant(item, index);
@@ -80,13 +84,13 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
             </span>
             <div className="metric-visual-row mt-2 flex min-w-0 items-center gap-3">
               {variant === "ring" ? (
-                <div className="metric-ring shrink-0" style={{ background: `conic-gradient(${tone.hex} ${width}%, hsl(var(--muted)) 0)` }} role="img" aria-label={`${item.label} : ${Math.round(width)} %`}>
-                  <span>{Math.round(width)}<small>%</small></span>
+                <div className="metric-ring shrink-0" style={{ background: `conic-gradient(${tone.hex} ${width}%, hsl(var(--muted)) 0)` }} role="img" aria-label={`${item.label} : ${Math.round(displayPercent)} %`}>
+                  <span>{Math.round(displayPercent)}<small>%</small></span>
                 </div>
               ) : variant === "segments" ? (
-                <div className="metric-segments grid min-w-0 flex-1 grid-cols-10 gap-1" role="img" aria-label={`${item.label} : ${Math.round(width)} %`}>
+                <div className="metric-segments grid min-w-0 flex-1 grid-cols-10 gap-1" role="img" aria-label={`${item.label} : ${Math.round(displayPercent)} %`}>
                   {Array.from({ length: 10 }, (_, segment) => (
-                    <span key={segment} className="h-2.5 rounded-sm" style={{ backgroundColor: segment < Math.round(width / 10) ? tone.hex : "hsl(var(--muted))" }} />
+                    <span key={segment} className="h-2.5 rounded-sm" style={{ backgroundColor: segment < activeSegments ? tone.hex : "hsl(var(--muted))" }} />
                   ))}
                 </div>
               ) : (

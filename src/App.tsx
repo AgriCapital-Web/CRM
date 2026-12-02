@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -55,6 +56,14 @@ import ExternalMeetingGuest from "./pages/ExternalMeetingGuest";
 import NotFound from "./pages/NotFound";
 const IS_CARD_VERIFICATION_HOST = typeof window !== "undefined" && window.location.hostname.toLowerCase() === "verify.agricapital.ci";
 
+const LegacyVerificationRedirect = () => {
+  const location = useLocation();
+  useEffect(() => {
+    window.location.replace(`https://verify.agricapital.ci${location.pathname}${location.search}${location.hash}`);
+  }, [location.pathname, location.search, location.hash]);
+  return null;
+};
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -88,12 +97,13 @@ const DomainRouter = () => {
       {/* Formulaire public prospects */}
       <Route path="/leads/public" element={<PublicLead />} />
       <Route path="/remuneration" element={<RemunerationPublique />} />
+      <Route path="/remuneration/:profile" element={<RemunerationPublique />} />
       <Route path="/rejoindre-reunion" element={<ExternalMeetingGuest />} />
 
       {/* Vérification publique d'une carte du personnel (QR code) */}
       {/* Le QR ouvre verify.agricapital.ci hors du périmètre PWA, directement dans le navigateur. */}
-      <Route path="/verify" element={<VerificationCarte />} />
-      <Route path="/verify/:code" element={<VerificationCarte />} />
+      <Route path="/verify" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <LegacyVerificationRedirect />} />
+      <Route path="/verify/:code" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <LegacyVerificationRedirect />} />
 
       {/* Routes privées : chaque route porte explicitement sa permission métier. */}
       <Route path="/dashboard" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_DASHBOARD}><Dashboard /></ProtectedRoute>} />
@@ -169,7 +179,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           {!IS_CARD_VERIFICATION_HOST && <InstallPrompt />}
-          <RequiredPwaUpdate />
+          {!IS_CARD_VERIFICATION_HOST && <RequiredPwaUpdate />}
           <DomainRouter />
         </BrowserRouter>
       </TooltipProvider>
