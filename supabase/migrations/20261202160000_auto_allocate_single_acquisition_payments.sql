@@ -90,9 +90,9 @@ ON CONFLICT (paiement_id,acquisition_id,type_paiement) DO NOTHING;
 
 -- Refresh all acquisition clients after the backfill, including their next due date.
 DO $$
-DECLARE r record;
-DECLARE v_state jsonb;
-DECLARE v_next_due date;
+DECLARE
+  r record;
+  v_next_due date;
 BEGIN
   FOR r IN
     SELECT DISTINCT a.client_id
