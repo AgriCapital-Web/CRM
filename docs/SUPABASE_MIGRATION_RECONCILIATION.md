@@ -12,7 +12,7 @@
 | Entrées dans l'historique Supabase | 1 148 |
 | Versions présentes des deux côtés | 209 |
 | Versions de l'historique absentes du répertoire Git actuel | 939 |
-| Versions Git absentes de l'historique Supabase actuel | 392 |
+| Versions Git uniques absentes de l'historique Supabase actuel | 392 |
 | Occurrences de préfixes supplémentaires dues aux doublons Git | 29 |
 
 Le répertoire Git actuel commence par `20261006170000` et se termine par `20261202161000`. L'historique de production commence par `20260216170851` et se termine par `20261202144551`.
@@ -26,16 +26,27 @@ Le répertoire Git actuel commence par `20261006170000` et se termine par `20261
 | Entrées dans l'historique Supabase | 47 |
 | Versions présentes des deux côtés | 23 |
 | Versions de l'historique absentes du répertoire Git actuel | 24 |
-| Versions Git absentes de l'historique Supabase actuel | 53 |
+| Versions Git uniques absentes de l'historique Supabase actuel | 53 |
 | Occurrences de préfixes supplémentaires dues aux doublons Git | 1 |
 
-## 3. Interprétation prudente
+## 3. Vérification de la source des écarts
+
+La table `supabase_migrations.schema_migrations` contient les colonnes `version`, `name`, `statements`, `created_by`, `idempotency_key` et `rollback`. Les requêtes de production confirment que le SQL historique est encore stocké dans la colonne `statements`.
+
+- CRM : les 939 versions présentes dans l'historique mais sans fichier Git ont toutes un contenu SQL récupérable. Elles ont été exportées depuis la base principale dans 10 fichiers d'archive sous `migration/recovered-sql-history/app/` (939 entrées, environ 3,6 MB archivés). Le projet principal contient 1 148 entrées ; 2 entrées de l'historique n'ont pas de statement, mais elles ne font pas partie des 939 versions manquantes.
+- Vitrine : les 24 versions de l'historique absentes du dépôt disposent toutes d'un SQL récupérable. Elles ont été exportées dans `migration/recovered-sql-history/vitrine/part-001.sql`.
+- Les 392 versions Git-only du CRM et 53 versions Git-only de Vitrine n'apparaissent pas dans l'historique courant. Elles ne sont pas supprimées : elles peuvent être en attente, avoir été appliquées manuellement ou être remplacées par une autre migration. Leur effet doit être comparé au schéma réel avant toute décision.
+- Les fichiers Git comportent 29 doublons de préfixe CRM et 1 doublon Vitrine. Les historiques Supabase ne comportent pas de version dupliquée.
+
+Les archives SQL récupérées sont des pièces de traçabilité et ne sont **pas** des migrations à rejouer. Elles sont volontairement hors de `supabase/migrations/`.
+
+## 4. Interprétation prudente
 
 Ces écarts ne permettent pas, à eux seuls, de conclure qu'une migration est manquante en production ou qu'un fichier doit être appliqué. Ils peuvent provenir de migrations créées depuis d'autres branches, d'anciens dépôts, de fichiers renommés, de migrations historiques conservées en base, de scripts non appliqués ou de versions remplacées. Les doublons de préfixes rendent également certains ordres d'application ambigus.
 
 **Interdiction opérationnelle :** ne pas lancer `supabase db push`, ne pas rejouer les 630/77 fichiers en bloc et ne pas modifier manuellement la table d'historique pour faire correspondre les nombres.
 
-## 4. Procédure de réconciliation à exécuter
+## 5. Procédure de réconciliation à exécuter
 
 1. Exporter, pour chaque projet, l'historique complet avec `version`, `name`, date d'application et éventuelles métadonnées disponibles.
 2. Extraire le manifeste Git complet : chemin, préfixe, nom, empreinte SHA-256 et éventuels doublons.
@@ -47,6 +58,6 @@ Ces écarts ne permettent pas, à eux seuls, de conclure qu'une migration est ma
 8. Produire un baseline reproductible pour une base PostgreSQL vierge et un journal d'écarts séparé ; valider la restauration sur une base de test avant toute migration de données.
 9. Ne créer de nouvelles migrations correctives qu'après cette analyse, avec tests et contrôle de non-régression.
 
-## 5. Livrable attendu
+## 6. Livrable attendu
 
 Le résultat final doit être un manifeste par projet reliant chaque fichier SQL et chaque entrée historique à un objet réel du schéma, avec statut, preuve, dépendances, décision et éventuelle migration corrective. Tant que ce livrable n'est pas validé, la base de production Supabase reste la référence et aucune migration automatique n'est autorisée.
