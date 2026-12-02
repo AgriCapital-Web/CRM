@@ -48,7 +48,6 @@ import BeneficiaireParticulier from "./pages/BeneficiaireParticulier";
 import TechnicienTerrain from "./pages/TechnicienTerrain";
 import Messagerie from "./pages/Messagerie";
 import AgriCapitalConnect from "./pages/AgriCapitalConnect";
-import EmailProfessional from "./pages/EmailProfessional";
 import InternalMeetingRoomPage from "./pages/InternalMeetingRoomPage";
 import AgriCapitalIntelligence from "./pages/AgriCapitalIntelligence";
 import ExternalMeetingGuest from "./pages/ExternalMeetingGuest";
@@ -123,7 +122,7 @@ const DomainRouter = () => {
             <Route path="/beneficiaire-particulier/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><BeneficiaireParticulier /></ProtectedRoute>} />
             <Route path="/beneficiaire-particulier" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_BENEFICIAIRE}><BeneficiaireParticulier /></ProtectedRoute>} />
       <Route path="/messagerie" element={<Navigate to="/mail" replace />} />
-      <Route path="/mail" element={<ProtectedRoute><EmailProfessional /></ProtectedRoute>} />
+      <Route path="/mail" element={<Navigate to="/connect?module=mail" replace />} />
       <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />
       <Route path="/connect" element={<ProtectedRoute><AgriCapitalConnect /></ProtectedRoute>} />
       <Route path="/intelligence" element={<AgriCapitalIntelligence />} />
