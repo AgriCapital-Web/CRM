@@ -49,7 +49,7 @@ export default function AgriCapitalConnect() {
   const initialModule = searchParams.get("module");
   const isInternal = profile?.type_compte === "interne";
   const normalizedInitialModule = initialModule === "office" ? "documents" : (initialModule === "meetings" || initialModule === "activities") && isInternal ? "workspace" : initialModule === "workspace" && !isInternal ? "activities" : initialModule === "mail" && !canViewMessaging ? null : initialModule;
-  const defaultModule = canViewMessaging ? (isInternal ? "workspace" : "activities") : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation";
+  const defaultModule = isInternal ? "workspace" : canViewMessaging ? "activities" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation";
   const [tab, setTab] = useState(normalizedInitialModule || defaultModule);
   useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : (requested === "meetings" || requested === "activities") && isInternal ? "workspace" : requested === "workspace" && !isInternal ? "activities" : requested === "mail" && !canViewMessaging ? null : requested; setTab(module || defaultModule); }, [searchParams, canViewMessaging, isInternal, defaultModule]);
   const changeTab = (value: string) => { setTab(value); setSearchParams({ module: value }); };
@@ -381,8 +381,9 @@ export default function AgriCapitalConnect() {
           </header>
           <Tabs value={tab} onValueChange={changeTab} className="min-w-0">
             <TabsList aria-label="Modules AgriCapital 360" className="flex h-auto w-full min-w-0 max-w-full flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap p-1 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible">
+              {profile?.type_compte === "interne" && <TabsTrigger value="workspace" aria-label="Espace de travail" title="Espace de travail" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Clock3 className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Espace de travail</span></TabsTrigger>}
               {canViewMessaging && <>
-                {profile?.type_compte === "interne" ? <TabsTrigger value="workspace" aria-label="Espace de travail" title="Espace de travail" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Clock3 className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Espace de travail</span></TabsTrigger> : <TabsTrigger value="activities" aria-label="Agenda & pilotage" title="Agenda & pilotage" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Clock3 className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Agenda & pilotage</span></TabsTrigger>}
+                {profile?.type_compte !== "interne" && <TabsTrigger value="activities" aria-label="Agenda & pilotage" title="Agenda & pilotage" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Clock3 className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Agenda & pilotage</span></TabsTrigger>}
                 <TabsTrigger value="messages" aria-label="Messages internes" title="Messages internes" className="h-10 min-w-10 shrink-0 gap-2 px-3"><MessageCircle className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Messages internes</span></TabsTrigger>
                 
                 <TabsTrigger value="organisation" aria-label="Organisation" title="Organisation" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Users className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Organisation</span></TabsTrigger>
