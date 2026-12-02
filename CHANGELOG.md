@@ -27,3 +27,12 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Toute livraison doit mettre à jour simultanément `package.json`, `package-lock.json`, le manifeste PWA, le libellé visible, le cache du service worker, ce journal et `docs/CRM_OPERATING_ROADMAP.md`.
 - Les migrations Supabase sont ajoutées uniquement lorsqu’un changement de schéma ou de données métier le nécessite. Elles sont documentées avec leur nom et leur résultat de vérification.
 - Une version n’est déclarée en production qu’après un déploiement Vercel `READY` et le contrôle de la version servie par le domaine de production.
+
+
+## Préparation de sortie Supabase — 2 décembre 2026 (hors version applicative)
+
+- Périmètre : AgriCapital 360 et Vitrine, avec maintien de deux bases distinctes.
+- Récupération et archivage des 22 sources Edge actives absentes du dépôt CRM. Les 37 dossiers de fonctions du dépôt Vitrine correspondent aux 37 fonctions actives par nom ; leurs versions déployées restent à comparer.
+- Création du plan de migration dans `docs/SUPABASE_EXIT_PLAN.md` et du rapport de rapprochement des historiques dans `docs/SUPABASE_MIGRATION_RECONCILIATION.md`.
+- Écarts relevés : CRM 630 fichiers SQL / 1 148 entrées historiques ; Vitrine 77 fichiers SQL / 47 entrées historiques. Aucun rejeu des migrations n'est autorisé avant rapprochement sémantique.
+- TPEcloud cPanel reste à confirmer par écrit pour PostgreSQL, version, accès sécurisé, Node.js, workers, cron, sauvegardes et restauration. Aucune bascule ni modification des bases de production n'a été effectuée.
