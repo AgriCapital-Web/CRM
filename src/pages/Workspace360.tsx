@@ -207,7 +207,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
     if(!pid){const {data}=await (supabase as any).from("profiles").select("id").eq("user_id",user.id).maybeSingle();pid=data?.id;}
     if(!pid)throw new Error("Profil collaborateur introuvable.");
     setProfileId(pid);
-    const [e,t,p,j,a,o,n,s,argumentsMeta]=await Promise.all([
+    const [e,t,p,j,a,o,n,s,argumentsMeta,m]=await Promise.all([
       (supabase as any).from("workspace_events").select("*").order("starts_at",{ascending:true}).limit(200),
       (supabase as any).from("workspace_tasks").select("*").order("due_at",{ascending:true}).limit(200),
       (supabase as any).from("workspace_projects").select("*").order("updated_at",{ascending:false}).limit(100),
@@ -216,9 +216,10 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
       (supabase as any).from("v_workspace_organization_chart").select("*").order("role_level",{ascending:true}).order("employee_name",{ascending:true}).limit(500),
       (supabase as any).from("workspace_notifications").select("*").eq("recipient_profile_id",pid).order("created_at",{ascending:false}).limit(100),
       canManageHR ? (supabase as any).from("profiles").select("id,nom_complet,email,equipe_id").eq("actif",true).order("nom_complet") : Promise.resolve({data:[]}),
-      canManageHR ? (supabase as any).from("profiles").select("id,poste,departement,relation_rh,type_compte").eq("actif",true).eq("type_compte","interne") : Promise.resolve({data:[]})
+      canManageHR ? (supabase as any).from("profiles").select("id,poste,departement,relation_rh,type_compte").eq("actif",true).eq("type_compte","interne") : Promise.resolve({data:[]}),
+      (supabase as any).from("internal_meetings").select("id,title,description,agenda,starts_at,ends_at,status,provider_room_id,join_url,created_by_profile_id").order("starts_at",{ascending:true}).limit(200)
     ]);
-    for(const [name,result] of [["agenda",e],["tâches",t],["projets",p],["fiches de poste",j],["affectations",a],["organigramme",o],["notifications",n],["collaborateurs",s],["métadonnées RH",argumentsMeta]] as any){
+    for(const [name,result] of [["agenda",e],["tâches",t],["projets",p],["fiches de poste",j],["affectations",a],["organigramme",o],["notifications",n],["collaborateurs",s],["métadonnées RH",argumentsMeta],["réunions",m]] as any){
       if(result.error)throw new Error("Chargement "+name+" : "+result.error.message);
     }
     const orgMetaById = new Map<string,Row>((argumentsMeta.data||[]).map((row:Row)=>[String(row.id),row] as [string,Row]));
@@ -231,7 +232,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
       for(const row of taskParticipantRows||[])participantMap.set(row.task_id,[...(participantMap.get(row.task_id)||[]),row.profile_id]);
     }
     const enrichedTasks=(t.data||[]).map((row:Row)=>({...row,participant_profile_ids:participantMap.get(row.id)||[]}));
-    setEvents(e.data||[]);setTasks(enrichedTasks);setProjects(p.data||[]);setJobs(j.data||[]);setAssignments(a.data||[]);setOrg(enrichedOrg);setNotifications(n.data||[]);setStaff(s.data||[]);
+    setEvents(e.data||[]);setTasks(enrichedTasks);setProjects(p.data||[]);setJobs(j.data||[]);setAssignments(a.data||[]);setOrg(enrichedOrg);setNotifications(n.data||[]);setStaff(s.data||[]);setMeetings(m.data||[]);
    }catch(err:any){toast.error(err?.message||"Impossible de charger l’espace de travail.");}
    finally{setLoading(false);}
  },[user?.id,profile?.id,canManageHR]);
