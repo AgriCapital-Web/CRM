@@ -40,7 +40,7 @@ En conséquence, ne pas acheter, migrer ni modifier le DNS sur la seule base de 
 - 1 utilisateur Auth.
 - 4 buckets Storage et 17 objets.
 - 37 fonctions Edge actives.
-- Le dépôt GitHub `AgriCapital-Web/Vitrine` contient les 37 dossiers portant les mêmes noms que les fonctions actives. La comparaison des versions et empreintes des sources déployées reste à faire avant toute conversion.
+- Le dépôt GitHub `AgriCapital-Web/Vitrine` contient 36 dossiers de fonctions (plus `_shared`) pour 37 fonctions actives. `blog-ai-assistant` était absente du dépôt ; sa source déployée version 3 a été récupérée dans `migration/recovered-edge-functions/vitrine/`. Les comparaisons de versions et empreintes restent à faire pour les 89 fonctions.
 
 Les deux applications doivent rester isolées : deux bases PostgreSQL distinctes ou deux périmètres strictement séparés, utilisateurs SQL distincts, secrets distincts et stockage séparé. Ne pas fusionner les données CRM et Vitrine.
 
@@ -87,10 +87,10 @@ Aucune bascule tant que les critères suivants ne sont pas tous satisfaits :
 - [x] Périmètre confirmé : AgriCapital 360 + Vitrine.
 - [x] Hébergement d'étude : TPEcloud cPanel.
 - [x] Inventaire initial des deux projets Supabase.
-- [x] Liste des 22 fonctions Edge manquantes du dépôt CRM.
-- [x] Récupération des sources déployées des 22 fonctions et archivage dans cette branche.
-- [x] Vérification des 37 noms de fonctions Vitrine dans le dépôt Vitrine.
-- [x] Première comparaison mécanique des fichiers SQL et des historiques de migrations.
+- [x] Liste des 22 fonctions Edge manquantes du dépôt CRM et récupération de leurs sources.
+- [x] Vérification du dépôt Vitrine : 36 dossiers de fonctions, avec `blog-ai-assistant` absente.
+- [x] Récupération de `blog-ai-assistant` (Vitrine) ; 23 fonctions manquantes au total ont maintenant un instantané source archivé.
+- [x] Comparaison des versions Git et de l'historique Supabase ; récupération des 939 sources SQL historiques CRM et 24 sources historiques Vitrine absentes des dépôts dans une archive séparée, non exécutable.
 - [ ] Confirmation écrite des capacités PostgreSQL/Node.js/sauvegardes par TPEcloud.
 - [ ] Audit complet des sources et dépendances des 89 fonctions.
 - [ ] Réconciliation sémantique des migrations et du schéma réel.
