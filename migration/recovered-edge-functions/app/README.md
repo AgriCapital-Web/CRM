@@ -2,12 +2,12 @@
 
 Date de récupération : 2 décembre 2026. Projet source : AgriCapital 360 (projet Supabase principal).
 
-Ces fichiers sont des instantanés des sources actuellement déployées, récupérés via l'API de gestion des Edge Functions. Ils ont été ajoutés au dépôt car ils n'existaient pas dans les 30 dossiers du dépôt CRM alors que les fonctions correspondantes étaient actives en production.
+Ces sources ont été récupérées depuis les 22 fonctions Edge actives de Supabase qui n'avaient pas de fichier dans le dépôt. Elles sont désormais restaurées dans `supabase/functions/<slug>/index.ts` ; les deux modules partagés sont dans `supabase/functions/_shared/`. Les copies de récupération sont supprimées pour éviter les doublons. Ce README conserve la provenance et les versions récupérées.
 
 - Fonctions manquantes récupérées : 22.
 - Fonctions actives totales du projet : 52.
 - Dossiers déjà présents dans le dépôt CRM : 30.
-- Fichiers récupérés : 24 (la fonction `agriplan-portal` inclut deux modules `_shared`).
+- Fichiers restaurés dans le chemin canonique : 24 (22 fichiers `index.ts` et 2 modules `_shared`).
 - Analyse automatique sommaire des motifs de secrets codés en dur : aucun motif détecté dans les vérifications effectuées. Cela ne remplace pas une revue de sécurité manuelle.
 - Plusieurs sources sont des stubs courts ou des versions anciennes ; elles doivent être comparées à leur usage frontend, leurs logs et leurs appels avant tout portage. La récupération ne signifie pas que la fonction est encore fonctionnellement nécessaire.
 
@@ -36,7 +36,7 @@ Ces fichiers sont des instantanés des sources actuellement déployées, récup�
 | `wave-reconciliation` | 11 | non | 1 |
 | `wave-verification` | 11 | non | 1 |
 
-Les fichiers sont conservés sous `migration/recovered-edge-functions/app/` avec leur structure de fichiers renvoyée par Supabase. Ne pas redéployer directement ces snapshots sur Supabase ni les convertir mécaniquement en API Node.js : leurs dépendances, autorisations, variables d'environnement, appels aux schémas et comportements doivent être audités.
+Les sources canoniques sont maintenant dans `supabase/functions/`. Elles n'ont pas été redéployées : les versions actives de production n'ont pas été modifiées. Avant tout portage ou retrait d'une fonction, vérifier ses appels frontend, ses logs, ses permissions, ses variables d'environnement et ses dépendances.
 
 
 ## Vérification des migrations SQL historiques
