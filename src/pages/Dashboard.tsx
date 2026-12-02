@@ -172,7 +172,7 @@ const Dashboard = () => {
   const [topClients, setTopClients] = useState<any[]>([]);
   const [regional, setRegional] = useState<any[]>([]);
   const [teamPerformance, setTeamPerformance] = useState<any[]>([]);
-  const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ zone: null, team: null, commercial: null, technician: null, mobilizer: null });
+  const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ periodLabel: "", zones: [], teams: [] });
   const fetchStats = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -202,10 +202,10 @@ const Dashboard = () => {
         directoryRes,
         teamsRes,
         teamMembersRes,
-        roleRowsRes
+        departementsRes
       ] = await Promise.all([
         canClients || canTechnical || canPlantations || canCommercialTeamPerformance
-          ? (supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,nombre_plantations,total_hectares,superficie_ha,region_id,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant")
+          ? (supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant")
           : Promise.resolve({ data: [], count: 0 }),
         canViewIndependentServiceCustomers
           ? (supabase as any).from("independent_service_customers").select("id").is("archived_at", null)
@@ -220,10 +220,10 @@ const Dashboard = () => {
           ? (supabase as any).from("clients").select("id,validation_statut")
           : Promise.resolve({ data: [] }),
         canClients || canPlantations
-          ? (supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at")
+          ? (supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by")
           : Promise.resolve({ data: [] }),
         canPlantations || canTechnical || canTechnicalTeamPerformance
-          ? (supabase as any).from("plantations").select("id,id_unique,client_id,parcelle_id,lot_id,role_attribution,acquisition_id,superficie_ha,superficie_activee,surface_reellement_plantee,date_plantation,date_activation,statut_global,created_at,region_id,departement_id,village_nom,village,alerte_non_paiement,alerte_visite_retard,nombre_plants_prevus,nombre_plants_mis_en_terre,taux_reussite,localisation_gps_lat,localisation_gps_lng,prochaine_visite")
+          ? (supabase as any).from("plantations").select("id,id_unique,client_id,parcelle_id,lot_id,role_attribution,acquisition_id,superficie_ha,superficie_activee,surface_reellement_plantee,date_plantation,date_activation,statut_global,created_at,region_id,departement_id,sous_prefecture_id,localite,village_nom,village,alerte_non_paiement,alerte_visite_retard,nombre_plants_prevus,nombre_plants_mis_en_terre,taux_reussite,localisation_gps_lat,localisation_gps_lng,prochaine_visite")
           : Promise.resolve({ data: [] }),
         canPayments
           ? (supabase as any).from("paiements").select("id,client_id,plantation_id,montant,montant_paye,statut,date_paiement,date_echeance,type_paiement,mode_paiement,reference,est_paiement_initial,created_at").order("date_paiement", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false })
@@ -279,8 +279,8 @@ const Dashboard = () => {
         canCommercialTeamPerformance || canTechnicalTeamPerformance
           ? (supabase as any).from("equipe_membres").select("equipe_id,profile_id")
           : Promise.resolve({ data: [] }),
-        canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? (supabase as any).from("user_roles").select("user_id,role")
+        canPlantations || canClients || canCommercialTeamPerformance || canTechnicalTeamPerformance
+          ? (supabase as any).from("departements").select("id,nom,region_id")
           : Promise.resolve({ data: [] })
       ]);
 
@@ -331,6 +331,7 @@ const Dashboard = () => {
       const commissions = commissionsRes.data || [];
       const portfolios = portfoliosRes.data || [];
       const regions = regionsRes.data || [];
+      const departements = departementsRes.data || [];
       const monnaieRows = monnaieRes.data || [];
       const directory = directoryRes.data || [];
       // Une parcelle ne peut pas compter plus de surface plantée que sa surface totale,
@@ -650,16 +651,6 @@ const Dashboard = () => {
       if (canCommercialTeamPerformance || canTechnicalTeamPerformance) {
         const profileByUser = new Map(directory.map((p: any) => [p.user_id, p]));
         const profileById = new Map(directory.map((p: any) => [p.id, p]));
-        const rolesByUser = new Map<string, Set<string>>();
-        ((roleRowsRes.data || []) as any[]).forEach((row: any) => {
-          const set = rolesByUser.get(String(row.user_id)) || new Set<string>();
-          set.add(String(row.role));
-          rolesByUser.set(String(row.user_id), set);
-        });
-        const profileRoles = (profileId: string) => {
-          const p = profileById.get(profileId) || profileByUser.get(profileId);
-          return rolesByUser.get(String((p as any)?.user_id || profileId)) || new Set<string>();
-        };
         const memberRows = (teamMembersRes.data || []) as any[];
         const teamsByMember = new Map<string, Set<string>>();
         const memberIdsByTeam = new Map<string, Set<string>>();
@@ -712,93 +703,83 @@ const Dashboard = () => {
         });
         setTeamPerformance([...teamMap.values()].sort((a,b)=>(b.clients+b.interventions)-(a.clients+a.interventions)).slice(0,10));
 
-        // Classement du mois en cours : les scores reposent uniquement sur des
-        // opérations datées et attribuées à un collaborateur ou à une équipe.
-        const profileName = (id: string) => {
-          const p = profileByUser.get(id) || profileById.get(id);
-          return String((p as any)?.nom_complet || (p as any)?.username || "Collaborateur");
-        };
-        const monthClients = commercialClients.filter((cl: any) => String(cl.created_at || "").slice(0, 7) === currentMonth);
-        const monthInterventions = interventions.filter((item: any) => String(item.date_intervention || "").slice(0, 7) === currentMonth);
-        const commercialScores = new Map<string, number>();
-        monthClients.forEach((cl: any) => {
-          const id = String(cl.commercial_id || cl.created_by || "");
-          if (id) commercialScores.set(id, (commercialScores.get(id) || 0) + 1);
-        });
-        const technicianScores = new Map<string, number>();
-        monthInterventions.forEach((item: any) => {
-          const id = String(item.agent_technique_id || "");
-          if (id) technicianScores.set(id, (technicianScores.get(id) || 0) + 1);
-        });
-        const mobilizerScores = new Map<string, number>();
-        leads.filter((lead: any) => String(lead.created_at || "").slice(0, 7) === currentMonth && /foncier|proprietaire|parcelle/i.test(String(lead.type_lead || ""))).forEach((lead: any) => {
-          const id = String(lead.assigned_to || "");
-          if (id) mobilizerScores.set(id, (mobilizerScores.get(id) || 0) + 1);
-        });
+        // Classement fondé sur les ventes enregistrées et les interventions réalisées.
+        // En l'absence d'activité dans le mois courant, le dernier mois actif est affiché.
+        const clientsById = new Map(clients.map((client: any) => [String(client.id), client]));
+        const plantationsById = new Map(plantations.map((plantation: any) => [String(plantation.id), plantation]));
+        const ignoredStatuses = new Set(["annule", "annulee", "cancelled", "canceled", "refuse", "refusee", "supprime", "supprimee"]);
+        const normalizeStatus = (value: unknown) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const saleEvents = acquisitions.filter((item: any) =>
+          item.created_at && !ignoredStatuses.has(normalizeStatus(item.statut)) &&
+          !ignoredStatuses.has(normalizeStatus(item.statut_technique))
+        );
+        const doneInterventions = interventions.filter((item: any) =>
+          item.date_intervention && ["realisee", "terminee", "effectuee", "validee"].includes(normalizeStatus(item.statut))
+        );
+        const activityMonths = [...new Set([
+          ...saleEvents.map((item: any) => String(item.created_at).slice(0, 7)),
+          ...doneInterventions.map((item: any) => String(item.date_intervention).slice(0, 7)),
+        ].filter((month: string) => /^\d{4}-\d{2}$/.test(month)))].sort().reverse();
+        const rankingMonth = activityMonths.includes(currentMonth) ? currentMonth : (activityMonths[0] || currentMonth);
+        const periodLabel = new Date(rankingMonth + "-01T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+        const monthSales = saleEvents.filter((item: any) => String(item.created_at).slice(0, 7) === rankingMonth);
+        const monthInterventions = doneInterventions.filter((item: any) => String(item.date_intervention).slice(0, 7) === rankingMonth);
+
         const monthlyTeamScores = new Map<string, any>();
-        const addTeamScore = (personId: string, expectedType: string) => {
-          const p = profileByUser.get(personId) || profileById.get(personId);
-          const keys = [personId, String((p as any)?.id || ""), String((p as any)?.user_id || "")].filter(Boolean);
-          const teamIds = keys.reduce((set, key) => {
-            (teamsByMember.get(key) || new Set<string>()).forEach((id) => set.add(id));
-            return set;
-          }, new Set<string>());
+        const addTeamActivity = (actorId: string, kind: "sale" | "intervention") => {
+          if (!actorId) return;
+          const profile = profileByUser.get(actorId) || profileById.get(actorId);
+          const keys = new Set([actorId, String((profile as any)?.id || ""), String((profile as any)?.user_id || "")].filter(Boolean));
+          const teamIds = new Set<string>();
+          keys.forEach((key) => (teamsByMember.get(key) || new Set<string>()).forEach((id) => teamIds.add(id)));
           teamIds.forEach((teamId) => {
+            const expectedType = kind === "sale" ? "commercial" : "technique";
             if (teamTypeById.get(teamId) !== expectedType) return;
-            const row = monthlyTeamScores.get(teamId) || { id: teamId, nom: teamNameById.get(teamId) || "Équipe", score: 0 };
+            const row = monthlyTeamScores.get(teamId) || {
+              id: teamId,
+              nom: teamNameById.get(teamId) || (expectedType === "commercial" ? "Équipe commerciale" : "Équipe technique"),
+              type: expectedType,
+              score: 0,
+              sales: 0,
+              interventions: 0,
+            };
             row.score += 1;
+            if (kind === "sale") row.sales += 1;
+            else row.interventions += 1;
             monthlyTeamScores.set(teamId, row);
           });
         };
-        monthClients.forEach((cl: any) => addTeamScore(String(cl.commercial_id || cl.created_by || ""), "commercial"));
-        monthInterventions.forEach((item: any) => addTeamScore(String(item.agent_technique_id || ""), "technique"));
-        const zoneScores = new Map<string, number>();
-        plantations.filter((item: any) => String(item.date_plantation || item.date_activation || item.created_at || "").slice(0, 7) === currentMonth).forEach((item: any) => {
-          const id = String(item.region_id || "");
-          if (id) zoneScores.set(id, (zoneScores.get(id) || 0) + 1);
+        monthSales.forEach((item: any) => {
+          const client = clientsById.get(String(item.client_id || ""));
+          const actorId = String(client?.commercial_id || item.created_by || client?.created_by || "");
+          addTeamActivity(actorId, "sale");
         });
-        const regionNames = new Map(regions.map((region: any) => [String(region.id), String(region.nom || "Zone")]));
-        const best = (scores: Map<string, number>, kind: string, requiredRole?: string) => {
-          const candidates = [...scores.entries()].filter(([id]) => !requiredRole || profileRoles(id).has(requiredRole));
-          const entry = candidates.sort((a, b) => b[1] - a[1])[0];
-          return entry ? { name: profileName(entry[0]), score: entry[1], kind } : null;
+        monthInterventions.forEach((item: any) => addTeamActivity(String(item.agent_technique_id || ""), "intervention"));
+
+        const departmentNameById = new Map(departements.map((item: any) => [String(item.id), String(item.nom || "")]));
+        const regionNameById = new Map(regions.map((item: any) => [String(item.id), String(item.nom || "")]));
+        const zoneScores = new Map<string, any>();
+        const addZoneActivity = (client: any, plantation: any, kind: "sale" | "intervention") => {
+          const departmentId = String(client?.departement_id || plantation?.departement_id || "");
+          const regionId = String(client?.region_id || plantation?.region_id || "");
+          const locality = String(client?.localite || plantation?.localite || plantation?.village_nom || plantation?.village || "").trim();
+          const zoneKey = departmentId ? "department:" + departmentId : regionId ? "region:" + regionId : locality ? "locality:" + locality.toLocaleLowerCase("fr-FR") : "";
+          if (!zoneKey) return;
+          const zoneName = departmentNameById.get(departmentId) || regionNameById.get(regionId) || locality;
+          const row = zoneScores.get(zoneKey) || { id: zoneKey, nom: zoneName, score: 0, sales: 0, interventions: 0 };
+          row.score += 1;
+          if (kind === "sale") row.sales += 1;
+          else row.interventions += 1;
+          zoneScores.set(zoneKey, row);
         };
-        const managerFromTeams = (requiredRole: string, managerField: "responsable_id" | "superviseur_id", expectedType: string) => {
-          const totals = new Map<string, number>();
-          [...monthlyTeamScores.values()].forEach((team: any) => {
-            const sourceTeam = teamRows.find((row: any) => String(row.id) === String(team.id));
-            if (String(sourceTeam?.type_equipe || "").toLowerCase() !== expectedType) return;
-            const managerId = String(sourceTeam?.[managerField] || "");
-            if (!managerId || !profileRoles(managerId).has(requiredRole)) return;
-            totals.set(managerId, (totals.get(managerId) || 0) + Number(team.score || 0));
-          });
-          return best(totals, "action(s) de l’équipe", requiredRole);
-        };
-        const districtScores = new Map<string, number>();
-        leads.filter((lead: any) => String(lead.created_at || "").slice(0, 7) === currentMonth).forEach((lead: any) => {
-          const id = String(lead.assigned_to || "");
-          if (id && profileRoles(id).has("responsable_district")) districtScores.set(id, (districtScores.get(id) || 0) + 1);
-        });
-        const supportScores = new Map<string, number>();
-        technicalTickets.filter((ticket: any) => String(ticket.date_resolution || "").slice(0, 7) === currentMonth).forEach((ticket: any) => {
-          const id = String(ticket.assigne_a || "");
-          if (id && profileRoles(id).has("service_client")) supportScores.set(id, (supportScores.get(id) || 0) + 1);
-        });
-        const bestZoneEntry = [...zoneScores.entries()].sort((a, b) => b[1] - a[1])[0];
-        const bestTeam = [...monthlyTeamScores.values()].sort((a, b) => b.score - a.score)[0] || null;
-        setMonthlyHighlights({
-          zone: bestZoneEntry ? { name: regionNames.get(bestZoneEntry[0]) || "Zone", score: bestZoneEntry[1] } : null,
-          team: bestTeam,
-          district: best(districtScores, "lead(s) traités", "responsable_district"),
-          rcz: managerFromTeams("responsable_commercial", "responsable_id", "commercial"),
-          rtz: managerFromTeams("responsable_technique_zone", "superviseur_id", "technique"),
-          cet: managerFromTeams("chef_equipe_technique", "responsable_id", "technique"),
-          cec: managerFromTeams("chef_equipe_commercial", "responsable_id", "commercial"),
-          commercial: best(commercialScores, "client(s) attribué(s)", "commercial"),
-          technician: best(technicianScores, "intervention(s) réalisée(s)", "technicien"),
-          mobilizer: best(mobilizerScores, "lead(s) foncier(s) suivi(s)", "mobilisateur_foncier"),
-          support: best(supportScores, "ticket(s) clôturé(s)", "service_client"),
-        });
+        monthSales.forEach((item: any) => addZoneActivity(clientsById.get(String(item.client_id || "")), null, "sale"));
+        monthInterventions.forEach((item: any) =>
+          addZoneActivity(clientsById.get(String(item.client_id || "")), plantationsById.get(String(item.plantation_id || "")), "intervention")
+        );
+
+        const topZones = [...zoneScores.values()].filter((item: any) => item.score > 0).sort((a: any, b: any) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
+        const topTeams = [...monthlyTeamScores.values()].filter((item: any) => item.score > 0).sort((a: any, b: any) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
+        setMonthlyHighlights({ periodLabel, zones: topZones, teams: topTeams });
       }
 
       // Le pilotage technique couvre toutes les plantations et tous les parcours visibles,
@@ -1239,25 +1220,54 @@ const Dashboard = () => {
 
               </section>
 
-              <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
-                <div className="mb-3 flex items-center justify-between gap-2"><div><h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Zones & équipes du mois</h3><p className="text-[11px] text-muted-foreground">Meilleur résultat enregistré sur le mois en cours</p></div><Award className="h-5 w-5 shrink-0 text-amber-500" /></div>
-                <div className="space-y-2">
-                  {monthlyHighlights.zone && <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50/70 px-2.5 py-2"><span className="text-xs font-medium text-emerald-900">Zone en tête</span><strong className="text-xs text-emerald-900">{monthlyHighlights.zone.name} · {monthlyHighlights.zone.score} plantation(s)</strong></div>}
-                  {monthlyHighlights.team && <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-50/70 px-2.5 py-2"><span className="text-xs font-medium text-sky-900">Meilleure équipe</span><strong className="text-xs text-sky-900">{monthlyHighlights.team.nom} · {monthlyHighlights.team.score} action(s)</strong></div>}
-                  {[
-                    ["RD", monthlyHighlights.district],
-                    ["RCZ", monthlyHighlights.rcz],
-                    ["RTZ", monthlyHighlights.rtz],
-                    ["CET", monthlyHighlights.cet],
-                    ["CEC", monthlyHighlights.cec],
-                    ["Commercial", monthlyHighlights.commercial],
-                    ["Technicien", monthlyHighlights.technician],
-                    ["Mobilisateur foncier", monthlyHighlights.mobilizer],
-                    ["Relation client & support", monthlyHighlights.support],
-                  ].map(([label, item]: any) => <div key={label} className="flex items-center justify-between gap-2 border-b border-border/60 py-1.5 last:border-0"><span className="min-w-0 truncate text-xs text-muted-foreground">{label}</span>{item ? <span className="min-w-0 text-right text-xs font-semibold">{item.name} <span className="font-normal text-muted-foreground">· {item.score} {item.kind}</span></span> : <span className="shrink-0 text-[10px] text-muted-foreground">Aucune activité vérifiable</span>}</div>)}
-                  {!monthlyHighlights.zone && !monthlyHighlights.team && !monthlyHighlights.district && !monthlyHighlights.rcz && !monthlyHighlights.rtz && !monthlyHighlights.cet && !monthlyHighlights.cec && !monthlyHighlights.commercial && !monthlyHighlights.technician && !monthlyHighlights.mobilizer && !monthlyHighlights.support && <p className="rounded-lg bg-muted/40 px-3 py-4 text-center text-xs text-muted-foreground">Les classements apparaîtront dès qu’une activité datée sera enregistrée ce mois-ci.</p>}
-                </div>
-              </section>
+              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams.length > 0) && (
+                <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Zones & équipes performantes</h3>
+                    <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>
+                  </div>
+                  <div className="grid min-w-0 gap-3 md:grid-cols-2">
+                    {monthlyHighlights.zones.length > 0 && (
+                      <div className="min-w-0 rounded-lg border border-emerald-200/70 bg-emerald-50/40 p-3">
+                        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-emerald-900"><MapPin className="h-4 w-4" />Zones en tête</div>
+                        <div className="space-y-2">
+                          {monthlyHighlights.zones.map((item: any, index: number) => {
+                            const max = Math.max(1, ...monthlyHighlights.zones.map((row: any) => row.score));
+                            const width = Math.max(2.5, item.score / max * 100);
+                            return <div key={item.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-white/90 px-2.5 py-2">
+                              <span className={index === 0 ? "text-lg" : "text-base"} aria-label={index === 0 ? "Première place" : "Deuxième place"}>{index === 0 ? "🥇" : "🥈"}</span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2"><strong className="truncate text-xs text-slate-900">{item.nom}</strong><span className="shrink-0 text-[10px] font-bold tabular-nums text-emerald-800">{item.score}</span></div>
+                                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-emerald-100"><div className="h-full rounded-full bg-emerald-600 transition-[width] duration-700" style={{ width: width + "%" }} /></div>
+                                <p className="mt-1 text-[10px] text-slate-500">{item.sales} vente(s) · {item.interventions} intervention(s)</p>
+                              </div>
+                            </div>;
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {monthlyHighlights.teams.length > 0 && (
+                      <div className="min-w-0 rounded-lg border border-sky-200/70 bg-sky-50/40 p-3">
+                        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-sky-900"><Award className="h-4 w-4" />Équipes en tête</div>
+                        <div className="space-y-2">
+                          {monthlyHighlights.teams.map((item: any, index: number) => {
+                            const max = Math.max(1, ...monthlyHighlights.teams.map((row: any) => row.score));
+                            const width = Math.max(2.5, item.score / max * 100);
+                            return <div key={item.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-white/90 px-2.5 py-2">
+                              <span className={index === 0 ? "text-lg" : "text-base"} aria-label={index === 0 ? "Première place" : "Deuxième place"}>{index === 0 ? "🥇" : "🥈"}</span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2"><strong className="truncate text-xs text-slate-900">{item.nom}</strong><span className="shrink-0 text-[10px] font-bold tabular-nums text-sky-800">{item.score}</span></div>
+                                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sky-100"><div className="h-full rounded-full bg-sky-600 transition-[width] duration-700" style={{ width: width + "%" }} /></div>
+                                <p className="mt-1 text-[10px] text-slate-500">{item.sales} vente(s) · {item.interventions} intervention(s)</p>
+                              </div>
+                            </div>;
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
               </section>
 
               {(canPlantations || canClients || canPayments || canTechnical || canLeads) && (
