@@ -15,16 +15,21 @@ import { Badge } from "@/components/ui/badge";
 import { GenderAvatar } from "@/components/common/GenderAvatar";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { CalendarDays, CheckSquare, BriefcaseBusiness, Network, Bell, RefreshCw, Plus, Clock, Users } from "lucide-react";
+import { CalendarDays, CheckSquare, BriefcaseBusiness, Network, Bell, RefreshCw, Plus, Clock, Users, Pencil, Video } from "lucide-react";
 import { toast } from "sonner";
 
 type Tab = "agenda" | "tasks" | "projects" | "job" | "org" | "notifications";
 type Row = Record<string, any>;
 const tabs: {id:Tab; label:string; icon:any}[] = [
+ {id:"agenda",label:"Agenda",icon:CalendarDays},
+ {id:"tasks",label:"Tâches",icon:CheckSquare},
+ {id:"projects",label:"Projets",icon:BriefcaseBusiness},
+ {id:"notifications",label:"Notifications",icon:Bell},
  {id:"job",label:"Fiches de poste",icon:Users},
  {id:"org",label:"Organigramme",icon:Network}
 ];
 const fmt=(value:string|null|undefined)=>value?new Date(value).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"Non défini";
+const toLocalDateTime=(value:string|null|undefined)=>{if(!value)return "";const date=new Date(value);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 const ROLE_LABEL: Record<string,string> = {
  pdg:"PDG", dg:"DG", associe_actionnaire:"Associé", manager_commercial_national:"RCN",
  manager_technique_national:"RTN", responsable_operations:"RO", responsable_district:"RD",
@@ -150,10 +155,17 @@ function OrganizationTree({items}:{items:Row[]}) {
 
 export default function Workspace360({ embedded = false }: { embedded?: boolean } = {}) {
  const {user,profile}=useAuth();
- const {capabilities}=usePermissions();
- const [tab,setTab]=useState<Tab>("org");
+ const {capabilities,can}=usePermissions();
+ const [tab,setTab]=useState<Tab>("agenda");
  const [eventOpen,setEventOpen]=useState(false);
  const [taskOpen,setTaskOpen]=useState(false);
+ const [editingEventId,setEditingEventId]=useState<string|null>(null);
+ const [editingTaskId,setEditingTaskId]=useState<string|null>(null);
+ const [meetings,setMeetings]=useState<Row[]>([]);
+ const [meetingOpen,setMeetingOpen]=useState(false);
+ const [editingMeetingId,setEditingMeetingId]=useState<string|null>(null);
+ const [meetingAgenda,setMeetingAgenda]=useState("");
+ const [meetingTitle,setMeetingTitle]=useState("");
  const [jobOpen,setJobOpen]=useState(false);
  const [assignJobOpen,setAssignJobOpen]=useState(false);
  const [loading,setLoading]=useState(false);
@@ -186,6 +198,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
  const [assignProfile,setAssignProfile]=useState("");
  const [assignJob,setAssignJob]=useState("");
  const canManageHR=capabilities.manageHR;
+ const canViewMessaging=can("messagerie.view");
  const load=useCallback(async()=>{
    if(!user?.id)return;
    setLoading(true);
