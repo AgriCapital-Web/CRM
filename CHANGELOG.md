@@ -21,7 +21,7 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 ### Migration et validation
 - Migration de schéma Supabase : aucune requise pour cette version.
 - Version applicative, manifeste, lockfile et cache PWA alignés sur 2.0.1.
-- CI, tests complets et déploiement production : en attente de validation.
+- Validation applicative GitHub Actions : réussite (`Vérifier AgriCapital 360`). Le workflow complémentaire d'audit dépendances a terminé en échec sur l'exigence d'un audit npm sans vulnérabilités ; les avis dépendances restants doivent être traités séparément. Déploiement Vercel de production : `READY`, déploiement `dpl_vSeXuqf8E83rMogEqoxdWmFZkZzc`, commit `7af74096bb22f70aa26d48314b9d6faf2c1cf65e`, alias `https://app.agricapital.ci`.
 
 ## Politique de versionnement
 - Toute livraison doit mettre à jour simultanément `package.json`, `package-lock.json`, le manifeste PWA, le libellé visible, le cache du service worker, ce journal et `docs/CRM_OPERATING_ROADMAP.md`.
