@@ -1524,9 +1524,8 @@ async function runScheduledAutomations() {
   const { data: clients, error: clientsError } = await admin.from("clients")
     .select("id,id_unique,nom_complet,type_client,is_internal,statut_global,compte_actif,mensualite_montant,prochaine_echeance,contrat_debut_at,jours_payes,taux_journalier_ha,total_hectares,paiement_personnalise")
     .in("type_client", ["client", "avec_terre"])
-    .eq("is_internal", false)
+    .or("is_internal.is.null,is_internal.eq.false")
     .eq("compte_actif", true)
-    .not("statut_global", "in", '("archive","supprime")')
     .limit(1000);
   if (clientsError) throw clientsError;
 
