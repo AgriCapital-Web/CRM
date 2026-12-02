@@ -61,3 +61,12 @@ Ces écarts ne permettent pas, à eux seuls, de conclure qu'une migration est ma
 ## 6. Livrable attendu
 
 Le résultat final doit être un manifeste par projet reliant chaque fichier SQL et chaque entrée historique à un objet réel du schéma, avec statut, preuve, dépendances, décision et éventuelle migration corrective. Tant que ce livrable n'est pas validé, la base de production Supabase reste la référence et aucune migration automatique n'est autorisée.
+
+
+## 7. Fonctions Edge — réconciliation des sources
+
+- CRM : 52 fonctions Edge actives dans Supabase. Les 22 sources absentes du dépôt ont été récupérées et restaurées dans `supabase/functions/<slug>/index.ts`, avec les deux modules partagés dans `supabase/functions/_shared/`. Le dépôt contient ainsi le code des 52 fonctions actives.
+- Vitrine : 37 fonctions Edge actives. La source manquante `blog-ai-assistant` a été restaurée dans `AgriCapital-Web/Vitrine/supabase/functions/blog-ai-assistant/index.ts` et fusionnée par la PR #14.
+- Les 23 sources ont été récupérées depuis les versions déployées. Les vérifications automatiques de motifs de secrets codés en dur n'ont rien détecté ; cela ne remplace pas une revue de sécurité.
+- Aucun déploiement de fonction n'a été effectué. Les fonctions en production n'ont pas été modifiées.
+- Les archives de récupération ne conservent que les README de provenance ; les copies de code ont été retirées après restauration dans les chemins canoniques.
