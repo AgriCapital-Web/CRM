@@ -248,23 +248,58 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
  },[]);
  const saveEvent=async()=>{
   if(!title.trim()||!start||!end||new Date(end)<=new Date(start)){toast.error("Renseignez un titre et une période valide.");return;}
-  const {data:createdEvent,error}=await (supabase as any).from("workspace_events").insert({title:title.trim(),description:description||null,event_type:eventType,starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),created_by_profile_id:profileId,visibility:eventParticipants.length?"team":"private"}).select("id").single();
-  if(error){toast.error("Événement non enregistré : "+error.message);return;}
-  const invited=eventParticipants.filter(id=>id!==profileId);
-  if(invited.length){const {error:inviteError}=await (supabase as any).from("workspace_event_participants").insert(invited.map(profile_id=>({event_id:createdEvent.id,profile_id,response:"pending"})));if(inviteError){toast.error("Événement créé, mais certaines invitations n'ont pas été enregistrées : "+inviteError.message);return;}}
-  setTitle("");setDescription("");setEventParticipants([]);setEventOpen(false);toast.success("Événement enregistré et invitations envoyées.");await load();
+  const common={title:title.trim(),description:description||null,event_type:eventType,starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),updated_at:new Date().toISOString()};
+  let eventId=editingEventId;
+  if(editingEventId){
+   const {error}=await (supabase as any).from("workspace_events").update(common).eq("id",editingEventId);
+   if(error){toast.error("Modification de l’événement refusée : "+error.message);return;}
+  }else{
+   const {data:createdEvent,error}=await (supabase as any).from("workspace_events").insert({...common,created_by_profile_id:profileId,visibility:eventParticipants.length?"team":"private"}).select("id").single();
+   if(error){toast.error("Événement non enregistré : "+error.message);return;}
+   eventId=createdEvent.id;
+  }
+  const invited=editingEventId?[]:eventParticipants.filter(id=>id!==profileId);
+  if(invited.length&&eventId){const {error:inviteError}=await (supabase as any).from("workspace_event_participants").insert(invited.map(profile_id=>({event_id:eventId,profile_id,response:"pending"})));if(inviteError){toast.error("Événement enregistré, mais certaines invitations n'ont pas été ajoutées : "+inviteError.message);return;}}
+  setEditingEventId(null);setTitle("");setDescription("");setEventParticipants([]);setEventOpen(false);
+  toast.success(editingEventId?"Événement modifié.":"Événement enregistré et invitations envoyées.");await load();
  };
  const saveTask=async()=>{
   if(!title.trim()){toast.error("Le titre de la tâche est obligatoire.");return;}
-  const invited=taskParticipants.filter(id=>id!==profileId);
-  const {data:createdTask,error}=await (supabase as any).from("workspace_tasks").insert({title:title.trim(),description:description||null,priority,due_at:due?new Date(due).toISOString():null,created_by_profile_id:profileId,assigned_to_profile_id:invited[0]||profileId}).select("id").single();
-  if(error){toast.error("Tâche non enregistrée : "+error.message);return;}
-  if(invited.length){const {error:inviteError}=await (supabase as any).from("workspace_task_participants").insert(invited.map(profile_id=>({task_id:createdTask.id,profile_id})));if(inviteError){toast.error("Tâche créée, mais certains collaborateurs n'ont pas été associés : "+inviteError.message);return;}}
-  setTitle("");setDescription("");setDue("");setTaskParticipants([]);setTaskOpen(false);toast.success("Tâche créée et collaborateurs notifiés.");await load();
+  const common={title:title.trim(),description:description||null,priority,due_at:due?new Date(due).toISOString():null,updated_at:new Date().toISOString()};
+  if(editingTaskId){
+   const {error}=await (supabase as any).from("workspace_tasks").update(common).eq("id",editingTaskId);
+   if(error){toast.error("Modification de la tâche refusée : "+error.message);return;}
+  }else{
+   const invited=taskParticipants.filter(id=>id!==profileId);
+   const {data:createdTask,error}=await (supabase as any).from("workspace_tasks").insert({...common,created_by_profile_id:profileId,assigned_to_profile_id:invited[0]||profileId}).select("id").single();
+   if(error){toast.error("Tâche non enregistrée : "+error.message);return;}
+   if(invited.length){const {error:inviteError}=await (supabase as any).from("workspace_task_participants").insert(invited.map(profile_id=>({task_id:createdTask.id,profile_id})));if(inviteError){toast.error("Tâche créée, mais certains collaborateurs n'ont pas été associés : "+inviteError.message);return;}}
+  }
+  setEditingTaskId(null);setTitle("");setDescription("");setDue("");setTaskParticipants([]);setTaskOpen(false);
+  toast.success(editingTaskId?"Tâche modifiée.":"Tâche créée et collaborateurs notifiés.");await load();
  };
  const updateTask=async(task:Row,status:string)=>{
   const {error}=await (supabase as any).from("workspace_tasks").update({status,completed_at:status==="done"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",task.id);
   if(error){toast.error("Mise à jour refusée : "+error.message);return;}await load();
+ };
+ const editEvent=(event:Row)=>{
+  setEditingEventId(event.id);setTitle(event.title||"");setDescription(event.description||"");
+  setEventType(event.event_type||"other");setStart(toLocalDateTime(event.starts_at));setEnd(toLocalDateTime(event.ends_at));
+  setEventParticipants([]);setEventOpen(true);
+ };
+ const editTask=(task:Row)=>{
+  setEditingTaskId(task.id);setTitle(task.title||"");setDescription(task.description||"");
+  setPriority(task.priority||"normal");setDue(toLocalDateTime(task.due_at));setTaskParticipants([]);setTaskOpen(true);
+ };
+ const saveMeeting=async()=>{
+  if(!editingMeetingId||!meetingTitle.trim()||!start||!end||new Date(end)<=new Date(start)){toast.error("Renseignez un titre et une période de réunion valides.");return;}
+  const {error}=await (supabase as any).from("internal_meetings").update({title:meetingTitle.trim(),description:description||null,agenda:meetingAgenda||null,starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),updated_at:new Date().toISOString()}).eq("id",editingMeetingId);
+  if(error){toast.error("Modification de la réunion refusée : "+error.message);return;}
+  setMeetingOpen(false);setEditingMeetingId(null);setMeetingAgenda("");toast.success("Réunion modifiée.");await load();
+ };
+ const editMeeting=(meeting:Row)=>{
+  setEditingMeetingId(meeting.id);setMeetingTitle(meeting.title||"");setDescription(meeting.description||"");
+  setMeetingAgenda(meeting.agenda||"");setStart(toLocalDateTime(meeting.starts_at));setEnd(toLocalDateTime(meeting.ends_at));setMeetingOpen(true);
  };
  const saveJob=async()=>{
   if(!canManageHR){toast.error("La gestion des fiches de poste est réservée aux RH et aux utilisateurs autorisés.");return;}
