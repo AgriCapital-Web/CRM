@@ -26,6 +26,14 @@ const fileToBase64 = async (file: File): Promise<FilePayload> => {
 };
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
+const profilePhotoPath = (value: string) => {
+  const clean = value.split("?")[0];
+  const marker = "/photos-profils/";
+  const index = clean.indexOf(marker);
+  if (index >= 0) return decodeURIComponent(clean.slice(index + marker.length));
+  if (/^https?:\/\//i.test(clean)) return "";
+  return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^photos-profils\//, ""));
+};
 
 const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const { profile } = useAuth();
@@ -60,6 +68,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [showConnectionPassword, setShowConnectionPassword] = useState(false);
   const [smtpPort, setSmtpPort] = useState("465");
   const [signatureHtml, setSignatureHtml] = useState("");
+  const [signaturePhotoUrl, setSignaturePhotoUrl] = useState("");
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
   const currentProfile = profile as any;
   const generatedSignature = useMemo(() => {
@@ -67,13 +76,23 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const address = String(connectionEmail || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = String(currentProfile?.telephone || currentProfile?.telephone_mobile || currentProfile?.phone || "").trim();
     const position = String(currentProfile?.poste || currentProfile?.fonction || "Équipe AgriCapital").trim();
-    const photo = String(currentProfile?.photo_url || "").trim();
     const safe = (value: string) => escapeHtml(value);
-    const avatar = photo
-      ? '<img src="' + safe(photo) + '" alt="' + safe(fullName) + '" width="68" style="width:68px;height:68px;object-fit:cover;border-radius:50%;display:block">'
-      : '<img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="AgriCapital" width="68" style="width:68px;height:68px;object-fit:contain;display:block">';
+    const avatar = '<img src="cid:agricapital-profile-photo" alt="' + safe(fullName) + '" width="68" style="width:68px;height:68px;object-fit:cover;border-radius:50%;display:block">';
     return '<table cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse"><tr><td style="padding-right:14px;vertical-align:top">' + avatar + '</td><td style="border-left:3px solid #087443;padding-left:14px;vertical-align:top"><strong style="font-size:15px;color:#075b37">' + safe(fullName) + '</strong><br><span style="font-size:12px;color:#64756b">' + safe(position) + '</span><br><strong style="font-size:12px;color:#075b37">AGRICAPITAL SARL</strong><br>' + (address ? '<a href="mailto:' + safe(address) + '" style="font-size:12px;color:#075b37">' + safe(address) + '</a><br>' : '') + (phone ? '<span style="font-size:12px;color:#475569">' + safe(phone) + '</span><br>' : '') + '<a href="https://www.agricapital.ci" style="font-size:12px;color:#075b37">www.agricapital.ci</a></td></tr></table>';
-  }, [currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, currentProfile?.telephone, currentProfile?.telephone_mobile, currentProfile?.phone, currentProfile?.poste, currentProfile?.fonction, currentProfile?.photo_url, connectionEmail]);
+  }, [currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, currentProfile?.telephone, currentProfile?.telephone_mobile, currentProfile?.phone, currentProfile?.poste, currentProfile?.fonction, connectionEmail]);
+  const signaturePreviewHtml = useMemo(() => generatedSignature.replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png"), [generatedSignature, signaturePhotoUrl]);
+
+  useEffect(() => {
+    let active = true;
+    const raw = String(currentProfile?.photo_url || "").trim();
+    if (!raw) { setSignaturePhotoUrl(""); return () => { active = false; }; }
+    const path = profilePhotoPath(raw);
+    if (!path) { setSignaturePhotoUrl(raw); return () => { active = false; }; }
+    void supabase.storage.from("photos-profils").createSignedUrl(path, 3600)
+      .then(({ data, error }) => { if (active) setSignaturePhotoUrl(error ? "" : data?.signedUrl || ""); })
+      .catch(() => { if (active) setSignaturePhotoUrl(""); });
+    return () => { active = false; };
+  }, [currentProfile?.photo_url]);
 
   const api = useCallback(async (action: string, body?: any, params: Record<string, string> = {}) => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -153,7 +172,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setTo(reply ? reply.from : "");
     setCc(""); setBcc("");
     setSubject(reply ? (/^re:/i.test(reply.subject) ? reply.subject : `Re: ${reply.subject}`) : "");
-    const signature = selectedMailbox?.signature_html || signatureHtml || "";
+    const signature = (selectedMailbox?.signature_html || signatureHtml || "").replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png");
     setBodyHtml(reply ? `<p></p><blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b">Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :<br>${escapeHtml(reply.text || "").replace(/\n/g, "<br>")}</blockquote>${signature}` : `<p></p>${signature}`);
     setAttachments([]); setSendAt(""); setComposeOpen(true);
   };
@@ -244,12 +263,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         </div>
       </header>
 
-      {mailboxes.length === 0 ? <Card className="mx-auto w-full max-w-2xl"><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Connecter votre boîte AgriCapital</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
-        <p className="text-sm text-muted-foreground">Créez d'abord votre adresse dans cPanel. Utilisez ensuite le mot de passe propre à cette boîte e-mail — jamais le mot de passe d'administration cPanel.</p>
+      {mailboxes.length === 0 ? <Card className="mx-auto w-full max-w-3xl"><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Connecter votre boîte AgriCapital</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom d'expéditeur</Label><Input value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
-        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="space-y-1"><Label>Port SMTP sécurisé</Label><Select value={smtpPort} onValueChange={setSmtpPort}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="465">465 — SSL/TLS</SelectItem><SelectItem value="587">587 — STARTTLS</SelectItem></SelectContent></Select></div></div>
-        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signatureHtml }} /></div></div>
-        <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Serveur TPEcloud · IMAP 993 SSL/TLS · SMTP 465 SSL/TLS ou 587 STARTTLS.</div>
+        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
+        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signaturePreviewHtml }} /></div></div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}Tester et connecter la boîte</Button>
       </form></CardContent></Card> : <div className="grid min-h-[65vh] min-w-0 gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
         <Card className="min-w-0">
