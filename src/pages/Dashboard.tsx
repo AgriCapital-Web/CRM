@@ -776,9 +776,12 @@ const Dashboard = () => {
           teamIds.forEach((teamId) => {
             const expectedType = kind === "sale" ? "commercial" : "technique";
             if (teamTypeById.get(teamId) !== expectedType) return;
+            const rawTeamName = String(teamNameById.get(teamId) || "");
+            const teamAreaName = rawTeamName.replace(/_[CT]\\d+$/i, "").replace(/[_-]+/g, " ").trim();
+            const teamTypeLabel = expectedType === "commercial" ? "équipe commerciale" : "équipe technique";
             const row = monthlyTeamScores.get(teamId) || {
               id: teamId,
-              nom: teamNameById.get(teamId) || (expectedType === "commercial" ? "Équipe commerciale" : "Équipe technique"),
+              nom: teamAreaName ? teamAreaName + " — " + teamTypeLabel : teamTypeLabel,
               type: expectedType,
               score: 0,
               sales: 0,
