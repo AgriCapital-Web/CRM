@@ -693,4 +693,4 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - La PR `#119` regroupe les corrections du tableau de bord, les espaces de rémunération et l'audit de migration. Les PR `#118` et `#120` ont été clôturées comme doublons de travail.
 - Le dernier commit `82599ee` a passé TypeScript, les tests, la compilation de production et le lint : 0 erreur et 2 902 avertissements.
 - Vercel bloque encore la création d'un aperçu et le déploiement pendant 24 h après dépassement du quota quotidien API. Le code n'a donc pas encore été prévisualisé sur Vercel.
-- PR `#119` non fusionnée ; production inchangée. Le déploiement attend la remise à zéro du quota Vercel ou une évolution du plan.
+- PR `#119` fusionnée dans `main` par squash le 2 décembre 2026 (commit `b72765f`) ; la version du dépôt est `2.0.3`. Le dernier déploiement Vercel de production reste sur le commit `7af7409` — version `2.0.1`, état READY. La fusion n'a pas déclenché de nouveau déploiement en raison du quota quotidien API Vercel ; le code 2.0.3 n'est donc pas encore en production.
