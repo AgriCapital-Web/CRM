@@ -66,7 +66,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   ];
 
   const visibleMenuItems = menuItems.filter(item => !(isFoncierRole && item.path === "/leads") && (item.label === "AgriCapital 360"
-    ? (can("messagerie.view") || can("finance.view") || can("documents.view") || can("decision_center.view"))
+    ? (profile?.type_compte === "interne" || can("messagerie.view") || can("finance.view") || can("documents.view") || can("decision_center.view"))
     : item.path === "/finance" ? (can("finance.view") || can("finance.payroll"))
     
     : can(item.permission)));
