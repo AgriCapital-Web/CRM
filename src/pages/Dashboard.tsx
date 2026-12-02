@@ -29,6 +29,7 @@ const money = (n: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XOF", maximumFractionDigits: 0 }).format(Number(n || 0));
 
 const num = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(n || 0));
+const visibleProgress = (value: number) => { const safe = Number(value); return Number.isFinite(safe) && safe > 0 ? Math.max(2.5, Math.min(100, safe)) : 0; };
 
 // AgriCapital est un compte interne, jamais un client commercial, même si un ancien enregistrement est mal catégorisé.
 const isAgriCapitalInternal = (client: any) => /agricapital/i.test(String(client?.nom_complet || client?.nom || "").trim());
@@ -1080,7 +1081,7 @@ const Dashboard = () => {
                     </div>
                     <div className="grid min-w-0 gap-3 md:grid-cols-3">
                       {[
-                        { label:"Mensualité prévue", value:stats.monthlyForecast, pct:100, color:"bg-violet-600" },
+                        { label:"Mensualité prévue", value:stats.monthlyForecast, pct:stats.monthlyForecast > 0 ? 100 : 0, color:"bg-violet-600" },
                         { label:"Mensualité encaissée", value:stats.monthlyCollected, pct:stats.monthlyForecast > 0 ? stats.monthlyCollected / stats.monthlyForecast * 100 : 0, color:"bg-emerald-600" },
                         { label:"Taux mensuel", value:num(stats.monthlyCollectionRate)+" %", pct:stats.monthlyCollectionRate, color:"bg-rose-600", formatted:true },
                       ].map(item => (
@@ -1089,7 +1090,7 @@ const Dashboard = () => {
                             <span className="min-w-0 text-[11px] font-semibold text-slate-700">{item.label}</span>
                             <strong className="shrink-0 text-xs font-bold tabular-nums text-slate-900">{loading ? "…" : item.formatted ? item.value : money(Number(item.value))}</strong>
                           </div>
-                          <div className="h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={item.color+" h-full rounded-full transition-all"} style={{width:Math.max(0,Math.min(100,Number(item.pct)||0))+"%"}} /></div>
+                          <div className="h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={item.color+" h-full rounded-full transition-all"} style={{width:visibleProgress(Number(item.pct)||0)+"%"}} /></div>
                         </div>
                       ))}
                     </div>
@@ -1138,18 +1139,24 @@ const Dashboard = () => {
                         <div key={month.mois} className="min-w-0 space-y-1 border-r border-border/60 pr-2 last:border-0">
                           <p className="text-[11px] font-bold capitalize text-slate-900">{month.mois}</p>
                           {[
-                            { label:"Prévision", amount:month.prevision, width:100, color:"bg-emerald-600" },
+                            { label:"Prévision", amount:month.prevision, width:month.prevision > 0 ? 100 : 0, color:"bg-emerald-600" },
                             { label:"Encaissé", amount:month.encaisse, width:month.encaissePct, color:"bg-sky-600" },
                             { label:"Écart", amount:month.ecart, width:month.ecartPct, color:"bg-amber-500" },
-                          ].map((row) => (
-                            <div key={row.label} className="grid min-w-0 grid-cols-[58px_minmax(24px,1fr)_auto] items-center gap-2">
-                              <span className="whitespace-nowrap text-[10px] text-muted-foreground sm:text-[11px]">{row.label}</span>
-                              <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-muted">
-                                <div className={row.color+" h-full rounded-full"} style={{ width: String(Math.max(0, Math.min(100, row.width))) + "%" }} />
+                          ].map((row) => {
+                            const maxAmount = Math.max(1, Math.abs(Number(month.prevision) || 0), Math.abs(Number(month.encaisse) || 0), Math.abs(Number(month.ecart) || 0));
+                            const recordedWidth = Number(row.width) || 0;
+                            const fallbackWidth = Number(row.amount) !== 0 ? Math.abs(Number(row.amount) || 0) / maxAmount * 100 : 0;
+                            const width = visibleProgress(recordedWidth > 0 ? recordedWidth : fallbackWidth);
+                            return (
+                              <div key={row.label} className="grid min-w-0 grid-cols-[58px_minmax(24px,1fr)_auto] items-center gap-2">
+                                <span className="whitespace-nowrap text-[10px] text-muted-foreground sm:text-[11px]">{row.label}</span>
+                                <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-muted">
+                                  <div className={row.color+" h-full rounded-full"} style={{ width: width + "%" }} />
+                                </div>
+                                <span className="whitespace-nowrap text-[10px] font-medium tabular-nums text-foreground sm:text-[11px]" title={money(row.amount)}>{money(row.amount)}</span>
                               </div>
-                              <span className="whitespace-nowrap text-[10px] font-medium tabular-nums text-foreground sm:text-[11px]" title={money(row.amount)}>{money(row.amount)}</span>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       ))}
                     </div>
@@ -1196,8 +1203,8 @@ const Dashboard = () => {
                       return <div key={team.key} className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-1 border-b border-border/60 py-1.5 last:border-0 sm:grid-cols-[minmax(0,1.2fr)_minmax(55px,.45fr)_minmax(110px,1fr)_minmax(110px,1fr)] sm:items-center">
                         <div className="min-w-0"><p className="truncate text-xs font-semibold" title={team.nom}>{team.nom}</p><p className="text-[10px] text-muted-foreground">{team.type === "commercial" ? "Équipe commerciale" : "Équipe technique"}</p></div>
                         <div className="flex items-center justify-between text-xs sm:block"><span className="text-muted-foreground sm:hidden">Membres</span><span className="font-semibold tabular-nums">{team.members}</span></div>
-                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Activité réalisée</span><strong className="tabular-nums">{team.type === "commercial" ? team.clients+" client(s)" : team.interventions+" intervention(s)"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-sky-600" style={{width:Math.min(100,activity/maxActivity*100)+"%"}} /></div></div>
-                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Surface suivie</span><strong className="tabular-nums">{team.type === "commercial" ? num(team.hectares)+" ha" : "—"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:Math.min(100,surface/maxSurface*100)+"%"}} /></div></div>
+                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Activité réalisée</span><strong className="tabular-nums">{team.type === "commercial" ? team.clients+" client(s)" : team.interventions+" intervention(s)"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-sky-600" style={{width:visibleProgress(activity/maxActivity*100)+"%"}} /></div></div>
+                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Surface suivie</span><strong className="tabular-nums">{team.type === "commercial" ? num(team.hectares)+" ha" : "—"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:visibleProgress(surface/maxSurface*100)+"%"}} /></div></div>
                       </div>;
                     })}
                   </div>
@@ -1211,7 +1218,7 @@ const Dashboard = () => {
                   const pct = Math.min(100, (Number(item.clients) || 0) / max * 100);
                   return <div key={item.name} className="border-b border-border/60 pb-1 last:border-0">
                     <div className="mb-0.5 flex justify-between gap-2 text-[11px]"><span className="truncate font-medium">{item.name}</span><strong className="tabular-nums">{item.clients}</strong></div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className={"h-full rounded-full "+["bg-sky-600","bg-emerald-600","bg-amber-500","bg-violet-600","bg-rose-600"][itemIndex % 5]} style={{width:pct+"%"}} /></div>
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className={"h-full rounded-full "+["bg-sky-600","bg-emerald-600","bg-amber-500","bg-violet-600","bg-rose-600"][itemIndex % 5]} style={{width:visibleProgress(pct)+"%"}} /></div>
                   </div>;
                 })}</div>
               </div>}
