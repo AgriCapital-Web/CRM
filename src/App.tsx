@@ -51,7 +51,6 @@ import AgriCapitalConnect from "./pages/AgriCapitalConnect";
 import InternalMeetingRoomPage from "./pages/InternalMeetingRoomPage";
 import AgriCapitalIntelligence from "./pages/AgriCapitalIntelligence";
 import ExternalMeetingGuest from "./pages/ExternalMeetingGuest";
-import Workspace360 from "./pages/Workspace360";
 
 import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient({
