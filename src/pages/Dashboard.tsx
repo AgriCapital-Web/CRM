@@ -31,6 +31,35 @@ const money = (n: number) =>
 const num = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(n || 0));
 const visibleProgress = (value: number) => { const safe = Number(value); return Number.isFinite(safe) && safe > 0 ? Math.max(2.5, Math.min(100, safe)) : 0; };
 const normalizeGeoName = (value: unknown) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-FR").replace(/[^a-z0-9]+/g, " ").trim();
+type MonthlyGeoRecord = {
+  id?: string | null;
+  nom?: string | null;
+  region_id?: string | null;
+  departement_id?: string | null;
+  district_id?: string | null;
+  sous_prefecture_id?: string | null;
+  localite?: string | null;
+  village_nom?: string | null;
+  village?: string | null;
+};
+type MonthlyZoneAssignment = {
+  user_id?: string | null;
+  zone_type?: string | null;
+  zone_id?: string | null;
+  created_at?: string | null;
+};
+type MonthlyProfileLocation = {
+  id?: string | null;
+  user_id?: string | null;
+};
+type MonthlyZoneScore = {
+  id: string;
+  nom: string;
+  score: number;
+  sales: number;
+  interventions: number;
+};
+type MonthlyTeamScore = MonthlyZoneScore & { type: string };
 
 // AgriCapital est un compte interne, jamais un client commercial, même si un ancien enregistrement est mal catégorisé.
 const isAgriCapitalInternal = (client: any) => /agricapital/i.test(String(client?.nom_complet || client?.nom || "").trim());
@@ -344,11 +373,11 @@ const Dashboard = () => {
       const technicalTickets = technicalTicketsRes.data || [];
       const commissions = commissionsRes.data || [];
       const portfolios = portfoliosRes.data || [];
-      const regions = regionsRes.data || [];
-      const departements = departementsRes.data || [];
-      const sousPrefectures = sousPrefecturesRes.data || [];
-      const districts = districtsRes.data || [];
-      const zoneAssignments = zoneAssignmentsRes.data || [];
+      const regions = (regionsRes.data || []) as MonthlyGeoRecord[];
+      const departements = (departementsRes.data || []) as MonthlyGeoRecord[];
+      const sousPrefectures = (sousPrefecturesRes.data || []) as MonthlyGeoRecord[];
+      const districts = (districtsRes.data || []) as MonthlyGeoRecord[];
+      const zoneAssignments = (zoneAssignmentsRes.data || []) as MonthlyZoneAssignment[];
       const monnaieRows = monnaieRes.data || [];
       const directory = directoryRes.data || [];
       // Une parcelle ne peut pas compter plus de surface plantée que sa surface totale,
@@ -737,14 +766,14 @@ const Dashboard = () => {
 
         // Classement fondé sur les ventes enregistrées et les interventions réalisées.
         // En l'absence d'activité dans le mois courant, le dernier mois actif est affiché.
-        const clientsById = new Map<string, any>(clients.map((client: any) => [String(client.id), client] as [string, any]));
-        const plantationsById = new Map<string, any>(plantations.map((plantation: any) => [String(plantation.id), plantation] as [string, any]));
-        const parcellesById = new Map<string, any>(parcelles.map((parcel: any) => [String(parcel.id), parcel] as [string, any]));
-        const sousPrefectureById = new Map<string, any>(sousPrefectures.map((item: any) => [String(item.id), item] as [string, any]));
-        const departmentById = new Map<string, any>(departements.map((item: any) => [String(item.id), item] as [string, any]));
-        const districtById = new Map<string, any>(districts.map((item: any) => [String(item.id), item] as [string, any]));
-        const zoneAssignmentsByUser = new Map<string, any[]>();
-        [...zoneAssignments].sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).forEach((item: any) => {
+        const clientsById = new Map<string, MonthlyGeoRecord>(clients.map((client: MonthlyGeoRecord) => [String(client.id), client] as [string, MonthlyGeoRecord]));
+        const plantationsById = new Map<string, MonthlyGeoRecord>(plantations.map((plantation: MonthlyGeoRecord) => [String(plantation.id), plantation] as [string, MonthlyGeoRecord]));
+        const parcellesById = new Map<string, MonthlyGeoRecord>(parcelles.map((parcel: MonthlyGeoRecord) => [String(parcel.id), parcel] as [string, MonthlyGeoRecord]));
+        const sousPrefectureById = new Map<string, MonthlyGeoRecord>(sousPrefectures.map((item: MonthlyGeoRecord) => [String(item.id), item] as [string, MonthlyGeoRecord]));
+        const departmentById = new Map<string, MonthlyGeoRecord>(departements.map((item: MonthlyGeoRecord) => [String(item.id), item] as [string, MonthlyGeoRecord]));
+        const districtById = new Map<string, MonthlyGeoRecord>(districts.map((item: MonthlyGeoRecord) => [String(item.id), item] as [string, MonthlyGeoRecord]));
+        const zoneAssignmentsByUser = new Map<string, MonthlyZoneAssignment[]>();
+        [...zoneAssignments].sort((a: MonthlyZoneAssignment, b: MonthlyZoneAssignment) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()).forEach((item: MonthlyZoneAssignment) => {
           const userId = String(item.user_id || "");
           if (!userId) return;
           const assignments = zoneAssignmentsByUser.get(userId) || [];
@@ -769,7 +798,7 @@ const Dashboard = () => {
         const monthSales = saleEvents.filter((item: any) => String(item.created_at).slice(0, 7) === rankingMonth);
         const monthInterventions = doneInterventions.filter((item: any) => String(item.date_intervention).slice(0, 7) === rankingMonth);
 
-        const monthlyTeamScores = new Map<string, any>();
+        const monthlyTeamScores = new Map<string, MonthlyTeamScore>();
         const addTeamActivity = (actorId: string, kind: "sale" | "intervention") => {
           if (!actorId) return;
           const profile = profileByUser.get(actorId) || profileById.get(actorId);
@@ -802,19 +831,19 @@ const Dashboard = () => {
         });
         monthInterventions.forEach((item: any) => addTeamActivity(String(item.agent_technique_id || ""), "intervention"));
 
-        const departmentNameById = new Map(departements.map((item: any) => [String(item.id), String(item.nom || "")]));
-        const regionNameById = new Map(regions.map((item: any) => [String(item.id), String(item.nom || "")]));
+        const departmentNameById = new Map<string, string>(departements.map((item: MonthlyGeoRecord) => [String(item.id), String(item.nom || "")] as [string, string]));
+        const regionNameById = new Map<string, string>(regions.map((item: MonthlyGeoRecord) => [String(item.id), String(item.nom || "")] as [string, string]));
         const departmentIdByName = new Map<string, string>(departements.map((item: any) => [normalizeGeoName(item.nom), String(item.id)] as [string, string]));
         const regionIdByName = new Map<string, string>(regions.map((item: any) => [normalizeGeoName(item.nom), String(item.id)] as [string, string]));
-        const zoneScores = new Map<string, any>();
-        const addZoneActivity = (client: any, plantation: any, parcel: any, actorId: string, activityDate: string, kind: "sale" | "intervention") => {
+        const zoneScores = new Map<string, MonthlyZoneScore>();
+        const addZoneActivity = (client: MonthlyGeoRecord | undefined, plantation: MonthlyGeoRecord | undefined, parcel: MonthlyGeoRecord | undefined, actorId: string, activityDate: string, kind: "sale" | "intervention") => {
           const clientSubPrefecture = sousPrefectureById.get(String(client?.sous_prefecture_id || ""));
           const plantationSubPrefecture = sousPrefectureById.get(String(plantation?.sous_prefecture_id || ""));
           const parcelSubPrefecture = sousPrefectureById.get(String(parcel?.sous_prefecture_id || ""));
-          const actorProfile = (profileByUser.get(actorId) || profileById.get(actorId)) as any;
+          const actorProfile = (profileByUser.get(actorId) || profileById.get(actorId)) as MonthlyProfileLocation | undefined;
           const actorAssignments = zoneAssignmentsByUser.get(actorId) || zoneAssignmentsByUser.get(String(actorProfile?.user_id || "")) || [];
           const eventTime = new Date(activityDate).getTime();
-          const assignedZone = actorAssignments.find((item: any) => !item.created_at || new Date(item.created_at).getTime() <= eventTime);
+          const assignedZone = actorAssignments.find((item: MonthlyZoneAssignment) => !item.created_at || new Date(item.created_at).getTime() <= eventTime);
           const assignedType = normalizeGeoName(assignedZone?.zone_type);
           const assignedZoneId = String(assignedZone?.zone_id || "");
           const assignedSubPrefecture = assignedType === "sous prefecture" ? sousPrefectureById.get(assignedZoneId) : null;
@@ -853,8 +882,8 @@ const Dashboard = () => {
           addZoneActivity(clientsById.get(String(item.client_id || "")), plantation, parcel, actorId, String(item.date_intervention || ""), "intervention");
         });
 
-        const topZones = [...zoneScores.values()].filter((item: any) => item.score > 0).sort((a: any, b: any) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
-        const topTeams = [...monthlyTeamScores.values()].filter((item: any) => item.score > 0).sort((a: any, b: any) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
+        const topZones = [...zoneScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
+        const topTeams = [...monthlyTeamScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
         setMonthlyHighlights({ periodLabel, zones: topZones, teams: topTeams });
       }
 
