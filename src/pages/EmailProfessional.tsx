@@ -172,7 +172,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setTo(reply ? reply.from : "");
     setCc(""); setBcc("");
     setSubject(reply ? (/^re:/i.test(reply.subject) ? reply.subject : `Re: ${reply.subject}`) : "");
-    const signature = (selectedMailbox?.signature_html || signatureHtml || "").replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png");
+    const signatureFallback = signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
+    const signature = (selectedMailbox?.signature_html || signatureHtml || "")
+      .replace(/cid:agricapital-profile-photo/g, signatureFallback)
+      .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signatureFallback}"`);
     setBodyHtml(reply ? `<p></p><blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b">Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :<br>${escapeHtml(reply.text || "").replace(/\n/g, "<br>")}</blockquote>${signature}` : `<p></p>${signature}`);
     setAttachments([]); setSendAt(""); setComposeOpen(true);
   };
