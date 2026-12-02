@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, ShieldCheck } from "lucide-react";
-import { acceptMandatoryPwaUpdate } from "@/lib/registerAppServiceWorker";
+import { acceptMandatoryPwaUpdate, APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
 
 type UpdateDetail = { registration?: ServiceWorkerRegistration; version?: string };
 
@@ -13,7 +13,16 @@ export default function RequiredPwaUpdate() {
     if (window.location.hostname === "verify.agricapital.ci") return;
     const show = (event: Event) => setDetail((event as CustomEvent<UpdateDetail>).detail || {});
     window.addEventListener("agri:pwa-update-required", show);
-    if (navigator.serviceWorker?.controller && (window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true) && window.localStorage.getItem("agricapital-crm-update-accepted") !== "1.9.7") setDetail({ version: "1.9.7" });
+    // Recover the event if registration completed before React mounted.
+    // A real waiting worker is the only condition that can show this dialog.
+    void navigator.serviceWorker?.getRegistration("/").then((registration) => {
+      const installed = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+      if (installed && registration?.waiting) {
+        show(new CustomEvent("agri:pwa-update-required", {
+          detail: { registration, version: APP_BUILD_VERSION },
+        }));
+      }
+    });
     return () => window.removeEventListener("agri:pwa-update-required", show);
   }, []);
 
