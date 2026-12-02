@@ -743,10 +743,13 @@ const Dashboard = () => {
         const sousPrefectureById = new Map<string, any>(sousPrefectures.map((item: any) => [String(item.id), item] as [string, any]));
         const departmentById = new Map<string, any>(departements.map((item: any) => [String(item.id), item] as [string, any]));
         const districtById = new Map<string, any>(districts.map((item: any) => [String(item.id), item] as [string, any]));
-        const zoneAssignmentsByUser = new Map<string, any>();
+        const zoneAssignmentsByUser = new Map<string, any[]>();
         [...zoneAssignments].sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).forEach((item: any) => {
           const userId = String(item.user_id || "");
-          if (userId && !zoneAssignmentsByUser.has(userId)) zoneAssignmentsByUser.set(userId, item);
+          if (!userId) return;
+          const assignments = zoneAssignmentsByUser.get(userId) || [];
+          assignments.push(item);
+          zoneAssignmentsByUser.set(userId, assignments);
         });
         const ignoredStatuses = new Set(["annule", "annulee", "cancelled", "canceled", "refuse", "refusee", "supprime", "supprimee"]);
         const normalizeStatus = (value: unknown) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -805,22 +808,24 @@ const Dashboard = () => {
         const departmentIdByName = new Map(departements.map((item: any) => [normalizeGeoName(item.nom), String(item.id)]));
         const regionIdByName = new Map(regions.map((item: any) => [normalizeGeoName(item.nom), String(item.id)]));
         const zoneScores = new Map<string, any>();
-        const addZoneActivity = (client: any, plantation: any, parcel: any, actorId: string, kind: "sale" | "intervention") => {
+        const addZoneActivity = (client: any, plantation: any, parcel: any, actorId: string, activityDate: string, kind: "sale" | "intervention") => {
           const clientSubPrefecture = sousPrefectureById.get(String(client?.sous_prefecture_id || ""));
           const plantationSubPrefecture = sousPrefectureById.get(String(plantation?.sous_prefecture_id || ""));
           const parcelSubPrefecture = sousPrefectureById.get(String(parcel?.sous_prefecture_id || ""));
           const actorProfile = (profileByUser.get(actorId) || profileById.get(actorId)) as any;
-          const assignedZone = zoneAssignmentsByUser.get(actorId) || zoneAssignmentsByUser.get(String(actorProfile?.user_id || ""));
+          const actorAssignments = zoneAssignmentsByUser.get(actorId) || zoneAssignmentsByUser.get(String(actorProfile?.user_id || "")) || [];
+          const eventTime = new Date(activityDate).getTime();
+          const assignedZone = actorAssignments.find((item: any) => !item.created_at || new Date(item.created_at).getTime() <= eventTime);
           const assignedType = normalizeGeoName(assignedZone?.zone_type);
           const assignedZoneId = String(assignedZone?.zone_id || "");
           const assignedSubPrefecture = assignedType === "sous prefecture" ? sousPrefectureById.get(assignedZoneId) : null;
           const assignedDepartmentId = assignedType === "departement" || assignedType === "department" ? assignedZoneId : String(assignedSubPrefecture?.departement_id || "");
           const assignedRegionId = assignedType === "region" ? assignedZoneId : "";
           const assignedDistrictId = assignedType === "district" ? assignedZoneId : "";
-          const rawDistrictId = String(client?.district_id || plantation?.district_id || parcel?.district_id || assignedDistrictId || actorProfile?.district_id || "");
+          const rawDistrictId = String(client?.district_id || plantation?.district_id || parcel?.district_id || assignedDistrictId || "");
           const rawDepartmentId = String(client?.departement_id || plantation?.departement_id || parcel?.departement_id || clientSubPrefecture?.departement_id || plantationSubPrefecture?.departement_id || parcelSubPrefecture?.departement_id || assignedDepartmentId || "");
-          const rawRegionId = String(client?.region_id || plantation?.region_id || parcel?.region_id || assignedRegionId || departmentById.get(rawDepartmentId)?.region_id || districtById.get(rawDistrictId)?.region_id || actorProfile?.region_id || "");
-          const locality = String(client?.localite || plantation?.localite || plantation?.village_nom || plantation?.village || parcel?.village || clientSubPrefecture?.nom || plantationSubPrefecture?.nom || parcelSubPrefecture?.nom || assignedSubPrefecture?.nom || actorProfile?.ville || "").trim();
+          const rawRegionId = String(client?.region_id || plantation?.region_id || parcel?.region_id || assignedRegionId || departmentById.get(rawDepartmentId)?.region_id || districtById.get(rawDistrictId)?.region_id || "");
+          const locality = String(client?.localite || plantation?.localite || plantation?.village_nom || plantation?.village || parcel?.village || clientSubPrefecture?.nom || plantationSubPrefecture?.nom || parcelSubPrefecture?.nom || assignedSubPrefecture?.nom || "").trim();
           // Une localité identique au nom d'un département doit rejoindre ce département
           // (ex. « DALOA » et « Daloa »), au lieu de créer un doublon de classement.
           const localityKey = normalizeGeoName(locality);
@@ -840,13 +845,13 @@ const Dashboard = () => {
           const client = clientsById.get(String(item.client_id || ""));
           const actorId = String(client?.commercial_id || item.created_by || client?.created_by || "");
           const parcel = parcellesById.get(String(item.parcelle_id || ""));
-          addZoneActivity(client, null, parcel, actorId, "sale");
+          addZoneActivity(client, null, parcel, actorId, String(item.created_at || ""), "sale");
         });
         monthInterventions.forEach((item: any) => {
           const actorId = String(item.agent_technique_id || "");
           const plantation = plantationsById.get(String(item.plantation_id || ""));
           const parcel = parcellesById.get(String(item.parcelle_id || plantation?.parcelle_id || ""));
-          addZoneActivity(clientsById.get(String(item.client_id || "")), plantation, parcel, actorId, "intervention");
+          addZoneActivity(clientsById.get(String(item.client_id || "")), plantation, parcel, actorId, String(item.date_intervention || ""), "intervention");
         });
 
         const topZones = [...zoneScores.values()].filter((item: any) => item.score > 0).sort((a: any, b: any) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
