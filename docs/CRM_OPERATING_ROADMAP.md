@@ -663,3 +663,14 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Version package/manifeste/affichage : 2.0.2 ; cache PWA : `agricapital-crm-v51`.
 - Aucune migration Supabase.
 - Build, déploiement Vercel et test final du domaine public : à confirmer après publication DNS.
+
+
+## Livraison 2.0.3 — vérification publique, classement et indicateurs
+
+- Canonicalisation des URL de vérification de cartes vers `https://verify.agricapital.ci` ; redirection des anciennes URL sur `app.agricapital.ci/verify`.
+- Le sous-domaine de vérification ne charge plus le service worker ni les composants PWA du CRM.
+- Classement zones/équipes recalculé sur les acquisitions datées et les interventions au statut `realisee`, avec attribution par `commercial_id` / `created_by`, `agent_technique_id`, membres des équipes et géographie département/région.
+- Affichage limité aux deux meilleurs résultats de chaque catégorie, sans ligne ni texte pour les catégories sans données. Repli sur le dernier mois actif lorsque le mois civil en cours ne contient aucune opération.
+- Progressions positives visibles même sous 2,5 % dans les composants partagés ; zéro réel reste vide.
+- Version 2.0.3, cache PWA v52 ; aucune migration de schéma Supabase prévue.
+- Statut de validation et de publication : à confirmer après les workflows GitHub Actions et le déploiement Vercel.
