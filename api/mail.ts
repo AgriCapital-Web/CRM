@@ -153,7 +153,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const imap = makeImap({ ...probe, imap_host: MAIL_HOST, imap_port: 993 } as Mailbox, password);
       try { await imap.connect(); } catch (e: any) {
         try { imap.close(); } catch { /* Fermeture de secours. */ }
-        return res.status(400).json({ error: \`Connexion IMAP impossible : \${String(e?.message || e).slice(0, 240)}\` });
+        return res.status(400).json({ error: `Connexion IMAP impossible : ${String(e?.message || e).slice(0, 240)}` });
       } finally { await closeImap(imap); }
       const smtpAttempts = [smtpPort, smtpPort === 465 ? 587 : 465];
       const smtpErrors: string[] = [];
@@ -165,10 +165,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           verifiedSmtpPort = port;
           break;
         } catch (e: any) {
-          smtpErrors.push(\`\${port}: \${String(e?.message || e).slice(0, 180)}\`);
+          smtpErrors.push(`${port}: ${String(e?.message || e).slice(0, 180)}`);
         } finally { transport.close(); }
       }
-      if (!verifiedSmtpPort) return res.status(400).json({ error: \`Connexion SMTP impossible sur les deux ports sécurisés. \${smtpErrors.join(" | ")}\` });
+      if (!verifiedSmtpPort) return res.status(400).json({ error: `Connexion SMTP impossible sur les deux ports sécurisés. ${smtpErrors.join(" | ")}` });
       const { data: profile } = await client.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
       const encrypted = encryptPassword(password);
       const payload = {
