@@ -1,0 +1,19 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+async function all(path:string,method="GET",body?:Record<string,string>){let url="https://api-public.anstat.ci/api/v1/"+path, out:any[]=[];for(let i=0;i<100;i++){const r=await fetch(url,{method,headers:{"accept":"application/json","content-type":"application/x-www-form-urlencoded"},body:method==="POST"?new URLSearchParams(body||{}):undefined});if(!r.ok)throw Error(path+" "+r.status);const j=await r.json();out.push(...(j.results||[]));if(!j.result_info?.next)break;url=j.result_info.next;}return out;}
+Deno.serve(async(req)=>{
+if(req.method!=="POST") return new Response("Method Not Allowed",{status:405});
+const bearer=(req.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+if(!bearer) return new Response("Unauthorized",{status:401});
+const {data:{user},error:authError}=await supabase.auth.getUser(bearer);
+if(authError||!user) return new Response("Unauthorized",{status:401});
+const {data:isAdmin,error:adminError}=await supabase.rpc("is_admin",{_user_id:user.id});
+if(adminError||isAdmin!==true) return new Response("Forbidden",{status:403});
+try{
+const [ds,rs,de,sp]=await Promise.all([all("districts?annee=2021"),all("regions","POST",{pagination:"oui",annee:"2021"}),all("departements","POST",{pagination:"oui",annee:"2021"}),all("sous-prefectures","POST",{pagination:"oui",annee:"2021"})]);
+let n={districts:0,regions:0,departements:0,sous_prefectures:0}; const did=new Map(),rid=new Map(),deid=new Map();
+for(const x of ds){const code=x.code_district;let q=await supabase.from("districts").select("id").eq("code",code).maybeSingle();let id=q.data?.id;if(!id){const z=await supabase.from("districts").insert({code,nom:x.nom_district,est_actif:true}).select("id").single();if(z.error)throw z.error;id=z.data.id;}else await supabase.from("districts").update({nom:x.nom_district}).eq("id",id);did.set(code,id);n.districts++;}
+for(const x of rs){const code=x.cod_reg;const district_id=did.get(x.cod_dist);let q=await supabase.from("regions").select("id").eq("code",code).maybeSingle();let id=q.data?.id;if(!id){const z=await supabase.from("regions").insert({code,nom:x.nom_reg,district_id,est_active:true}).select("id").single();if(z.error)throw z.error;id=z.data.id;}else await supabase.from("regions").update({nom:x.nom_reg,district_id}).eq("id",id);rid.set(code,id);n.regions++;}
+for(const x of de){const code=x.cod_dep;const region_id=rid.get(x.cod_reg);let q=await supabase.from("departements").select("id").eq("code",code).maybeSingle();let id=q.data?.id;if(!id){const z=await supabase.from("departements").insert({code,nom:x.nom_dep,region_id,est_actif:true}).select("id").single();if(z.error)throw z.error;id=z.data.id;}else await supabase.from("departements").update({nom:x.nom_dep,region_id}).eq("id",id);deid.set(code,id);n.departements++;}
+for(const x of sp){const departement_id=deid.get(x.cod_dep);let q=await supabase.from("sous_prefectures").select("id").eq("departement_id",departement_id).eq("code_sp",x.cod_sp).maybeSingle();if(q.data)await supabase.from("sous_prefectures").update({nom:x.nom_sp,code:x.cod_dep+"-"+x.cod_sp}).eq("id",q.data.id);else{const z=await supabase.from("sous_prefectures").insert({nom:x.nom_sp,code:x.cod_dep+"-"+x.cod_sp,code_sp:x.cod_sp,departement_id,est_active:true}).select("id").single();if(z.error)throw z.error;}n.sous_prefectures++;}
+return Response.json({ok:true,source:"ANStat RGPH 2021",n});}catch(e){return Response.json({ok:false,error:String(e)},{status:500});}});
