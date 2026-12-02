@@ -24,7 +24,7 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Routes dédiées : `/remuneration/commercial`, `/remuneration/technique` et `/remuneration/foncier`.
 - Barèmes dynamiques lus depuis `v_public_remuneration`, sans tarif sur la page d’accueil.
 - Commissions de commercialisation par hectare : PalmInvest 10 000 FCFA/ha, TerraPalm 10 000 FCFA/ha, Essentielle 15 000 FCFA/ha et Flexible 5 000 FCFA/ha. Les deux taux de recouvrement restent lus depuis la base.
-- Descriptions des quatre règles d’acquisition commerciales corrigées dans `grille_remuneration`, sans modification des montants.
+- Descriptions des quatre règles d’acquisition commerciales et de la règle active de recouvrement Flexible corrigées dans `grille_remuneration`, sans modification des montants ni des taux.
 
 ### Migration et validation
 - Aucun changement de schéma Supabase requis ; seule la description de quatre règles commerciales a été corrigée dans la base.
