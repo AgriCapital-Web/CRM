@@ -89,7 +89,7 @@ const attachmentsForSend = (items: AttachmentInput[] = []) => {
     total += content.length;
     if (!item.filename || total > MAX_ATTACHMENT_BYTES) throw new Error("Les pièces jointes ne doivent pas dépasser 10 Mo au total.");
     const cid = item.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(item.cid) ? item.cid : undefined;
-    return { filename: item.filename.replace(/[\r\n]/g, "").slice(0, 180), content, contentType: item.contentType || "application/octet-stream", ...(cid ? { cid } : {}) };
+    return { filename: item.filename.replace(/[\r\n]/g, "").slice(0, 180), content, contentType: item.contentType || "application/octet-stream", ...(cid ? { cid, contentDisposition: "inline" } : {}) };
   });
 };
 const profilePhotoPath = (value: string) => {
