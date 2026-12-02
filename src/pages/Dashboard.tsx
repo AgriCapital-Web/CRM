@@ -1197,7 +1197,7 @@ const Dashboard = () => {
               )}
 
               <section aria-labelledby="dashboard-ops-performance" className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-border bg-muted/20 p-3 shadow-sm sm:p-4 md:grid-cols-2 xl:grid-cols-3">
-                <div className="md:col-span-2 xl:col-span-3"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Pilotage opérationnel & performance</h2><p className="mt-1 text-xs text-muted-foreground">Activité terrain, répartition des résultats et classement du mois.</p></div>
+                <div className="md:col-span-2 xl:col-span-3"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Pilotage opérationnel & performance</h2></div>
               {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
                 <section aria-labelledby="dashboard-operations" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
                   <div><h3 id="dashboard-operations" className="text-sm font-bold">Opérations & suivi technique</h3></div>
@@ -1262,7 +1262,7 @@ const Dashboard = () => {
               {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams.length > 0) && (
                 <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Zones & équipes performantes</h3>
+                    <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Zones & équipes du mois</h3>
                     <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>
                   </div>
                   <div className="grid min-w-0 gap-3 md:grid-cols-2">
