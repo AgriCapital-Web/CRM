@@ -50,13 +50,25 @@ function getVariant(item: MetricProgressItem, index: number): NonNullable<Metric
 }
 
 export function MetricProgressList({ items, className = "" }: MetricProgressListProps) {
-  const max = Math.max(1, ...items.map((item) => Number(item.progress ?? item.value) || 0));
+  const valueOf = (value: ReactNode) => {
+    const parsed = Number(String(value ?? "").replace(/[^0-9,.-]/g, "").replace(",", "."));
+    return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+  };
+  const maxValue = Math.max(1, ...items.map((item) => valueOf(item.value)));
 
   return (
     <div className={`metric-progress-list min-w-0 ${className}`}>
       {items.map((item, index) => {
-        const raw = Number(item.progress ?? item.value);
-        const width = Math.max(0, Math.min(100, item.progress !== undefined ? (Number.isFinite(raw) ? raw : 0) : Number.isFinite(raw) ? raw / max * 100 : 100));
+        const raw = Number(item.progress);
+        const valueNumber = valueOf(item.value);
+        // Une progression à zéro avec une valeur réelle reste visible :
+        // on affiche alors une comparaison relative au sein du groupe.
+        const relativeWidth = valueNumber > 0 ? valueNumber / maxValue * 100 : 0;
+        const width = Math.max(0, Math.min(100,
+          item.progress !== undefined && Number.isFinite(raw) && (raw > 0 || valueNumber <= 0)
+            ? raw
+            : relativeWidth
+        ));
         const tone = metricTones[index % metricTones.length];
         const barColor = item.color || tone.bar;
         const variant = getVariant(item, index);
