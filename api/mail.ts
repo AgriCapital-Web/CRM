@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
 import { simpleParser } from "mailparser";
-import sanitizeHtml from "sanitize-html";
+import { sanitizeMailHtml } from "./sanitize-mail-html";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
@@ -20,12 +20,7 @@ type Mailbox = {
 };
 type AttachmentInput = { filename: string; contentType?: string; contentBase64: string; cid?: string };
 
-const sanitize = (html: string) => sanitizeHtml(html || "", {
-  allowedTags: [...sanitizeHtml.defaults.allowedTags, "img", "h1", "h2", "u", "s", "span", "div", "table", "thead", "tbody", "tr", "td", "th"],
-  allowedAttributes: { a: ["href", "name", "target", "rel"], img: ["src", "alt", "width", "height"], "*": ["style"] },
-  allowedSchemes: ["http", "https", "mailto", "cid"],
-  transformTags: { a: sanitizeHtml.simpleTransform("a", { target: "_blank", rel: "noopener noreferrer" }) },
-});
+const sanitize = (html: string) => sanitizeMailHtml(html);
 const parseBody = (body: unknown): any => {
   if (typeof body === "string") { try { return JSON.parse(body); } catch { return {}; } }
   return body && typeof body === "object" ? body : {};
