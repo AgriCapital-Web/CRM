@@ -10,20 +10,29 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Le service worker, l'invite d'installation et le contrôle de mise à jour PWA sont désactivés sur le sous-domaine public de vérification.
 
 ### Tableau de bord
-- Classement des zones calculé à partir des ventes enregistrées et des interventions techniques réalisées, en utilisant les identifiants géographiques des clients et plantations.
-- Classement des équipes calculé à partir des acquisitions attribuées aux commerciaux et des interventions attribuées aux techniciens, rapprochées des membres des équipes.
+- Classement des zones calculé à partir des acquisitions et interventions réellement enregistrées, avec rapprochement des clients, plantations, parcelles, sous-préfectures, départements, régions, districts et affectations `zone_assignments` en repli.
+- Classement des équipes calculé à partir des acquisitions attribuées aux commerciaux et des interventions attribuées aux techniciens, avec rattachement par `profiles.equipe_id` et `equipe_membres`.
 - Affichage limité aux deux premiers résultats par catégorie. Les catégories sans activité ne sont pas rendues.
 - Si le mois en cours ne comporte pas encore d'opération datée, le dernier mois actif est utilisé et son libellé est affiché.
 
 ### Indicateurs
 - Les barres et anneaux conservent une trace visible pour toute progression positive, y compris les valeurs inférieures à 2,5 %. Une valeur réellement nulle reste vide.
-- Correction appliquée aux composants partagés `Progress` et `MetricProgressList`.
+- Correction appliquée aux composants partagés `Progress` et `MetricProgressList` ; les segments affichent au moins une unité visuelle dès qu’une valeur est positive.
+
+### Rémunération
+- Accueil avec trois cartes d’accès : Commercial, Technique et Mobilisation foncière ; chaque carte ouvre son espace dédié.
+- Routes dédiées : `/remuneration/commercial`, `/remuneration/technique` et `/remuneration/foncier`.
+- Barèmes dynamiques lus depuis `v_public_remuneration`, sans tarif sur la page d’accueil.
+- Commissions de commercialisation par hectare : PalmInvest 10 000 FCFA/ha, TerraPalm 10 000 FCFA/ha, Essentielle 15 000 FCFA/ha et Flexible 5 000 FCFA/ha. Les deux taux de recouvrement restent lus depuis la base.
+- Descriptions des quatre règles d’acquisition commerciales corrigées dans `grille_remuneration`, sans modification des montants.
 
 ### Migration et validation
-- Aucun changement de schéma Supabase requis.
+- Aucun changement de schéma Supabase requis ; seule la description de quatre règles commerciales a été corrigée dans la base.
+- Audit SQL : 939 versions historiques CRM et 24 Vitrine archivées ; 392 versions Git-only CRM et 53 Vitrine restent à comparer au schéma réel avant suppression ; 29 doublons de préfixe CRM et 1 Vitrine restent à rapprocher.
+- Deux entrées CRM d’historique sans `statements` (`20261130230000` et `20261130230500`) ont chacune leur fichier SQL correspondant dans Git. Vitrine ne comporte aucune entrée d’historique sans SQL.
 - Contrôles CI et déploiement production : en attente.
 - Le DNS public de `verify.agricapital.ci` reste à contrôler sur la zone TPEcloud ; le domaine est déjà rattaché et vérifié dans Vercel.
-- Les 939 migrations historiques CRM et 24 migrations historiques Vitrine sans fichier Git ont été récupérées depuis la colonne `statements` de `supabase_migrations.schema_migrations`, puis archivées hors du dossier de migrations actives.
+- Les 939 entrées SQL historiques CRM et 24 Vitrine absentes de Git ont été récupérées depuis `supabase_migrations.schema_migrations.statements`, puis archivées hors du dossier de migrations actives.
 
 ## 2.0.2 — 2 décembre 2026
 
