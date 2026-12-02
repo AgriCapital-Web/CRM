@@ -1693,6 +1693,8 @@ async function runScheduledAutomations() {
     const elapsedDays = Math.max(0, dayDiff(today, baseDate));
     const nextDueDate = addDays(baseDate, Math.max(30, paidDays));
     const daysLate = nextDueDate < today ? dayDiff(today, nextDueDate) : 0;
+    const uncoveredDays = Math.max(0, elapsedDays - paidDays);
+    const arrearsAmount = Math.max(0, uncoveredDays * dailyRate);
 
     if (client.prochaine_echeance !== nextDueDate) {
       const { error: dateError } = await admin.from("clients")
@@ -1700,11 +1702,11 @@ async function runScheduledAutomations() {
       if (dateError) throw dateError;
     }
 
-    if (daysLate > 0 && elapsedDays > paidDays) {
+    if (daysLate > 0 && uncoveredDays > 0 && arrearsAmount > 0) {
       results.push(await runEvent("paiement_retard", {
         client_id: client.id,
         paiement_id: String(client.id) + ":" + nextDueDate,
-        montant: String(Math.round(monthlyAmount)),
+        montant: String(Math.round(arrearsAmount)),
         date_echeance: formatDate(nextDueDate),
         jours_retard: String(daysLate),
       }));
