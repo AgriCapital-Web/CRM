@@ -804,8 +804,8 @@ const Dashboard = () => {
 
         const departmentNameById = new Map(departements.map((item: any) => [String(item.id), String(item.nom || "")]));
         const regionNameById = new Map(regions.map((item: any) => [String(item.id), String(item.nom || "")]));
-        const departmentIdByName = new Map(departements.map((item: any) => [normalizeGeoName(item.nom), String(item.id)]));
-        const regionIdByName = new Map(regions.map((item: any) => [normalizeGeoName(item.nom), String(item.id)]));
+        const departmentIdByName = new Map<string, string>(departements.map((item: any) => [normalizeGeoName(item.nom), String(item.id)] as [string, string]));
+        const regionIdByName = new Map<string, string>(regions.map((item: any) => [normalizeGeoName(item.nom), String(item.id)] as [string, string]));
         const zoneScores = new Map<string, any>();
         const addZoneActivity = (client: any, plantation: any, parcel: any, actorId: string, activityDate: string, kind: "sale" | "intervention") => {
           const clientSubPrefecture = sousPrefectureById.get(String(client?.sous_prefecture_id || ""));
