@@ -691,5 +691,6 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 ### Version et publication
 - Version 2.0.3 et cache PWA v52.
 - La PR `#119` regroupe les corrections du tableau de bord, les espaces de rémunération et l'audit de migration. Les PR `#118` et `#120` ont été clôturées comme doublons de travail.
-- Un aperçu précédent (commit `fde2b13`) a passé TypeScript et les tests (21 réussis, 1 ignoré). Le dernier commit n'a pas pu être recompilé : Vercel a atteint sa limite quotidienne gratuite de créations de déploiement API (retour 24 h).
-- PR `#119` non fusionnée ; production inchangée. La validation finale et le déploiement attendent la remise à zéro du quota Vercel ou une évolution du plan.
+- Le dernier commit `82599ee` a passé TypeScript, les tests, la compilation de production et le lint : 0 erreur et 2 902 avertissements.
+- Vercel bloque encore la création d'un aperçu et le déploiement pendant 24 h après dépassement du quota quotidien API. Le code n'a donc pas encore été prévisualisé sur Vercel.
+- PR `#119` non fusionnée ; production inchangée. Le déploiement attend la remise à zéro du quota Vercel ou une évolution du plan.
