@@ -637,3 +637,13 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Aucun changement de schéma Supabase n’est requis par ces évolutions d’interface ; aucune migration de données métier n’est appliquée dans cette version.
 - Contrôles de validation et déploiement : à compléter après CI et vérification de la version en production.
 - Règle de livraison : chaque version et chaque évolution fonctionnelle doivent désormais être inscrites dans cette feuille de route et dans le journal de versions, avec fichiers concernés, migration éventuelle, tests, commit et statut du déploiement.
+
+
+## Sortie complète de Supabase — périmètre AgriCapital 360 + Vitrine — 2 décembre 2026
+
+- Périmètre validé : les deux applications et leurs deux projets Supabase distincts. Hébergement d'étude retenu : TPEcloud cPanel, sous réserve de confirmation écrite des capacités PostgreSQL, Node.js, accès réseau, sauvegardes et tâches de fond.
+- Inventaire initial : AgriCapital 360 = 52 fonctions Edge actives, dont 22 sources absentes du dépôt CRM ; Vitrine = 37 fonctions Edge actives, avec 37 dossiers correspondants dans le dépôt Vitrine. Les 22 sources manquantes d'AgriCapital ont été récupérées et archivées dans `migration/recovered-edge-functions/app/` sur la branche de préparation. La revue fonctionnelle et sécurité reste à faire avant portage.
+- Historique SQL : CRM = 630 fichiers Git pour 1 148 entrées Supabase ; Vitrine = 77 fichiers Git pour 47 entrées Supabase. Le rapprochement mécanique des préfixes révèle des écarts et doublons ; les rapports sont consignés dans `docs/SUPABASE_MIGRATION_RECONCILIATION.md`. Aucun rejeu automatique n'est autorisé.
+- Plan d'architecture, conditions de validation de cPanel, phases de migration et critères de bascule : `docs/SUPABASE_EXIT_PLAN.md`.
+- Aucun schéma, donnée, compte Auth, objet Storage, DNS ou paramètre de production Supabase n'a été modifié pendant cette préparation.
+- Cette étape est une préparation technique, pas une version applicative ni une bascule de production. La sortie de Supabase ne sera engagée qu'après validation du fournisseur, des sources, du schéma cible, des tests et du plan de retour arrière.
