@@ -1605,17 +1605,18 @@ async function runScheduledAutomations() {
         const amountDue = Math.max(0, Number(monthly.montant_a_payer || 0));
         const monthStart = piDateByAcquisition.get(acquisition.id) || String(acquisition.created_at || today).slice(0, 10);
         const monthsElapsed = Math.max(0, Number(monthly.mensualites_arrivees || 0));
-        const firstDueDate = addMonths(monthStart, 1);
+        const calculatedDueDate = addMonths(monthStart, 1);
+        const effectiveDueDate = String(monthly.prochaine_echeance || addMonths(monthStart, monthsElapsed + 1)).slice(0, 10);
 
-        if (amountDue > 0 && firstDueDate < today) {
+        if (amountDue > 0 && effectiveDueDate < today) {
           overdueAmount += amountDue;
-          if (!earliestOverdueDate || firstDueDate < earliestOverdueDate) earliestOverdueDate = firstDueDate;
-          maxDaysLate = Math.max(maxDaysLate, dayDiff(today, firstDueDate));
+          if (!earliestOverdueDate || effectiveDueDate < earliestOverdueDate) earliestOverdueDate = effectiveDueDate;
+          maxDaysLate = Math.max(maxDaysLate, dayDiff(today, effectiveDueDate));
         } else if (amountDue <= 0) {
-          const candidate = addMonths(monthStart, monthsElapsed + 1);
+          const candidate = effectiveDueDate || calculatedDueDate;
           if (!nextDueDate || candidate < nextDueDate) {
             nextDueDate = candidate;
-            nextDueAmount = Math.max(0, Number(monthly.montant || 0));
+            nextDueAmount = Math.max(0, Number(monthly.montant_prochaine_echeance || monthly.montant || 0));
           }
         }
       }
