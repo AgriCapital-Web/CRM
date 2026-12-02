@@ -39,7 +39,7 @@ const brandLogoCell = '<td style="padding:0 12px 0 0;vertical-align:middle"><img
 const profilePhotoCell = '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="Photo du collaborateur" width="60" height="60" style="width:60px;height:60px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td>';
 const ensureBrandedSignature = (html: string, includePhoto: boolean) => {
   let branded = html || "";
-  if (includePhoto && !/cid:agricapital-profile-photo|photos-profils\\//i.test(branded)) {
+  if (includePhoto && !/cid:agricapital-profile-photo|photos-profils\//i.test(branded)) {
     branded = branded.includes("<tr") ? branded.replace(/<tr([^>]*)>/i, "<tr$1>" + profilePhotoCell) : '<table cellpadding="0" cellspacing="0"><tr>' + profilePhotoCell + '<td>' + branded + '</td></tr></table>';
   }
   if (!branded.includes('alt="Logo AgriCapital"')) {
