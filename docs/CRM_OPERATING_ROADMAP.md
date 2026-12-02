@@ -685,7 +685,8 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Décembre 2026 : aucune acquisition ni intervention réalisée datée du mois. Le classement reprend donc novembre 2026 : 5 acquisitions et 15 interventions réalisées.
 - Les tables de production contiennent deux équipes : `Daloa_C1` et `Daloa_T1`. Les zones visibles dans les activités de novembre sont Daloa et Haut-Sassandra.
 - Aucune équipe, affectation de zone ou acquisition/intervention géolocalisée à Grand-Lahou n'a été retrouvée dans les sources CRM consultées. La fiche de lead contenant « Grand-Lahou » n'a pas de rattachement géographique ni d'activité commerciale/technique associée ; elle n'est donc pas comptée.
-- L'audit Supabase confirme 52 fonctions Edge CRM et 37 Vitrine ; 939 entrées SQL historiques CRM et 24 Vitrine ont été archivées. 392 migrations Git-only CRM et 53 Vitrine, ainsi que 29 doublons CRM et 1 Vitrine, restent à comparer sémantiquement avant suppression. Aucun rejeu SQL ni changement de schéma n'a été effectué.
+- L'audit Supabase confirme 52 fonctions Edge CRM et 37 Vitrine ; les 22 sources CRM manquantes sont restaurées dans `supabase/functions/` sur la branche de réconciliation, et `blog-ai-assistant` est restaurée dans le dépôt Vitrine via la PR #14 fusionnée. Aucune fonction n'a été redéployée.
+- 939 entrées SQL historiques CRM et 24 Vitrine ont été archivées. 392 migrations Git-only CRM et 53 Vitrine, ainsi que 29 doublons CRM et 1 Vitrine, restent à comparer sémantiquement avant suppression. Aucun rejeu SQL ni changement de schéma n'a été effectué.
 - Les deux entrées CRM sans `statements` en base ont leurs fichiers SQL correspondants dans Git ; les 47 entrées Vitrine ont toutes un contenu SQL.
 
 ### Version et publication
