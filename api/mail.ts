@@ -103,8 +103,13 @@ const profilePhotoPath = (value: string) => {
 const resolveSignaturePhoto = async (client: any, userId: string, html: string): Promise<{ html: string; attachment?: AttachmentInput }> => {
   const imagePattern = /<img\b[^>]*\bsrc=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["'][^>]*>/i;
   if (!imagePattern.test(html)) return { html };
-  const { data: profile, error: profileError } = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
+  let { data: profile, error: profileError } = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
   if (profileError) throw profileError;
+  if (!profile) {
+    const fallback = await client.from("profiles").select("photo_url").eq("id", userId).maybeSingle();
+    if (fallback.error) throw fallback.error;
+    profile = fallback.data;
+  }
   const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
   if (!path) return { html: html.replace(imagePattern, "") };
   const { data, error } = await client.storage.from("photos-profils").download(path);
