@@ -15,7 +15,7 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { useGlobalRealtime } from "@/hooks/useGlobalRealtime";
 import {
-  LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History, CalendarDays,
+  LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History,
   BarChart3, Ticket, Wallet, FileText, Settings, UserCircle, Wifi, WifiOff, RefreshCw, Signal,
   LandPlot, Layers, Target, CloudUpload, MessageSquare, Download
 } from "lucide-react";
@@ -62,21 +62,20 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: Users, label: "Équipes", path: "/parametres?tab=equipes", permission: PERMISSIONS.VIEW_PARAMETRES },
     { icon: Ticket, label: "Support", path: "/support", permission: PERMISSIONS.VIEW_TICKETS },
     { icon: Layers, label: "AgriCapital 360", path: "/connect" },
-    { icon: CalendarDays, label: "Tâches & agenda", path: "/espace-travail-360" },
     { icon: CloudUpload, label: "Synchronisation", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
   ];
 
   const visibleMenuItems = menuItems.filter(item => !(isFoncierRole && item.path === "/leads") && (item.label === "AgriCapital 360"
-    ? (can("messagerie.view") || can("finance.view") || can("documents.view") || can("decision_center.view"))
+    ? (profile?.type_compte === "interne" || can("messagerie.view") || can("finance.view") || can("documents.view") || can("decision_center.view"))
     : item.path === "/finance" ? (can("finance.view") || can("finance.payroll"))
-    : item.path === "/espace-travail-360" ? profile?.type_compte === "interne"
+    
     : can(item.permission)));
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/connect"].includes(item.path)) },
     { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
     { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/plantations", "/terrain"].includes(item.path)) },
     { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
-    { label: "ORGANISATION", items: visibleMenuItems.filter(item => ["/espace-travail-360", "/parametres?tab=equipes", "/support", "/synchronisation"].includes(item.path)) },
+    { label: "ORGANISATION", items: visibleMenuItems.filter(item => ["/parametres?tab=equipes", "/support", "/synchronisation"].includes(item.path)) },
   ].filter(group => group.items.length > 0);
   const handleLogout = async () => { await signOut(); navigate("/"); };
   const getInitials = (name: string) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'AG';
