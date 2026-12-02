@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
-import sanitizeHtml from "sanitize-html";
+import { sanitizeMailHtml } from "./sanitize-mail-html";
 import { createDecipheriv } from "node:crypto";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
@@ -16,11 +16,7 @@ const decrypt = (row: any) => {
   decipher.setAuthTag(Buffer.from(row.password_tag, "base64"));
   return Buffer.concat([decipher.update(Buffer.from(row.password_ciphertext, "base64")), decipher.final()]).toString("utf8");
 };
-const safeHtml = (html: string) => sanitizeHtml(html || "", {
-  allowedTags: [...sanitizeHtml.defaults.allowedTags, "img", "h1", "h2", "u", "s", "span", "div", "table", "thead", "tbody", "tr", "td", "th"],
-  allowedAttributes: { a: ["href", "name", "target", "rel"], img: ["src", "alt", "width", "height"], "*": ["style"] },
-  allowedSchemes: ["http", "https", "mailto", "cid"],
-});
+const safeHtml = (html: string) => sanitizeMailHtml(html);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
