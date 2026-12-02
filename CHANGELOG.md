@@ -23,6 +23,7 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Aucun changement de schéma Supabase requis.
 - Contrôles CI et déploiement production : en attente.
 - Le DNS public de `verify.agricapital.ci` reste à contrôler sur la zone TPEcloud ; le domaine est déjà rattaché et vérifié dans Vercel.
+- Les 939 migrations historiques CRM et 24 migrations historiques Vitrine sans fichier Git ont été récupérées depuis la colonne `statements` de `supabase_migrations.schema_migrations`, puis archivées hors du dossier de migrations actives.
 
 ## 2.0.2 — 2 décembre 2026
 
