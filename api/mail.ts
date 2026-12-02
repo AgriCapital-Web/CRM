@@ -18,7 +18,7 @@ type Mailbox = {
   imap_host: string; imap_port: number; smtp_host: string; smtp_port: number; smtp_secure: boolean;
   password_ciphertext: string; password_iv: string; password_tag: string; signature_html: string;
 };
-type AttachmentInput = { filename: string; contentType?: string; contentBase64: string };
+type AttachmentInput = { filename: string; contentType?: string; contentBase64: string; cid?: string };
 
 const sanitize = (html: string) => sanitizeHtml(html || "", {
   allowedTags: [...sanitizeHtml.defaults.allowedTags, "img", "h1", "h2", "u", "s", "span", "div", "table", "thead", "tbody", "tr", "td", "th"],
@@ -66,14 +66,16 @@ const getMailbox = async (client: any, userId: string, mailboxId?: string) => {
 const makeImap = (mailbox: Mailbox, password: string) => new ImapFlow({
   host: MAIL_CONNECT_HOST, port: 993, secure: true,
   auth: { user: mailbox.email_address, pass: password },
-  logger: false, tls: { rejectUnauthorized: true, servername: MAIL_TLS_SERVERNAME },
+  logger: false, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000,
+  tls: { rejectUnauthorized: true, servername: MAIL_TLS_SERVERNAME, minVersion: "TLSv1.2" },
 });
 const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_port" | "smtp_secure" | "display_name">, password: string) =>
   nodemailer.createTransport({
     host: MAIL_CONNECT_HOST, port: mailbox.smtp_port, secure: mailbox.smtp_secure,
     requireTLS: mailbox.smtp_port === 587,
+    connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000,
     auth: { user: mailbox.email_address, pass: password },
-    tls: { rejectUnauthorized: true, servername: MAIL_TLS_SERVERNAME },
+    tls: { rejectUnauthorized: true, servername: MAIL_TLS_SERVERNAME, minVersion: "TLSv1.2" },
   });
 const closeImap = async (imap: ImapFlow) => { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch { /* Fermeture de secours : conserver l’erreur initiale. */ } } };
 const emails = (value: unknown): string[] => {
@@ -86,8 +88,35 @@ const attachmentsForSend = (items: AttachmentInput[] = []) => {
     const content = Buffer.from(item.contentBase64 || "", "base64");
     total += content.length;
     if (!item.filename || total > MAX_ATTACHMENT_BYTES) throw new Error("Les pièces jointes ne doivent pas dépasser 10 Mo au total.");
-    return { filename: item.filename.replace(/[\r\n]/g, "").slice(0, 180), content, contentType: item.contentType || "application/octet-stream" };
+    const cid = item.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(item.cid) ? item.cid : undefined;
+    return { filename: item.filename.replace(/[\r\n]/g, "").slice(0, 180), content, contentType: item.contentType || "application/octet-stream", ...(cid ? { cid } : {}) };
   });
+};
+const profilePhotoPath = (value: string) => {
+  const clean = value.split("?")[0];
+  const marker = "/photos-profils/";
+  const index = clean.indexOf(marker);
+  if (index >= 0) return decodeURIComponent(clean.slice(index + marker.length));
+  if (/^https?:\/\//i.test(clean)) return "";
+  return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^photos-profils\//, ""));
+};
+const resolveSignaturePhoto = async (client: any, userId: string, html: string): Promise<{ html: string; attachment?: AttachmentInput }> => {
+  const imagePattern = /<img\b[^>]*\bsrc=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["'][^>]*>/i;
+  if (!imagePattern.test(html)) return { html };
+  const { data: profile, error: profileError } = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
+  if (profileError) throw profileError;
+  const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
+  if (!path) return { html: html.replace(imagePattern, "") };
+  const { data, error } = await client.storage.from("photos-profils").download(path);
+  if (error || !data) throw new Error("La photo de profil n’est pas accessible pour la signature. Vérifiez les droits de lecture du dossier photo.");
+  const bytes = Buffer.from(await data.arrayBuffer());
+  if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error("La photo de signature doit être valide et ne pas dépasser 5 Mo.");
+  const contentType = data.type || "image/jpeg";
+  if (!contentType.startsWith("image/")) throw new Error("Le fichier du profil n’est pas une image exploitable pour la signature.");
+  return {
+    html: html.replace(imagePattern, (tag) => tag.replace(/src=["'][^"']+["']/i, 'src="cid:agricapital-profile-photo"')),
+    attachment: { filename: "photo-profil-agricapital", contentType, contentBase64: bytes.toString("base64"), cid: "agricapital-profile-photo" },
+  };
 };
 const addressText = (items: any) => (Array.isArray(items) ? items : items ? [items] : []).map((x) => x?.name ? `${x.name} <${x.address}>` : x?.address).filter(Boolean).join(", ");
 
@@ -122,17 +151,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const displayName = String(body.displayName || "AgriCapital").trim().slice(0, 120);
       const probe: any = { email_address: email, display_name: displayName, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
       const imap = makeImap({ ...probe, imap_host: MAIL_HOST, imap_port: 993 } as Mailbox, password);
-      try { await imap.connect(); await imap.logout(); } catch (e: any) { try { imap.close(); } catch { /* Fermeture de secours : conserver l’erreur IMAP initiale. */ } return res.status(400).json({ error: `Connexion IMAP impossible : ${String(e?.message || e).slice(0, 240)}` }); }
-      const smtp = makeSmtp(probe, password);
-      try { await smtp.verify(); } catch (e: any) { return res.status(400).json({ error: `Connexion SMTP impossible : ${String(e?.message || e).slice(0, 240)}` }); }
+      try { await imap.connect(); } catch (e: any) {
+        try { imap.close(); } catch { /* Fermeture de secours. */ }
+        return res.status(400).json({ error: \`Connexion IMAP impossible : \${String(e?.message || e).slice(0, 240)}\` });
+      } finally { await closeImap(imap); }
+      const smtpAttempts = [smtpPort, smtpPort === 465 ? 587 : 465];
+      const smtpErrors: string[] = [];
+      let verifiedSmtpPort = 0;
+      for (const port of smtpAttempts) {
+        const transport = makeSmtp({ ...probe, smtp_port: port, smtp_secure: port === 465 }, password);
+        try {
+          await transport.verify();
+          verifiedSmtpPort = port;
+          break;
+        } catch (e: any) {
+          smtpErrors.push(\`\${port}: \${String(e?.message || e).slice(0, 180)}\`);
+        } finally { transport.close(); }
+      }
+      if (!verifiedSmtpPort) return res.status(400).json({ error: \`Connexion SMTP impossible sur les deux ports sécurisés. \${smtpErrors.join(" | ")}\` });
       const { data: profile } = await client.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
       const encrypted = encryptPassword(password);
       const payload = {
         owner_user_id: user.id, owner_profile_id: profile?.id || null, email_address: email, display_name: displayName,
-        imap_host: MAIL_HOST, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: smtpPort, smtp_secure: smtpPort === 465,
+        imap_host: MAIL_HOST, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: verifiedSmtpPort, smtp_secure: verifiedSmtpPort === 465,
         ...encrypted, signature_html: sanitize(String(body.signatureHtml || "")), is_default: true, last_error: null, updated_at: new Date().toISOString(),
       };
-      await client.from("mailbox_connections").update({ is_default: false }).eq("owner_user_id", user.id);
+      const { error: defaultsError } = await client.from("mailbox_connections").update({ is_default: false }).eq("owner_user_id", user.id);
+      if (defaultsError) throw defaultsError;
       const { data, error } = await client.from("mailbox_connections").upsert(payload, { onConflict: "owner_user_id,email_address" })
         .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,is_default").single();
       if (error) throw error;
@@ -195,15 +240,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!to.length) return res.status(400).json({ error: "Ajoutez au moins un destinataire valide." });
       const subject = String(body.subject || "").trim().slice(0, 500);
       if (!subject) return res.status(400).json({ error: "L'objet du message est obligatoire." });
-      const attachments = attachmentsForSend((Array.isArray(body.attachments) ? body.attachments : []) as AttachmentInput[]);
       const html = sanitize(String(body.html || ""));
+      const resolvedSignature = await resolveSignaturePhoto(client, user.id, html);
+      const finalHtml = sanitize(resolvedSignature.html);
+      const attachmentInputs = [...(Array.isArray(body.attachments) ? body.attachments : [])] as AttachmentInput[];
+      if (resolvedSignature.attachment) attachmentInputs.push(resolvedSignature.attachment);
+      const attachments = attachmentsForSend(attachmentInputs);
       const textBody = String(body.text || "").slice(0, 100000);
       if (action === "schedule") {
         const sendAt = new Date(String(body.sendAt || ""));
         if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
         const { data, error } = await client.from("mail_scheduled_messages").insert({
           owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc,
-          subject, html_body: html, text_body: textBody, attachments: (Array.isArray(body.attachments) ? body.attachments : []), send_at: sendAt.toISOString(),
+          subject, html_body: finalHtml, text_body: textBody, attachments: attachmentInputs, send_at: sendAt.toISOString(),
         }).select("id,send_at,status").single();
         if (error) throw error;
         return res.status(200).json({ scheduled: data });
@@ -214,7 +263,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         info = await smtp.sendMail({
           from: { name: mailbox.display_name, address: mailbox.email_address },
-          to, cc, bcc, subject, html, text: textBody || undefined, attachments,
+          to, cc, bcc, subject, html: finalHtml, text: textBody || undefined, attachments,
         });
       } finally { smtp.close(); }
       return res.status(200).json({ sent: true, messageId: info.messageId, accepted: info.accepted });
@@ -223,8 +272,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const mailbox = await getMailbox(client, user.id, String(req.query.mailboxId || ""));
     const password = decryptPassword(mailbox);
     const imap = makeImap(mailbox, password);
-    await imap.connect();
     try {
+      await imap.connect();
       if (action === "folders") {
         const folders = await imap.list();
         return res.status(200).json({ folders: folders.map((f: any) => ({ path: f.path, name: f.name, specialUse: f.specialUse || null })) });
