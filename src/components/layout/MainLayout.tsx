@@ -70,7 +70,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const visibleMenuItems = menuItems.filter(item => !(isFoncierRole && item.path === "/leads") && (item.label === "AgriCapital 360"
     ? (can("messagerie.view") || can("finance.view") || can("documents.view") || can("decision_center.view"))
     : item.path === "/finance" ? (can("finance.view") || can("finance.payroll"))
-    : item.path === "/espace-travail-360" ? Boolean(profile?.id)
+    : item.path === "/espace-travail-360" ? profile?.type_compte === "interne"
     : can(item.permission)));
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/connect"].includes(item.path)) },
