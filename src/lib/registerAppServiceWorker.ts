@@ -36,8 +36,6 @@ export async function registerAppServiceWorker() {
   }
 
   try {
-    const hadController = Boolean(navigator.serviceWorker.controller);
-
     const registration = await navigator.serviceWorker.register("/sw.js", {
       scope: "/", updateViaCache: "none",
     });
