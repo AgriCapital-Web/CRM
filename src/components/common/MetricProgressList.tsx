@@ -71,6 +71,8 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
         ));
         // Une valeur positive garde une trace visuelle même sous 2,5 %.
         const width = displayPercent > 0 ? Math.max(2.5, displayPercent) : 0;
+        // Un indicateur positif doit toujours allumer au moins un segment, même sous 5 %.
+        const activeSegments = width > 0 ? Math.max(1, Math.min(10, Math.ceil(width / 10))) : 0;
         const tone = metricTones[index % metricTones.length];
         const barColor = item.color || tone.bar;
         const variant = getVariant(item, index);
@@ -88,7 +90,7 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
               ) : variant === "segments" ? (
                 <div className="metric-segments grid min-w-0 flex-1 grid-cols-10 gap-1" role="img" aria-label={`${item.label} : ${Math.round(displayPercent)} %`}>
                   {Array.from({ length: 10 }, (_, segment) => (
-                    <span key={segment} className="h-2.5 rounded-sm" style={{ backgroundColor: segment < Math.round(width / 10) ? tone.hex : "hsl(var(--muted))" }} />
+                    <span key={segment} className="h-2.5 rounded-sm" style={{ backgroundColor: segment < activeSegments ? tone.hex : "hsl(var(--muted))" }} />
                   ))}
                 </div>
               ) : (
