@@ -839,7 +839,7 @@ const Dashboard = () => {
         const departmentIdByName = new Map<string, string>(departements.map((item: any) => [normalizeGeoName(item.nom), String(item.id)] as [string, string]));
         const regionIdByName = new Map<string, string>(regions.map((item: any) => [normalizeGeoName(item.nom), String(item.id)] as [string, string]));
         const zoneScores = new Map<string, MonthlyZoneScore>();
-        const addZoneActivity = (client: MonthlyGeoRecord | undefined, plantation: MonthlyGeoRecord | undefined, parcel: MonthlyGeoRecord | undefined, actorId: string, activityDate: string, kind: "sale" | "intervention") => {
+        const addZoneActivity = (client: MonthlyGeoRecord | null | undefined, plantation: MonthlyGeoRecord | null | undefined, parcel: MonthlyGeoRecord | null | undefined, actorId: string, activityDate: string, kind: "sale" | "intervention") => {
           const clientSubPrefecture = sousPrefectureById.get(String(client?.sous_prefecture_id || ""));
           const plantationSubPrefecture = sousPrefectureById.get(String(plantation?.sous_prefecture_id || ""));
           const parcelSubPrefecture = sousPrefectureById.get(String(parcel?.sous_prefecture_id || ""));
