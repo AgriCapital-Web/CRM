@@ -15,7 +15,7 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { useGlobalRealtime } from "@/hooks/useGlobalRealtime";
 import {
-  LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History, CalendarDays,
+  LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History,
   BarChart3, Ticket, Wallet, FileText, Settings, UserCircle, Wifi, WifiOff, RefreshCw, Signal,
   LandPlot, Layers, Target, CloudUpload, MessageSquare, Download
 } from "lucide-react";
