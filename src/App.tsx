@@ -48,7 +48,6 @@ import BeneficiaireParticulier from "./pages/BeneficiaireParticulier";
 import TechnicienTerrain from "./pages/TechnicienTerrain";
 import Messagerie from "./pages/Messagerie";
 import AgriCapitalConnect from "./pages/AgriCapitalConnect";
-import EmailProfessional from "./pages/EmailProfessional";
 import InternalMeetingRoomPage from "./pages/InternalMeetingRoomPage";
 import AgriCapitalIntelligence from "./pages/AgriCapitalIntelligence";
 import ExternalMeetingGuest from "./pages/ExternalMeetingGuest";
