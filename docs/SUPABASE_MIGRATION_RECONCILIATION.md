@@ -1,0 +1,52 @@
+# Réconciliation des migrations Supabase — état initial
+
+**Date du relevé : 2 décembre 2026**  
+**Méthode :** comparaison exacte du préfixe de version des fichiers `.sql` présents dans GitHub avec la colonne `version` de l'historique `supabase_migrations.schema_migrations` renvoyé par chaque projet. Il s'agit d'un rapprochement mécanique des identifiants, pas encore d'une comparaison sémantique des opérations SQL.
+
+## 1. AgriCapital 360 — projet principal
+
+| Mesure | Résultat |
+|---|---:|
+| Fichiers SQL dans `AgriCapital-Web/CRM/supabase/migrations` | 630 |
+| Préfixes de version uniques dans Git | 601 |
+| Entrées dans l'historique Supabase | 1 148 |
+| Versions présentes des deux côtés | 209 |
+| Versions de l'historique absentes du répertoire Git actuel | 939 |
+| Versions Git absentes de l'historique Supabase actuel | 392 |
+| Occurrences de préfixes supplémentaires dues aux doublons Git | 29 |
+
+Le répertoire Git actuel commence par `20261006170000` et se termine par `20261202161000`. L'historique de production commence par `20260216170851` et se termine par `20261202144551`.
+
+## 2. Vitrine
+
+| Mesure | Résultat |
+|---|---:|
+| Fichiers SQL dans `AgriCapital-Web/Vitrine/supabase/migrations` | 77 |
+| Préfixes de version uniques dans Git | 76 |
+| Entrées dans l'historique Supabase | 47 |
+| Versions présentes des deux côtés | 23 |
+| Versions de l'historique absentes du répertoire Git actuel | 24 |
+| Versions Git absentes de l'historique Supabase actuel | 53 |
+| Occurrences de préfixes supplémentaires dues aux doublons Git | 1 |
+
+## 3. Interprétation prudente
+
+Ces écarts ne permettent pas, à eux seuls, de conclure qu'une migration est manquante en production ou qu'un fichier doit être appliqué. Ils peuvent provenir de migrations créées depuis d'autres branches, d'anciens dépôts, de fichiers renommés, de migrations historiques conservées en base, de scripts non appliqués ou de versions remplacées. Les doublons de préfixes rendent également certains ordres d'application ambigus.
+
+**Interdiction opérationnelle :** ne pas lancer `supabase db push`, ne pas rejouer les 630/77 fichiers en bloc et ne pas modifier manuellement la table d'historique pour faire correspondre les nombres.
+
+## 4. Procédure de réconciliation à exécuter
+
+1. Exporter, pour chaque projet, l'historique complet avec `version`, `name`, date d'application et éventuelles métadonnées disponibles.
+2. Extraire le manifeste Git complet : chemin, préfixe, nom, empreinte SHA-256 et éventuels doublons.
+3. Identifier l'origine des 939/24 entrées historiques sans fichier correspondant : ancien dépôt, historique supprimé, migration générée par Dashboard, ou autre source de déploiement.
+4. Identifier les 392/53 versions présentes dans Git mais absentes de l'historique ; lire chaque SQL pour déterminer s'il est déjà reflété dans le schéma, s'il est obsolète, ou s'il représente un changement réellement non appliqué.
+5. Pour chaque version dupliquée, comparer le contenu SQL, les commits Git, les dates et l'état réel du schéma ; ne pas choisir arbitrairement un fichier.
+6. Construire un état de référence du schéma réel : tables, colonnes, contraintes, index, vues, routines, triggers, extensions, politiques RLS, grants, rôles, séquences et dépendances.
+7. Comparer les effets attendus de chaque migration candidate à cet état de référence, puis classer : déjà appliquée, encore nécessaire, remplacée, obsolète, conflictuelle ou origine inconnue.
+8. Produire un baseline reproductible pour une base PostgreSQL vierge et un journal d'écarts séparé ; valider la restauration sur une base de test avant toute migration de données.
+9. Ne créer de nouvelles migrations correctives qu'après cette analyse, avec tests et contrôle de non-régression.
+
+## 5. Livrable attendu
+
+Le résultat final doit être un manifeste par projet reliant chaque fichier SQL et chaque entrée historique à un objet réel du schéma, avec statut, preuve, dépendances, décision et éventuelle migration corrective. Tant que ce livrable n'est pas validé, la base de production Supabase reste la référence et aucune migration automatique n'est autorisée.
