@@ -37,21 +37,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const password = decrypt(item);
         const transport = nodemailer.createTransport({
           host: process.env.MAIL_CONNECT_HOST || "91.204.209.51", port: Number(item.smtp_port || 465), secure: Boolean(item.smtp_secure),
-          requireTLS: Number(item.smtp_port) === 587, auth: { user: item.email_address, pass: password },
-          tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci" },
+          requireTLS: Number(item.smtp_port) === 587,
+          connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000,
+          auth: { user: item.email_address, pass: password },
+          tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci", minVersion: "TLSv1.2" },
         });
         const attachments = (item.attachments || []).map((a: any) => ({
           filename: String(a.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180),
           content: Buffer.from(String(a.contentBase64 || ""), "base64"),
           contentType: a.contentType || "application/octet-stream",
+          ...(a.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(String(a.cid)) ? { cid: String(a.cid), contentDisposition: "inline" } : {}),
         }));
-        await transport.sendMail({
-          from: { name: item.display_name || "AgriCapital", address: item.email_address },
-          to: item.to_addresses || [], cc: item.cc_addresses || [], bcc: item.bcc_addresses || [],
-          subject: item.subject, html: safeHtml(item.html_body || ""), text: item.text_body || undefined,
-          attachments, messageId: `<${item.id}@agricapital.ci>`,
-        });
-        transport.close();
+        try {
+          await transport.sendMail({
+            from: { name: item.display_name || "AgriCapital", address: item.email_address },
+            to: item.to_addresses || [], cc: item.cc_addresses || [], bcc: item.bcc_addresses || [],
+            subject: item.subject, html: safeHtml(item.html_body || ""), text: item.text_body || undefined,
+            attachments, messageId: `<${item.id}@agricapital.ci>`,
+          });
+        } finally { transport.close(); }
         await client.rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "sent", p_error: null });
         sent++;
       } catch (e: any) {
