@@ -21,6 +21,7 @@ import { toast } from "sonner";
 
 type Tab = "agenda" | "tasks" | "projects" | "job" | "org" | "notifications";
 type Row = Record<string, any>;
+type MeetingRow = { id:string; title:string; description:string|null; agenda:string|null; starts_at:string; ends_at:string; status:string; provider:string; join_url:string|null; provider_room_id:string|null; created_by_profile_id:string };
 const tabs: {id:Tab; label:string; icon:any}[] = [
  {id:"agenda",label:"Agenda",icon:CalendarDays},
  {id:"tasks",label:"Tâches",icon:CheckSquare},
@@ -163,7 +164,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
  const [editingEventId,setEditingEventId]=useState<string|null>(null);
  const [editingTaskId,setEditingTaskId]=useState<string|null>(null);
  const [taskSearch,setTaskSearch]=useState("");
- const [meetings,setMeetings]=useState<Row[]>([]);
+ const [meetings,setMeetings]=useState<MeetingRow[]>([]);
  const [meetingOpen,setMeetingOpen]=useState(false);
  const [editingMeetingId,setEditingMeetingId]=useState<string|null>(null);
  const [meetingAgenda,setMeetingAgenda]=useState("");
@@ -219,7 +220,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
       (supabase as any).from("workspace_notifications").select("*").eq("recipient_profile_id",pid).order("created_at",{ascending:false}).limit(100),
       canManageHR ? (supabase as any).from("profiles").select("id,nom_complet,email,equipe_id").eq("actif",true).order("nom_complet") : Promise.resolve({data:[]}),
       canManageHR ? (supabase as any).from("profiles").select("id,poste,departement,relation_rh,type_compte").eq("actif",true).eq("type_compte","interne") : Promise.resolve({data:[]}),
-      (supabase as any).from("internal_meetings").select("id,title,description,agenda,starts_at,ends_at,status,provider_room_id,join_url,created_by_profile_id").order("starts_at",{ascending:true}).limit(200)
+      (supabase as any).from("internal_meetings").select("id,title,description,agenda,starts_at,ends_at,status,provider,provider_room_id,join_url,created_by_profile_id").order("starts_at",{ascending:true}).limit(200)
     ]);
     for(const [name,result] of [["agenda",e],["tâches",t],["projets",p],["fiches de poste",j],["affectations",a],["organigramme",o],["notifications",n],["collaborateurs",s],["métadonnées RH",argumentsMeta],["réunions",m]] as any){
       if(result.error)throw new Error("Chargement "+name+" : "+result.error.message);
