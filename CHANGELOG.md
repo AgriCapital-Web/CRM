@@ -2,6 +2,28 @@
 
 Ce journal est maintenu à chaque livraison. Chaque entrée précise les changements fonctionnels, les éventuelles migrations, les vérifications et le statut de production.
 
+## 2.0.3 — 2 décembre 2026
+
+### Vérification des cartes professionnelles
+- Les anciennes URL `app.agricapital.ci/verify` et `/verify/{code}` redirigent vers `verify.agricapital.ci`.
+- Le sous-domaine public conserve la page de vérification à sa racine et les QR codes utilisent déjà `https://verify.agricapital.ci/verify/{code}`.
+- Le service worker, l'invite d'installation et le contrôle de mise à jour PWA sont désactivés sur le sous-domaine public de vérification.
+
+### Tableau de bord
+- Classement des zones calculé à partir des ventes enregistrées et des interventions techniques réalisées, en utilisant les identifiants géographiques des clients et plantations.
+- Classement des équipes calculé à partir des acquisitions attribuées aux commerciaux et des interventions attribuées aux techniciens, rapprochées des membres des équipes.
+- Affichage limité aux deux premiers résultats par catégorie. Les catégories sans activité ne sont pas rendues.
+- Si le mois en cours ne comporte pas encore d'opération datée, le dernier mois actif est utilisé et son libellé est affiché.
+
+### Indicateurs
+- Les barres et anneaux conservent une trace visible pour toute progression positive, y compris les valeurs inférieures à 2,5 %. Une valeur réellement nulle reste vide.
+- Correction appliquée aux composants partagés `Progress` et `MetricProgressList`.
+
+### Migration et validation
+- Aucun changement de schéma Supabase requis.
+- Contrôles CI et déploiement production : en attente.
+- Le DNS public de `verify.agricapital.ci` reste à contrôler sur la zone TPEcloud ; le domaine est déjà rattaché et vérifié dans Vercel.
+
 ## 2.0.2 — 2 décembre 2026
 
 ### Vérification des cartes professionnelles
