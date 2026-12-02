@@ -103,8 +103,14 @@ const profilePhotoPath = (value: string) => {
 const resolveSignaturePhoto = async (client: any, userId: string, html: string): Promise<{ html: string; attachment?: AttachmentInput }> => {
   const imagePattern = /<img\b[^>]*\bsrc=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["'][^>]*>/i;
   if (!imagePattern.test(html)) return { html };
-  const { data: profile, error: profileError } = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
-  if (profileError) throw profileError;
+  const initialProfile = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
+  if (initialProfile.error) throw initialProfile.error;
+  let profile = initialProfile.data;
+  if (!profile) {
+    const fallback = await client.from("profiles").select("photo_url").eq("id", userId).maybeSingle();
+    if (fallback.error) throw fallback.error;
+    profile = fallback.data;
+  }
   const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
   if (!path) return { html: html.replace(imagePattern, "") };
   const { data, error } = await client.storage.from("photos-profils").download(path);
@@ -123,10 +129,12 @@ const addressText = (items: any) => (Array.isArray(items) ? items : items ? [ite
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   const action = String(req.query.action || "");
+  let stage = "request";
   try {
     const token = bearer(req);
     if (!token) return res.status(401).json({ error: "Session expirée. Reconnectez-vous." });
     const client = makeUserClient(token);
+    stage = "session-validation";
     const { data: authData, error: authError } = await client.auth.getUser(token);
     if (authError || !authData.user) return res.status(401).json({ error: "Session invalide." });
     const user = authData.user;
@@ -141,6 +149,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === "connect") {
+      stage = "connect-validation";
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const email = String(body.emailAddress || "").trim().toLowerCase();
       const password = String(body.password || "");
@@ -151,6 +160,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const displayName = String(body.displayName || "AgriCapital").trim().slice(0, 120);
       const probe: any = { email_address: email, display_name: displayName, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
       const imap = makeImap({ ...probe, imap_host: MAIL_HOST, imap_port: 993 } as Mailbox, password);
+      stage = "imap-authentication";
       try { await imap.connect(); } catch (e: any) {
         try { imap.close(); } catch { /* Fermeture de secours. */ }
         return res.status(400).json({ error: `Connexion IMAP impossible : ${String(e?.message || e).slice(0, 240)}` });
@@ -158,6 +168,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const smtpAttempts = [smtpPort, smtpPort === 465 ? 587 : 465];
       const smtpErrors: string[] = [];
       let verifiedSmtpPort = 0;
+      stage = "smtp-authentication";
       for (const port of smtpAttempts) {
         const transport = makeSmtp({ ...probe, smtp_port: port, smtp_secure: port === 465 }, password);
         try {
@@ -170,6 +181,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       if (!verifiedSmtpPort) return res.status(400).json({ error: `Connexion SMTP impossible sur les deux ports sécurisés. ${smtpErrors.join(" | ")}` });
       const { data: profile } = await client.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
+      stage = "credential-encryption";
       const encrypted = encryptPassword(password);
       const payload = {
         owner_user_id: user.id, owner_profile_id: profile?.id || null, email_address: email, display_name: displayName,
@@ -178,6 +190,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       };
       const { error: defaultsError } = await client.from("mailbox_connections").update({ is_default: false }).eq("owner_user_id", user.id);
       if (defaultsError) throw defaultsError;
+      stage = "mailbox-persistence";
       const { data, error } = await client.from("mailbox_connections").upsert(payload, { onConflict: "owner_user_id,email_address" })
         .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,is_default").single();
       if (error) throw error;
@@ -322,7 +335,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Action de messagerie inconnue." });
     } finally { await closeImap(imap); }
   } catch (error: any) {
-    console.error("[api/mail]", error);
-    return res.status(500).json({ error: String(error?.message || "Erreur de messagerie").slice(0, 500) });
+    console.error("[api/mail]", { action, stage, error: String(error?.message || error).slice(0, 500) });
+    return res.status(500).json({ error: `Erreur de messagerie (étape : ${stage}) : ${String(error?.message || "traitement impossible").slice(0, 350)}` });
   }
 }

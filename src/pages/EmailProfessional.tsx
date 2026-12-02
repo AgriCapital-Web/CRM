@@ -80,19 +80,27 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const avatar = '<img src="cid:agricapital-profile-photo" alt="' + safe(fullName) + '" width="68" style="width:68px;height:68px;object-fit:cover;border-radius:50%;display:block">';
     return '<table cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse"><tr><td style="padding-right:14px;vertical-align:top">' + avatar + '</td><td style="border-left:3px solid #087443;padding-left:14px;vertical-align:top"><strong style="font-size:15px;color:#075b37">' + safe(fullName) + '</strong><br><span style="font-size:12px;color:#64756b">' + safe(position) + '</span><br><strong style="font-size:12px;color:#075b37">AGRICAPITAL SARL</strong><br>' + (address ? '<a href="mailto:' + safe(address) + '" style="font-size:12px;color:#075b37">' + safe(address) + '</a><br>' : '') + (phone ? '<span style="font-size:12px;color:#475569">' + safe(phone) + '</span><br>' : '') + '<a href="https://www.agricapital.ci" style="font-size:12px;color:#075b37">www.agricapital.ci</a></td></tr></table>';
   }, [currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, currentProfile?.telephone, currentProfile?.telephone_mobile, currentProfile?.phone, currentProfile?.poste, currentProfile?.fonction, connectionEmail]);
-  const signaturePreviewHtml = useMemo(() => generatedSignature.replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png"), [generatedSignature, signaturePhotoUrl]);
+  const signaturePreviewHtml = useMemo(() => (signatureHtml || generatedSignature)
+    .replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png")
+    .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png"}"`),
+    [signatureHtml, generatedSignature, signaturePhotoUrl]);
+
+  const refreshSignaturePhotoUrl = useCallback(async () => {
+    const raw = String(currentProfile?.photo_url || "").trim();
+    if (!raw) { setSignaturePhotoUrl(""); return ""; }
+    const path = profilePhotoPath(raw);
+    if (!path) { setSignaturePhotoUrl(raw); return raw; }
+    const { data, error } = await supabase.storage.from("photos-profils").createSignedUrl(path, 3600);
+    if (error || !data?.signedUrl) throw error || new Error("Photo de profil indisponible.");
+    setSignaturePhotoUrl(data.signedUrl);
+    return data.signedUrl;
+  }, [currentProfile?.photo_url]);
 
   useEffect(() => {
     let active = true;
-    const raw = String(currentProfile?.photo_url || "").trim();
-    if (!raw) { setSignaturePhotoUrl(""); return () => { active = false; }; }
-    const path = profilePhotoPath(raw);
-    if (!path) { setSignaturePhotoUrl(raw); return () => { active = false; }; }
-    void supabase.storage.from("photos-profils").createSignedUrl(path, 3600)
-      .then(({ data, error }) => { if (active) setSignaturePhotoUrl(error ? "" : data?.signedUrl || ""); })
-      .catch(() => { if (active) setSignaturePhotoUrl(""); });
+    void refreshSignaturePhotoUrl().catch(() => { if (active) setSignaturePhotoUrl(""); });
     return () => { active = false; };
-  }, [currentProfile?.photo_url]);
+  }, [refreshSignaturePhotoUrl]);
 
   const api = useCallback(async (action: string, body?: any, params: Record<string, string> = {}) => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -105,8 +113,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       headers: { Authorization: `Bearer ${session.access_token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "La messagerie n'a pas pu traiter la demande.");
+    const raw = await response.text();
+    let result: any = {};
+    try { result = raw ? JSON.parse(raw) : {}; } catch {
+      const trace = response.headers.get("x-vercel-id");
+      throw new Error(`Le serveur de messagerie a renvoyé une réponse invalide (HTTP ${response.status}).${trace ? ` Référence : ${trace}.` : ""}`);
+    }
+    if (!response.ok) {
+      const trace = response.headers.get("x-vercel-id");
+      throw new Error([result.error || `Erreur HTTP ${response.status}.`, trace ? `Référence : ${trace}.` : ""].filter(Boolean).join(" "));
+    }
     return result;
   }, []);
 
@@ -167,12 +183,14 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     } catch (error: any) { toast.error(error.message); }
   };
 
-  const openCompose = (reply?: MailDetail) => {
+  const openCompose = async (reply?: MailDetail) => {
+    let refreshedPhoto = signaturePhotoUrl;
+    try { refreshedPhoto = await refreshSignaturePhotoUrl(); } catch { /* La signature conserve son image de repli si le stockage est indisponible. */ }
     setDraftId(null);
     setTo(reply ? reply.from : "");
     setCc(""); setBcc("");
     setSubject(reply ? (/^re:/i.test(reply.subject) ? reply.subject : `Re: ${reply.subject}`) : "");
-    const signatureFallback = signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
+    const signatureFallback = refreshedPhoto || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
     const signature = (selectedMailbox?.signature_html || signatureHtml || "")
       .replace(/cid:agricapital-profile-photo/g, signatureFallback)
       .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signatureFallback}"`);
@@ -298,7 +316,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       </div>}
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
-        {selectedMailbox && <div className="space-y-3"><div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p><p className="text-xs text-muted-foreground">TPEcloud · IMAP 993 SSL/TLS · SMTP {selectedMailbox.smtp_port} SSL/TLS</p></div><Label>Signature HTML</Label><textarea className="min-h-36 w-full rounded-md border bg-background p-3 text-sm" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} /><Button onClick={() => void updateSignature()}>Enregistrer la signature</Button></div>}
+        {selectedMailbox && <div className="space-y-3"><div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p></div><Label>Signature HTML</Label><textarea className="min-h-36 w-full rounded-md border bg-background p-3 text-sm" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} /><div className="space-y-2"><p className="text-xs font-medium text-muted-foreground">Aperçu de la signature</p><iframe title="Aperçu de la signature professionnelle" sandbox="" srcDoc={signaturePreviewHtml} className="h-36 w-full rounded-md border bg-white" /></div><Button onClick={() => void updateSignature()}>Enregistrer la signature</Button></div>}
         <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><Input type="email" placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /><Input placeholder="Nom d'expéditeur" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><Button type="submit" disabled={connecting}>{connecting ? "Connexion…" : "Tester et ajouter"}</Button></form>
       </DialogContent></Dialog>
 

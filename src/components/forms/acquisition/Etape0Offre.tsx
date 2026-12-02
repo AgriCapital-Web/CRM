@@ -240,6 +240,110 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
         </Card>
       )}
 
+      <Card className="overflow-hidden">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base sm:text-lg">{contractReadOnly ? "Offre et formule enregistrées" : "Choisir une offre et sa formule"}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {!contractReadOnly && formData.offre_id && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/5 p-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">{selectedOfferForForm?.famille_offre || selectedOfferForForm?.nom || "Offre sélectionnée"}</p>
+                <p className="text-xs text-muted-foreground">{formData.formule_nom || "Choisissez maintenant une formule"}</p>
+              </div>
+              <Button type="button" size="sm" variant="outline" onClick={() => updateFormData({
+                offre_id: "", offre_code: "", offre: null, formule_code: "", formule_nom: "",
+                formule_confirmed: false, gestion_type: null, type_client: "", parcelle_id: null,
+              })}>Changer d’offre</Button>
+            </div>
+          )}
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+            {familles.map(([famille, familyOffers]) => {
+              const selectedFamily = familyOffers.some((item:any) => item.id === formData.offre_id);
+              const first = familyOffers[0];
+              const formulaCount = familyOffers.reduce((count, item:any) =>
+                count + (Array.isArray(item.formules_configuration) ? item.formules_configuration.length : 0), 0);
+              return (
+                <div key={famille} className={`min-w-0 overflow-hidden rounded-xl border transition-colors ${selectedFamily ? "border-primary bg-primary/5 ring-1 ring-primary/20" : "border-border"}`}>
+                  <button
+                    type="button"
+                    disabled={contractReadOnly}
+                    aria-pressed={selectedFamily}
+                    className="flex min-h-16 w-full min-w-0 items-center gap-3 p-3 text-left disabled:cursor-default"
+                    onClick={() => {
+                      if (selectedFamily || contractReadOnly) return;
+                      updateFormData({
+                        offre_id: first.id, offre_code: first.code, offre: first,
+                        formule_code: "", formule_nom: "", formule_confirmed: false,
+                        gestion_type: first.gestion_type || null,
+                        type_client: first.type_offre === "sans_terre" ? "sans_terre" : "avec_terre",
+                        parcelle_id: null,
+                      });
+                    }}
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                      <Sprout className="h-5 w-5 text-primary" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-foreground">{String(famille)}</span>
+                      <span className="block text-xs text-muted-foreground">{formulaCount} formule{formulaCount > 1 ? "s" : ""} disponible{formulaCount > 1 ? "s" : ""}</span>
+                    </span>
+                    {selectedFamily ? <Badge variant="default">Sélectionnée</Badge> : <span className="text-xs font-medium text-primary">Choisir</span>}
+                  </button>
+                  {selectedFamily && (
+                    <div className="space-y-2 border-t p-3">
+                      <Label className="text-xs">Formule contractuelle *</Label>
+                      {(() => {
+                        const formulaOptions = familyOffers.flatMap((item:any) =>
+                          (Array.isArray(item.formules_configuration) ? item.formules_configuration : [])
+                            .map((formula:any) => ({ owner:item, formula })));
+                        if (!formulaOptions.length) return <p className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">Aucune formule n’est configurée pour cette offre. Elle ne peut pas être utilisée pour créer un contrat.</p>;
+                        return (
+                          <Select
+                            disabled={contractReadOnly}
+                            value={formData.formule_code || ""}
+                            onValueChange={(value) => {
+                              const option = formulaOptions.find(({formula}:any) => formula.code === value);
+                              if (!option) return;
+                              const {owner,formula} = option;
+                              const selected = applyFormulaConfig(owner, formula);
+                              updateFormData({
+                                offre_id: owner.id,
+                                offre_code: owner.code,
+                                offre: selected,
+                                formule_code: formula.code,
+                                formule_nom: formula.nom,
+                                formule_confirmed: true,
+                                gestion_type: formula.gestion_type || owner.gestion_type || null,
+                                type_client: owner.type_offre === "sans_terre" ? "sans_terre" : "avec_terre",
+                                ...(owner.type_offre === "sans_terre" ? {} : {parcelle_id:null}),
+                              });
+                            }}
+                          >
+                            <SelectTrigger className="h-10 w-full min-w-0"><SelectValue placeholder="Sélectionner une formule" /></SelectTrigger>
+                            <SelectContent>
+                              {formulaOptions.map(({owner,formula}:any) => (
+                                <SelectItem key={`${owner.id}:${formula.code}`} value={formula.code}>
+                                  {formula.nom || formula.code}{familyOffers.length > 1 ? ` · ${owner.nom}` : ""}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        );
+                      })()}
+                      {formData.formule_confirmed && formData.formule_code && (
+                        <p className="text-xs text-emerald-700">Formule confirmée : {formData.formule_nom || formData.formule_code}</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {!familles.length && !isLoading && <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucune offre active n’est disponible. Vérifiez le catalogue des offres.</p>}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>{superficieLabel}</CardTitle>
