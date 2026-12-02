@@ -679,7 +679,7 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Accueil avec trois cartes : Commercial, Technique et Mobilisation foncière ; accès aux routes dédiées `/remuneration/commercial`, `/remuneration/technique` et `/remuneration/foncier`.
 - Les barèmes sont lus depuis `v_public_remuneration` et ne sont pas affichés sur l'accueil.
 - Commissions de commercialisation par hectare : PalmInvest 10 000 FCFA/ha, TerraPalm 10 000 FCFA/ha, Essentielle 15 000 FCFA/ha, Flexible 5 000 FCFA/ha.
-- Les descriptions de ces quatre règles ont été corrigées dans `grille_remuneration`, sans changement des montants.
+- Les descriptions des quatre règles d’acquisition et de la règle active de recouvrement Flexible ont été corrigées dans `grille_remuneration`, sans changement des montants ni des taux. L’ancienne règle de recouvrement Essentielle reste inactive et conservée comme historique.
 
 ### Données réelles et limites
 - Décembre 2026 : aucune acquisition ni intervention réalisée datée du mois. Le classement reprend donc novembre 2026 : 5 acquisitions et 15 interventions réalisées.
