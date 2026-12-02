@@ -85,17 +85,22 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png"}"`),
     [signatureHtml, generatedSignature, signaturePhotoUrl]);
 
+  const refreshSignaturePhotoUrl = useCallback(async () => {
+    const raw = String(currentProfile?.photo_url || "").trim();
+    if (!raw) { setSignaturePhotoUrl(""); return ""; }
+    const path = profilePhotoPath(raw);
+    if (!path) { setSignaturePhotoUrl(raw); return raw; }
+    const { data, error } = await supabase.storage.from("photos-profils").createSignedUrl(path, 3600);
+    if (error || !data?.signedUrl) throw error || new Error("Photo de profil indisponible.");
+    setSignaturePhotoUrl(data.signedUrl);
+    return data.signedUrl;
+  }, [currentProfile?.photo_url]);
+
   useEffect(() => {
     let active = true;
-    const raw = String(currentProfile?.photo_url || "").trim();
-    if (!raw) { setSignaturePhotoUrl(""); return () => { active = false; }; }
-    const path = profilePhotoPath(raw);
-    if (!path) { setSignaturePhotoUrl(raw); return () => { active = false; }; }
-    void supabase.storage.from("photos-profils").createSignedUrl(path, 3600)
-      .then(({ data, error }) => { if (active) setSignaturePhotoUrl(error ? "" : data?.signedUrl || ""); })
-      .catch(() => { if (active) setSignaturePhotoUrl(""); });
+    void refreshSignaturePhotoUrl().catch(() => { if (active) setSignaturePhotoUrl(""); });
     return () => { active = false; };
-  }, [currentProfile?.photo_url]);
+  }, [refreshSignaturePhotoUrl]);
 
   const api = useCallback(async (action: string, body?: any, params: Record<string, string> = {}) => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -170,12 +175,14 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     } catch (error: any) { toast.error(error.message); }
   };
 
-  const openCompose = (reply?: MailDetail) => {
+  const openCompose = async (reply?: MailDetail) => {
+    let refreshedPhoto = signaturePhotoUrl;
+    try { refreshedPhoto = await refreshSignaturePhotoUrl(); } catch { /* La signature conserve son image de repli si le stockage est indisponible. */ }
     setDraftId(null);
     setTo(reply ? reply.from : "");
     setCc(""); setBcc("");
     setSubject(reply ? (/^re:/i.test(reply.subject) ? reply.subject : `Re: ${reply.subject}`) : "");
-    const signatureFallback = signaturePhotoUrl || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
+    const signatureFallback = refreshedPhoto || "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
     const signature = (selectedMailbox?.signature_html || signatureHtml || "")
       .replace(/cid:agricapital-profile-photo/g, signatureFallback)
       .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signatureFallback}"`);
