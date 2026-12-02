@@ -171,6 +171,13 @@ const normalizeWorkflowSteps = (items: any[], offer: any): Step[] => {
   return filtered.map((item: any, index: number) => ({ ...item, ordre: index + 1 }));
 };
 
+const fallbackWorkflowSteps = (offer: any): Step[] => normalizeWorkflowSteps([
+  { code: "offre", titre: "Offre et superficie", ordre: 1, obligatoire: true },
+  { code: "client", titre: String(offer?.famille_offre || "").toUpperCase() === "PALMTERROIR" ? "Informations du souscripteur" : "Informations de l’acquéreur", ordre: 2, obligatoire: true },
+  { code: "cotitulaire", titre: "Cotitulaire / mandataire", ordre: 3, obligatoire: true },
+  { code: "confirmation", titre: "Confirmation", ordre: 4, obligatoire: true },
+], offer);
+
 const NouvelleAcquisition = () => {
   const [formData,setFormData]=useState<any>({});
   const [steps,setSteps]=useState<Step[]>([]);
@@ -440,7 +447,8 @@ const NouvelleAcquisition = () => {
       const savedSteps = Array.isArray(formData.offre_snapshot?.workflow?.steps) ? formData.offre_snapshot.workflow.steps : [];
       const savedOffer = formData.offre_snapshot?.offer || formData.offre || { famille_offre: formData.famille_offre };
       const family = String(savedOffer?.famille_offre || formData.famille_offre || "").toUpperCase();
-      const configuredSteps = normalizeWorkflowSteps(savedSteps, savedOffer).map((item:any)=>({
+      const normalizedSavedSteps = normalizeWorkflowSteps(savedSteps, savedOffer);
+      const configuredSteps = (normalizedSavedSteps.length ? normalizedSavedSteps : fallbackWorkflowSteps(savedOffer)).map((item:any)=>({
         ...item,
         titre:item.code==="client" ? (family==="PALMTERROIR" ? "Informations du souscripteur" : "Informations de l’acquéreur") : item.titre,
       }));
@@ -457,7 +465,9 @@ const NouvelleAcquisition = () => {
         .select("code,titre,description,ordre,obligatoire").eq("offre_id",formData.offre_id).eq("actif",true).order("ordre");
       if(!mounted)return;
       if(error)toast({variant:"destructive",title:"Parcours indisponible",description:getSafeErrorMessage(error)});
-      const configuredSteps=normalizeWorkflowSteps(data||[], formData.offre || formData.offre_snapshot?.offer || { famille_offre: formData.famille_offre });
+      const currentOffer = formData.offre || formData.offre_snapshot?.offer || { famille_offre: formData.famille_offre };
+      const normalizedSteps = normalizeWorkflowSteps(data||[], currentOffer);
+      const configuredSteps = normalizedSteps.length ? normalizedSteps : fallbackWorkflowSteps(currentOffer);
       setSteps(configuredSteps);
       setCurrent(v=>Math.min(v,Math.max(0,configuredSteps.length-1)));
       setLoadingSteps(false);
@@ -1059,9 +1069,9 @@ toast({title:"Dossier mis à jour",description:"Les informations du client et de
   };
 
   const last=current===activeSteps.length-1&&activeSteps.length>0;
-  return <ProtectedRoute requiredPermission={recordId ? "clients.view" as any : PERMISSIONS.CREATE_ACQUISITION}><MainLayout><div className="max-w-7xl mx-auto page-section space-y-5">
+  return <ProtectedRoute requiredPermission={recordId ? "clients.view" as any : PERMISSIONS.CREATE_ACQUISITION}><MainLayout><div className="mx-auto w-full min-w-0 max-w-7xl space-y-4 overflow-x-hidden px-2 sm:space-y-5 sm:px-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl sm:text-3xl font-bold">{recordId?(existingRecord?.client?.nom_complet||"Fiche client"):"Nouveau Client"}</h1>{!recordId&&<SyncStatusBadge state={syncState} className="mt-2"/>}</div>{recordId&&!editExisting&&canEditExisting&&<Button type="button" onClick={()=>setEditExisting(true)}>Modifier</Button>}</div>
-    <div className="grid min-w-0 grid-cols-2 gap-1.5 pb-2 sm:flex sm:flex-nowrap sm:gap-2">{activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;return <Button key={s.code} type="button" size="sm" variant={i===current?"default":"outline"} className="h-9 min-w-0 w-full justify-start gap-1.5 overflow-hidden px-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:px-2.5" title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}><Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"/><span className="min-w-0 truncate text-[11px] sm:text-xs">{i+1}. {s.titre}</span></Button>})}</div>
+    <div className="flex w-full min-w-0 max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin]">{activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;return <Button key={s.code} type="button" size="sm" variant={i===current?"default":"outline"} className="h-10 w-10 shrink-0 justify-center px-0 sm:h-9 sm:w-auto sm:min-w-0 sm:flex-1 sm:justify-start sm:gap-1.5 sm:px-2.5" title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}><Icon className="h-4 w-4 shrink-0"/><span className="sr-only sm:hidden">{i+1}. {s.titre}</span><span className="hidden min-w-0 truncate text-xs sm:inline">{i+1}. {s.titre}</span></Button>})}</div>
     <Card className="min-w-0 overflow-hidden p-3 sm:p-6 rounded-2xl shadow-sm">{draftLoading||loadingSteps?<div className="p-8 text-center"><Loader2 className="mx-auto animate-spin"/></div>:<fieldset disabled={Boolean(recordId&&!editExisting)} className="min-w-0">{renderStep()}</fieldset>}</Card>
     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><Button variant="outline" onClick={()=>recordId&&editExisting?setEditExisting(false):navigate(-1)} disabled={saving||draftLoading||loadingSteps}>{recordId&&editExisting?"Annuler les modifications":"Retour"}</Button>
       <div className="flex flex-wrap justify-end gap-2">{!recordId&&<Button variant="outline" onClick={()=>setCurrent(v=>Math.max(0,v-1))} disabled={current===0||saving||draftLoading||loadingSteps}><ChevronLeft className="mr-2 h-4 w-4"/>Précédent</Button>}
