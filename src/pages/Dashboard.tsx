@@ -30,6 +30,7 @@ const money = (n: number) =>
 
 const num = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(n || 0));
 const visibleProgress = (value: number) => { const safe = Number(value); return Number.isFinite(safe) && safe > 0 ? Math.max(2.5, Math.min(100, safe)) : 0; };
+const normalizeGeoName = (value: unknown) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-FR").replace(/[^a-z0-9]+/g, " ").trim();
 
 // AgriCapital est un compte interne, jamais un client commercial, même si un ancien enregistrement est mal catégorisé.
 const isAgriCapitalInternal = (client: any) => /agricapital/i.test(String(client?.nom_complet || client?.nom || "").trim());
@@ -782,15 +783,22 @@ const Dashboard = () => {
 
         const departmentNameById = new Map(departements.map((item: any) => [String(item.id), String(item.nom || "")]));
         const regionNameById = new Map(regions.map((item: any) => [String(item.id), String(item.nom || "")]));
+        const departmentIdByName = new Map(departements.map((item: any) => [normalizeGeoName(item.nom), String(item.id)]));
+        const regionIdByName = new Map(regions.map((item: any) => [normalizeGeoName(item.nom), String(item.id)]));
         const zoneScores = new Map<string, any>();
         const addZoneActivity = (client: any, plantation: any, parcel: any, kind: "sale" | "intervention") => {
           const clientSubPrefecture = sousPrefectureById.get(String(client?.sous_prefecture_id || ""));
           const plantationSubPrefecture = sousPrefectureById.get(String(plantation?.sous_prefecture_id || ""));
           const parcelSubPrefecture = sousPrefectureById.get(String(parcel?.sous_prefecture_id || ""));
-          const departmentId = String(client?.departement_id || plantation?.departement_id || parcel?.departement_id || clientSubPrefecture?.departement_id || plantationSubPrefecture?.departement_id || parcelSubPrefecture?.departement_id || "");
-          const regionId = String(client?.region_id || plantation?.region_id || parcel?.region_id || departmentById.get(departmentId)?.region_id || "");
+          const rawDepartmentId = String(client?.departement_id || plantation?.departement_id || parcel?.departement_id || clientSubPrefecture?.departement_id || plantationSubPrefecture?.departement_id || parcelSubPrefecture?.departement_id || "");
+          const rawRegionId = String(client?.region_id || plantation?.region_id || parcel?.region_id || "");
           const locality = String(client?.localite || plantation?.localite || plantation?.village_nom || plantation?.village || parcel?.village || clientSubPrefecture?.nom || plantationSubPrefecture?.nom || parcelSubPrefecture?.nom || "").trim();
-          const zoneKey = departmentId ? "department:" + departmentId : regionId ? "region:" + regionId : locality ? "locality:" + locality.toLocaleLowerCase("fr-FR") : "";
+          // Une localité identique au nom d'un département doit rejoindre ce département
+          // (ex. « DALOA » et « Daloa »), au lieu de créer un doublon de classement.
+          const localityKey = normalizeGeoName(locality);
+          const departmentId = rawDepartmentId || departmentIdByName.get(localityKey) || "";
+          const regionId = rawRegionId || String(departmentById.get(departmentId)?.region_id || regionIdByName.get(localityKey) || "");
+          const zoneKey = departmentId ? "department:" + departmentId : regionId ? "region:" + regionId : localityKey ? "locality:" + localityKey : "";
           if (!zoneKey) return;
           const zoneName = departmentNameById.get(departmentId) || regionNameById.get(regionId) || locality;
           const row = zoneScores.get(zoneKey) || { id: zoneKey, nom: zoneName, score: 0, sales: 0, interventions: 0 };
