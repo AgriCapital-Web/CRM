@@ -203,7 +203,8 @@ const Dashboard = () => {
         directoryRes,
         teamsRes,
         teamMembersRes,
-        departementsRes
+        departementsRes,
+        sousPrefecturesRes
       ] = await Promise.all([
         canClients || canTechnical || canPlantations || canCommercialTeamPerformance
           ? (supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant")
@@ -239,7 +240,7 @@ const Dashboard = () => {
           ? (supabase as any).from("proprietaires_terres").select("id,surface_totale_ha,statut,validation_statut")
           : Promise.resolve({ data: [] }),
         canParcelles || canPlantations || canClients || canTechnical
-          ? (supabase as any).from("parcelles").select("id,proprietaire_id,surface_totale_ha,surface_proprietaire_ha,surface_disponible_ha,surface_attribuee_ha,surface_agricapital_ha,plantation_partagee_activee,convention_id,statut")
+          ? (supabase as any).from("parcelles").select("id,proprietaire_id,surface_totale_ha,surface_proprietaire_ha,surface_disponible_ha,surface_attribuee_ha,surface_agricapital_ha,plantation_partagee_activee,convention_id,statut,district_id,region_id,departement_id,sous_prefecture_id,village_id,village")
           : Promise.resolve({ data: [] }),
         canOwners || canParcelles || canPlantations
           ? (supabase as any).from("conventions_foncieres").select("id,parcelle_id,proprietaire_id,statut,surface_totale_ha,part_proprietaire_ha,part_agricapital_ha")
@@ -251,7 +252,7 @@ const Dashboard = () => {
           ? (supabase as any).from("beneficiaire_attributions").select("id,client_id,statut,surface_attribuee_ha")
           : Promise.resolve({ data: [] }),
         canTechnical || canPlantations || canTechnicalTeamPerformance
-          ? (supabase as any).from("interventions_techniques").select("id,type_intervention,statut,date_intervention,plantation_id,client_id,agent_technique_id")
+          ? (supabase as any).from("interventions_techniques").select("id,type_intervention,statut,date_intervention,plantation_id,client_id,parcelle_id,agent_technique_id")
           : Promise.resolve({ data: [] }),
         canTechnical
           ? (supabase as any).from("rapports_visites_techniques").select("id,plantation_id,client_id,date_visite,statut,prochaine_intervention")
@@ -282,6 +283,9 @@ const Dashboard = () => {
           : Promise.resolve({ data: [] }),
         canPlantations || canClients || canCommercialTeamPerformance || canTechnicalTeamPerformance
           ? (supabase as any).from("departements").select("id,nom,region_id")
+          : Promise.resolve({ data: [] }),
+        canPlantations || canClients || canCommercialTeamPerformance || canTechnicalTeamPerformance
+          ? (supabase as any).from("sous_prefectures").select("id,nom,departement_id")
           : Promise.resolve({ data: [] })
       ]);
 
@@ -333,6 +337,7 @@ const Dashboard = () => {
       const portfolios = portfoliosRes.data || [];
       const regions = regionsRes.data || [];
       const departements = departementsRes.data || [];
+      const sousPrefectures = sousPrefecturesRes.data || [];
       const monnaieRows = monnaieRes.data || [];
       const directory = directoryRes.data || [];
       // Une parcelle ne peut pas compter plus de surface plantée que sa surface totale,
@@ -668,6 +673,21 @@ const Dashboard = () => {
             teamsByMember.get(id)!.add(String(member.equipe_id));
           });
         });
+        // Le rattachement direct profiles.equipe_id est également une source officielle
+        // utilisée par v_performance_equipes ; ne pas dépendre uniquement de equipe_membres.
+        directory.forEach((profile: any) => {
+          const teamId = String(profile.equipe_id || "");
+          const profileId = String(profile.id || "");
+          if (!teamId || !profileId || !teamTypeById.has(teamId)) return;
+          const memberSet = memberIdsByTeam.get(teamId) || new Set<string>();
+          memberSet.add(profileId);
+          memberIdsByTeam.set(teamId, memberSet);
+          [profileId, String(profile.user_id || "")].filter(Boolean).forEach((id) => {
+            const teamIds = teamsByMember.get(id) || new Set<string>();
+            teamIds.add(teamId);
+            teamsByMember.set(id, teamIds);
+          });
+        });
         const membersByTeam = new Map<string, number>([...memberIdsByTeam.entries()].map(([teamId, ids]) => [teamId, ids.size]));
         const teamMap = new Map<string, any>();
         const assignedClientIdsByTeam = new Map<string, Set<string>>();
@@ -706,8 +726,11 @@ const Dashboard = () => {
 
         // Classement fondé sur les ventes enregistrées et les interventions réalisées.
         // En l'absence d'activité dans le mois courant, le dernier mois actif est affiché.
-        const clientsById = new Map(clients.map((client: any) => [String(client.id), client]));
-        const plantationsById = new Map(plantations.map((plantation: any) => [String(plantation.id), plantation]));
+        const clientsById = new Map<string, any>(clients.map((client: any) => [String(client.id), client] as [string, any]));
+        const plantationsById = new Map<string, any>(plantations.map((plantation: any) => [String(plantation.id), plantation] as [string, any]));
+        const parcellesById = new Map<string, any>(parcelles.map((parcel: any) => [String(parcel.id), parcel] as [string, any]));
+        const sousPrefectureById = new Map<string, any>(sousPrefectures.map((item: any) => [String(item.id), item] as [string, any]));
+        const departmentById = new Map<string, any>(departements.map((item: any) => [String(item.id), item] as [string, any]));
         const ignoredStatuses = new Set(["annule", "annulee", "cancelled", "canceled", "refuse", "refusee", "supprime", "supprimee"]);
         const normalizeStatus = (value: unknown) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
         const saleEvents = acquisitions.filter((item: any) =>
@@ -760,10 +783,13 @@ const Dashboard = () => {
         const departmentNameById = new Map(departements.map((item: any) => [String(item.id), String(item.nom || "")]));
         const regionNameById = new Map(regions.map((item: any) => [String(item.id), String(item.nom || "")]));
         const zoneScores = new Map<string, any>();
-        const addZoneActivity = (client: any, plantation: any, kind: "sale" | "intervention") => {
-          const departmentId = String(client?.departement_id || plantation?.departement_id || "");
-          const regionId = String(client?.region_id || plantation?.region_id || "");
-          const locality = String(client?.localite || plantation?.localite || plantation?.village_nom || plantation?.village || "").trim();
+        const addZoneActivity = (client: any, plantation: any, parcel: any, kind: "sale" | "intervention") => {
+          const clientSubPrefecture = sousPrefectureById.get(String(client?.sous_prefecture_id || ""));
+          const plantationSubPrefecture = sousPrefectureById.get(String(plantation?.sous_prefecture_id || ""));
+          const parcelSubPrefecture = sousPrefectureById.get(String(parcel?.sous_prefecture_id || ""));
+          const departmentId = String(client?.departement_id || plantation?.departement_id || parcel?.departement_id || clientSubPrefecture?.departement_id || plantationSubPrefecture?.departement_id || parcelSubPrefecture?.departement_id || "");
+          const regionId = String(client?.region_id || plantation?.region_id || parcel?.region_id || departmentById.get(departmentId)?.region_id || "");
+          const locality = String(client?.localite || plantation?.localite || plantation?.village_nom || plantation?.village || parcel?.village || clientSubPrefecture?.nom || plantationSubPrefecture?.nom || parcelSubPrefecture?.nom || "").trim();
           const zoneKey = departmentId ? "department:" + departmentId : regionId ? "region:" + regionId : locality ? "locality:" + locality.toLocaleLowerCase("fr-FR") : "";
           if (!zoneKey) return;
           const zoneName = departmentNameById.get(departmentId) || regionNameById.get(regionId) || locality;
@@ -773,10 +799,16 @@ const Dashboard = () => {
           else row.interventions += 1;
           zoneScores.set(zoneKey, row);
         };
-        monthSales.forEach((item: any) => addZoneActivity(clientsById.get(String(item.client_id || "")), null, "sale"));
-        monthInterventions.forEach((item: any) =>
-          addZoneActivity(clientsById.get(String(item.client_id || "")), plantationsById.get(String(item.plantation_id || "")), "intervention")
-        );
+        monthSales.forEach((item: any) => {
+          const client = clientsById.get(String(item.client_id || ""));
+          const parcel = parcellesById.get(String(item.parcelle_id || ""));
+          addZoneActivity(client, null, parcel, "sale");
+        });
+        monthInterventions.forEach((item: any) => {
+          const plantation = plantationsById.get(String(item.plantation_id || ""));
+          const parcel = parcellesById.get(String(item.parcelle_id || plantation?.parcelle_id || ""));
+          addZoneActivity(clientsById.get(String(item.client_id || "")), plantation, parcel, "intervention");
+        });
 
         const topZones = [...zoneScores.values()].filter((item: any) => item.score > 0).sort((a: any, b: any) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
         const topTeams = [...monthlyTeamScores.values()].filter((item: any) => item.score > 0).sort((a: any, b: any) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
