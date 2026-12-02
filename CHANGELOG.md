@@ -11,7 +11,7 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 ### Tableau de bord
 - Fusion des opérations, du suivi technique, des performances et de la répartition dans « Pilotage opérationnel & performance ».
 - Mise en page à trois blocs sur ordinateur : opérations, répartition/équipes, classement mensuel.
-- Ajout d’un premier classement mensuel alimenté par les activités datées et attribuées : zone, équipe, commercial, technicien et mobilisateur foncier.
+- Ajout d’un classement mensuel avec un premier résultat par catégorie : zone, équipe, RD, RCZ, RTZ, CET, CEC, commercial, technicien, mobilisateur foncier et relation client/support. Les scores reposent sur les affectations et activités datées du mois courant ; une catégorie sans activité vérifiable est explicitement indiquée comme telle.
 - Correction du calcul de repli des indicateurs graphiques lorsque la valeur existe mais que la progression n’est pas calculable.
 
 ### Rémunération
