@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
-import { sanitizeMailHtml } from "./sanitize-mail-html";
+import { sanitizeMailHtml } from "./sanitize-mail-html.js";
 import { createDecipheriv } from "node:crypto";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";

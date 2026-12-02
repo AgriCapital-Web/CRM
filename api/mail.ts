@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
 import { simpleParser } from "mailparser";
-import { sanitizeMailHtml } from "./sanitize-mail-html";
+import { sanitizeMailHtml } from "./sanitize-mail-html.js";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
