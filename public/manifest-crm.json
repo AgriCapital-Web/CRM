@@ -11,7 +11,7 @@
   "id": "ac-teams",
   "icons": [
     {
-      "src": "/icons/icon-crm-square.svg?v=20261202-v201",
+      "src": "/icons/icon-crm-square.svg?v=20261202-v202",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
@@ -25,5 +25,5 @@
   "dir": "ltr",
   "author": "Inocent KOFFI",
   "publisher": "AgriCapital SARL",
-  "version": "1.9.11"
+  "version": "2.0.1"
 }
