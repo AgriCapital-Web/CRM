@@ -208,7 +208,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const end = new Date(start.getTime() + 3600000);
     setKind(k); setTitle(""); setDescription(""); setLocation(""); setRepeat("none"); setReminder("15"); setPriority("normal");
     setSubtype("appointment"); setAvailabilityType("busy"); setVisibility("team");
-    setDate(dayKey(start)); setEndDate(dayKey(end)); setStartTime(hhmm(start)); setEndTime(hhmm(end)); setAllDay(allDayDefault);
+    setDate(dayKey(start)); setEndDate(dayKey(selected.all_day ? new Date(end.getTime() - 86400000) : end)); setStartTime(hhmm(start)); setEndTime(hhmm(end)); setAllDay(allDayDefault);
     setOpen(true);
   };
 
@@ -247,7 +247,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       if (kind === "event") {
         const payload = {
           title: name, description: description.trim() || null, event_type: subtype,
-          ...(editingId ? {} : { visibility: participantIds.length ? "team" : visibility }),
+          visibility: participantIds.length ? "team" : visibility,
           starts_at: starts.toISOString(), ends_at: ends.toISOString(), all_day: allDay,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, location: location.trim() || null,
           recurrence_rule: repeat, reminder_offset_minutes: reminder === "none" ? null : Number(reminder),
