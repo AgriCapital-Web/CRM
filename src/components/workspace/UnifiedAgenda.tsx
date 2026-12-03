@@ -143,7 +143,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
         id: x.id, rawId: x.id, kind: (x.event_type === "meeting" ? "meeting" : "event") as Kind, title: x.title, description: x.description,
         subtype: x.event_type, starts_at: x.starts_at, ends_at: x.ends_at, all_day: !!x.all_day, location: x.location,
         status: x.status, recurrence_rule: x.recurrence_rule, owner: x.created_by_profile_id, source: "workspace_event" as const,
-        visibility: x.visibility, reminder_offset_minutes: x.reminder_offset_minutes,
+        visibility: x.visibility, reminder_offset_minutes: x.reminder_offset_minutes, meetingDescription: x.description,
       })),
       ...((t.data || []) as any[]).map(x => {
         const due = new Date(x.due_at);
