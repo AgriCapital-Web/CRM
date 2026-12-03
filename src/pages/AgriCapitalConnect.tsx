@@ -47,10 +47,10 @@ export default function AgriCapitalConnect() {
   const canViewMessaging = can("messagerie.view");
   const profileId = profile?.id as string | undefined;
   const initialModule = searchParams.get("module");
-  const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "mail" && !canViewMessaging ? null : initialModule;
+  const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "mail" && !canViewMessaging ? null : initialModule === "workspace" ? "organisation" : initialModule;
   const defaultModule = canViewMessaging ? "activities" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation";
   const [tab, setTab] = useState(normalizedInitialModule || defaultModule);
-  useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "mail" && !canViewMessaging ? null : requested === "meetings" ? "activities" : requested; setTab(module || defaultModule); }, [searchParams, canViewMessaging, defaultModule]);
+  useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "mail" && !canViewMessaging ? null : requested === "meetings" ? "activities" : requested === "workspace" ? "organisation" : requested; setTab(module || defaultModule); }, [searchParams, canViewMessaging, defaultModule]);
   const changeTab = (value: string) => { setTab(value); setSearchParams({ module: value }); };
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
