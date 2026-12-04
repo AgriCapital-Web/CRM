@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -12,49 +12,49 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/hooks/useAuth";
-import Index from "./pages/Index";
-import Login from "./pages/Login";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import ForcePasswordChange from "./pages/ForcePasswordChange";
-import Dashboard from "./pages/Dashboard";
-import Clients from "./pages/Clients";
-import ValidationDossiers from "./pages/ValidationDossiers";
-import ClientDetail from "./pages/ClientDetail";
-import Plantations from "./pages/Plantations";
-import PlantationDetail from "./pages/PlantationDetail";
-import GestionPaiements from "./pages/GestionPaiements";
-import Finance from "./pages/Finance";
-import Commissions from "./pages/Commissions";
-import Portefeuilles from "./pages/Portefeuilles";
-import NouvelleAcquisition from "./pages/NouvelleAcquisition";
-import PrestationsIndependantes from "./pages/PrestationsIndependantes";
-import Parametres from "./pages/Parametres";
-import Profil from "./pages/Profil";
-import HistoriqueComplet from "./pages/HistoriqueComplet";
-import AccountRequest from "./pages/AccountRequest";
-import Tickets from "./pages/Tickets";
-import ProprietairesTerres from "./pages/ProprietairesTerres";
-import ProprietaireTerreDetail from "./pages/ProprietaireTerreDetail";
-import Parcelles from "./pages/Parcelles";
-import AcreMapWorkspace from "./pages/AcreMapWorkspace";
-import Documents from "./pages/Documents";
-import Leads from "./pages/Leads";
-import IdentitesCentrales from "./pages/IdentitesCentrales";
-import RelancesLeadsProspects from "./pages/RelancesLeadsProspects";
-import SyncQueue from "./pages/SyncQueue";
-import PublicLead from "./pages/PublicLead";
-import RemunerationPublique from "./pages/RemunerationPublique";
-import VerificationCarte from "./pages/VerificationCarte";
-import BeneficiaireParticulier from "./pages/BeneficiaireParticulier";
-import TechnicienTerrain from "./pages/TechnicienTerrain";
-import Messagerie from "./pages/Messagerie";
-import AgriCapitalConnect from "./pages/AgriCapitalConnect";
-import InternalMeetingRoomPage from "./pages/InternalMeetingRoomPage";
-import AgriCapitalIntelligence from "./pages/AgriCapitalIntelligence";
-import ExternalMeetingGuest from "./pages/ExternalMeetingGuest";
+const Index = lazy(() => import("./pages/Index"));
+const Login = lazy(() => import("./pages/Login"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const ForcePasswordChange = lazy(() => import("./pages/ForcePasswordChange"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Clients = lazy(() => import("./pages/Clients"));
+const ValidationDossiers = lazy(() => import("./pages/ValidationDossiers"));
+const ClientDetail = lazy(() => import("./pages/ClientDetail"));
+const Plantations = lazy(() => import("./pages/Plantations"));
+const PlantationDetail = lazy(() => import("./pages/PlantationDetail"));
+const GestionPaiements = lazy(() => import("./pages/GestionPaiements"));
+const Finance = lazy(() => import("./pages/Finance"));
+const Commissions = lazy(() => import("./pages/Commissions"));
+const Portefeuilles = lazy(() => import("./pages/Portefeuilles"));
+const NouvelleAcquisition = lazy(() => import("./pages/NouvelleAcquisition"));
+const PrestationsIndependantes = lazy(() => import("./pages/PrestationsIndependantes"));
+const Parametres = lazy(() => import("./pages/Parametres"));
+const Profil = lazy(() => import("./pages/Profil"));
+const HistoriqueComplet = lazy(() => import("./pages/HistoriqueComplet"));
+const AccountRequest = lazy(() => import("./pages/AccountRequest"));
+const Tickets = lazy(() => import("./pages/Tickets"));
+const ProprietairesTerres = lazy(() => import("./pages/ProprietairesTerres"));
+const ProprietaireTerreDetail = lazy(() => import("./pages/ProprietaireTerreDetail"));
+const Parcelles = lazy(() => import("./pages/Parcelles"));
+const AcreMapWorkspace = lazy(() => import("./pages/AcreMapWorkspace"));
+const Documents = lazy(() => import("./pages/Documents"));
+const Leads = lazy(() => import("./pages/Leads"));
+const IdentitesCentrales = lazy(() => import("./pages/IdentitesCentrales"));
+const RelancesLeadsProspects = lazy(() => import("./pages/RelancesLeadsProspects"));
+const SyncQueue = lazy(() => import("./pages/SyncQueue"));
+const PublicLead = lazy(() => import("./pages/PublicLead"));
+const RemunerationPublique = lazy(() => import("./pages/RemunerationPublique"));
+const VerificationCarte = lazy(() => import("./pages/VerificationCarte"));
+const BeneficiaireParticulier = lazy(() => import("./pages/BeneficiaireParticulier"));
+const TechnicienTerrain = lazy(() => import("./pages/TechnicienTerrain"));
+const Messagerie = lazy(() => import("./pages/Messagerie"));
+const AgriCapitalConnect = lazy(() => import("./pages/AgriCapitalConnect"));
+const InternalMeetingRoomPage = lazy(() => import("./pages/InternalMeetingRoomPage"));
+const AgriCapitalIntelligence = lazy(() => import("./pages/AgriCapitalIntelligence"));
+const ExternalMeetingGuest = lazy(() => import("./pages/ExternalMeetingGuest"));
 
-import NotFound from "./pages/NotFound";
+const NotFound = lazy(() => import("./pages/NotFound"));
 const IS_CARD_VERIFICATION_HOST = typeof window !== "undefined" && window.location.hostname.toLowerCase() === "verify.agricapital.ci";
 
 const LegacyVerificationRedirect = () => {
@@ -86,6 +86,7 @@ const LegacyAcquisitionFallback = () => {
 
 const DomainRouter = () => {
   return (
+      <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">Chargement…</div>}>
       <Routes>
       {/* Page d'accueil = Login */}
       <Route path="/" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <Index />} />
@@ -170,6 +171,7 @@ const DomainRouter = () => {
       {/* 404 */}
       <Route path="*" element={<LegacyAcquisitionFallback />} />
       </Routes>
+    </Suspense>
   );
 };
 
