@@ -1920,14 +1920,11 @@ serve(async (req) => {
       const actor = authData?.user;
       if (authError || !actor) return json(req, { error: "Session invalide" }, 401);
 
-      const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", actor.id);
-      const allowedRoles = new Set([
-        "pdg", "dg", "admin", "super_admin", "responsable_operations",
-        "responsable_commercial", "chef_equipe_commercial", "service_client",
-        "chef_equipe_service_client", "responsable_marketing",
-        "responsable_relation_client", "responsable_investisseurs",
-      ]);
-      const canSendDirect = (roles || []).some((row) => allowedRoles.has(String(row.role)));
+      const { data: canSendDirect, error: permissionError } = await admin.rpc(
+        "crm_user_has_app_permission",
+        { _user_id: actor.id, _required_code: "marketing.manage_campaigns" },
+      );
+      if (permissionError) throw permissionError;
       if (!canSendDirect) return json(req, { error: "Vous ne disposez pas des droits d'envoi direct." }, 403);
 
       const content = String(body.content || "").trim();
