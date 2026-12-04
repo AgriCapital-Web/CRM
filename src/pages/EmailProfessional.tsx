@@ -310,6 +310,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!mailboxId) return;
     setSavingDraft(true);
     try {
+      if (scheduledId) {
+        await api("cancel-scheduled", { id: scheduledId });
+        setScheduledId(null);
+      }
       const encoded = await Promise.all(attachments.map(fileToBase64));
       const result = await api("save-draft", { id: draftId || undefined, mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...encoded] });
       setDraftId(result.draft?.id || draftId);
