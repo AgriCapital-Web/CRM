@@ -8,6 +8,14 @@
 - Rattachement rétroactif limité aux paiements éligibles sans allocation existante.
 - Migration CRM appliquée et vérifiée : déclencheur actif, aucune affectation éligible restante en attente.
 
+### Accès et foncier
+- Inscription publique contrôlée selon le niveau de couverture du poste, y compris les rôles globaux sans rattachement géographique.
+- Droits manquants de mise à jour des propriétaires et de gestion des parcelles accordés au responsable foncier.
+
+### Fonctions Supabase
+- Sources de 22 fonctions Edge actives et de leurs deux modules partagés réintégrées au dépôt.
+- Sources vérifiées contre les versions actuellement déployées ; aucune fonction n’a été remplacée par une version plus ancienne.
+
 ### Version et qualité
 - Version applicative et manifeste PWA alignés sur 2.0.4.
 - Cache du service worker renouvelé pour éviter de conserver les anciens fichiers.
