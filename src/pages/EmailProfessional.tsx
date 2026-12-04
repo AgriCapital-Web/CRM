@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Archive, AlertTriangle, Forward, ReplyAll, Smile, ListOrdered, Star, MoveRight } from "lucide-react";
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
@@ -17,6 +17,45 @@ type MailItem = { uid: number; subject: string; from: string; date: string; snip
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null };
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
 type FilePayload = { filename: string; contentType: string; contentBase64: string };
+type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
+const profileMailName = (person: any) => {
+  const firstNames = String(person?.prenoms || "").trim().split(/\\s+/).filter(Boolean);
+  const lastFirstName = firstNames.at(-1) || String(person?.nom_complet || "AgriCapital").trim().split(/\\s+/).slice(-2, -1)[0] || "AgriCapital";
+  const surname = String(person?.nom || "").trim().toLocaleUpperCase("fr-FR");
+  return surname ? lastFirstName + "_" + surname : String(person?.nom_complet || lastFirstName);
+};
+const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
+const isValidAddress = (value: string) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(addressOnly(value));
+function RecipientField({ label, value, onChange, contacts, placeholder }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string }) {
+  const [draft, setDraft] = useState("");
+  const tokens = value.split(/[;,\\n]/).map(v => v.trim()).filter(Boolean);
+  const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 6);
+  const add = (raw: string) => {
+    const address = addressOnly(raw).toLowerCase();
+    if (!isValidAddress(address)) return;
+    const existing = tokens.map(addressOnly).map(v => v.toLowerCase());
+    if (!existing.includes(address)) onChange([...tokens, address].join(", "));
+    setDraft("");
+  };
+  return <div className="space-y-1">
+    <Label>{label}</Label>
+    <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 focus-within:ring-2 focus-within:ring-primary">
+      {tokens.map((token, index) => {
+        const address = addressOnly(token).toLowerCase();
+        const contact = contacts.find(person => person.email?.toLowerCase() === address);
+        return <Badge key={address + index} variant="outline" className={contact ? "border-emerald-300 bg-emerald-50 font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "max-w-full"}>
+          <span className="max-w-[220px] truncate">{contact ? profileMailName(contact) : address}</span>
+          <button type="button" aria-label={"Retirer " + address} className="ml-1 rounded-full" onClick={() => onChange(tokens.filter((_, i) => i !== index).join(", "))}>×</button>
+        </Badge>;
+      })}
+      <Input value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => {
+        if (event.key === "Enter" || event.key === ",") { event.preventDefault(); add(matches[0]?.email || draft); }
+        if (event.key === "Backspace" && !draft && tokens.length) onChange(tokens.slice(0, -1).join(", "));
+      }} onBlur={() => { if (isValidAddress(draft)) add(draft); }} placeholder={tokens.length ? "Ajouter…" : placeholder} className="h-7 min-w-[150px] flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0" />
+    </div>
+    {draft.trim() && matches.length > 0 && <div className="max-h-44 overflow-y-auto rounded-md border bg-popover p-1 shadow-md">{matches.map(person => <button key={person.id} type="button" onMouseDown={event => event.preventDefault()} onClick={() => person.email && add(person.email)} className="flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-muted"><span className="min-w-0"><strong className="block truncate text-emerald-700 dark:text-emerald-300">{profileMailName(person)}</strong><span className="block truncate text-xs text-muted-foreground">{person.email}</span></span><span className="text-xs text-muted-foreground">{person.poste || ""}</span></button>)}</div>}
+  </div>;
+}
 
 const fileToBase64 = async (file: File): Promise<FilePayload> => {
   const bytes = new Uint8Array(await file.arrayBuffer());
