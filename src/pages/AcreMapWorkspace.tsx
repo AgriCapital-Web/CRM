@@ -295,9 +295,14 @@ export default function AcreMapWorkspace() {
     setSaving(true);
     try {
       const reference = `ACR-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${String(selectedParcel.id).slice(0, 6).toUpperCase()}-${crypto.randomUUID().slice(0, 5).toUpperCase()}`;
-      const allocatedM2 = plan.lots.reduce((sum, lot) => sum + lot.reelM2, 0) + plan.voies.reduce((sum, voie) => sum + (voie.geo && voie.geo.length >= 3 ? polygonAreaM2(voie.geo) : 0), 0);
+      const voiesWithAreas = plan.voies.map((voie) => ({
+        ...voie,
+        areaM2: voie.geo && voie.geo.length >= 3 ? polygonAreaM2(voie.geo) : 0,
+      }));
+      const allocatedM2 = plan.lots.reduce((sum, lot) => sum + lot.reelM2, 0) + voiesWithAreas.reduce((sum, voie) => sum + voie.areaM2, 0);
       const resultPayload = {
         ...plan,
+        voies: voiesWithAreas,
         allocatedM2,
         balanceErrorM2: plan.totalM2 - allocatedM2,
       };
