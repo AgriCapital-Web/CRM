@@ -140,9 +140,9 @@
       "tar": "8.1.0"
     },
     "exceljs": {
-      "uuid": "11.1.1",
-      "image-size": "2.0.3"
-    }
+      "uuid": "11.1.1"
+    },
+    "image-size": "2.0.3"
   },
   "allowScripts": {
     "@swc/core@1.16.22": true,
