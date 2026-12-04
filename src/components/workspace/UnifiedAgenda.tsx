@@ -569,7 +569,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     <Dialog open={!!selected} onOpenChange={o => !o && setSelected(null)}>
       <DialogContent className="sm:max-w-md">
         {selected && <>
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><span className={`h-3 w-3 shrink-0 rounded-sm ${dotForItem(selected)}`} />{selected.title}</DialogTitle></DialogHeader>
+          <DialogHeader onDoubleClick={editSelected}><DialogTitle className="flex items-center gap-2"><span className={`h-3 w-3 shrink-0 rounded-sm ${dotForItem(selected)}`} />{selected.title}</DialogTitle></DialogHeader>
           <div className="space-y-2 text-sm" onDoubleClick={editSelected} title="Double-cliquez sur les informations pour modifier">
             <p className="text-xs uppercase text-muted-foreground">{labelForItem(selected)}{selected.kind === "task" && " · " + (PRIORITIES.find(([v]) => v === selected.subtype)?.[1] || "")}{selected.kind === "event" && !["appointment", "meeting"].includes(selected.subtype || "") && " · " + (EVENT_TYPES.find(([v]) => v === selected.subtype)?.[1] || "")}</p>
             <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" />
