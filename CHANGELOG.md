@@ -10,6 +10,7 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Suppression de l’affichage en double du calendrier dans l’espace de travail ; les listes métier de tâches, événements et réunions restent dans leurs espaces de gestion respectifs.
 - Depuis le calendrier central, un utilisateur autorisé peut modifier les événements, les tâches qui lui sont attribuées ou qu’il a créées, les réunions dont il est l’organisateur et ses disponibilités.
 - La modification d’une réunion conserve les participants et les documents existants.
+- Déploiement de production 2.0.3 : READY le 4 décembre 2026 ; commit `6522811` ; Vercel `dpl_EsX9XWyKKQSPFLsDTvcQaWRZrkuE` ; alias `app.agricapital.ci` et `verify.agricapital.ci`.
 - Les anciens liens `/espace-travail-360` et `?module=workspace` renvoient vers l’onglet « Organisation ».
 - Aucun changement de schéma Supabase ni migration de données métier n’est requis.
 
@@ -42,8 +43,8 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Aucun changement de schéma Supabase requis ; seule la description de quatre règles commerciales a été corrigée dans la base.
 - Audit SQL : 939 versions historiques CRM et 24 Vitrine archivées ; 392 versions Git-only CRM et 53 Vitrine restent à comparer au schéma réel avant suppression ; 29 doublons de préfixe CRM et 1 Vitrine restent à rapprocher.
 - Deux entrées CRM d’historique sans `statements` (`20261130230000` et `20261130230500`) ont chacune leur fichier SQL correspondant dans Git. Vitrine ne comporte aucune entrée d’historique sans SQL.
-- GitHub Actions : TypeScript, tests, compilation et lint passés (0 erreur, 2 902 avertissements). Aperçu et déploiement Vercel : en attente du renouvellement du quota API quotidien.
-- Le DNS public de `verify.agricapital.ci` reste à contrôler sur la zone TPEcloud ; le domaine est déjà rattaché et vérifié dans Vercel.
+- GitHub Actions : TypeScript, tests, compilation et lint passés (0 erreur, 2 902 avertissements). Déploiement Vercel de production : READY le 4 décembre 2026 sur le commit `6522811` (déploiement `dpl_EsX9XWyKKQSPFLsDTvcQaWRZrkuE`). Les alias `app.agricapital.ci` et `verify.agricapital.ci` sont associés au déploiement.
+- Le domaine `verify.agricapital.ci` est rattaché et vérifié dans Vercel ; son alias est associé au déploiement de production READY.
 - Les 939 entrées SQL historiques CRM et 24 Vitrine absentes de Git ont été récupérées depuis `supabase_migrations.schema_migrations.statements`, puis archivées hors du dossier de migrations actives.
 
 ## 2.0.2 — 2 décembre 2026
