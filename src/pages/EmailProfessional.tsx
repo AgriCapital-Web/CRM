@@ -417,13 +417,17 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       toast.success(`Corbeille vidée : ${result.deleted || 0} message(s) supprimé(s).`);
     } catch (error: any) { toast.error(error.message); }
   };
-  const folderLabel = (item: any) => item.specialUse === "\\\\Inbox" ? "Reçus"
-    : item.specialUse === "\\\\Sent" ? "Envoyés"
-    : item.specialUse === "\\\\Trash" ? "Corbeille"
-    : item.specialUse === "\\\\Drafts" ? "Brouillons"
-    : item.specialUse === "\\\\Junk" ? "Indésirables"
-    : item.specialUse === "\\\\Archive" ? "Archives"
-    : String(item.name || item.path || "Dossier").split(/[./]/).filter(Boolean).slice(-1)[0].replace(/_/g, " ");
+  const folderLabel = (item: any) => {
+    const special = String(item.specialUse || "").toLowerCase();
+    const path = String(item.path || item.name || "").toLowerCase();
+    if (special === "\\\\inbox" || path === "inbox") return "Reçus";
+    if (special === "\\\\sent" || /(^|[./])(sent|sent items|sent mail)$/.test(path)) return "Envoyés";
+    if (special === "\\\\trash" || /(^|[./])(trash|corbeille|deleted items)$/.test(path)) return "Corbeille";
+    if (special === "\\\\drafts" || /(^|[./])drafts$/.test(path)) return "Brouillons";
+    if (special === "\\\\junk" || /(^|[./])(junk|spam|indésirables)$/.test(path)) return "Indésirables";
+    if (special === "\\\\archive" || /(^|[./])archive$/.test(path)) return "Archives";
+    return String(item.name || item.path || "Dossier").split(/[./]/).filter(Boolean).slice(-1)[0].replace(/_/g, " ");
+  };
 
   const content =     <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-col gap-3 p-2 sm:p-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
