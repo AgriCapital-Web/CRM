@@ -147,7 +147,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const meetingIds = new Set(meetings.map(m => m.id));
     const items: Item[] = [
       ...((e.data || []) as any[]).filter(x => !(x.linked_meeting_id && meetingIds.has(x.linked_meeting_id))).map(x => ({
-        id: x.id, rawId: x.id, kind: (x.event_type === "meeting" ? "meeting" : "event") as Kind, title: x.title, description: x.description,
+        id: x.id, rawId: x.id, kind: (x.event_type === "meeting" ? "meeting" : ["appointment", "rendez_vous", "rendez-vous"].includes(String(x.event_type || "").toLowerCase()) ? "appointment" : "event") as Kind, title: x.title, description: x.description,
         subtype: x.event_type, starts_at: x.starts_at, ends_at: x.ends_at, all_day: !!x.all_day, location: x.location,
         status: x.status, recurrence_rule: x.recurrence_rule, owner: x.created_by_profile_id, source: "workspace_event" as const,
         visibility: x.visibility, reminder_offset_minutes: x.reminder_offset_minutes, meetingDescription: x.description,
