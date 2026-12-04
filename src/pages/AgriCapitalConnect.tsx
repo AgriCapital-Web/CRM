@@ -198,7 +198,6 @@ export default function AgriCapitalConnect() {
         })
         .on("postgres_changes", { event: "*", schema: "public", table: "internal_conversations" }, () => void loadConversations());
     }
-    if (canViewAgenda) channel.on("postgres_changes", { event: "*", schema: "public", table: "internal_meetings" }, () => void loadMeetings());
     if (canViewMessaging || canViewAgenda) channel.subscribe();
     return () => { alive = false; void supabase.removeChannel(channel); };
   }, [canViewMessaging, canViewAgenda, profileId, selected, loadConversations, loadStaff, loadMeetings, loadMessages]);
