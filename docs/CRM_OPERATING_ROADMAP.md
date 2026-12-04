@@ -604,8 +604,8 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 ### Déploiement et vérifications
 - Les contrôles runtime Vercel sur les sept derniers jours n'ont retourné aucune erreur groupée. Les logs détaillés sur 24 h ne sont pas disponibles avec la rétention du plan actuel.
 - Le dernier déploiement Vercel de production confirmé est rattaché au commit `fd49f592ebd9b112f1852716e451a6b2cccf75ba`. Les corrections fusionnées ensuite dans `main` (commit `a3f68df8f416e9bb9b0d7e42cb6de4df6b3c4d94`) ne sont pas encore publiées.
-- La PR `#70` prépare une publication quotidienne groupée. Elle suspend les déploiements Git automatiques sur toutes les branches ; ne pas la fusionner avant la création du Deploy Hook Vercel sur `main` et l'enregistrement du secret GitHub `VERCEL_DEPLOY_HOOK_URL`. Les aperçus Vercel des PR seront également suspendus ; les contrôles GitHub Actions restent actifs.
-- Le workflow groupé confirme l'acceptation du hook, mais le statut final `Ready` doit être contrôlé dans Vercel. En cas d'échec de build, relancer manuellement le workflow avec l'option `force`.
+- La PR `#70` proposait une publication quotidienne groupée, mais elle a été clôturée sans fusion le 26/11/2026. Son workflow et son exigence de Deploy Hook ne sont pas actifs dans `main` ; le déploiement Git Vercel reste le mécanisme utilisé.
+- Aucun workflow de publication groupée ni Deploy Hook associé n'est actif dans le dépôt `main`.
 
 
 ### Optimisation des clés étrangères — 24 novembre 2026
@@ -692,8 +692,8 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Version 2.0.3 et cache PWA v52.
 - La PR `#119` regroupe les corrections du tableau de bord, les espaces de rémunération et l'audit de migration. Les PR `#118` et `#120` ont été clôturées comme doublons de travail.
 - Le dernier commit `82599ee` a passé TypeScript, les tests, la compilation de production et le lint : 0 erreur et 2 902 avertissements.
-- Vercel bloque encore la création d'un aperçu et le déploiement pendant 24 h après dépassement du quota quotidien API. Le code n'a donc pas encore été prévisualisé sur Vercel.
-- PR `#119` fusionnée dans `main` par squash le 2 décembre 2026 (commit `b72765f`) ; la version du dépôt est `2.0.3`. Le dernier déploiement Vercel de production reste sur le commit `7af7409` — version `2.0.1`, état READY. La fusion n'a pas déclenché de nouveau déploiement en raison du quota quotidien API Vercel ; le code 2.0.3 n'est donc pas encore en production.
+- Vercel avait temporairement bloqué les aperçus et déploiements après dépassement du quota quotidien API du forfait Hobby. Le quota a été renouvelé le 04/12/2026 ; l'aperçu et le déploiement de production 2.0.3 sont maintenant READY.
+- PR `#119` fusionnée dans `main` par squash le 2 décembre 2026 (commit `b72765f`) ; la version du dépôt est `2.0.3`. Après renouvellement du quota Vercel, la version 2.0.3 a été publiée en production le 04/12/2026 : déploiement `dpl_EsX9XWyKKQSPFLsDTvcQaWRZrkuE`, commit `6522811`, état READY ; alias `app.agricapital.ci` et `verify.agricapital.ci` associés.
 
 ## Correctifs prépublication 2.0.3 — 3 décembre 2026
 
@@ -702,7 +702,7 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Actions depuis le calendrier : modification d’un événement par son créateur, d’une tâche par son créateur ou son responsable, d’une réunion par son organisateur et d’une disponibilité par son propriétaire. Les participants et documents d’une réunion sont conservés lors de la modification.
 - Fichiers applicatifs : `src/App.tsx`, `src/pages/AgriCapitalConnect.tsx`, `src/pages/Workspace360.tsx`, `src/components/workspace/UnifiedAgenda.tsx`.
 - Aucun changement de schéma Supabase ni migration métier.
-- Publication 2.0.3 : la PR `#119` est fusionnée dans `main` (commit `b72765f`) et le dépôt indique `2.0.3`. Le dernier déploiement Vercel de production reste toutefois sur `7af7409` (2.0.1, READY). Le projet Vercel est sur le forfait Hobby et les journaux de la PR `#119` documentent le dépassement du quota quotidien gratuit `api-deployments-free-per-day`, qui bloque la création de nouveaux déploiements pendant la fenêtre de renouvellement de 24 h. Les contrôles GitHub de la version 2.0.3 ont réussi ; le déploiement de production doit être relancé après le renouvellement du quota.
+- Publication 2.0.3 : la PR `#119` est fusionnée dans `main` (commit `b72765f`). Après renouvellement du quota quotidien gratuit `api-deployments-free-per-day` du forfait Hobby, le déploiement de production `dpl_EsX9XWyKKQSPFLsDTvcQaWRZrkuE` a atteint l'état READY le 04/12/2026 sur le commit `6522811`. La version `2.0.3` est servie sur `app.agricapital.ci` ; `verify.agricapital.ci` est également associé au déploiement.
 - Publication groupée : la PR `#70` a été clôturée sans fusion le 26/11/2026. Son workflow et sa dépendance à un Deploy Hook ne sont donc pas actifs dans `main` et ne constituent pas le blocage actuel.
 - Audit dépendances : le workflow `Security dependency remediation` du commit `629ea12` a exécuté avec succès les tests, le contrôle TypeScript et le build, mais a échoué sur son contrôle final `npm audit` : 11 avis restants (7 high, 4 moderate). Ce point est distinct du build applicatif et du quota Vercel ; il doit faire l’objet d’une remédiation dédiée, sans abaisser le seuil de sécurité.
 
