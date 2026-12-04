@@ -127,17 +127,18 @@
   "author": "Inocent KOFFI",
   "description": "AgriCapital 360 — La plateforme métier intelligente d’AgriCapital.",
   "overrides": {
-    "image-size": "2.0.4",
-    "exceljs": {
-      "uuid": "^11.1.1"
+    "@vercel/node": {
+      "undici": "6.29.1",
+      "path-to-regexp": "6.3.0"
     },
-    "@fastify/busboy": "3.2.6",
-    "ajv": "8.20.0",
-    "glob": "14.0.6",
-    "minimatch": "11.0.10",
-    "path-to-regexp": "6.3.0",
-    "tar": "8.1.0",
-    "undici": "6.29.1"
+    "@vercel/static-config": {
+      "ajv": "8.20.0"
+    },
+    "@vercel/nft": {
+      "glob": "14.0.6",
+      "minimatch": "11.0.10",
+      "tar": "8.1.0"
+    }
   },
   "allowScripts": {
     "@swc/core@1.16.22": true,
