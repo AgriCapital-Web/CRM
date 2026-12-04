@@ -17,7 +17,7 @@ import { useGlobalRealtime } from "@/hooks/useGlobalRealtime";
 import {
   LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History,
   BarChart3, Ticket, Wallet, FileText, Settings, UserCircle, Wifi, WifiOff, RefreshCw, Signal,
-  LandPlot, Layers, Target, CloudUpload, MessageSquare, Download
+  LandPlot, MapPinned, Layers, Target, CloudUpload, MessageSquare, Download
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -53,6 +53,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: Users, label: "Acquisition", path: "/acquisitions", permission: PERMISSIONS.VIEW_CLIENTS },
     { icon: LandPlot, label: "Convention foncière", path: "/proprietaires-terres", permission: PERMISSIONS.VIEW_PROPRIETAIRES },
     { icon: LandPlot, label: "Parcelles", path: "/parcelles", permission: PERMISSIONS.VIEW_PARCELLES },
+    { icon: MapPinned, label: "AcreMap", path: "/acremap", permission: PERMISSIONS.VIEW_PARCELLES },
     { icon: Sprout, label: "Plantations", path: "/plantations", permission: PERMISSIONS.VIEW_PLANTATIONS },
     { icon: Sprout, label: "Opérations techniques", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
     { icon: Wallet, label: can("finance.view") ? "Finance & Comptabilité" : "Paie & salaires", path: "/finance", permission: "finance.view" as any },
@@ -73,7 +74,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/connect"].includes(item.path)) },
     { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
-    { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/plantations", "/terrain"].includes(item.path)) },
+    { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/acremap", "/plantations", "/terrain"].includes(item.path)) },
     { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
     { label: "ORGANISATION", items: visibleMenuItems.filter(item => ["/parametres?tab=equipes", "/support", "/synchronisation"].includes(item.path)) },
   ].filter(group => group.items.length > 0);
