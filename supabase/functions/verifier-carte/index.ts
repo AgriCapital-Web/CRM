@@ -61,10 +61,25 @@ Deno.serve(async (req) => {
     // The source object remains private. Only return a short-lived signed URL for
     // the specific photo attached to the card/profile returned for this code.
     const carte = { ...row, photo_url: null as string | null };
-    const rawPhotoPath = typeof row.photo_url === "string" ? row.photo_url : "";
-    const photoPath = rawPhotoPath.replace(/^\/?(?:photos-profils|account-request-photos|cartes-personnel)\//i, "");
+    const rawPhotoPath = typeof row.photo_url === "string" ? row.photo_url.trim() : "";
+    const allowedBuckets = new Set(["photos-profils", "account-request-photos", "cartes-personnel"]);
     const preferredBucket = typeof row.photo_bucket === "string" ? row.photo_bucket : "";
-    const buckets = [...new Set([preferredBucket, "photos-profils", "account-request-photos", "cartes-personnel"].filter(Boolean))];
+    let photoPath = rawPhotoPath.split("?")[0].replace(/^\/+/, "");
+    let bucketFromUrl = "";
+    const storagePathMatch = photoPath.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/i);
+    if (storagePathMatch) {
+      bucketFromUrl = decodeURIComponent(storagePathMatch[1]);
+      photoPath = decodeURIComponent(storagePathMatch[2]);
+    } else {
+      const bucketPrefix = photoPath.match(/^(photos-profils|account-request-photos|cartes-personnel)\/(.+)$/i);
+      if (bucketPrefix) {
+        bucketFromUrl = bucketPrefix[1];
+        photoPath = bucketPrefix[2];
+      }
+    }
+    if (/^https?:\/\//i.test(photoPath) || photoPath.split("/").some((part) => part === "..")) photoPath = "";
+    const buckets = [...new Set([bucketFromUrl, preferredBucket, "photos-profils", "account-request-photos", "cartes-personnel"]
+      .filter((bucket) => allowedBuckets.has(bucket)))];
     if (photoPath) {
       for (const bucket of buckets) {
         const { data: signed, error: signedError } = await admin.storage.from(bucket).createSignedUrl(photoPath, 60 * 30);
