@@ -104,7 +104,7 @@ const emails = (value: unknown): string[] => {
   return Array.from(new Set(list.map((item: any) => {
     const raw = String(item?.address || item || "").trim();
     return (raw.match(/<([^<>]+)>/)?.[1] || raw).trim().toLowerCase();
-  }).filter((v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)));
+  }).filter((v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))));
 };
 const senderNameFor = (profile: any) => {
   const firstNames = String(profile?.prenoms || "").trim().split(/\s+/).filter(Boolean);
