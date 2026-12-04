@@ -399,7 +399,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       </div>
       <div className="grid border-b" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0,1fr))` }}>
         <div className="p-0.5 text-right text-[9px] text-muted-foreground">Journée</div>
-        {days.map(d => <div key={dayKey(d)} className="min-h-7 space-y-0.5 border-l p-0.5" onClick={() => openCreate("event", startOfDay(d), true)}>
+        {days.map(d => <div key={dayKey(d)} className="min-h-7 space-y-0.5 border-l p-0.5 cursor-pointer hover:bg-muted/30" onClick={() => { setCursor(d); setView("day"); }}>
           {itemsOn(d).filter(i => i.all_day).map(i => <Chip key={i.id} it={i} compact />)}
         </div>)}
       </div>
@@ -441,7 +441,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       <div className="grid grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-1 text-center text-[9px] font-medium uppercase text-muted-foreground sm:py-1.5 sm:text-[11px]">{d}</div>)}</div>
       <div className="grid h-[15rem] grid-cols-7 sm:h-[18rem] lg:h-[20rem]" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
         const list = itemsOn(d); const inMonth = d.getMonth() === cursor.getMonth();
-        return <div key={dayKey(d)} onClick={() => { const at = new Date(d); at.setHours(9,0,0,0); openCreate("event", at); }}
+        return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
           className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-0.5 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
           <button type="button" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             className={`mb-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
@@ -563,7 +563,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       <DialogContent className="sm:max-w-md">
         {selected && <>
           <DialogHeader><DialogTitle className="flex items-center gap-2"><span className={`h-3 w-3 shrink-0 rounded-sm ${KIND_DOT[selected.kind]}`} />{selected.title}</DialogTitle></DialogHeader>
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-sm" onDoubleClick={editSelected} title="Double-cliquez sur les informations pour modifier">
             <p className="text-xs uppercase text-muted-foreground">{KIND_LABEL[selected.kind]}{selected.kind === "task" && " · " + (PRIORITIES.find(([v]) => v === selected.subtype)?.[1] || "")}{selected.kind === "event" && " · " + (EVENT_TYPES.find(([v]) => v === selected.subtype)?.[1] || "")}</p>
             <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" />
               <span className="capitalize">{fr(new Date(selected.starts_at), { weekday: "long", day: "numeric", month: "long" })}</span>
