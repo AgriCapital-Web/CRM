@@ -15,6 +15,7 @@ interface Props {
   satellite?: boolean;
   schematic?: boolean;              // vue schématique (fond uni, pas de tuiles)
   lots?: { code: string; polygon: MapPoint[] }[];
+  selectedLotCode?: string | null;
   className?: string;
   onMapClick?: (p: MapPoint) => void;
   locateRequest?: number;
@@ -130,7 +131,7 @@ export function MapView(props: Props) {
 
   // sync data
   useEffect(() => { sync(); /* eslint-disable-next-line */ }, [
-    props.perimeter, props.trace, props.guideTo, props.current, props.lots, props.currentAccuracy, props.guideColor,
+    props.perimeter, props.trace, props.guideTo, props.current, props.lots, props.selectedLotCode, props.currentAccuracy, props.guideColor,
   ]);
 
   async function sync() {
@@ -196,16 +197,21 @@ export function MapView(props: Props) {
     }
 
     for (const lot of props.lots ?? []) {
+      if (lot.polygon.length < 3) continue;
+      const selected = lot.code === props.selectedLotCode;
+      const stroke = selected ? "#D97706" : "#3A7A2A";
+      const fill = selected ? "#F59E0B" : "#4CAF50";
       const poly = L.polygon(lot.polygon.map((p) => [p.lat, p.lng]) as any, {
-        color: "#3A7A2A", weight: 1.5, dashArray: "4 4", fillColor: "#4CAF50", fillOpacity: 0.12,
+        color: stroke, weight: selected ? 3 : 1.5, dashArray: selected ? undefined : "4 4", fillColor: fill, fillOpacity: selected ? 0.24 : 0.12,
       }).addTo(map);
       lr.lotLayers.push(poly);
       const c = lot.polygon.reduce((a, p) => ({ lat: a.lat + p.lat, lng: a.lng + p.lng }), { lat: 0, lng: 0 });
       const center = { lat: c.lat / lot.polygon.length, lng: c.lng / lot.polygon.length };
+      const safeCode = String(lot.code).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character] || character));
       const lbl = L.marker([center.lat, center.lng], {
         icon: L.divIcon({
           className: "",
-          html: `<div style="background:white;border:1px solid #3A7A2A;color:#3A7A2A;font-weight:700;padding:2px 6px;border-radius:4px;font-size:11px">${lot.code}</div>`,
+          html: `<div style="background:${selected ? "#FFF7ED" : "white"};border:1px solid ${stroke};color:${stroke};font-weight:700;padding:2px 6px;border-radius:4px;font-size:11px">${safeCode}</div>`,
           iconSize: [40, 18], iconAnchor: [20, 9],
         }),
       }).addTo(map);
