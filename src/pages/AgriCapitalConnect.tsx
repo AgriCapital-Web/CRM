@@ -18,7 +18,6 @@ import { CalendarDays, Check, Clock3, Files, Loader2, Mail, MessageCircle, Paper
 import { toast } from "sonner";
 import InternalCallRoom from "@/components/workspace/InternalCallRoom";
 import PlanificationBudgetaire from "@/pages/PlanificationBudgetaire";
-import Agri360Overview from "@/components/workspace/Agri360Overview";
 import TabInsights from "@/components/workspace/TabInsights";
 import UnifiedAgenda from "@/components/workspace/UnifiedAgenda";
 import AgriCapitalIntelligence from "@/pages/AgriCapitalIntelligence";
@@ -371,15 +370,8 @@ export default function AgriCapitalConnect() {
     <ProtectedRoute>
       <MainLayout>
         <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-3 overflow-x-clip p-3 pb-8 pt-0 sm:p-4 md:p-5 md:pt-0">
-          <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2"><MessageCircle className="h-6 w-6 text-primary" /><h1 className="text-2xl font-bold sm:text-3xl">AgriCapital 360</h1></div>
-              
-            </div>
-            
-          </header>
           <Tabs value={tab} onValueChange={changeTab} className="min-w-0">
-            <TabsList aria-label="Modules AgriCapital 360" className="flex h-auto w-full min-w-0 max-w-full flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap p-1 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible">
+            <TabsList aria-label="Modules" className="flex h-auto w-full min-w-0 max-w-full flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap p-1 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible">
               
               {canViewMessaging && <>
                 <TabsTrigger value="activities" aria-label="Agenda & pilotage" title="Agenda & pilotage" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Clock3 className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Agenda & pilotage</span></TabsTrigger>
@@ -396,35 +388,7 @@ export default function AgriCapitalConnect() {
             {canViewMessaging && <TabsContent value="mail" className="mt-3 min-w-0"><EmailProfessional embedded /></TabsContent>}
 
             <TabsContent value="activities" className="mt-3 min-w-0 space-y-3">
-              <Agri360Overview profileId={profileId} meetings={meetings} />
-              <Card className="min-w-0 border-primary/20">
-                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
-                  <div className="min-w-0"><CardTitle className="flex items-center gap-2 text-base"><Video className="h-4 w-4 text-primary" />Mes réunions</CardTitle></div>
-                  <Badge variant="outline">{meetings.filter(m => m.status !== "cancelled").length} réunion(s)</Badge>
-                </CardHeader>
-                <CardContent className="space-y-2 p-3 pt-0 sm:p-4 sm:pt-0">
-                  {meetings.filter(m => m.status !== "cancelled").length === 0 ? <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucune réunion accessible pour le moment. Les invitations qui vous sont destinées apparaîtront ici.</p> :
-                    meetings.filter(m => m.status !== "cancelled").sort((a,b) => a.starts_at.localeCompare(b.starts_at)).map(meeting => {
-                      const joinUrl = meeting.join_url || (meeting.provider_room_id ? window.location.origin + "/reunion/" + meeting.provider_room_id : null);
-                      const people = meetingParticipants[meeting.id] || [];
-                      const participantNames = people.map(p => staff.find(s => s.id === p.profile_id)?.nom_complet).filter(Boolean) as string[];
-                      const isOrganizer = meeting.created_by_profile_id === profileId;
-                      const isPast = new Date(meeting.ends_at).getTime() < Date.now();
-                      return <div key={meeting.id} className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{meeting.title}</p><Badge variant={isPast ? "secondary" : "outline"}>{isPast ? "Terminée" : "À venir"}</Badge>{isOrganizer && <Badge variant="outline">Organisateur</Badge>}</div>
-                          <p className="text-xs text-muted-foreground">{dateLabel(meeting.starts_at)} – {new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"}).format(new Date(meeting.ends_at))}</p>
-                          <p className="text-xs text-muted-foreground">{people.length} participant(s){participantNames.length ? " · " + participantNames.slice(0,4).join(", ") + (participantNames.length > 4 ? "…" : "") : ""}</p>
-                        </div>
-                        <div className="flex shrink-0 flex-wrap gap-2">
-                          {joinUrl && !isPast && <Button size="sm" onClick={() => window.open(joinUrl, "_blank", "noopener,noreferrer")}><Video className="mr-1.5 h-4 w-4" />Rejoindre</Button>}
-                          {joinUrl && <Button size="sm" variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(joinUrl); toast.success("Lien de réunion copié."); } catch { toast.error("Copie impossible sur cet appareil."); } }}><Files className="mr-1.5 h-4 w-4" />Copier le lien</Button>}
-                          {!joinUrl && <Badge variant="destructive">Lien indisponible</Badge>}
-                        </div>
-                      </div>;
-                    })}
-                </CardContent>
-              </Card>
+
               <UnifiedAgenda profileId={profileId} meetings={meetings} onScheduleMeeting={(draft) => { if (draft) { setMeetingTitle(draft.title); setMeetingStart(draft.start); setMeetingEnd(draft.end); setMeetingDescription(draft.description); } setMeetingOpen(true); }} onMeetingChanged={loadMeetings} />
             <Dialog open={meetingOpen} onOpenChange={setMeetingOpen}><DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto overscroll-contain"><DialogHeader><DialogTitle>Nouvelle réunion</DialogTitle></DialogHeader><div className="space-y-3"><div className="space-y-1"><Label>Titre</Label><Input value={meetingTitle} onChange={e => setMeetingTitle(e.target.value)} placeholder="Réunion de coordination" /><p className="text-xs text-muted-foreground">La réunion et son appel audio/vidéo se rejoignent depuis cet espace de travail.</p></div><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Début</Label><Input type="datetime-local" value={meetingStart} onChange={e => setMeetingStart(e.target.value)} /></div><div className="space-y-1"><Label>Fin</Label><Input type="datetime-local" value={meetingEnd} onChange={e => setMeetingEnd(e.target.value)} /></div></div><div className="space-y-1"><Label>Ordre du jour</Label><Textarea value={meetingAgenda} onChange={e => setMeetingAgenda(e.target.value)} rows={3} /></div><div className="space-y-1"><Label>Description / préparation</Label><Textarea value={meetingDescription} onChange={e => setMeetingDescription(e.target.value)} rows={2} /></div><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-medium">Invité externe (facultatif)</p><div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Nom</Label><Input value={externalGuestName} onChange={e => setExternalGuestName(e.target.value)} placeholder="Nom de l’invité" /></div><div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" value={externalGuestEmail} onChange={e => setExternalGuestEmail(e.target.value)} placeholder="invite@exemple.ci" /></div></div><p className="text-xs text-muted-foreground">Un lien sécurisé à durée limitée sera créé et copié après l’enregistrement.</p></div><div className="space-y-1"><Label>Documents à joindre</Label><Input type="file" multiple onChange={e => setMeetingFiles(Array.from(e.target.files || []))} /><p className="text-xs text-muted-foreground">{meetingFiles.length ? `${meetingFiles.length} fichier(s) sélectionné(s)` : "PDF, images, documents Office et fichiers partagés (50 Mo maximum par fichier)."}</p></div><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => { setMeetingAudience("all"); setMeetingTeams([]); setMeetingRoles([]); setMeetingMembers(staff.filter(s => s.id !== profileId).map(s => s.id)); }}>Toute l’équipe</Button><Button type="button" size="sm" variant="ghost" onClick={() => { setMeetingAudience("selected"); setMeetingMembers([]); setMeetingCoHosts([]); setMeetingTeams([]); setMeetingRoles([]); }}>Effacer la sélection</Button></div><div className="space-y-1"><Label>Inviter des équipes</Label><div className="max-h-32 space-y-1 overflow-y-auto rounded-lg border p-2">{staffTeams.map(team => <label key={team.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"><input type="checkbox" checked={meetingTeams.includes(team.id)} onChange={e => setMeetingTeams(current => e.target.checked ? [...current, team.id] : current.filter(id => id !== team.id))} />{team.nom}<span className="ml-auto text-xs text-muted-foreground">{team.member_profile_ids.length} membre(s)</span></label>)}</div></div><div className="space-y-1"><Label>Sélectionner plusieurs rôles</Label><div className="flex flex-wrap gap-2 rounded-lg border p-2">{staffRoles.map(role => <label key={role.code} className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs"><input type="checkbox" checked={meetingRoles.includes(role.code)} onChange={e => setMeetingRoles(current => e.target.checked ? [...current, role.code] : current.filter(code => code !== role.code))} />{role.nom}</label>)}</div><p className="text-xs text-muted-foreground">Tous les membres des rôles cochés seront invités automatiquement.</p></div><Label>Inviter des collaborateurs</Label><div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border p-1.5">{staff.filter(s => s.id !== profileId).map(s => {
   const active = meetingMembers.includes(s.id);

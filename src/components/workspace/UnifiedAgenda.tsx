@@ -42,6 +42,13 @@ const KIND_STYLE: Record<Kind, string> = {
 };
 const KIND_DOT: Record<Kind, string> = { event: "bg-primary", meeting: "bg-accent", task: "bg-secondary-foreground/60", availability: "bg-muted-foreground", payment: "bg-destructive" };
 const KIND_LABEL: Record<Kind, string> = { event: "Événement", meeting: "Réunion", task: "Tâche", availability: "Disponibilité", payment: "Échéance de paiement" };
+const styleForItem = (item: Item) => item.kind === "event" && item.subtype === "appointment"
+  ? "border-cyan-500 bg-cyan-500/10 text-foreground"
+  : item.kind === "event" && item.subtype === "meeting" ? KIND_STYLE.meeting : KIND_STYLE[item.kind];
+const dotForItem = (item: Item) => item.kind === "event" && item.subtype === "appointment"
+  ? "bg-cyan-500" : item.kind === "event" && item.subtype === "meeting" ? KIND_DOT.meeting : KIND_DOT[item.kind];
+const labelForItem = (item: Item) => item.kind === "event" && item.subtype === "appointment"
+  ? "Rendez-vous" : item.kind === "event" && item.subtype === "meeting" ? "Réunion" : KIND_LABEL[item.kind];
 
 const fr = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", o).format(d);
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -208,7 +215,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const end = new Date(start.getTime() + 3600000);
     setKind(k); setTitle(""); setDescription(""); setLocation(""); setRepeat("none"); setReminder("15"); setPriority("normal");
     setSubtype("appointment"); setAvailabilityType("busy"); setVisibility("team");
-    setDate(dayKey(start)); setEndDate(dayKey(selected.all_day ? new Date(end.getTime() - 86400000) : end)); setStartTime(hhmm(start)); setEndTime(hhmm(end)); setAllDay(allDayDefault);
+    setDate(dayKey(start)); setEndDate(dayKey(allDayDefault ? start : end)); setStartTime(hhmm(start)); setEndTime(hhmm(end)); setAllDay(allDayDefault);
     setOpen(true);
   };
 
@@ -381,7 +388,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
 
   const Chip = ({ it, compact }: { it: Item; compact?: boolean }) => (
     <button type="button" onClick={(ev) => { ev.stopPropagation(); setSelected(it); }}
-      className={`block w-full truncate rounded border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight hover:opacity-80 ${KIND_STYLE[it.kind]} ${it.status === "done" ? "line-through opacity-60" : ""}`}>
+      className={`block w-full truncate rounded border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight hover:opacity-80 ${styleForItem(it)} ${it.status === "done" ? "line-through opacity-60" : ""}`}>
       {!compact && !it.all_day && <span className="mr-1 font-semibold tabular-nums">{time(it.starts_at)}</span>}{it.title}
     </button>
   );
@@ -399,7 +406,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       </div>
       <div className="grid border-b" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0,1fr))` }}>
         <div className="p-0.5 text-right text-[9px] text-muted-foreground">Journée</div>
-        {days.map(d => <div key={dayKey(d)} className="min-h-7 space-y-0.5 border-l p-0.5" onClick={() => openCreate("event", startOfDay(d), true)}>
+        {days.map(d => <div key={dayKey(d)} className="min-h-7 space-y-0.5 border-l p-0.5 cursor-pointer hover:bg-muted/30" onClick={() => { setCursor(d); setView("day"); }}>
           {itemsOn(d).filter(i => i.all_day).map(i => <Chip key={i.id} it={i} compact />)}
         </div>)}
       </div>
@@ -418,7 +425,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
                 const overlaps = timed.filter(o => new Date(o.starts_at) < new Date(it.ends_at) && new Date(o.ends_at) > new Date(it.starts_at));
                 const col = overlaps.indexOf(it), cols = overlaps.length;
                 return <button key={it.id + idx} type="button" onClick={() => setSelected(it)}
-                  className={`absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm hover:z-10 hover:opacity-90 ${KIND_STYLE[it.kind]}`}
+                  className={`absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm hover:z-10 hover:opacity-90 ${styleForItem(it)}`}
                   style={{ top, height, left: `calc(${(col/cols)*100}% + 2px)`, width: `calc(${100/cols}% - 4px)` }}>
                   <div className="truncate font-semibold">{it.title}</div>
                   {height > 30 && <div className="truncate tabular-nums opacity-80">{time(it.starts_at)} – {time(it.ends_at)}</div>}
@@ -441,7 +448,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       <div className="grid grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-1 text-center text-[9px] font-medium uppercase text-muted-foreground sm:py-1.5 sm:text-[11px]">{d}</div>)}</div>
       <div className="grid h-[15rem] grid-cols-7 sm:h-[18rem] lg:h-[20rem]" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
         const list = itemsOn(d); const inMonth = d.getMonth() === cursor.getMonth();
-        return <div key={dayKey(d)} onClick={() => { const at = new Date(d); at.setHours(9,0,0,0); openCreate("event", at); }}
+        return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
           className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-0.5 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
           <button type="button" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             className={`mb-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
@@ -562,9 +569,9 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     <Dialog open={!!selected} onOpenChange={o => !o && setSelected(null)}>
       <DialogContent className="sm:max-w-md">
         {selected && <>
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><span className={`h-3 w-3 shrink-0 rounded-sm ${KIND_DOT[selected.kind]}`} />{selected.title}</DialogTitle></DialogHeader>
-          <div className="space-y-2 text-sm">
-            <p className="text-xs uppercase text-muted-foreground">{KIND_LABEL[selected.kind]}{selected.kind === "task" && " · " + (PRIORITIES.find(([v]) => v === selected.subtype)?.[1] || "")}{selected.kind === "event" && " · " + (EVENT_TYPES.find(([v]) => v === selected.subtype)?.[1] || "")}</p>
+          <DialogHeader onDoubleClick={editSelected}><DialogTitle className="flex items-center gap-2"><span className={`h-3 w-3 shrink-0 rounded-sm ${dotForItem(selected)}`} />{selected.title}</DialogTitle></DialogHeader>
+          <div className="space-y-2 text-sm" onDoubleClick={editSelected} title="Double-cliquez sur les informations pour modifier">
+            <p className="text-xs uppercase text-muted-foreground">{labelForItem(selected)}{selected.kind === "task" && " · " + (PRIORITIES.find(([v]) => v === selected.subtype)?.[1] || "")}{selected.kind === "event" && !["appointment", "meeting"].includes(selected.subtype || "") && " · " + (EVENT_TYPES.find(([v]) => v === selected.subtype)?.[1] || "")}</p>
             <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" />
               <span className="capitalize">{fr(new Date(selected.starts_at), { weekday: "long", day: "numeric", month: "long" })}</span>
               {!selected.all_day && <span className="tabular-nums">{time(selected.starts_at)}{selected.kind !== "task" && " – " + time(selected.ends_at)}</span>}
