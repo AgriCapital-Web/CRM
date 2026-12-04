@@ -101,7 +101,21 @@ const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_port" | "smtp_s
 const closeImap = async (imap: ImapFlow) => { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch { /* Fermeture de secours : conserver l’erreur initiale. */ } } };
 const emails = (value: unknown): string[] => {
   const list = Array.isArray(value) ? value : String(value || "").split(/[;,\n]/);
-  return list.map((item: any) => String(item?.address || item || "").trim()).filter((v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
+  return Array.from(new Set(list.map((item: any) => {
+    const raw = String(item?.address || item || "").trim();
+    return (raw.match(/<([^<>]+)>/)?.[1] || raw).trim().toLowerCase();
+  }).filter((v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))));
+};
+const senderNameFor = (profile: any) => {
+  const firstNames = String(profile?.prenoms || "").trim().split(/\s+/).filter(Boolean);
+  const lastFirstName = firstNames.at(-1) || String(profile?.nom_complet || "AgriCapital").trim().split(/\s+/).slice(-2, -1)[0] || "AgriCapital";
+  const surname = String(profile?.nom || "").trim().toLocaleUpperCase("fr-FR");
+  return (surname ? lastFirstName + "_" + surname : String(profile?.nom_complet || lastFirstName)).slice(0, 120);
+};
+const getSenderName = async (client: any, userId: string) => {
+  const { data, error } = await client.from("profiles").select("prenoms,nom,nom_complet").eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  return senderNameFor(data);
 };
 const attachmentsForSend = (items: AttachmentInput[] = []) => {
   let total = 0;
@@ -178,7 +192,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (password.length < 8) return res.status(400).json({ error: "Le mot de passe de la boîte e-mail est requis." });
       const smtpPort = Number(body.smtpPort || 465);
       if (![465, 587].includes(smtpPort)) return res.status(400).json({ error: "Le port SMTP doit être 465 ou 587." });
-      const displayName = String(body.displayName || "AgriCapital").trim().slice(0, 120);
+      const displayName = await getSenderName(client, user.id);
       const probe: any = { email_address: email, display_name: displayName, imap_host: MAIL_HOST, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
       stage = "imap-authentication";
       let imapConnection: Awaited<ReturnType<typeof connectImap>>;
@@ -261,18 +275,43 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === "scheduled") {
-      const { data, error } = await client.from("mail_scheduled_messages").select("id,subject,to_addresses,send_at,status,error_message,created_at")
-        .eq("owner_user_id", user.id).order("send_at", { ascending: true }).limit(100);
+      const { data, error } = await client.from("mail_scheduled_messages").select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,send_at,status,error_message,created_at")
+        .eq("owner_user_id", user.id).eq("status", "scheduled").order("send_at", { ascending: true }).limit(100);
       if (error) throw error;
       return res.status(200).json({ messages: data || [] });
     }
 
     if (action === "cancel-scheduled") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
-      const { error } = await client.from("mail_scheduled_messages").update({ status: "cancelled", updated_at: new Date().toISOString() })
-        .eq("id", String(body.id || "")).eq("owner_user_id", user.id).eq("status", "scheduled");
+      const { data, error } = await client.from("mail_scheduled_messages").update({ status: "cancelled", updated_at: new Date().toISOString() })
+        .eq("id", String(body.id || "")).eq("owner_user_id", user.id).eq("status", "scheduled").gt("send_at", new Date().toISOString()).select("id").maybeSingle();
       if (error) throw error;
+      if (!data) return res.status(409).json({ error: "La fenêtre d’annulation est terminée ou le message est déjà en cours d’envoi." });
       return res.status(200).json({ ok: true });
+    }
+
+    if (action === "update-scheduled") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+      const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
+      const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
+      const subject = String(body.subject || "").trim().toLocaleUpperCase("fr-FR").slice(0, 500);
+      if (!to.length || !subject) return res.status(400).json({ error: "Un destinataire et un objet sont obligatoires." });
+      const { data: row, error: lookupError } = await client.from("mail_scheduled_messages").select("id,send_at")
+        .eq("id", String(body.id || "")).eq("owner_user_id", user.id).eq("status", "scheduled").gt("send_at", new Date().toISOString()).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!row) return res.status(409).json({ error: "Ce message n’est plus modifiable : la fenêtre de cinq minutes est terminée." });
+      const html = sanitize(String(body.html || ""));
+      const resolved = await resolveSignaturePhoto(client, user.id, html);
+      const attachments = [...(Array.isArray(body.attachments) ? body.attachments : [])].filter((item: any) => item?.cid !== "agricapital-profile-photo") as AttachmentInput[];
+      if (resolved.attachment) attachments.push(resolved.attachment);
+      attachmentsForSend(attachments);
+      const { error } = await client.from("mail_scheduled_messages").update({
+        mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc, subject,
+        html_body: sanitize(resolved.html), text_body: String(body.text || "").slice(0, 100000),
+        attachments, updated_at: new Date().toISOString(),
+      }).eq("id", row.id).eq("owner_user_id", user.id).eq("status", "scheduled").gt("send_at", new Date().toISOString());
+      if (error) throw error;
+      return res.status(200).json({ ok: true, sendAt: row.send_at });
     }
 
     if (action === "schedule" || action === "send") {
@@ -280,41 +319,46 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
       const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
       if (!to.length) return res.status(400).json({ error: "Ajoutez au moins un destinataire valide." });
-      const subject = String(body.subject || "").trim().slice(0, 500);
+      const subject = String(body.subject || "").trim().toLocaleUpperCase("fr-FR").slice(0, 500);
       if (!subject) return res.status(400).json({ error: "L'objet du message est obligatoire." });
       const html = sanitize(String(body.html || ""));
       const resolvedSignature = await resolveSignaturePhoto(client, user.id, html);
       const finalHtml = sanitize(resolvedSignature.html);
-      const attachmentInputs = [...(Array.isArray(body.attachments) ? body.attachments : [])] as AttachmentInput[];
+      const attachmentInputs = [...(Array.isArray(body.attachments) ? body.attachments : [])].filter((item: any) => item?.cid !== "agricapital-profile-photo") as AttachmentInput[];
       if (resolvedSignature.attachment) attachmentInputs.push(resolvedSignature.attachment);
-      const attachments = attachmentsForSend(attachmentInputs);
+      attachmentsForSend(attachmentInputs);
       const textBody = String(body.text || "").slice(0, 100000);
-      if (action === "schedule") {
-        const sendAt = new Date(String(body.sendAt || ""));
-        if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
-        const { data, error } = await client.from("mail_scheduled_messages").insert({
-          owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc,
-          subject, html_body: finalHtml, text_body: textBody, attachments: attachmentInputs, send_at: sendAt.toISOString(),
-        }).select("id,send_at,status").single();
-        if (error) throw error;
-        return res.status(200).json({ scheduled: data });
-      }
-      const password = decryptPassword(mailbox);
-      const smtp = makeSmtp(mailbox, password);
-      let info: any;
-      try {
-        info = await smtp.sendMail({
-          from: { name: mailbox.display_name, address: mailbox.email_address },
-          to, cc, bcc, subject, html: finalHtml, text: textBody || undefined, attachments,
-        });
-      } finally { smtp.close(); }
-      return res.status(200).json({ sent: true, messageId: info.messageId, accepted: info.accepted });
+      const sendAt = action === "send" ? new Date(Date.now() + 5 * 60 * 1000) : new Date(String(body.sendAt || ""));
+      if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
+      const displayName = await getSenderName(client, user.id);
+      const { error: senderError } = await client.from("mailbox_connections").update({ display_name: displayName, updated_at: new Date().toISOString() })
+        .eq("id", mailbox.id).eq("owner_user_id", user.id);
+      if (senderError) throw senderError;
+      const { data, error } = await client.from("mail_scheduled_messages").insert({
+        owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc,
+        subject, html_body: finalHtml, text_body: textBody, attachments: attachmentInputs, send_at: sendAt.toISOString(),
+      }).select("id,send_at,status").single();
+      if (error) throw error;
+      return res.status(200).json({ scheduled: data, queued: action === "send", undoUntil: action === "send" ? sendAt.toISOString() : null });
     }
 
     const mailbox = await getMailbox(client, user.id, String(req.query.mailboxId || ""));
     const password = decryptPassword(mailbox);
     const imapConnection = await connectImap(mailbox, password);
     const imap = imapConnection.imap;
+    if (action === "empty-trash") {
+      try {
+        const boxes = await imap.list({ listOnly: true });
+        const trash = boxes.find((box: any) => box.specialUse === "\\Trash") || boxes.find((box: any) => /^(trash|corbeille|deleted items)$/i.test(String(box.name || box.path)));
+        if (!trash) return res.status(404).json({ error: "Le dossier Corbeille est introuvable sur ce serveur." });
+        const trashLock = await imap.getMailboxLock(trash.path);
+        try {
+          const uids = await imap.search({ all: true }, { uid: true });
+          if (uids?.length) await imap.messageDelete(uids, { uid: true });
+          return res.status(200).json({ deleted: uids?.length || 0 });
+        } finally { trashLock.release(); }
+      } finally { await closeImap(imap); }
+    }
     if (imapConnection.host !== mailbox.imap_host) {
       const { error: hostUpdateError } = await client.from("mailbox_connections")
         .update({ imap_host: imapConnection.host, last_error: null, updated_at: new Date().toISOString() })
@@ -323,12 +367,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     try {
       if (action === "folders") {
-        const folders = await imap.list();
-        return res.status(200).json({ folders: folders.map((f: any) => ({ path: f.path, name: f.name, specialUse: f.specialUse || null })) });
+        const folders = await imap.list({ statusQuery: { messages: true, unseen: true } });
+        return res.status(200).json({ folders: folders.map((f: any) => ({
+          path: f.path, name: f.name, specialUse: f.specialUse || null,
+          total: Number(f.status?.messages || 0), unread: Number(f.status?.unseen || 0),
+        })) });
       }
       const folder = String(req.query.folder || "INBOX").replace(/[\r\n]/g, "").slice(0, 120);
       const lock = await imap.getMailboxLock(folder);
       try {
+        if (["move", "delete", "mark-read"].includes(action)) {
+          const uid = Number(req.query.uid);
+          if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
+          if (action === "mark-read") {
+            await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
+            return res.status(200).json({ ok: true });
+          }
+          const boxes = await imap.list({ listOnly: true });
+          const trash = boxes.find((box: any) => box.specialUse === "\\Trash") || boxes.find((box: any) => /^(trash|corbeille|deleted items)$/i.test(String(box.name || box.path)));
+          if (action === "delete" && trash && folder === trash.path) {
+            await imap.messageDelete(uid, { uid: true });
+            return res.status(200).json({ deleted: true, permanent: true });
+          }
+          const destination = action === "delete" ? trash?.path : String(req.query.destination || "").trim();
+          if (!destination) return res.status(400).json({ error: "Choisissez un dossier de destination." });
+          const moved = await imap.messageMove(uid, destination, { uid: true });
+          if (!moved) return res.status(409).json({ error: "Le déplacement du message a été refusé par le serveur." });
+          return res.status(200).json({ moved: true, destination });
+        }
         if (action === "list") {
           const status = await imap.status(folder, { messages: true });
           const messageCount = status && typeof status === "object" ? Number(status.messages || 0) : 0;
@@ -342,7 +408,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               const rawDate = item.internalDate || item.envelope?.date || parsed?.date || new Date();
               const messageDate = rawDate instanceof Date ? rawDate : new Date(rawDate);
               messages.push({ uid: item.uid, subject: item.envelope?.subject || parsed?.subject || "(Sans objet)",
-                from: addressText(parsed?.from) || addressText(item.envelope?.from), date: messageDate.toISOString(),
+                from: addressText(parsed?.from) || addressText(item.envelope?.from), to: addressText(parsed?.to) || addressText(item.envelope?.to), cc: addressText(parsed?.cc) || addressText(item.envelope?.cc), date: messageDate.toISOString(),
                 snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []) });
             }
           }

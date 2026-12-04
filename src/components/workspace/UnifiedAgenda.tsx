@@ -61,7 +61,7 @@ const time = (iso: string) => fr(new Date(iso), { hour: "2-digit", minute: "2-di
 const monthsInView = (v: ViewMode) => v === "quarter" ? 3 : v === "semester" ? 6 : v === "year" ? 12 : 1;
 const periodStartMonth = (d: Date, v: ViewMode) => v === "quarter" ? Math.floor(d.getMonth()/3)*3 : v === "semester" ? Math.floor(d.getMonth()/6)*6 : v === "year" ? 0 : d.getMonth();
 
-export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, onMeetingChanged }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void; onMeetingChanged?: () => Promise<void> | void }) {
+export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, onMeetingChanged, canManageAll = false }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void; onMeetingChanged?: () => Promise<void> | void; canManageAll?: boolean }) {
   const [view, setView] = useState<ViewMode>("month");
   const [cursor, setCursor] = useState(() => new Date());
   const [rows, setRows] = useState<Item[]>([]);
@@ -333,7 +333,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
 
   const editSelected = () => {
     if (!selected || selected.kind === "payment") return;
-    const canEdit = selected.owner === profileId || (selected.kind === "task" && selected.assignee === profileId);
+    const canEdit = selected.owner === profileId || (selected.kind === "task" && selected.assignee === profileId) || (canManageAll && selected.source === "internal_meeting");
     if (!canEdit) return toast.error("Vous ne disposez pas des droits pour modifier cet élément.");
     const start = new Date(selected.starts_at);
     const end = new Date(selected.ends_at);
@@ -351,12 +351,15 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   const removeSelected = async () => {
     if (!selected) return;
     if (!confirm(`Supprimer « ${selected.title} » de l'agenda ?`)) return;
-    const req = selected.kind === "task" ? (supabase as any).from("workspace_tasks").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", selected.rawId)
+    const req = selected.source === "internal_meeting"
+      ? (supabase as any).from("internal_meetings").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", selected.rawId)
+      : selected.kind === "task" ? (supabase as any).from("workspace_tasks").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", selected.rawId)
       : selected.kind === "availability" ? (supabase as any).from("workspace_availability").delete().eq("id", selected.rawId)
-      : (supabase as any).from("workspace_events").update({ status: "cancelled" }).eq("id", selected.rawId);
+      : (supabase as any).from("workspace_events").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", selected.rawId);
     const { error } = await req;
     if (error) { console.error(error); return toast.error("Suppression impossible : vous n'avez pas les droits sur cet élément."); }
-    toast.success("Élément retiré de l'agenda."); setSelected(null); await load();
+    if (selected.source === "internal_meeting") await onMeetingChanged?.();
+    toast.success("Élément supprimé du calendrier."); setSelected(null); await load();
   };
   const completeTask = async () => {
     if (!selected || selected.kind !== "task") return;
@@ -387,7 +390,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   }, [view, loading, hourPx]);
 
   const Chip = ({ it, compact }: { it: Item; compact?: boolean }) => (
-    <button type="button" onClick={(ev) => { ev.stopPropagation(); setSelected(it); }}
+    <button type="button" onClick={(ev) => { ev.stopPropagation(); setSelected(it); }} onContextMenu={(ev) => { ev.preventDefault(); ev.stopPropagation(); setSelected(it); }}
       className={`block w-full truncate rounded border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight hover:opacity-80 ${styleForItem(it)} ${it.status === "done" ? "line-through opacity-60" : ""}`}>
       {!compact && !it.all_day && <span className="mr-1 font-semibold tabular-nums">{time(it.starts_at)}</span>}{it.title}
     </button>
@@ -583,8 +586,8 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           </div>
           <div className="flex flex-wrap justify-end gap-2 pt-2">
             {selected.kind === "task" && selected.status !== "done" && <Button size="sm" onClick={() => void completeTask()}><CheckCircle2 className="mr-1 h-4 w-4" />Terminer</Button>}
-            {selected.kind !== "payment" && (selected.owner === profileId || (selected.kind === "task" && selected.assignee === profileId)) && <Button size="sm" variant="outline" onClick={editSelected}>Modifier</Button>}
-            {selected.kind !== "meeting" && selected.kind !== "payment" && (!selected.owner || selected.owner === profileId) && <Button size="sm" variant="outline" onClick={() => void removeSelected()}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>}
+            {selected.kind !== "payment" && (selected.owner === profileId || (selected.kind === "task" && selected.assignee === profileId) || (canManageAll && selected.source === "internal_meeting")) && <Button size="sm" variant="outline" onClick={editSelected}>Modifier</Button>}
+            {selected.kind !== "payment" && (!selected.owner || selected.owner === profileId || (canManageAll && selected.source === "internal_meeting")) && <Button size="sm" variant="outline" onClick={() => void removeSelected()}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>}
           </div>
         </>}
       </DialogContent>
