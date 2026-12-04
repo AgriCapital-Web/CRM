@@ -20,21 +20,21 @@ type MailDetail = { uid: number; subject: string; from: string; to: string; cc: 
 type FilePayload = { filename: string; contentType: string; contentBase64: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const profileMailName = (person: any) => {
-  const firstNames = String(person?.prenoms || "").trim().split(/\\s+/).filter(Boolean);
-  const fullParts = String(person?.nom_complet || "").trim().split(/\\s+/).filter(Boolean);
+  const firstNames = String(person?.prenoms || "").trim().split(/\s+/).filter(Boolean);
+  const fullParts = String(person?.nom_complet || "").trim().split(/\s+/).filter(Boolean);
   const lastFirstName = firstNames.at(-1) || fullParts.at(-2) || fullParts.at(-1) || "AgriCapital";
   const surname = String(person?.nom || fullParts.at(-1) || "").trim().toLocaleUpperCase("fr-FR");
   return surname ? lastFirstName + "_" + surname : String(person?.nom_complet || lastFirstName);
 };
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
-const isValidAddress = (value: string) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(addressOnly(value));
-const hasExternalAddress = (value: string) => (value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || []).some(address => !address.toLowerCase().endsWith("@agricapital.ci"));
+const isValidAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addressOnly(value));
+const hasExternalAddress = (value: string) => (value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []).some(address => !address.toLowerCase().endsWith("@agricapital.ci"));
 function RecipientField({ label, value, onChange, contacts, placeholder }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string }) {
   const [draft, setDraft] = useState("");
-  const tokens = value.split(/[;,\\n]/).map(v => v.trim()).filter(Boolean);
+  const tokens = value.split(/[;,\n]/).map(v => v.trim()).filter(Boolean);
   const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 6);
   const add = (raw: string) => {
-    const candidates = raw.split(/[;,\\n]/).map(part => addressOnly(part).toLowerCase()).filter(isValidAddress);
+    const candidates = raw.split(/[;,\n]/).map(part => addressOnly(part).toLowerCase()).filter(isValidAddress);
     const existing = tokens.map(addressOnly).map(v => v.toLowerCase());
     const next = [...tokens];
     for (const address of candidates) if (!existing.includes(address)) { next.push(address); existing.push(address); }
@@ -89,17 +89,17 @@ const brandLogoCell = '<td style="padding:0 12px 0 0;vertical-align:middle"><img
 const profilePhotoCell = '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="Photo du collaborateur" width="60" height="60" style="width:60px;height:60px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td>';
 const ensureBrandedSignature = (html: string, includePhoto: boolean) => {
   const source = html || "";
-  const logoTag = source.match(/<img\\b(?=[^>]*alt=["']Logo AgriCapital["'])[^>]*>/i)?.[0]
-    || brandLogoCell.match(/<img\\b[^>]*>/i)?.[0] || "";
-  const photoTag = source.match(/<img\\b(?=[^>]*(?:cid:agricapital-profile-photo|photos-profils\\/))[^>]*>/i)?.[0]
-    || (includePhoto ? profilePhotoCell.match(/<img\\b[^>]*>/i)?.[0] || "" : "");
+  const logoTag = source.match(/<img\b(?=[^>]*alt=["']Logo AgriCapital["'])[^>]*>/i)?.[0]
+    || brandLogoCell.match(/<img\b[^>]*>/i)?.[0] || "";
+  const photoTag = source.match(/<img\b(?=[^>]*(?:cid:agricapital-profile-photo|photos-profils\/))[^>]*>/i)?.[0]
+    || (includePhoto ? profilePhotoCell.match(/<img\b[^>]*>/i)?.[0] || "" : "");
   if (logoTag && photoTag) {
     const rest = source.replace(logoTag, "").replace(photoTag, "")
-      .replace(/<\\/?(?:table|tbody|tr|td)\\b[^>]*>/gi, "").trim();
+      .replace(/<\/?(?:table|tbody|tr|td)\b[^>]*>/gi, "").trim();
     return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;border-collapse:collapse"><tbody><tr><td style="padding:0 0 8px">' + logoTag + '</td></tr><tr><td style="padding:0 0 8px">' + photoTag + '</td></tr><tr><td>' + rest + '</td></tr></tbody></table>';
   }
   let branded = source;
-  if (includePhoto && !/cid:agricapital-profile-photo|photos-profils\\//i.test(branded)) {
+  if (includePhoto && !/cid:agricapital-profile-photo|photos-profils\//i.test(branded)) {
     branded = branded.includes("<tr") ? branded.replace(/<tr([^>]*)>/i, "<tr$1>" + profilePhotoCell) : '<table cellpadding="0" cellspacing="0"><tr>' + profilePhotoCell + '<td>' + branded + '</td></tr></table>';
   }
   if (!branded.includes('alt="Logo AgriCapital"')) {
@@ -295,7 +295,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const signatureFallback = refreshedPhoto || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
     const signature = ensureBrandedSignature(selectedMailbox?.signature_html || signatureHtml || generatedSignature, Boolean(currentProfile?.photo_url))
       .replace(/cid:agricapital-profile-photo/g, signatureFallback)
-      .replace(/src=(["'])[^"']*\\/photos-profils\\/[^"']*\\1/gi, `src="${signatureFallback}"`);
+      .replace(/src=(["'])[^"']*\\/photos-profils\/[^"']*\1/gi, `src="${signatureFallback}"`);
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p></p>${quote}${signature}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeOpen(true);
