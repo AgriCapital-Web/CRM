@@ -110,7 +110,7 @@ const senderNameFor = (profile: any) => {
   const firstNames = String(profile?.prenoms || "").trim().split(/\s+/).filter(Boolean);
   const lastFirstName = firstNames.at(-1) || String(profile?.nom_complet || "AgriCapital").trim().split(/\s+/).slice(-2, -1)[0] || "AgriCapital";
   const surname = String(profile?.nom || "").trim().toLocaleUpperCase("fr-FR");
-  return (surname ? lastFirstName + "_" + surname : String(profile?.nom_complet || lastFirstName)).slice(0, 120);
+  return (surname ? lastFirstName + " " + surname : String(profile?.nom_complet || lastFirstName)).slice(0, 120);
 };
 const getSenderName = async (client: any, userId: string) => {
   const { data, error } = await client.from("profiles").select("prenoms,nom,nom_complet").eq("user_id", userId).maybeSingle();
@@ -133,10 +133,10 @@ const profilePhotoPath = (value: string) => {
   const index = clean.indexOf(marker);
   if (index >= 0) return decodeURIComponent(clean.slice(index + marker.length));
   if (/^https?:\/\//i.test(clean)) return "";
-  return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^photos-profils\//, ""));
+  return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^(?:photos-profils|account-request-photos|cartes-personnel)\//i, ""));
 };
 const resolveSignaturePhoto = async (client: any, userId: string, html: string): Promise<{ html: string; attachment?: AttachmentInput }> => {
-  const imagePattern = /<img\b[^>]*\bsrc=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["'][^>]*>/i;
+  const imagePattern = /<img\b[^>]*\bsrc=["'](?:cid:agricapital-profile-photo|[^"']*\/(?:photos-profils|account-request-photos|cartes-personnel)\/[^"']*)["'][^>]*>/i;
   if (!imagePattern.test(html)) return { html };
   const initialProfile = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
   if (initialProfile.error) throw initialProfile.error;
@@ -148,8 +148,12 @@ const resolveSignaturePhoto = async (client: any, userId: string, html: string):
   }
   const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
   if (!path) return { html: html.replace(imagePattern, "") };
-  const { data, error } = await client.storage.from("photos-profils").download(path);
-  if (error || !data) throw new Error("La photo de profil n’est pas accessible pour la signature. Vérifiez les droits de lecture du dossier photo.");
+  let data: Blob | null = null;
+  for (const bucket of ["photos-profils", "account-request-photos", "cartes-personnel"]) {
+    const result = await client.storage.from(bucket).download(path);
+    if (!result.error && result.data) { data = result.data; break; }
+  }
+  if (!data) throw new Error("La photo de profil n’est pas accessible dans les espaces de stockage autorisés pour la signature.");
   const bytes = Buffer.from(await data.arrayBuffer());
   if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error("La photo de signature doit être valide et ne pas dépasser 5 Mo.");
   const contentType = data.type || "image/jpeg";
@@ -328,18 +332,39 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (resolvedSignature.attachment) attachmentInputs.push(resolvedSignature.attachment);
       attachmentsForSend(attachmentInputs);
       const textBody = String(body.text || "").slice(0, 100000);
-      const sendAt = action === "send" ? new Date(Date.now() + 5 * 60 * 1000) : new Date(String(body.sendAt || ""));
-      if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
       const displayName = await getSenderName(client, user.id);
       const { error: senderError } = await client.from("mailbox_connections").update({ display_name: displayName, updated_at: new Date().toISOString() })
         .eq("id", mailbox.id).eq("owner_user_id", user.id);
       if (senderError) throw senderError;
+
+      if (action === "send") {
+        const password = decryptPassword(mailbox);
+        const transporter = makeSmtp({ ...mailbox, display_name: displayName }, password);
+        try {
+          const info = await transporter.sendMail({
+            from: { name: displayName, address: mailbox.email_address },
+            to, ...(cc.length ? { cc } : {}), ...(bcc.length ? { bcc } : {}),
+            subject, text: textBody, html: finalHtml,
+            attachments: attachmentsForSend(attachmentInputs),
+            headers: { "X-AgriCapital-Immediate-Send": "true" },
+          });
+          if (Array.isArray(info.rejected) && info.rejected.length) {
+            return res.status(502).json({ error: "Le serveur de messagerie a refusé un ou plusieurs destinataires.", accepted: info.accepted || [], rejected: info.rejected });
+          }
+          return res.status(200).json({ ok: true, sent: true, immediate: true, messageId: info.messageId, accepted: info.accepted || to, rejected: info.rejected || [] });
+        } finally {
+          transporter.close();
+        }
+      }
+
+      const sendAt = new Date(String(body.sendAt || ""));
+      if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
       const { data, error } = await client.from("mail_scheduled_messages").insert({
         owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc,
         subject, html_body: finalHtml, text_body: textBody, attachments: attachmentInputs, send_at: sendAt.toISOString(),
       }).select("id,send_at,status").single();
       if (error) throw error;
-      return res.status(200).json({ scheduled: data, queued: action === "send", undoUntil: action === "send" ? sendAt.toISOString() : null });
+      return res.status(200).json({ scheduled: data, queued: false, undoUntil: null });
     }
 
     const mailbox = await getMailbox(client, user.id, String(req.query.mailboxId || ""));
