@@ -26,7 +26,7 @@ interface MainLayoutProps { children: ReactNode; }
 const MainLayout = ({ children }: MainLayoutProps) => {
   const { signOut, profile, userRoles } = useAuth();
   const { can } = usePermissions();
-  const isFoncierRole = userRoles.length === 1 && userRoles[0] === "mobilisateur_foncier";
+  const isFoncierRole = userRoles.length === 1 && ["mobilisateur_foncier", "superviseur_mobilisation_fonciere", "responsable_foncier"].includes(userRoles[0]);
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);

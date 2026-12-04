@@ -69,6 +69,13 @@ export default function RoleGeographyFields({ role, value, onChange, required = 
     return () => { active = false; };
   }, [role]);
 
+  // Un poste à couverture nationale ne doit conserver aucune ancienne zone locale.
+  useEffect(() => {
+    if (coverage === "global" && (value.districtId || value.regionId || value.departementId || value.sousPrefectureId)) {
+      onChange({ districtId: null, regionId: null, departementId: null, sousPrefectureId: null });
+    }
+  }, [coverage, value.districtId, value.regionId, value.departementId, value.sousPrefectureId, onChange]);
+
   useEffect(() => {
     let active = true;
     void (async () => {

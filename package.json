@@ -1,7 +1,7 @@
 {
   "name": "agricapital-360",
   "private": true,
-  "version": "2.0.3",
+  "version": "2.0.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -48,13 +48,23 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "date-fns": "^3.6.0",
+    "docx": "^9.5.1",
     "embla-carousel-react": "^8.6.0",
+    "exceljs": "^4.4.0",
     "html2canvas": "^1.4.1",
+    "imapflow": "2.12.2",
     "input-otp": "^1.4.2",
+    "jspdf": "^4.2.1",
+    "jszip": "^3.10.1",
     "leaflet": "^1.9.4",
     "libphonenumber-js": "^1.13.14",
     "lucide-react": "^0.462.0",
+    "mailparser": "3.15.1",
+    "mammoth": "^1.13.0",
     "next-themes": "^0.3.0",
+    "nodemailer": "10.6.2",
+    "pdfjs-dist": "^5.4.149",
+    "pptxgenjs": "^3.12.0",
     "qr-scanner": "^1.4.2",
     "qrcode.react": "^4.2.0",
     "react": "^18.3.1",
@@ -66,25 +76,15 @@
     "react-leaflet": "^4.2.1",
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^2.1.9",
-    "react-router-dom": "7.18.4",
+    "react-router-dom": "7.18.7",
     "recharts": "^2.15.4",
+    "sanitize-html": "2.18.2",
     "sonner": "^1.7.4",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
     "terser": "^5.44.1",
     "vaul": "^0.9.9",
-    "zod": "^4.6.7",
-    "docx": "^9.5.1",
-    "jszip": "^3.10.1",
-    "jspdf": "^4.2.1",
-    "mammoth": "^1.13.0",
-    "pdfjs-dist": "^5.4.149",
-    "pptxgenjs": "^3.12.0",
-    "exceljs": "^4.4.0",
-    "imapflow": "2.12.2",
-    "mailparser": "3.15.1",
-    "nodemailer": "10.6.2",
-    "sanitize-html": "2.18.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
@@ -95,9 +95,13 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
+    "@types/mailparser": "^3.4.6",
     "@types/node": "^22.16.5",
+    "@types/nodemailer": "^7.0.5",
     "@types/react": "^18.3.23",
     "@types/react-dom": "^18.3.7",
+    "@types/sanitize-html": "2.16.2",
+    "@vercel/node": "36.0.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/ui": "^4.1.5",
     "autoprefixer": "^10.4.21",
@@ -113,11 +117,7 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",
     "vite": "^8.3.4",
-    "vitest": "^4.1.5",
-    "@types/mailparser": "^3.4.6",
-    "@types/nodemailer": "^7.0.5",
-    "@types/sanitize-html": "2.16.2",
-    "@vercel/node": "31.0.0"
+    "vitest": "^4.1.5"
   },
   "engines": {
     "node": "24.x",
@@ -127,10 +127,22 @@
   "author": "Inocent KOFFI",
   "description": "AgriCapital 360 — La plateforme métier intelligente d’AgriCapital.",
   "overrides": {
-    "image-size": "2.0.4",
+    "@vercel/node": {
+      "undici": "6.29.1",
+      "path-to-regexp": "6.3.0"
+    },
+    "@vercel/static-config": {
+      "ajv": "8.20.0"
+    },
+    "@vercel/nft": {
+      "glob": "14.0.6",
+      "minimatch": "11.0.10",
+      "tar": "8.1.0"
+    },
     "exceljs": {
-      "uuid": "^11.1.1"
-    }
+      "uuid": "11.1.1"
+    },
+    "image-size": "2.0.3"
   },
   "allowScripts": {
     "@swc/core@1.16.22": true,

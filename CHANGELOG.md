@@ -1,5 +1,30 @@
 # Journal des versions AgriCapital 360
 
+## 2.0.4 — 4 décembre 2026
+
+### Paiements et acquisitions
+- Affectation automatique des paiements PI et mensualités validés lorsqu’un client possède une seule acquisition active.
+- Aucune affectation automatique lorsqu’il existe plusieurs acquisitions actives.
+- Rattachement rétroactif limité aux paiements éligibles sans allocation existante.
+- Migration CRM appliquée et vérifiée : déclencheur actif, aucune affectation éligible restante en attente.
+
+### Accès et foncier
+- Visibilité des espaces fonciers harmonisée pour les rôles mobilisateur, superviseur et responsable foncier, sans élargir les accès des comptes multi-rôles.
+- Inscription publique contrôlée selon le niveau de couverture du poste, y compris les rôles globaux sans rattachement géographique.
+- Droits manquants de mise à jour des propriétaires et de gestion des parcelles accordés au responsable foncier.
+
+### Fonctions Supabase
+- Sources de 22 fonctions Edge actives et de leurs deux modules partagés réintégrées au dépôt.
+- Sources vérifiées contre les versions actuellement déployées ; aucune fonction n’a été remplacée par une version plus ancienne.
+
+### Version et qualité
+- Trois scripts de migration redondants ou obsolètes déplacés vers l’archive ; les migrations canoniques sont conservées.
+- Version applicative et manifeste PWA alignés sur 2.0.4.
+- Cache du service worker renouvelé pour éviter de conserver les anciens fichiers.
+- Audit npm à zéro vulnérabilité après mise à niveau des dépendances et suppression des paquets obsolètes.
+- TypeScript, tests, lint et compilation de production validés.
+
+
 Ce journal est maintenu à chaque livraison. Chaque entrée précise les changements fonctionnels, les éventuelles migrations, les vérifications et le statut de production.
 
 

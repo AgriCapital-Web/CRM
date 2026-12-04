@@ -55,7 +55,7 @@ const displayOwnerTableName = (owner: any) => owner?.type_proprietaire === "pers
 const ProprietairesTerres = () => {
   const navigate = useNavigate();
   const { user, userRoles } = useAuth();
-  const isFoncierRole = userRoles.length === 1 && userRoles[0] === "mobilisateur_foncier";
+  const isFoncierRole = userRoles.length === 1 && ["mobilisateur_foncier", "superviseur_mobilisation_fonciere", "responsable_foncier"].includes(userRoles[0]);
   const { can } = usePermissions();
   const canCreateProprietaire = can("proprietaires.create");
   const canEditProprietaire = can("proprietaires.update");
