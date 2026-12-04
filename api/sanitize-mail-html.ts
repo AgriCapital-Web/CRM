@@ -1,6 +1,6 @@
 const ALLOWED_TAGS = new Set(["a","abbr","b","blockquote","br","caption","div","em","font","h1","h2","h3","hr","i","img","li","ol","p","pre","span","strong","sub","sup","table","tbody","td","th","thead","tr","u","ul"]);
 const VOID_TAGS = new Set(["br","hr","img"]);
-const ALLOWED_ATTRS = new Set(["align","alt","bgcolor","border","cellpadding","cellspacing","colspan","height","href","rowspan","src","style","target","title","valign","width"]);
+const ALLOWED_ATTRS = new Set(["align","alt","bgcolor","border","cellpadding","cellspacing","colspan","dir","height","href","rowspan","src","style","target","title","valign","width"]);
 const safeUrl = (value: string) => /^(https?:|mailto:|cid:)/i.test(value.trim()) ? value.trim() : "";
 const safeStyle = (value: string) => value.split(";").map(rule => rule.trim()).filter(rule => !!rule && !/(url\s*\(|expression\s*\(|javascript:|vbscript:|behavior\s*:|@import|position\s*:\s*fixed)/i.test(rule)).join("; ");
 export const sanitizeMailHtml = (input: string) => {
