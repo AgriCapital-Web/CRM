@@ -361,6 +361,39 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     try { await api("cancel-scheduled", { id }); await loadQueues(); toast.success("Envoi programmé annulé."); }
     catch (error: any) { toast.error(error.message); }
   };
+  const deleteMessage = async () => {
+    if (!selectedUid) return;
+    try {
+      await api("delete", undefined, { mailboxId, folder, uid: String(selectedUid) });
+      setMessageDetail(null); setSelectedUid(null);
+      await Promise.all([loadInbox(), loadFolders()]);
+      toast.success(folder === "INBOX" ? "Message déplacé dans la corbeille." : "Message supprimé.");
+    } catch (error: any) { toast.error(error.message); }
+  };
+  const moveMessage = async (destination: string) => {
+    if (!selectedUid || !destination) return;
+    try {
+      await api("move", undefined, { mailboxId, folder, uid: String(selectedUid), destination });
+      setMessageDetail(null); setSelectedUid(null);
+      await Promise.all([loadInbox(), loadFolders()]);
+      toast.success("Message déplacé.");
+    } catch (error: any) { toast.error(error.message); }
+  };
+  const emptyTrash = async () => {
+    if (!window.confirm("Vider définitivement la corbeille ? Cette action est irréversible.")) return;
+    try {
+      const result = await api("empty-trash", undefined, { mailboxId });
+      await Promise.all([loadInbox(), loadFolders()]);
+      toast.success(`Corbeille vidée : ${result.deleted || 0} message(s) supprimé(s).`);
+    } catch (error: any) { toast.error(error.message); }
+  };
+  const folderLabel = (item: any) => item.specialUse === "\\\\Inbox" ? "Reçus"
+    : item.specialUse === "\\\\Sent" ? "Envoyés"
+    : item.specialUse === "\\\\Trash" ? "Corbeille"
+    : item.specialUse === "\\\\Drafts" ? "Brouillons"
+    : item.specialUse === "\\\\Junk" ? "Indésirables"
+    : item.specialUse === "\\\\Archive" ? "Archives"
+    : String(item.name || item.path || "Dossier").split(/[./]/).filter(Boolean).slice(-1)[0].replace(/_/g, " ");
 
   const content =     <div className="mx-auto flex w-full max-w-[1500px] min-w-0 flex-col gap-4 p-3 sm:p-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
