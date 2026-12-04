@@ -58,12 +58,38 @@ const getMailbox = async (client: any, userId: string, mailboxId?: string) => {
   if (!data) throw new Error("Aucune boîte professionnelle n'est configurée pour ce compte.");
   return data as Mailbox;
 };
-const makeImap = (mailbox: Mailbox, password: string) => new ImapFlow({
-  host: MAIL_CONNECT_HOST, port: 993, secure: true,
+const makeImap = (mailbox: Mailbox, password: string, host = mailbox.imap_host || MAIL_HOST) => new ImapFlow({
+  host, port: Number(mailbox.imap_port || 993), secure: true,
   auth: { user: mailbox.email_address, pass: password },
-  logger: false, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000,
+  logger: false, connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 30000,
   tls: { rejectUnauthorized: true, servername: MAIL_TLS_SERVERNAME, minVersion: "TLSv1.2" },
 });
+const imapErrorText = (error: any) => {
+  const response = String(error?.responseText || error?.serverResponseText || error?.response || "").trim();
+  const code = String(error?.code || error?.serverResponseCode || "").trim();
+  const details = [response, code].filter(Boolean).join(" · ");
+  const combined = [String(error?.message || error || "Erreur inconnue"), details].filter(Boolean).join(" — ");
+  if (/AUTHENTICATIONFAILED|authentication failed|invalid credentials|login failed|unknown user|no such user/i.test(combined)) {
+    return "Le serveur IMAP refuse l’authentification. Vérifiez l’adresse e-mail complète et le mot de passe propre à cette boîte (pas celui de l’espace cPanel).";
+  }
+  return combined.slice(0, 420);
+};
+const connectImap = async (mailbox: Mailbox, password: string) => {
+  const hosts = Array.from(new Set([mailbox.imap_host, MAIL_HOST, MAIL_CONNECT_HOST]
+    .map((host) => String(host || "").trim()).filter(Boolean)));
+  const failures: string[] = [];
+  for (const host of hosts) {
+    const imap = makeImap(mailbox, password, host);
+    try {
+      await imap.connect();
+      return { imap, host };
+    } catch (error: any) {
+      try { imap.close(); } catch { /* Conserver le diagnostic de connexion initial. */ }
+      failures.push(`${host}: ${imapErrorText(error)}`);
+    }
+  }
+  throw new Error(`Connexion IMAP impossible après ${hosts.length} tentative(s). ${failures.join(" | ")}`.slice(0, 900));
+};
 const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_port" | "smtp_secure" | "display_name">, password: string) =>
   nodemailer.createTransport({
     host: MAIL_CONNECT_HOST, port: mailbox.smtp_port, secure: mailbox.smtp_secure,
@@ -153,13 +179,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const smtpPort = Number(body.smtpPort || 465);
       if (![465, 587].includes(smtpPort)) return res.status(400).json({ error: "Le port SMTP doit être 465 ou 587." });
       const displayName = String(body.displayName || "AgriCapital").trim().slice(0, 120);
-      const probe: any = { email_address: email, display_name: displayName, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
-      const imap = makeImap({ ...probe, imap_host: MAIL_HOST, imap_port: 993 } as Mailbox, password);
+      const probe: any = { email_address: email, display_name: displayName, imap_host: MAIL_HOST, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
       stage = "imap-authentication";
-      try { await imap.connect(); } catch (e: any) {
-        try { imap.close(); } catch { /* Fermeture de secours. */ }
-        return res.status(400).json({ error: `Connexion IMAP impossible : ${String(e?.message || e).slice(0, 240)}` });
-      } finally { await closeImap(imap); }
+      let imapConnection: Awaited<ReturnType<typeof connectImap>>;
+      try {
+        imapConnection = await connectImap(probe as Mailbox, password);
+      } catch (error: any) {
+        console.warn("[api/mail] IMAP authentication failed", {
+          stage, hosts: [MAIL_HOST, MAIL_CONNECT_HOST], code: String(error?.code || ""),
+          message: String(error?.message || error).slice(0, 500),
+        });
+        return res.status(400).json({ error: imapErrorText(error) });
+      } finally {
+        // La connexion réussie est fermée ci-dessous, après le test SMTP.
+      }
+      await closeImap(imapConnection.imap);
       const smtpAttempts = [smtpPort, smtpPort === 465 ? 587 : 465];
       const smtpErrors: string[] = [];
       let verifiedSmtpPort = 0;
@@ -180,7 +214,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const encrypted = encryptPassword(password);
       const payload = {
         owner_user_id: user.id, owner_profile_id: profile?.id || null, email_address: email, display_name: displayName,
-        imap_host: MAIL_HOST, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: verifiedSmtpPort, smtp_secure: verifiedSmtpPort === 465,
+        imap_host: imapConnection.host, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: verifiedSmtpPort, smtp_secure: verifiedSmtpPort === 465,
         ...encrypted, signature_html: sanitize(String(body.signatureHtml || "")), is_default: true, last_error: null, updated_at: new Date().toISOString(),
       };
       const { error: defaultsError } = await client.from("mailbox_connections").update({ is_default: false }).eq("owner_user_id", user.id);
@@ -279,9 +313,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const mailbox = await getMailbox(client, user.id, String(req.query.mailboxId || ""));
     const password = decryptPassword(mailbox);
-    const imap = makeImap(mailbox, password);
+    const imapConnection = await connectImap(mailbox, password);
+    const imap = imapConnection.imap;
+    if (imapConnection.host !== mailbox.imap_host) {
+      const { error: hostUpdateError } = await client.from("mailbox_connections")
+        .update({ imap_host: imapConnection.host, last_error: null, updated_at: new Date().toISOString() })
+        .eq("id", mailbox.id).eq("owner_user_id", user.id);
+      if (hostUpdateError) console.warn("[api/mail] Could not persist working IMAP host", { code: hostUpdateError.code });
+    }
     try {
-      await imap.connect();
       if (action === "folders") {
         const folders = await imap.list();
         return res.status(200).json({ folders: folders.map((f: any) => ({ path: f.path, name: f.name, specialUse: f.specialUse || null })) });
