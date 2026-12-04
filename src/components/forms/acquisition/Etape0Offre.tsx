@@ -368,6 +368,7 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
 
           {calculs && (
             <div className="p-4 bg-primary/10 rounded-lg space-y-3">
+              {!contractReadOnly && calculs.promotionAppliquee && promotionActive && <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/25 bg-background/80 p-2.5"><div className="flex min-w-0 items-center gap-2"><Badge variant="secondary" className="shrink-0">-{calculs.promoReduction}%</Badge><span className="truncate text-sm font-semibold">{String((promotionActive as any).nom || "Promotion active").trim()}</span></div><span className="shrink-0 text-xs font-semibold text-primary">Économie : {formatMontant(Math.max(0, calculs.totalNormal - calculs.totalFinal))} F CFA</span></div>}
               <div className="flex justify-between text-sm"><span>Superficie:</span><span className="font-medium">{calculs.ha} ha</span></div>
               <div className="flex justify-between text-sm"><span>{"Paiement initial"}:</span><span className="font-bold text-primary">{formatMontant(calculs.totalPI)} F</span></div>
               <div className="border-t pt-2 flex justify-between"><span className="font-semibold">Coût global contractuel:</span><span className="text-lg font-bold text-primary">{formatMontant(calculs.totalFinal)} F</span></div>
