@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, Users, Pin, AlignLeft, AlignCenter, AlignRight, Table as TableIcon, Rows3, Columns3, Heading1, Heading2, TextCursorInput } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, Users, Pin, AlignLeft, AlignCenter, AlignRight, Table as TableIcon, Rows3, Columns3, TextCursorInput } from "lucide-react";
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
@@ -529,11 +529,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     return String(item.name || item.path || "Dossier").split(/[./]/).filter(Boolean).slice(-1)[0].replace(/_/g, " ");
   };
 
-  const content =     <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-col gap-3 p-2 sm:p-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Mail className="h-6 w-6" /></div><div><h1 className="text-xl font-bold sm:text-2xl">Messagerie professionnelle</h1><p className="text-sm text-muted-foreground">Vos e-mails AgriCapital, directement dans le CRM.</p></div></div>
+  const content =     <div className="flex w-full max-w-none min-w-0 flex-col gap-2 p-1 sm:p-2">
+      <header className="flex flex-row items-center justify-between gap-2">
+        <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Mail className="h-6 w-6" /></div><div><h1 className="text-base font-bold sm:text-xl">Messagerie professionnelle</h1><p className="hidden text-xs text-muted-foreground sm:block">Vos e-mails AgriCapital, directement dans le CRM.</p></div></div>
         <div className="flex flex-wrap items-center gap-2">
-          {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); }}><SelectTrigger className="w-[230px]"><SelectValue placeholder="Choisir une boîte" /></SelectTrigger><SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent></Select>}
+          {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); }}><SelectTrigger className="w-[170px] sm:w-[230px]"><SelectValue placeholder="Choisir une boîte" /></SelectTrigger><SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent></Select>}
           <Button variant="outline" size="icon" className="sm:w-auto sm:px-3" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}><Settings className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Configuration</span></Button>
         </div>
       </header>
