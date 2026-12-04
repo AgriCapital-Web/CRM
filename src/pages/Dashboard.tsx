@@ -84,6 +84,7 @@ const Dashboard = () => {
   const canDashboardExecutiveFinance = can("finance.view");
   const canCommercialTeamPerformance = can("parametres.manage_teams");
   const canTechnicalTeamPerformance = can("parametres.manage_teams");
+  const canFoncierPerformance = can("foncier.view");
 
   const canClients = can(PERMISSIONS.VIEW_CLIENTS);
   const canLeads = can(PERMISSIONS.VIEW_LEADS);
@@ -206,7 +207,7 @@ const Dashboard = () => {
   const [topClients, setTopClients] = useState<any[]>([]);
   const [regional, setRegional] = useState<any[]>([]);
   const [teamPerformance, setTeamPerformance] = useState<any[]>([]);
-  const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ periodLabel: "", zones: [], teams: [] });
+  const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ periodLabel: "", zones: [], teams: [], leaders: { commercial: null, technician: null, foncier: null } });
   const fetchStats = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -271,8 +272,8 @@ const Dashboard = () => {
         canClients
           ? (supabase as any).from("documents_acquisition").select("id,client_id,statut,obligatoire,created_at")
           : Promise.resolve({ data: [] }),
-        canOwners || canPlantations || canClients
-          ? (supabase as any).from("proprietaires_terres").select("id,surface_totale_ha,statut,validation_statut")
+        canOwners || canPlantations || canClients || canFoncierPerformance
+          ? (supabase as any).from("proprietaires_terres").select("id,surface_totale_ha,statut,validation_statut,created_by,created_at")
           : Promise.resolve({ data: [] }),
         canParcelles || canPlantations || canClients || canTechnical
           ? (supabase as any).from("parcelles").select("id,proprietaire_id,surface_totale_ha,surface_proprietaire_ha,surface_disponible_ha,surface_attribuee_ha,surface_agricapital_ha,plantation_partagee_activee,convention_id,statut,district_id,region_id,departement_id,sous_prefecture_id,village_id,village")
@@ -307,7 +308,7 @@ const Dashboard = () => {
         canClients || canPayments
           ? (supabase as any).from("v_monnaie_clients").select("client_id,monnaie_client")
           : Promise.resolve({ data: [] }),
-        canCommercialTeamPerformance || canTechnicalTeamPerformance
+        canCommercialTeamPerformance || canTechnicalTeamPerformance || canFoncierPerformance
           ? (supabase as any).from("profiles").select("id,user_id,nom_complet,username,poste,departement,district_id,equipe_id,region_id,ville")
           : Promise.resolve({ data: [] }),
         canCommercialTeamPerformance || canTechnicalTeamPerformance
@@ -697,7 +698,7 @@ const Dashboard = () => {
       commercialClients.filter((c:any)=>officialOffers.has(c.formule_nom)).forEach((c:any)=>{const row=officialOffers.get(c.formule_nom)!;row.clients+=1;row.hectares+=Number(c.total_hectares||0);});
       setOfferPerformance([...officialOffers.values()].filter((x:any)=>x.clients>0).sort((a,b)=>b.clients-a.clients));
 
-      if (canCommercialTeamPerformance || canTechnicalTeamPerformance) {
+      if (canCommercialTeamPerformance || canTechnicalTeamPerformance || canFoncierPerformance) {
         const profileByUser = new Map(directory.map((p: any) => [p.user_id, p]));
         const profileById = new Map(directory.map((p: any) => [p.id, p]));
         const memberRows = (teamMembersRes.data || []) as any[];
@@ -795,11 +796,13 @@ const Dashboard = () => {
         const activityMonths = [...new Set([
           ...saleEvents.map((item: any) => String(item.created_at).slice(0, 7)),
           ...doneInterventions.map((item: any) => String(item.date_intervention).slice(0, 7)),
+          ...(canFoncierPerformance ? proprietaires.map((item: any) => String(item.created_at || "").slice(0, 7)) : []),
         ].filter((month: string) => /^\d{4}-\d{2}$/.test(month)))].sort().reverse();
         const rankingMonth = activityMonths.includes(currentMonth) ? currentMonth : (activityMonths[0] || currentMonth);
         const periodLabel = new Date(rankingMonth + "-01T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
         const monthSales = saleEvents.filter((item: any) => String(item.created_at).slice(0, 7) === rankingMonth);
         const monthInterventions = doneInterventions.filter((item: any) => String(item.date_intervention).slice(0, 7) === rankingMonth);
+        const monthOwners = proprietaires.filter((item: any) => String(item.created_at || "").slice(0, 7) === rankingMonth);
 
         const monthlyTeamScores = new Map<string, MonthlyTeamScore>();
         const addTeamActivity = (actorId: string, kind: "sale" | "intervention") => {
@@ -887,7 +890,25 @@ const Dashboard = () => {
 
         const topZones = [...zoneScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
         const topTeams = [...monthlyTeamScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
-        setMonthlyHighlights({ periodLabel, zones: topZones, teams: topTeams });
+        const actorName = (actorId: string) => {
+          const profile = (profileByUser.get(actorId) || profileById.get(actorId)) as any;
+          return String(profile?.nom_complet || profile?.username || "").trim() || "Collaborateur";
+        };
+        const rankActors = (rows: any[], actorOf: (row: any) => string) => {
+          const scores = new Map<string, number>();
+          rows.forEach((row) => { const actorId = String(actorOf(row) || ""); if (actorId) scores.set(actorId, (scores.get(actorId) || 0) + 1); });
+          return [...scores.entries()].map(([actorId, score]) => ({ actorId, name: actorName(actorId), score }))
+            .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "fr", { sensitivity: "base" }))[0] || null;
+        };
+        const monthlyLeaders = {
+          commercial: canCommercialTeamPerformance ? rankActors(monthSales, (item) => {
+            const client = clientsById.get(String(item.client_id || ""));
+            return String(client?.commercial_id || item.created_by || client?.created_by || "");
+          }) : null,
+          technician: canTechnicalTeamPerformance ? rankActors(monthInterventions, (item) => String(item.agent_technique_id || "")) : null,
+          foncier: canFoncierPerformance ? rankActors(monthOwners, (item) => String(item.created_by || "")) : null,
+        };
+        setMonthlyHighlights({ periodLabel, zones: topZones, teams: topTeams, leaders: monthlyLeaders });
       }
 
       // Le pilotage technique couvre toutes les plantations et tous les parcours visibles,
