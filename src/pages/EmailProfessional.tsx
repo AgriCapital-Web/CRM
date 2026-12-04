@@ -115,6 +115,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [bodyHtml, setBodyHtml] = useState("");
   const [sendAt, setSendAt] = useState("");
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [storedAttachments, setStoredAttachments] = useState<any[]>([]);
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [scheduledId, setScheduledId] = useState<string | null>(null);
@@ -271,13 +272,13 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       .replace(/src=(["'])[^"']*\\/photos-profils\\/[^"']*\\1/gi, `src="${signatureFallback}"`);
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p></p>${quote}${signature}`);
-    setAttachments([]); setSendAt(""); setComposeOpen(true);
+    setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeOpen(true);
   };
   const editScheduled = (item: any) => {
     setScheduledId(item.id); setDraftId(null);
     setTo((item.to_addresses || []).join(", ")); setCc((item.cc_addresses || []).join(", "));
     setBcc((item.bcc_addresses || []).join(", ")); setSubject(item.subject || "");
-    setBodyHtml(item.html_body || ""); setAttachments([]); setSendAt("");
+    setBodyHtml(item.html_body || ""); setAttachments([]); setStoredAttachments(item.attachments || []); setSendAt("");
     if (item.mailbox_id) setMailboxId(item.mailbox_id);
     setComposeOpen(true);
   };
@@ -287,7 +288,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setSavingDraft(true);
     try {
       const encoded = await Promise.all(attachments.map(fileToBase64));
-      const result = await api("save-draft", { id: draftId || undefined, mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: encoded });
+      const result = await api("save-draft", { id: draftId || undefined, mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...encoded] });
       setDraftId(result.draft?.id || draftId);
       toast.success("Brouillon enregistré.");
       await loadQueues();
@@ -300,7 +301,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setSavingDraft(true);
     try {
       const encoded = await Promise.all(attachments.map(fileToBase64));
-      const payload = { mailboxId, to, cc, bcc, subject: subject.toLocaleUpperCase("fr-FR"), html: bodyHtml, text: editorRef.current?.innerText || "", attachments: encoded };
+      const payload = { mailboxId, to, cc, bcc, subject: subject.toLocaleUpperCase("fr-FR"), html: bodyHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...encoded] };
       if (scheduledId) {
         await api("update-scheduled", { ...payload, id: scheduledId });
         toast.success("Message programmé modifié.");
@@ -312,7 +313,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         toast.success("Message placé en attente. Vous pouvez l’annuler pendant cinq minutes.");
       }
       if (draftId) { await api("delete-draft", { id: draftId }); setDraftId(null); }
-      setScheduledId(null); setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setSendAt("");
+      setScheduledId(null); setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setStoredAttachments([]); setSendAt("");
       await loadQueues();
     } catch (error: any) { toast.error(error.message); }
     finally { setSavingDraft(false); }
@@ -353,7 +354,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (draft.mailbox_id) setMailboxId(draft.mailbox_id);
     setTo((draft.to_addresses || []).join(", ")); setCc((draft.cc_addresses || []).join(", "));
     setBcc((draft.bcc_addresses || []).join(", ")); setSubject(draft.subject || "");
-    setBodyHtml(draft.html_body || ""); setAttachments([]);
+    setBodyHtml(draft.html_body || ""); setAttachments([]); setStoredAttachments(draft.attachments || []);
     setComposeOpen(true);
   };
   const cancelScheduled = async (id: string) => {
