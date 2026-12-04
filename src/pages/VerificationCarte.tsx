@@ -170,6 +170,7 @@ const VerificationCarte = () => {
                   <p className="break-words text-sm font-medium text-muted-foreground">{carte.poste || (isPdg ? "Fondateur — PDG" : "Fonction non renseignée")}</p>
                   <p className="break-all font-mono text-xs text-muted-foreground">Matricule : {carte.matricule || "—"}</p>
                 </div>
+                {carte.valide && <Button size="sm" onClick={() => void saveContact()} className="shrink-0 self-start"><Download className="mr-1.5 h-4 w-4" />Enregistrer</Button>}
               </div>
 
               <div className="grid min-w-0 grid-cols-1 gap-0 sm:grid-cols-2">
@@ -194,10 +195,6 @@ const VerificationCarte = () => {
                 {carte.role_label && <div className="flex items-center gap-2 text-sm"><BriefcaseBusiness className="h-4 w-4 shrink-0 text-primary" /><span>{carte.role_label}</span></div>}
                 {carte.email && <a href={"mailto:" + carte.email} className="flex min-w-0 items-center gap-2 break-all text-sm text-primary hover:underline"><Mail className="h-4 w-4 shrink-0" />{carte.email}</a>}
                 {carte.telephone && <a href={"tel:" + carte.telephone} className="flex min-w-0 items-center gap-2 text-sm text-primary hover:underline"><Phone className="h-4 w-4 shrink-0" />{carte.telephone}</a>}
-              </div>}
-              {carte.valide && <div className="flex flex-col gap-2 border-t p-4 sm:flex-row sm:items-center sm:justify-between">
-                <Button onClick={() => void saveContact()} className="w-full sm:w-auto"><Download className="mr-2 h-4 w-4" />Enregistrer le contact</Button>
-                <p className="text-xs text-muted-foreground">Votre téléphone vous demandera de confirmer l’ajout au répertoire.</p>
               </div>}
               <div className="flex items-start gap-2 border-t bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:px-5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
