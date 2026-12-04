@@ -33,7 +33,7 @@ BEGIN
   v_amount:=greatest(0,coalesce(NEW.montant_paye,NEW.montant,0));
   IF v_amount<=0 THEN RETURN NEW; END IF;
 
-  SELECT count(*)::integer,min(a.id)
+  SELECT count(*)::integer,(array_agg(a.id ORDER BY a.id))[1]
     INTO v_active_count,v_acquisition_id
   FROM public.acquisitions a
   WHERE a.client_id=NEW.client_id
@@ -72,7 +72,7 @@ SELECT p.id,sole.acquisition_id,
        greatest(0,coalesce(p.montant_paye,p.montant,0))
 FROM public.paiements p
 JOIN LATERAL (
-  SELECT count(*)::integer AS active_count,min(a.id) AS acquisition_id
+  SELECT count(*)::integer AS active_count,(array_agg(a.id ORDER BY a.id))[1] AS acquisition_id
   FROM public.acquisitions a
   WHERE a.client_id=p.client_id
     AND lower(coalesce(a.statut,'')) NOT IN ('annule','annulee','annulée','cancelled','supprime','supprimee','supprimé','refuse','refusee','refusé')
