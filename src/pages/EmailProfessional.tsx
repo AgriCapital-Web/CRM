@@ -116,6 +116,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [attachments, setAttachments] = useState<File[]>([]);
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [scheduledId, setScheduledId] = useState<string | null>(null);
+  const [directory, setDirectory] = useState<DirectoryContact[]>([]);
   const [connectionEmail, setConnectionEmail] = useState("");
   const [connectionName, setConnectionName] = useState(profile?.nom_complet || "AgriCapital");
   const [connectionPassword, setConnectionPassword] = useState("");
@@ -126,14 +128,14 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
   const currentProfile = profile as any;
   const generatedSignature = useMemo(() => {
-    const fullName = String(currentProfile?.nom_complet || [currentProfile?.prenoms, currentProfile?.nom].filter(Boolean).join(" ") || "Votre nom").trim();
+    const fullName = profileMailName(currentProfile || {});
     const address = String(connectionEmail || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = String(currentProfile?.telephone || currentProfile?.telephone_mobile || currentProfile?.phone || "").trim();
     const position = String(currentProfile?.poste || currentProfile?.fonction || "Équipe AgriCapital").trim();
     const safe = (value: string) => escapeHtml(value);
-    const avatar = currentProfile?.photo_url ? '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="' + safe(fullName) + '" width="60" height="60" style="width:60px;height:60px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td>' : '';
-    const logo = '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" width="76" style="width:76px;max-width:76px;height:auto;display:block"></td>';
-    return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;max-width:480px"><tr>' + avatar + logo + '<td style="border-left:3px solid #087443;padding:2px 0 2px 12px;vertical-align:middle"><strong style="font-size:14px;line-height:1.3;color:#075b37">' + safe(fullName) + '</strong><br><span style="font-size:12px;color:#64756b">' + safe(position) + '</span><br><strong style="font-size:12px;color:#075b37">AGRICAPITAL SARL</strong><br>' + (address ? '<a href="mailto:' + safe(address) + '" style="font-size:12px;color:#075b37;text-decoration:none">' + safe(address) + '</a><br>' : '') + (phone ? '<span style="font-size:12px;color:#475569">' + safe(phone) + '</span><br>' : '') + '<a href="https://www.agricapital.ci" style="font-size:12px;color:#075b37;text-decoration:none">www.agricapital.ci</a></td></tr></table>';
+    const avatar = currentProfile?.photo_url ? '<tr><td style="padding:8px 0 0;vertical-align:top"><img src="cid:agricapital-profile-photo" alt="' + safe(fullName) + '" width="58" height="58" style="width:58px;height:58px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td></tr>' : '';
+    const logo = '<tr><td style="padding:0 0 8px;vertical-align:top"><img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" width="82" style="width:82px;max-width:82px;height:auto;display:block"></td></tr>';
+    return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;max-width:440px"><tbody>' + logo + avatar + '<tr><td style="border-left:3px solid #087443;padding:4px 0 4px 10px;vertical-align:top"><strong style="font-size:14px;line-height:1.3;color:#075b37">' + safe(fullName) + '</strong><br><span style="font-size:12px;color:#64756b">' + safe(position) + '</span><br><strong style="font-size:12px;color:#075b37">AGRICAPITAL SARL</strong><br>' + (address ? '<a href="mailto:' + safe(address) + '" style="font-size:12px;color:#075b37;text-decoration:none">' + safe(address) + '</a><br>' : '') + (phone ? '<span style="font-size:12px;color:#475569">' + safe(phone) + '</span><br>' : '') + '<a href="https://www.agricapital.ci" style="font-size:12px;color:#075b37;text-decoration:none">www.agricapital.ci</a></td></tr></tbody></table>';
   }, [currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, currentProfile?.telephone, currentProfile?.telephone_mobile, currentProfile?.phone, currentProfile?.poste, currentProfile?.fonction, currentProfile?.photo_url, connectionEmail]);
   const signaturePreviewHtml = useMemo(() => ensureBrandedSignature(signatureHtml || generatedSignature, Boolean(currentProfile?.photo_url))
     .replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=")
@@ -228,6 +230,22 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, [generatedSignature, mailboxes.length]);
   useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
   useEffect(() => { if (selectedMailbox) setSignatureHtml(selectedMailbox.signature_html || ""); }, [selectedMailbox?.id]);
+  useEffect(() => {
+    if (profile) setConnectionName(profileMailName(profile));
+  }, [profile]);
+  useEffect(() => {
+    let active = true;
+    const loadDirectory = async () => {
+      const { data, error } = await (supabase as any).from("profiles")
+        .select("id,nom_complet,prenoms,nom,email,poste,actif,type_compte")
+        .eq("actif", true).eq("type_compte", "interne").order("nom_complet").limit(500);
+      if (!active) return;
+      if (error) { console.warn("Annuaire de messagerie indisponible", error); return; }
+      setDirectory((data || []).filter((person: DirectoryContact) => person.email && person.email.toLowerCase().endsWith("@agricapital.ci")));
+    };
+    void loadDirectory();
+    return () => { active = false; };
+  }, []);
 
   const openMessage = async (item: MailItem) => {
     setSelectedUid(item.uid);
