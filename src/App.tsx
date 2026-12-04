@@ -37,6 +37,7 @@ import Tickets from "./pages/Tickets";
 import ProprietairesTerres from "./pages/ProprietairesTerres";
 import ProprietaireTerreDetail from "./pages/ProprietaireTerreDetail";
 import Parcelles from "./pages/Parcelles";
+import AcreMapWorkspace from "./pages/AcreMapWorkspace";
 import Documents from "./pages/Documents";
 import Leads from "./pages/Leads";
 import IdentitesCentrales from "./pages/IdentitesCentrales";
@@ -121,6 +122,7 @@ const DomainRouter = () => {
       <Route path="/proprietaires-terres" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PROPRIETAIRES}><ProprietairesTerres /></ProtectedRoute>} />
       <Route path="/proprietaires-terres/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PROPRIETAIRES}><ProprietaireTerreDetail /></ProtectedRoute>} />
       <Route path="/parcelles" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PARCELLES}><Parcelles /></ProtectedRoute>} />
+      <Route path="/acremap" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PARCELLES}><AcreMapWorkspace /></ProtectedRoute>} />
       <Route path="/documents" element={<ProtectedRoute requiredPermission="documents.view"><Documents /></ProtectedRoute>} />
       <Route path="/acquisitions" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><Clients /></ProtectedRoute>} />
       <Route path="/acquisitions/nouveau" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_ACQUISITION}><NouvelleAcquisition /></ProtectedRoute>} />
