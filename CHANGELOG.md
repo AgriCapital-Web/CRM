@@ -18,6 +18,7 @@
 - Sources vérifiées contre les versions actuellement déployées ; aucune fonction n’a été remplacée par une version plus ancienne.
 
 ### Version et qualité
+- Trois scripts de migration redondants ou obsolètes déplacés vers l’archive ; les migrations canoniques sont conservées.
 - Version applicative et manifeste PWA alignés sur 2.0.4.
 - Cache du service worker renouvelé pour éviter de conserver les anciens fichiers.
 - Audit npm à zéro vulnérabilité après mise à niveau des dépendances et suppression des paquets obsolètes.
