@@ -86,8 +86,18 @@ const profilePhotoPath = (value: string) => {
 const brandLogoCell = '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" width="76" style="width:76px;max-width:76px;height:auto;display:block"></td>';
 const profilePhotoCell = '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="Photo du collaborateur" width="60" height="60" style="width:60px;height:60px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td>';
 const ensureBrandedSignature = (html: string, includePhoto: boolean) => {
-  let branded = html || "";
-  if (includePhoto && !/cid:agricapital-profile-photo|photos-profils\//i.test(branded)) {
+  const source = html || "";
+  const logoTag = source.match(/<img\\b(?=[^>]*alt=["']Logo AgriCapital["'])[^>]*>/i)?.[0]
+    || brandLogoCell.match(/<img\\b[^>]*>/i)?.[0] || "";
+  const photoTag = source.match(/<img\\b(?=[^>]*(?:cid:agricapital-profile-photo|photos-profils\\/))[^>]*>/i)?.[0]
+    || (includePhoto ? profilePhotoCell.match(/<img\\b[^>]*>/i)?.[0] || "" : "");
+  if (logoTag && photoTag) {
+    const rest = source.replace(logoTag, "").replace(photoTag, "")
+      .replace(/<\\/?(?:table|tbody|tr|td)\\b[^>]*>/gi, "").trim();
+    return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;border-collapse:collapse"><tbody><tr><td style="padding:0 0 8px">' + logoTag + '</td></tr><tr><td style="padding:0 0 8px">' + photoTag + '</td></tr><tr><td>' + rest + '</td></tr></tbody></table>';
+  }
+  let branded = source;
+  if (includePhoto && !/cid:agricapital-profile-photo|photos-profils\\//i.test(branded)) {
     branded = branded.includes("<tr") ? branded.replace(/<tr([^>]*)>/i, "<tr$1>" + profilePhotoCell) : '<table cellpadding="0" cellspacing="0"><tr>' + profilePhotoCell + '<td>' + branded + '</td></tr></table>';
   }
   if (!branded.includes('alt="Logo AgriCapital"')) {
