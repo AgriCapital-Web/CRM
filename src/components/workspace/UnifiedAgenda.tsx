@@ -61,7 +61,7 @@ const time = (iso: string) => fr(new Date(iso), { hour: "2-digit", minute: "2-di
 const monthsInView = (v: ViewMode) => v === "quarter" ? 3 : v === "semester" ? 6 : v === "year" ? 12 : 1;
 const periodStartMonth = (d: Date, v: ViewMode) => v === "quarter" ? Math.floor(d.getMonth()/3)*3 : v === "semester" ? Math.floor(d.getMonth()/6)*6 : v === "year" ? 0 : d.getMonth();
 
-export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, onMeetingChanged }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void; onMeetingChanged?: () => Promise<void> | void }) {
+export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, onMeetingChanged, canManageAll = false }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void; onMeetingChanged?: () => Promise<void> | void; canManageAll?: boolean }) {
   const [view, setView] = useState<ViewMode>("month");
   const [cursor, setCursor] = useState(() => new Date());
   const [rows, setRows] = useState<Item[]>([]);
@@ -333,7 +333,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
 
   const editSelected = () => {
     if (!selected || selected.kind === "payment") return;
-    const canEdit = selected.owner === profileId || (selected.kind === "task" && selected.assignee === profileId);
+    const canEdit = selected.owner === profileId || (selected.kind === "task" && selected.assignee === profileId) || (canManageAll && selected.source === "internal_meeting");
     if (!canEdit) return toast.error("Vous ne disposez pas des droits pour modifier cet élément.");
     const start = new Date(selected.starts_at);
     const end = new Date(selected.ends_at);
@@ -586,8 +586,8 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           </div>
           <div className="flex flex-wrap justify-end gap-2 pt-2">
             {selected.kind === "task" && selected.status !== "done" && <Button size="sm" onClick={() => void completeTask()}><CheckCircle2 className="mr-1 h-4 w-4" />Terminer</Button>}
-            {selected.kind !== "payment" && (selected.owner === profileId || (selected.kind === "task" && selected.assignee === profileId)) && <Button size="sm" variant="outline" onClick={editSelected}>Modifier</Button>}
-            {selected.kind !== "payment" && (!selected.owner || selected.owner === profileId) && <Button size="sm" variant="outline" onClick={() => void removeSelected()}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>}
+            {selected.kind !== "payment" && (selected.owner === profileId || (selected.kind === "task" && selected.assignee === profileId) || (canManageAll && selected.source === "internal_meeting")) && <Button size="sm" variant="outline" onClick={editSelected}>Modifier</Button>}
+            {selected.kind !== "payment" && (!selected.owner || selected.owner === profileId || (canManageAll && selected.source === "internal_meeting")) && <Button size="sm" variant="outline" onClick={() => void removeSelected()}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>}
           </div>
         </>}
       </DialogContent>
