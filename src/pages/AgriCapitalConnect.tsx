@@ -185,7 +185,7 @@ export default function AgriCapitalConnect() {
     const tasks: Promise<unknown>[] = [];
     if (canViewMessaging) tasks.push(loadConversations(), loadMessages(selected));
     if (canViewAgenda) tasks.push(loadMeetings());
-    if (canViewMessaging || canViewAgenda) tasks.push(loadStaff());
+    if (canViewMessaging || canManageAllMeetings) tasks.push(loadStaff());
     if (tasks.length) void Promise.all(tasks).finally(() => { if (alive) setLoading(false); });
     else setLoading(false);
 
