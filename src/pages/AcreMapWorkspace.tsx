@@ -363,7 +363,7 @@ export default function AcreMapWorkspace() {
       <div className="w-full max-w-none space-y-3 px-1 py-2 sm:px-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><MapPinned className="h-6 w-6" /></div>
+            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-background"><img src="https://raw.githubusercontent.com/AgriCapital-Web/AcreMap/76326433532757ea1f6e3d1b2c9e84259265cf44/src/assets/acremap-logo.png" alt="Logo AcreMap" loading="eager" className="h-full w-full object-contain" /></div>
             <div><h1 className="text-xl font-bold">AcreMap</h1><p className="text-xs text-muted-foreground">Levés GPS · délimitation · morcellement · lots</p></div>
           </div>
           <div className="flex items-center gap-2">
