@@ -87,6 +87,10 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
   const [primaryRole, setPrimaryRole] = useState<string>(
     utilisateur?.user_roles?.find((r: any) => r.is_primary === true)?.role || "",
   );
+  const initialRoles = (utilisateur?.user_roles?.map((r: any) => String(r.role)).filter(Boolean) || []);
+  const initialPrimaryRole = utilisateur?.user_roles?.find((r: any) => r.is_primary === true)?.role || "";
+  const roleSelectionChanged = !utilisateur || selectedRoles.length !== initialRoles.length
+    || selectedRoles.some((role) => !initialRoles.includes(role)) || primaryRole !== initialPrimaryRole;
   const [equipes, setEquipes] = useState<any[]>([]);
   const [showEquipe, setShowEquipe] = useState(false);
   const [roleCoverage, setRoleCoverage] = useState<string | null>(null);
@@ -196,10 +200,6 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
 
 
   const onSubmit = async (data: any) => {
-    const initialRoles = (utilisateur?.user_roles?.map((r: any) => String(r.role)).filter(Boolean) || []);
-    const initialPrimaryRole = utilisateur?.user_roles?.find((r: any) => r.is_primary === true)?.role || "";
-    const roleSelectionChanged = !utilisateur || selectedRoles.length !== initialRoles.length
-      || selectedRoles.some((role) => !initialRoles.includes(role)) || primaryRole !== initialPrimaryRole;
     if (canAssignRoles && roleSelectionChanged && selectedRoles.length === 0) {
       toast({ variant: "destructive", title: "Rôle requis", description: "Sélectionnez au moins un rôle officiel." });
       return;
@@ -712,10 +712,10 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             <Input type="number" step="1" {...register("taux_commission")} placeholder="Ex: 2500" />
           </div>}
           {needsCoverage && <div className="sm:col-span-2 space-y-2">
-            <Label>Couverture géographique *</Label>
+            <Label>Couverture géographique {roleSelectionChanged ? "*" : ""}</Label>
             <RoleGeographyFields
               role={effectivePrimaryRole}
-              required
+              required={roleSelectionChanged}
               value={{ districtId: watch("district_id") || utilisateur?.district_id, regionId: watch("region_id") || utilisateur?.region_id, departementId: watch("departement_geo_id") || utilisateur?.departement_geo_id, sousPrefectureId: watch("sous_prefecture_id") || utilisateur?.sous_prefecture_id }}
               className="grid grid-cols-1 gap-3 sm:grid-cols-2"
               onChange={(g) => {
