@@ -16,10 +16,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
-  captureStaticPoint, DEFAULT_GPS_CONFIG, haversine, polygonAreaM2,
+  captureStaticPoint, DEFAULT_GPS_CONFIG, haversine, polygonAreaM2, WatchHandle,
   polygonPerimeterM, startWatch, validateFieldMeasurement,
 } from "@/lib/acremap/gps";
-import type { GpsPoint, MeasurementPoint, WatchHandle } from "@/lib/acremap/types";
+import type { GpsPoint, MeasurementPoint } from "@/lib/acremap/types";
 import { buildPlan } from "@/lib/acremap/morcellement-engine";
 import { defaultConfig } from "@/lib/acremap/morcellement-v11";
 import type { MorcConfig, PlanResult } from "@/lib/acremap/morcellement-v11";
@@ -410,7 +410,7 @@ export default function AcreMapWorkspace() {
                 {canMeasure && !tracking && <Button size="sm" variant="outline" onClick={startTracking}><Play className="mr-1.5 h-4 w-4" />GPS</Button>}
                 {canMeasure && tracking && <Button size="sm" variant="outline" onClick={stopTracking}><Pause className="mr-1.5 h-4 w-4" />Pause</Button>}
                 {canMeasure && <Button size="sm" onClick={capturePoint} disabled={capturing || tracking}><Crosshair className="mr-1.5 h-4 w-4" />{capturing ? `${captureProgress.current}/${captureProgress.target}` : "Capturer sommet"}</Button>}
-                {canMeasure && points.length > 0 && <Button size="icon" size="sm" variant="outline" title="Annuler le dernier sommet" onClick={undoPoint}><Trash2 className="h-4 w-4" /></Button>}
+                {canMeasure && points.length > 0 && <Button size="icon" variant="outline" title="Annuler le dernier sommet" onClick={undoPoint}><Trash2 className="h-4 w-4" /></Button>}
                 {canMeasure && points.length >= 3 && <Button size="sm" variant="secondary" onClick={finishMeasurement}><CheckCircle2 className="mr-1.5 h-4 w-4" />Fermer le contour</Button>}
                 {canMeasure && points.length >= 3 && <Button size="icon" size="sm" variant="outline" title="Exporter les coordonnées" onClick={exportCoordinates}><Download className="h-4 w-4" /></Button>}
               </div>
