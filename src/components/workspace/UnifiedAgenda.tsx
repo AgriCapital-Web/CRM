@@ -182,6 +182,18 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   }, [range, meetings]);
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    if (!profileId) return;
+    const channel = supabase.channel(`unified-agenda-${profileId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_events" }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_tasks" }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_availability" }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "paiements" }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "internal_meetings" }, () => { void onMeetingChanged?.(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [profileId, load, onMeetingChanged]);
+
   // Expansion des répétitions dans la fenêtre chargée
   const items = useMemo(() => {
     const out: Item[] = [];
