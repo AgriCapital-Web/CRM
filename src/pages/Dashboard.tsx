@@ -1355,12 +1355,29 @@ const Dashboard = () => {
 
               </section>
 
-              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams.length > 0) && (
+              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams.length > 0 || Object.values(monthlyHighlights.leaders || {}).some(Boolean)) && (
                 <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Zones & équipes du mois</h3>
+                    <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Performance du mois</h3>
                     <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>
                   </div>
+                  {Object.values(monthlyHighlights.leaders || {}).some(Boolean) && <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+                    {[
+                      { key: "commercial", label: "Commercial", icon: Target },
+                      { key: "technician", label: "Technique", icon: Tractor },
+                      { key: "foncier", label: "Foncier", icon: LandPlot },
+                    ].map(({ key, label, icon: Icon }) => {
+                      const leader = monthlyHighlights.leaders?.[key];
+                      return leader ? <div key={key} className="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/20 px-2.5 py-2">
+                        <span className="shrink-0 text-lg" aria-label="Meilleur du mois">🏅</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><Icon className="h-3.5 w-3.5" />{label}</div>
+                          <strong className="block truncate text-xs" title={leader.name}>{leader.name}</strong>
+                        </div>
+                        <Badge variant="secondary" className="shrink-0 tabular-nums">{leader.score}</Badge>
+                      </div> : null;
+                    })}
+                  </div>}
                   <div className="grid min-w-0 gap-3 md:grid-cols-2">
                     {monthlyHighlights.zones.length > 0 && (
                       <div className="min-w-0 rounded-lg border border-emerald-200/70 bg-emerald-50/40 p-3">
