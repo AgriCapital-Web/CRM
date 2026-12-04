@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Archive, AlertTriangle, Forward, ReplyAll, Smile, ListOrdered, Star, MoveRight, Users } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, Users, Pin } from "lucide-react";
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
@@ -139,6 +139,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [draftId, setDraftId] = useState<string | null>(null);
   const [scheduledId, setScheduledId] = useState<string | null>(null);
   const [directory, setDirectory] = useState<DirectoryContact[]>([]);
+  const [pinnedFolders, setPinnedFolders] = useState<string[]>(() => { try { return typeof window !== "undefined" ? JSON.parse(window.localStorage.getItem("agricapital-mail-pinned-folders") || "[]") : []; } catch { return []; } });
   const [connectionEmail, setConnectionEmail] = useState("");
   const [connectionName, setConnectionName] = useState(profile?.nom_complet || "AgriCapital");
   const [connectionPassword, setConnectionPassword] = useState("");
@@ -147,6 +148,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [signatureHtml, setSignatureHtml] = useState("");
   const [signaturePhotoUrl, setSignaturePhotoUrl] = useState("");
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
+  const orderedFolders = useMemo(() => [...folders].sort((a, b) => Number(pinnedFolders.includes(b.path)) - Number(pinnedFolders.includes(a.path))), [folders, pinnedFolders]);
+  const togglePinnedFolder = (path: string) => setPinnedFolders(current => current.includes(path) ? current.filter(item => item !== path) : [...current, path]);
   const currentProfile = profile as any;
   const generatedSignature = useMemo(() => {
     const fullName = profileMailName(currentProfile || {});
@@ -254,6 +257,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   useEffect(() => {
     if (profile) setConnectionName(profileMailName(profile));
   }, [profile]);
+  useEffect(() => { try { window.localStorage.setItem("agricapital-mail-pinned-folders", JSON.stringify(pinnedFolders)); } catch { /* Le stockage local reste facultatif. */ } }, [pinnedFolders]);
   useEffect(() => {
     let active = true;
     const loadDirectory = async () => {
