@@ -61,17 +61,20 @@ Deno.serve(async (req) => {
     // The source object remains private. Only return a short-lived signed URL for
     // the specific photo attached to the card/profile returned for this code.
     const carte = { ...row, photo_url: null as string | null };
-    const bucket = typeof row.photo_bucket === "string" ? row.photo_bucket : "";
-    const photoPath = typeof row.photo_url === "string" ? row.photo_url : "";
-    if (bucket && photoPath) {
-      const { data: signed, error: signedError } = await admin.storage
-        .from(bucket)
-        .createSignedUrl(photoPath, 60 * 30);
-      if (signedError) {
-        console.warn("verifier-carte photo signing failed", signedError.message);
-      } else {
-        carte.photo_url = signed?.signedUrl ?? null;
+    const rawPhotoPath = typeof row.photo_url === "string" ? row.photo_url : "";
+    const photoPath = rawPhotoPath.replace(/^\\/?(?:photos-profils|account-request-photos|cartes-personnel)\\//i, "");
+    const preferredBucket = typeof row.photo_bucket === "string" ? row.photo_bucket : "";
+    const buckets = [...new Set([preferredBucket, "photos-profils", "account-request-photos", "cartes-personnel"].filter(Boolean))];
+    if (photoPath) {
+      for (const bucket of buckets) {
+        const { data: signed, error: signedError } = await admin.storage.from(bucket).createSignedUrl(photoPath, 60 * 30);
+        if (!signedError && signed?.signedUrl) {
+          carte.photo_url = signed.signedUrl;
+          carte.photo_bucket = bucket;
+          break;
+        }
       }
+      if (!carte.photo_url) console.warn("verifier-carte photo unavailable in configured profile buckets", { profileId: row.profile_id || null });
     }
 
     return new Response(JSON.stringify({ valide: carte.valide === true, carte }), {
