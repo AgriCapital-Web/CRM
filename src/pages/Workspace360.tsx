@@ -232,7 +232,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
     }
     const enrichedTasks=(t.data||[]).map((row:Row)=>({...row,participant_profile_ids:participantMap.get(row.id)||[]}));
     setEvents(e.data||[]);setTasks(enrichedTasks);setProjects(p.data||[]);setJobs(j.data||[]);setAssignments(a.data||[]);setOrg(enrichedOrg);setNotifications(n.data||[]);setStaff(s.data||[]);setMeetings((m.data||[]).map((meeting:Row)=>({...meeting,provider:meeting.provider||"internal"})));
-   }catch(err:any){toast.error(err?.message||"Impossible de charger l’espace de travail.");}
+   }catch(err:any){toast.error(err?.message||"Impossible de charger les données.");}
    finally{setLoading(false);}
  },[user?.id,profile?.id,canManageHR]);
  useEffect(()=>{void load();},[load]);
