@@ -185,7 +185,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   useEffect(() => {
     if (!profileId) return;
     const channel = supabase.channel(`unified-agenda-${profileId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_events" }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_events" }, (payload: any) => { if (payload.new?.linked_meeting_id || payload.old?.linked_meeting_id) return; void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "workspace_tasks" }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "workspace_availability" }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "paiements" }, () => { void load(); })
