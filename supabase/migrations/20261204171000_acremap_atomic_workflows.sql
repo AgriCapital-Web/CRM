@@ -43,9 +43,9 @@ begin
     raise exception 'La superficie ou le périmètre du levé est invalide.';
   end if;
 
-  select avg((point->>'lat')::numeric), avg((point->>'lng')::numeric)
+  select avg((value->>'lat')::numeric), avg((value->>'lng')::numeric)
     into v_lat, v_lng
-  from jsonb_array_elements(p_points) as point;
+  from jsonb_array_elements(p_points) as points(value);
 
   insert into public.acremap_measurements (
     parcelle_id, status, area_m2, perimeter_m, unit, points, trace,
@@ -171,7 +171,7 @@ begin
 
     select avg((point->>'lat')::numeric), avg((point->>'lng')::numeric)
       into v_centroid_lat, v_centroid_lng
-    from jsonb_array_elements(v_lot->'geo') as point;
+    from jsonb_array_elements(v_lot->'geo') as points(value);
 
     v_reference := left(coalesce(p_reference, 'ACR-' || left(replace(p_parcelle_id::text,'-',''),8)) || '-' ||
       regexp_replace(coalesce(v_lot->>'code','LOT-' || v_next_numero::text), '[^A-Za-z0-9_-]', '', 'g'), 120);
