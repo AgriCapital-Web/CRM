@@ -329,7 +329,8 @@ export function runCalibration(
       });
     };
 
-    const timer = setTimeout(finish, durationMs);\n    watchId = navigator.geolocation.watchPosition(
+    const timer = setTimeout(finish, durationMs);
+    watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const acc = pos.coords.accuracy ?? 999;
         // Pendant la calibration on garde large (50 m) : le but est de mesurer
