@@ -113,13 +113,13 @@ const profilePhotoPath = (value: string) => {
   return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^(?:photos-profils|account-request-photos|cartes-personnel)\//i, ""));
 };
 
-const brandLogoCell = '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" width="76" style="width:76px;max-width:76px;height:auto;display:block"></td>';
+const brandLogoCell = '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="https://app.agricapital.ci/images/agricapital-official.png" alt="Logo AgriCapital" width="76" style="width:76px;max-width:76px;height:auto;display:block"></td>';
 const profilePhotoCell = '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="Photo du collaborateur" width="60" height="60" style="width:60px;height:60px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td>';
 const ensureBrandedSignature = (html: string, includePhoto: boolean) => {
   const source = html || "";
   const rawLogoTag = source.match(/<img\b(?=[^>]*alt=["']Logo AgriCapital["'])[^>]*>/i)?.[0]
     || brandLogoCell.match(/<img\b[^>]*>/i)?.[0] || "";
-  const logoTag = rawLogoTag.replace(/\bsrc=["'][^"']*["']/i, 'src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png"');
+  const logoTag = rawLogoTag.replace(/\bsrc=["'][^"']*["']/i, 'src="https://app.agricapital.ci/images/agricapital-official.png"');
   const photoTag = source.match(/<img\b(?=[^>]*(?:cid:agricapital-profile-photo|(?:photos-profils|account-request-photos|cartes-personnel)\/))[^>]*>/i)?.[0]
     || (includePhoto ? profilePhotoCell.match(/<img\b[^>]*>/i)?.[0] || "" : "");
   if (logoTag && photoTag) {
@@ -189,7 +189,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const position = String(currentProfile?.poste || currentProfile?.fonction || "Équipe AgriCapital").trim();
     const safe = (value: string) => escapeHtml(value);
     const avatar = currentProfile?.photo_url ? '<tr><td style="padding:8px 0 0;vertical-align:top"><img src="cid:agricapital-profile-photo" alt="' + safe(fullName) + '" width="58" height="58" style="width:58px;height:58px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td></tr>' : '';
-    const logo = '<tr><td style="padding:0 0 8px;vertical-align:top"><img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" width="82" style="width:82px;max-width:82px;height:auto;display:block"></td></tr>';
+    const logo = '<tr><td style="padding:0 0 8px;vertical-align:top"><img src="https://app.agricapital.ci/images/agricapital-official.png" alt="Logo AgriCapital" width="82" style="width:82px;max-width:82px;height:auto;display:block"></td></tr>';
     return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;max-width:440px"><tbody>' + logo + avatar + '<tr><td style="border-left:3px solid #087443;padding:4px 0 4px 10px;vertical-align:top"><strong style="font-size:14px;line-height:1.3;color:#075b37">' + safe(fullName) + '</strong><br><span style="font-size:12px;color:#64756b">' + safe(position) + '</span><br><strong style="font-size:12px;color:#075b37">AGRICAPITAL SARL</strong><br>' + (address ? '<a href="mailto:' + safe(address) + '" style="font-size:12px;color:#075b37;text-decoration:none">' + safe(address) + '</a><br>' : '') + (phone ? '<span style="font-size:12px;color:#475569">' + safe(phone) + '</span><br>' : '') + '<a href="https://www.agricapital.ci" style="font-size:12px;color:#075b37;text-decoration:none">www.agricapital.ci</a></td></tr></tbody></table>';
   }, [currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, currentProfile?.telephone, currentProfile?.telephone_mobile, currentProfile?.phone, currentProfile?.poste, currentProfile?.fonction, currentProfile?.photo_url, connectionEmail]);
   const signaturePreviewHtml = useMemo(() => ensureBrandedSignature(signatureHtml || generatedSignature, Boolean(currentProfile?.photo_url))
