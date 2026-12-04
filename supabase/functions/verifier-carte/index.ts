@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     // the specific photo attached to the card/profile returned for this code.
     const carte = { ...row, photo_url: null as string | null };
     const rawPhotoPath = typeof row.photo_url === "string" ? row.photo_url : "";
-    const photoPath = rawPhotoPath.replace(/^\\/?(?:photos-profils|account-request-photos|cartes-personnel)\\//i, "");
+    const photoPath = rawPhotoPath.replace(/^\/?(?:photos-profils|account-request-photos|cartes-personnel)\//i, "");
     const preferredBucket = typeof row.photo_bucket === "string" ? row.photo_bucket : "";
     const buckets = [...new Set([preferredBucket, "photos-profils", "account-request-photos", "cartes-personnel"].filter(Boolean))];
     if (photoPath) {
