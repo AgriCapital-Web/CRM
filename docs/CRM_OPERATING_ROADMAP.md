@@ -706,3 +706,14 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Publication groupée : la PR `#70` a été clôturée sans fusion le 26/11/2026. Son workflow et sa dépendance à un Deploy Hook ne sont donc pas actifs dans `main` et ne constituent pas le blocage actuel.
 - Audit dépendances : le workflow `Security dependency remediation` du commit `629ea12` a exécuté avec succès les tests, le contrôle TypeScript et le build, mais a échoué sur son contrôle final `npm audit` : 11 avis restants (7 high, 4 moderate). Ce point est distinct du build applicatif et du quota Vercel ; il doit faire l’objet d’une remédiation dédiée, sans abaisser le seuil de sécurité.
 
+## Harmonisation du calendrier et des espaces de travail — 4 décembre 2026
+
+- Première sous-page « Agenda & pilotage » : suppression du panneau séparé « Mes réunions » et des indicateurs redondants. Les réunions, tâches, événements et disponibilités restent consultables et gérables depuis le calendrier unifié, avec leurs codes couleur propres.
+- Calendrier : un clic sur une cellule de jour ouvre désormais la vue journalière au lieu de lancer directement une création. Un double-clic sur les informations d’une activité dans sa fiche de consultation ouvre le formulaire de modification, sous réserve des droits de l’utilisateur ; l’enregistrement reste explicite.
+- Sous-page « Organisation » / espaces de travail : les seuls onglets visibles sont « Fiches de poste » et « Organigramme ». Agenda, tâches, projets et notifications ne sont plus proposés à cet emplacement.
+- Nettoyage des libellés : retrait des titres « AgriCapital 360 » et « Espace de travail » des écrans concernés, y compris l’en-tête de la bibliothèque documentaire.
+- Formulaire public de demande de compte : la liste des postes reste limitée aux 11 codes déjà autorisés dans la vue publique en production. Les libellés affichés proviennent désormais des intitulés des fiches de poste publiées, sans exposer le catalogue complet des 41 rôles internes.
+- Contrôle de la base CRM avant migration : PostgreSQL 17.6 ; 41 rôles actifs, 41 fiches de poste publiées ; la vue publique renvoie actuellement 11 choix et sa définition existante est limitée aux 11 codes autorisés. La migration conserve strictement cette liste.
+- Migration préparée : `20261204010000_public_signup_only_published_job_positions.sql`. Elle remplace les libellés issus de `app_roles.nom` par `workspace_job_descriptions.title` pour les 11 postes autorisés. Aucun compte, profil, rôle ou fiche de poste n’est modifié.
+- Fichiers applicatifs : `src/pages/AgriCapitalConnect.tsx`, `src/pages/Workspace360.tsx`, `src/pages/WorkspaceOffice.tsx`, `src/components/workspace/UnifiedAgenda.tsx`, `src/pages/AccountRequest.tsx`.
+- Branche de travail : `fix/unified-calendar-workspace-tabs-20261204`. Contrôles TypeScript, tests, lint, build, application de la migration, vérification du résultat public, fusion et déploiement de production : en attente.
