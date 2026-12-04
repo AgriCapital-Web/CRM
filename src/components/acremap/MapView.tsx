@@ -226,7 +226,7 @@ export function MapView(props: Props) {
       (props.trace ?? []).forEach((p) => all.push([p.lat, p.lng]));
       (props.lots ?? []).forEach((l) => l.polygon.forEach((p) => all.push([p.lat, p.lng])));
       if (all.length >= 2) {
-        try { map.fitBounds(all as any, { padding: [30, 30], maxZoom: 19 }); mapState.__acremapInitialFitDone = true; } catch {}
+        try { map.fitBounds(all as any, { padding: [30, 30], maxZoom: 19 }); mapState.__acremapInitialFitDone = true; } catch { /* Ignore invalid or incomplete geometry until the next GPS update. */ }
       } else if (props.current && !peri.length) {
         map.setView([props.current.lat, props.current.lng], Math.max(map.getZoom(), 17));
       }
