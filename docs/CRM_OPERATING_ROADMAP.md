@@ -13,6 +13,7 @@ Ce document consolide les décisions et règles AgriCapital présentes dans le c
 - La correction des inscriptions publiques par niveau de couverture et les droits fonciers manquants sont préparés dans la livraison 2.0.4.
 - Les restrictions de navigation foncière sont harmonisées pour les trois rôles fonciers, en conservant le cas des utilisateurs multi-rôles.
 - Les sources des 22 fonctions Edge actives et de leurs deux modules partagés sont réintégrées après comparaison avec les fonctions déployées.
+- Les sept erreurs de lint relevées dans deux fonctions restaurées ont été corrigées sans changer leur logique ; nouvelle validation en cours.
 - La livraison applicative 2.0.4 doit encore passer l’audit npm, les tests, la compilation et le déploiement Vercel avant d’être déclarée terminée.
 
 ## 1. Règles de travail et de décision
