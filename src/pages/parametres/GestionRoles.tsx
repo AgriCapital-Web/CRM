@@ -369,21 +369,23 @@ const GestionRoles = () => {
       toast({ variant: "destructive", title: "Accès refusé", description: "Vous ne disposez pas de la permission requise pour cette opération." });
       return;
     }
-    const code = (roleDraft.code || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
-    if (!code || !roleDraft.nom) {
-      toast({ variant: "destructive", title: "Champs requis", description: "Code et nom du rôle obligatoires." });
+    const currentRole = editingCode ? roles.find((role) => role.code === editingCode) : null;
+    const code = editingCode || (roleDraft.code || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
+    const nom = String(roleDraft.nom || currentRole?.nom || "").trim();
+    if (!code || !nom) {
+      toast({ variant: "destructive", title: "Champs requis", description: editingCode ? "Le nom du rôle existant est introuvable." : "Code et nom du rôle obligatoires." });
       return;
     }
     setSaving(true);
     try {
       const payload = {
         code,
-        nom: roleDraft.nom,
-        court: roleDraft.court || roleDraft.nom.slice(0, 6),
-        description: roleDraft.description || "",
-        niveau: Number(roleDraft.niveau) || 5,
-        niveau_label: roleDraft.niveau_label || "Opérationnel",
-        actif: true,
+        nom,
+        court: String(roleDraft.court || currentRole?.court || nom.slice(0, 6)).trim(),
+        description: String(roleDraft.description ?? currentRole?.description ?? ""),
+        niveau: Number(roleDraft.niveau ?? currentRole?.niveau) || 5,
+        niveau_label: roleDraft.niveau_label || currentRole?.niveauLabel || "Opérationnel",
+        actif: currentRole?.actif === false ? false : true,
       };
       const { error } = editingCode
         ? await (supabase as any).from("app_roles").update(payload).eq("code", editingCode)
