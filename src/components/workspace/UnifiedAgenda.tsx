@@ -425,7 +425,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
                 const overlaps = timed.filter(o => new Date(o.starts_at) < new Date(it.ends_at) && new Date(o.ends_at) > new Date(it.starts_at));
                 const col = overlaps.indexOf(it), cols = overlaps.length;
                 return <button key={it.id + idx} type="button" onClick={() => setSelected(it)}
-                  className={`absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm hover:z-10 hover:opacity-90 ${KIND_STYLE[it.kind]}`}
+                  className={`absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm hover:z-10 hover:opacity-90 ${styleForItem(it)}`}
                   style={{ top, height, left: `calc(${(col/cols)*100}% + 2px)`, width: `calc(${100/cols}% - 4px)` }}>
                   <div className="truncate font-semibold">{it.title}</div>
                   {height > 30 && <div className="truncate tabular-nums opacity-80">{time(it.starts_at)} – {time(it.ends_at)}</div>}
@@ -571,7 +571,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
         {selected && <>
           <DialogHeader><DialogTitle className="flex items-center gap-2"><span className={`h-3 w-3 shrink-0 rounded-sm ${dotForItem(selected)}`} />{selected.title}</DialogTitle></DialogHeader>
           <div className="space-y-2 text-sm" onDoubleClick={editSelected} title="Double-cliquez sur les informations pour modifier">
-            <p className="text-xs uppercase text-muted-foreground">{labelForItem(selected)}{selected.kind === "task" && " · " + (PRIORITIES.find(([v]) => v === selected.subtype)?.[1] || "")}{selected.kind === "event" && " · " + (EVENT_TYPES.find(([v]) => v === selected.subtype)?.[1] || "")}</p>
+            <p className="text-xs uppercase text-muted-foreground">{labelForItem(selected)}{selected.kind === "task" && " · " + (PRIORITIES.find(([v]) => v === selected.subtype)?.[1] || "")}{selected.kind === "event" && !["appointment", "meeting"].includes(selected.subtype || "") && " · " + (EVENT_TYPES.find(([v]) => v === selected.subtype)?.[1] || "")}</p>
             <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" />
               <span className="capitalize">{fr(new Date(selected.starts_at), { weekday: "long", day: "numeric", month: "long" })}</span>
               {!selected.all_day && <span className="tabular-nums">{time(selected.starts_at)}{selected.kind !== "task" && " – " + time(selected.ends_at)}</span>}
