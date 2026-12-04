@@ -178,7 +178,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   };
   const deleteDocument = async () => {
     if (!selectedId || !selected) return;
-    if (!window.confirm("Supprimer définitivement ce document de l’espace de travail ?")) return;
+    if (!window.confirm("Supprimer définitivement ce document ?")) return;
     setSaving(true);
     try {
       const { error } = await (supabase as any).from("workspace_documents").delete().eq("id", selectedId);
@@ -205,7 +205,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
           <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">{editorMode ? (selected ? "Modifier le document" : "Nouveau document") : "Documents"}</h1><Badge variant="outline">Stockage CRM</Badge></div>
-              <p className="max-w-3xl text-sm text-muted-foreground">{editorMode ? "Éditeur indépendant · les modifications sont enregistrées dans votre espace de travail." : "Bibliothèque de documents par type, avec recherche et filtres. Ouvrez chaque document dans sa propre fenêtre de travail."}</p>
+              <p className="max-w-3xl text-sm text-muted-foreground">{editorMode ? "Éditeur indépendant · les modifications sont enregistrées dans vos documents." : "Bibliothèque de documents par type, avec recherche et filtres. Ouvrez chaque document dans une fenêtre dédiée."}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {editorMode && <Button variant="outline" onClick={() => window.close()}>Fermer l’éditeur</Button>}
