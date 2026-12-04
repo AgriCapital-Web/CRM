@@ -192,7 +192,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (password.length < 8) return res.status(400).json({ error: "Le mot de passe de la boîte e-mail est requis." });
       const smtpPort = Number(body.smtpPort || 465);
       if (![465, 587].includes(smtpPort)) return res.status(400).json({ error: "Le port SMTP doit être 465 ou 587." });
-      const displayName = String(body.displayName || "AgriCapital").trim().slice(0, 120);
+      const displayName = await getSenderName(client, user.id);
       const probe: any = { email_address: email, display_name: displayName, imap_host: MAIL_HOST, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
       stage = "imap-authentication";
       let imapConnection: Awaited<ReturnType<typeof connectImap>>;
@@ -275,7 +275,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === "scheduled") {
-      const { data, error } = await client.from("mail_scheduled_messages").select("id,subject,to_addresses,send_at,status,error_message,created_at")
+      const { data, error } = await client.from("mail_scheduled_messages").select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,send_at,status,error_message,created_at")
         .eq("owner_user_id", user.id).order("send_at", { ascending: true }).limit(100);
       if (error) throw error;
       return res.status(200).json({ messages: data || [] });
@@ -294,7 +294,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
       const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
       if (!to.length) return res.status(400).json({ error: "Ajoutez au moins un destinataire valide." });
-      const subject = String(body.subject || "").trim().slice(0, 500);
+      const subject = String(body.subject || "").trim().toLocaleUpperCase("fr-FR").slice(0, 500);
       if (!subject) return res.status(400).json({ error: "L'objet du message est obligatoire." });
       const html = sanitize(String(body.html || ""));
       const resolvedSignature = await resolveSignaturePhoto(client, user.id, html);
