@@ -13,7 +13,7 @@ import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, C
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
-type MailItem = { uid: number; subject: string; from: string; date: string; snippet: string; seen: boolean; flags?: string[] };
+type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[] };
 type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null };
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
@@ -28,6 +28,7 @@ const profileMailName = (person: any) => {
 };
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
 const isValidAddress = (value: string) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(addressOnly(value));
+const hasExternalAddress = (value: string) => (value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || []).some(address => !address.toLowerCase().endsWith("@agricapital.ci"));
 function RecipientField({ label, value, onChange, contacts, placeholder }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string }) {
   const [draft, setDraft] = useState("");
   const tokens = value.split(/[;,\\n]/).map(v => v.trim()).filter(Boolean);
@@ -469,7 +470,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <div className="min-w-0 border-b md:border-b-0 md:border-r">
               {tab === "drafts" ? <div className="divide-y">{drafts.map((d) => <button key={d.id} className="w-full p-3 text-left hover:bg-muted/50" onClick={() => selectDraft(d)}><div className="font-medium">{d.subject || "(Sans objet)"}</div><div className="truncate text-xs text-muted-foreground">{(d.to_addresses || []).join(", ")}</div><div className="text-xs text-muted-foreground">{formatDate(d.updated_at)}</div></button>)}{!drafts.length && <p className="p-5 text-sm text-muted-foreground">Aucun brouillon.</p>}</div>
               : tab === "scheduled" ? <div className="divide-y">{scheduled.map((s) => <div key={s.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words font-semibold">{s.subject || "(Sans objet)"}</p><p className="truncate text-xs text-muted-foreground">À : {(s.to_addresses || []).join(", ")} · {formatDate(s.send_at)}</p><Badge variant={s.status === "scheduled" ? "secondary" : "outline"}>{s.status === "scheduled" ? "En attente d’envoi" : s.status === "cancelled" ? "Annulé" : s.status}</Badge></div>{s.status === "scheduled" && <div className="flex shrink-0 gap-1"><Button size="sm" variant="outline" onClick={() => editScheduled(s)}>Modifier</Button><Button size="sm" variant="ghost" onClick={() => void cancelScheduled(s.id)}>Annuler</Button></div>}</div>)}{!scheduled.length && <p className="p-5 text-sm text-muted-foreground">Aucun envoi programmé.</p>}</div>
-              : <div className="divide-y">{visibleMessages.map((m) => <button key={m.uid} onClick={() => void openMessage(m)} className={`w-full min-w-0 p-3 text-left transition-colors hover:bg-muted/50 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><div className="flex items-center justify-between gap-2"><span className={`truncate text-sm ${m.seen ? "font-normal" : "font-semibold"}`}>{m.from}</span>{!m.from.toLowerCase().includes("@agricapital.ci") && <Badge variant="outline" className="shrink-0 text-[9px]">Externe</Badge>}<span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className={`truncate text-sm ${m.seen ? "" : "font-semibold"}`}>{m.subject}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button>)}{!visibleMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie."}</p>}</div>}
+              : <div className="divide-y">{visibleMessages.map((m) => <button key={m.uid} onClick={() => void openMessage(m)} className={`w-full min-w-0 p-3 text-left transition-colors hover:bg-muted/50 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><div className="flex items-center justify-between gap-2"><span className={`truncate text-sm ${m.seen ? "font-normal" : "font-semibold"}`}>{m.from}</span>{[m.from, m.to || "", m.cc || ""].some(hasExternalAddress) && <Badge variant="outline" className="shrink-0 text-[9px]">Externe</Badge>}<span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className={`truncate text-sm ${m.seen ? "" : "font-semibold"}`}>{m.subject}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button>)}{!visibleMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie."}</p>}</div>}
             </div>
 
           </CardContent>
@@ -482,7 +483,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <DialogHeader><DialogTitle className="break-words text-lg sm:text-xl">{messageDetail.subject || "(Sans objet)"}</DialogTitle></DialogHeader>
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
               <div className="min-w-0 space-y-1 text-sm">
-                <p className="break-all"><strong>De :</strong> {messageDetail.from} {!messageDetail.from.toLowerCase().includes("@agricapital.ci") && <Badge variant="outline" className="ml-1">Externe</Badge>}</p>
+                <p className="break-all"><strong>De :</strong> {messageDetail.from} {[messageDetail.from, messageDetail.to, messageDetail.cc].some(hasExternalAddress) && <Badge variant="outline" className="ml-1">Externe</Badge>}</p>
                 <p className="break-all"><strong>À :</strong> {messageDetail.to || "—"}</p>
                 {messageDetail.cc && <p className="break-all"><strong>Cc :</strong> {messageDetail.cc}</p>}
                 <p className="text-xs text-muted-foreground">{formatDate(messageDetail.date)}</p>
