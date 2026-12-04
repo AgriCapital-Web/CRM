@@ -44,8 +44,8 @@ export default function AgriCapitalConnect() {
   const { profile, userRoles } = useAuth();
   const { can } = usePermissions();
   const canViewMessaging = can("messagerie.view");
-  const canViewAgenda = canViewMessaging || can("agenda.view") || can("calendar.view") || can("workspace.view") || can("system.global_admin");
-  const canManageAllMeetings = userRoles.some(role => ["pdg", "dg"].includes(String(role).trim().toLowerCase())) || can("agenda.manage") || can("calendar.manage") || can("messagerie.manage") || can("system.global_admin");
+  const canViewAgenda = canViewMessaging || can("system.global_admin");
+  const canManageAllMeetings = userRoles.some(role => ["pdg", "dg"].includes(String(role).trim().toLowerCase())) || can("system.global_admin");
   const profileId = profile?.id as string | undefined;
   const initialModule = searchParams.get("module");
   const normalizedInitialModule = initialModule === "office" ? (can("documents.view") ? "documents" : null) : initialModule === "mail" && !canViewMessaging ? null : initialModule === "activities" && !canViewAgenda ? null : initialModule === "meetings" && !canViewAgenda ? null : initialModule === "messages" && !canViewMessaging ? null : initialModule === "organisation" && !canViewMessaging ? null : initialModule === "rh" && !canViewMessaging ? null : initialModule === "budgets" && !can("finance.view") ? null : initialModule === "intelligence" && !can("decision_center.view") ? null : initialModule === "documents" && !can("documents.view") ? null : initialModule === "workspace" ? (canViewMessaging ? "organisation" : null) : initialModule;
