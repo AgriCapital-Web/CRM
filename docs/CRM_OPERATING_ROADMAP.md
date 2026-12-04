@@ -1,9 +1,16 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 2 décembre 2026**  
+**Dernière mise à jour : 4 décembre 2026**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
+
+
+## 0. Livraison 2.0.4 en cours
+
+- La migration `20261202160000_auto_allocate_single_acquisition_payments.sql` est intégrée à `main` et appliquée au projet Supabase CRM `rfzfsmpsuempafhkqhra`.
+- Vérification après application : fonction et déclencheur présents ; aucune affectation éligible non traitée.
+- La livraison applicative 2.0.4 doit encore passer l’audit npm, les tests, la compilation et le déploiement Vercel avant d’être déclarée terminée.
 
 ## 1. Règles de travail et de décision
 

@@ -1,5 +1,19 @@
 # Journal des versions AgriCapital 360
 
+## 2.0.4 — 4 décembre 2026
+
+### Paiements et acquisitions
+- Affectation automatique des paiements PI et mensualités validés lorsqu’un client possède une seule acquisition active.
+- Aucune affectation automatique lorsqu’il existe plusieurs acquisitions actives.
+- Rattachement rétroactif limité aux paiements éligibles sans allocation existante.
+- Migration CRM appliquée et vérifiée : déclencheur actif, aucune affectation éligible restante en attente.
+
+### Version et qualité
+- Version applicative et manifeste PWA alignés sur 2.0.4.
+- Cache du service worker renouvelé pour éviter de conserver les anciens fichiers.
+- Audit de dépendances et contrôles de livraison en cours.
+
+
 Ce journal est maintenu à chaque livraison. Chaque entrée précise les changements fonctionnels, les éventuelles migrations, les vérifications et le statut de production.
 
 
