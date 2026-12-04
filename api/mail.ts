@@ -101,7 +101,21 @@ const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_port" | "smtp_s
 const closeImap = async (imap: ImapFlow) => { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch { /* Fermeture de secours : conserver l’erreur initiale. */ } } };
 const emails = (value: unknown): string[] => {
   const list = Array.isArray(value) ? value : String(value || "").split(/[;,\n]/);
-  return list.map((item: any) => String(item?.address || item || "").trim()).filter((v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
+  return Array.from(new Set(list.map((item: any) => {
+    const raw = String(item?.address || item || "").trim();
+    return (raw.match(/<([^<>]+)>/)?.[1] || raw).trim().toLowerCase();
+  }).filter((v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)));
+};
+const senderNameFor = (profile: any) => {
+  const firstNames = String(profile?.prenoms || "").trim().split(/\s+/).filter(Boolean);
+  const lastFirstName = firstNames.at(-1) || String(profile?.nom_complet || "AgriCapital").trim().split(/\s+/).slice(-2, -1)[0] || "AgriCapital";
+  const surname = String(profile?.nom || "").trim().toLocaleUpperCase("fr-FR");
+  return (surname ? lastFirstName + "_" + surname : String(profile?.nom_complet || lastFirstName)).slice(0, 120);
+};
+const getSenderName = async (client: any, userId: string) => {
+  const { data, error } = await client.from("profiles").select("prenoms,nom,nom_complet").eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  return senderNameFor(data);
 };
 const attachmentsForSend = (items: AttachmentInput[] = []) => {
   let total = 0;
