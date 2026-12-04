@@ -20,8 +20,9 @@ type FilePayload = { filename: string; contentType: string; contentBase64: strin
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const profileMailName = (person: any) => {
   const firstNames = String(person?.prenoms || "").trim().split(/\\s+/).filter(Boolean);
-  const lastFirstName = firstNames.at(-1) || String(person?.nom_complet || "AgriCapital").trim().split(/\\s+/).slice(-2, -1)[0] || "AgriCapital";
-  const surname = String(person?.nom || "").trim().toLocaleUpperCase("fr-FR");
+  const fullParts = String(person?.nom_complet || "").trim().split(/\\s+/).filter(Boolean);
+  const lastFirstName = firstNames.at(-1) || fullParts.at(-2) || fullParts.at(-1) || "AgriCapital";
+  const surname = String(person?.nom || fullParts.at(-1) || "").trim().toLocaleUpperCase("fr-FR");
   return surname ? lastFirstName + "_" + surname : String(person?.nom_complet || lastFirstName);
 };
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
@@ -236,9 +237,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   useEffect(() => {
     let active = true;
     const loadDirectory = async () => {
-      const { data, error } = await (supabase as any).from("profiles")
-        .select("id,nom_complet,prenoms,nom,email,poste,actif,type_compte")
-        .eq("actif", true).eq("type_compte", "interne").order("nom_complet").limit(500);
+      const { data, error } = await (supabase as any).rpc("workspace_list_collaborators_with_roles");
       if (!active) return;
       if (error) { console.warn("Annuaire de messagerie indisponible", error); return; }
       setDirectory((data || []).filter((person: DirectoryContact) => person.email && person.email.toLowerCase().endsWith("@agricapital.ci")));
