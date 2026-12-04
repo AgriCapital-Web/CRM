@@ -9,6 +9,7 @@
 - Migration CRM appliquée et vérifiée : déclencheur actif, aucune affectation éligible restante en attente.
 
 ### Accès et foncier
+- Visibilité des espaces fonciers harmonisée pour les rôles mobilisateur, superviseur et responsable foncier, sans élargir les accès des comptes multi-rôles.
 - Inscription publique contrôlée selon le niveau de couverture du poste, y compris les rôles globaux sans rattachement géographique.
 - Droits manquants de mise à jour des propriétaires et de gestion des parcelles accordés au responsable foncier.
 
