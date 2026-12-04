@@ -433,6 +433,32 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         </Card>
       </div>}
 
+      <Dialog open={!!messageDetail} onOpenChange={(value) => { if (!value) setMessageDetail(null); }}>
+        <DialogContent className="flex max-h-[94dvh] w-[min(96vw,1100px)] max-w-5xl flex-col overflow-y-auto">
+          {messageDetail && <>
+            <DialogHeader><DialogTitle className="break-words text-lg sm:text-xl">{messageDetail.subject || "(Sans objet)"}</DialogTitle></DialogHeader>
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
+              <div className="min-w-0 space-y-1 text-sm">
+                <p className="break-all"><strong>De :</strong> {messageDetail.from} {!messageDetail.from.toLowerCase().includes("@agricapital.ci") && <Badge variant="outline" className="ml-1">Externe</Badge>}</p>
+                <p className="break-all"><strong>À :</strong> {messageDetail.to || "—"}</p>
+                {messageDetail.cc && <p className="break-all"><strong>Cc :</strong> {messageDetail.cc}</p>}
+                <p className="text-xs text-muted-foreground">{formatDate(messageDetail.date)}</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <Button size="sm" variant="outline" onClick={() => openCompose(messageDetail, "reply")}><Reply className="mr-1 h-4 w-4" />Répondre</Button>
+                <Button size="sm" variant="outline" onClick={() => openCompose(messageDetail, "all")}><ReplyAll className="mr-1 h-4 w-4" />À tous</Button>
+                <Button size="sm" variant="outline" onClick={() => openCompose(messageDetail, "forward")}><Forward className="mr-1 h-4 w-4" />Transférer</Button>
+                <Button size="sm" variant="outline" onClick={() => openCompose(messageDetail, "forward")}><Users className="mr-1 h-4 w-4" />Ajouter un destinataire</Button>
+                <Select defaultValue="move" onValueChange={moveMessage}><SelectTrigger className="h-9 w-[145px]"><MoveRight className="mr-1 h-4 w-4" /><SelectValue placeholder="Déplacer vers" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select>
+                <Button size="sm" variant="destructive" onClick={() => void deleteMessage()}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>
+              </div>
+            </div>
+            <iframe title="Contenu du message" sandbox="" srcDoc={messageDetail.html} className="min-h-[45vh] w-full rounded-lg border bg-white" />
+            {messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""; return <div key={i} className="min-w-0 rounded-lg border p-2"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} download={a.filename} className="text-primary"><Download className="h-4 w-4" /></a>}</div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="mt-2 max-h-48 max-w-full rounded object-contain" />}{src && a.contentType.startsWith("audio/") && <audio className="mt-2 w-full" controls src={src} />}{src && a.contentType.startsWith("video/") && <video className="mt-2 max-h-56 w-full rounded" controls src={src} />}{src && a.contentType === "application/pdf" && <iframe title={a.filename} src={src} className="mt-2 h-64 w-full rounded border" />}</div>; })}</div></div>}
+          </>}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
         {selectedMailbox && <div className="space-y-3"><div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p></div><Label>Signature HTML</Label><textarea className="min-h-36 w-full rounded-md border bg-background p-3 text-sm" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} /><div className="space-y-2"><p className="text-xs font-medium text-muted-foreground">Aperçu de la signature</p><iframe title="Aperçu de la signature professionnelle" sandbox="" srcDoc={signaturePreviewHtml} className="h-36 w-full rounded-md border bg-white" /></div><Button onClick={() => void updateSignature()}>Enregistrer la signature</Button></div>}
         <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><Input type="email" placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /><Input placeholder="Nom d'expéditeur" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><Button type="submit" disabled={connecting}>{connecting ? "Connexion…" : "Tester et ajouter"}</Button></form>
