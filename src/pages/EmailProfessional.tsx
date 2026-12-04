@@ -568,8 +568,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
           </CardContent>
         </Card>
-        </div>}
-      </div>
+        </div>
+      </div>}
 
       <Dialog open={!!messageDetail} onOpenChange={(value) => { if (!value) setMessageDetail(null); }}>
         <DialogContent className="flex max-h-[94dvh] w-[min(96vw,1100px)] max-w-5xl flex-col overflow-y-auto">
