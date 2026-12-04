@@ -276,6 +276,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       const result = await api("read", undefined, { mailboxId, folder, uid: String(item.uid) });
       setMessageDetail(result.message);
       setMessages((current) => current.map((m) => m.uid === item.uid ? { ...m, seen: true } : m));
+      void loadFolders();
     } catch (error: any) { toast.error(error.message); }
   };
 
@@ -453,7 +454,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <CardContent className="flex min-w-0 items-center gap-1 overflow-x-auto p-2 sm:flex-wrap sm:gap-2">
             <Button className="shrink-0 px-2 sm:px-3" title="Nouveau message" onClick={() => openCompose()}><PenSquare className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Nouveau message</span></Button>
             <div className="hidden px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:block">Dossiers</div>
-            {orderedFolders.map((f) => <div key={f.path} className="flex shrink-0 items-center gap-0.5"><Button key={f.path} variant={folder === f.path ? "secondary" : "ghost"} className="shrink-0 justify-center px-2 sm:justify-start sm:px-3" title={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}><Inbox className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">{folderLabel(f)}</span>{Number(f.total || 0) > 0 && <Badge className="ml-1" variant={Number(f.unread || 0) > 0 ? "default" : "outline"}>{f.total}</Badge>}</Button><Button size="icon" variant="ghost" title={pinnedFolders.includes(f.path) ? "Désépingler ce dossier" : "Épingler ce dossier"} className="h-8 w-7" onClick={() => togglePinnedFolder(f.path)}><Pin className={`h-3.5 w-3.5 ${pinnedFolders.includes(f.path) ? "fill-current text-primary" : "text-muted-foreground"}`} /></Button></div>)}
+            {orderedFolders.map((f) => <div key={f.path} className="flex shrink-0 items-center gap-0.5"><Button key={f.path} variant={folder === f.path ? "secondary" : "ghost"} className="shrink-0 justify-center px-2 sm:justify-start sm:px-3" title={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}><Inbox className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">{folderLabel(f)}</span>{Number(f.total || 0) > 0 && <Badge className="ml-1" variant={Number(f.unread || 0) > 0 ? "default" : "outline"}>{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>}</Button><Button size="icon" variant="ghost" title={pinnedFolders.includes(f.path) ? "Désépingler ce dossier" : "Épingler ce dossier"} className="h-8 w-7" onClick={() => togglePinnedFolder(f.path)}><Pin className={`h-3.5 w-3.5 ${pinnedFolders.includes(f.path) ? "fill-current text-primary" : "text-muted-foreground"}`} /></Button></div>)}
             <Button variant={tab === "drafts" ? "secondary" : "ghost"} className="shrink-0 justify-center px-2 sm:justify-start sm:px-3" title="Brouillons" onClick={() => { setTab("drafts"); void loadQueues(); }}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillons</span><Badge className="ml-1" variant="outline">{drafts.length}</Badge></Button>
             <Button variant={tab === "scheduled" ? "secondary" : "ghost"} className="shrink-0 justify-center px-2 sm:justify-start sm:px-3" title="Messages en attente d’envoi" onClick={() => { setTab("scheduled"); void loadQueues(); }}><Clock3 className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">En attente</span><Badge className="ml-1" variant="outline">{scheduled.length}</Badge></Button>
           </CardContent>
@@ -490,7 +491,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
                 <Button size="sm" variant="outline" onClick={() => openCompose(messageDetail, "all")}><ReplyAll className="mr-1 h-4 w-4" />À tous</Button>
                 <Button size="sm" variant="outline" onClick={() => openCompose(messageDetail, "forward")}><Forward className="mr-1 h-4 w-4" />Transférer</Button>
                 <Button size="sm" variant="outline" onClick={() => openCompose(messageDetail, "forward")}><Users className="mr-1 h-4 w-4" />Ajouter un destinataire</Button>
-                <Select defaultValue="move" onValueChange={moveMessage}><SelectTrigger className="h-9 w-[145px]"><MoveRight className="mr-1 h-4 w-4" /><SelectValue placeholder="Déplacer vers" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select>
+                <Select onValueChange={moveMessage}><SelectTrigger className="h-9 w-[145px]"><MoveRight className="mr-1 h-4 w-4" /><SelectValue placeholder="Déplacer vers" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select>
                 <Button size="sm" variant="destructive" onClick={() => void deleteMessage()}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>
               </div>
             </div>
