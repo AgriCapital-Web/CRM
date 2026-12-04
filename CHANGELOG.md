@@ -20,7 +20,8 @@
 ### Version et qualité
 - Version applicative et manifeste PWA alignés sur 2.0.4.
 - Cache du service worker renouvelé pour éviter de conserver les anciens fichiers.
-- Audit de dépendances et contrôles de livraison en cours.
+- Audit npm à zéro vulnérabilité après mise à niveau des dépendances et suppression des paquets obsolètes.
+- TypeScript, tests, lint et compilation de production validés.
 
 
 Ce journal est maintenu à chaque livraison. Chaque entrée précise les changements fonctionnels, les éventuelles migrations, les vérifications et le statut de production.
