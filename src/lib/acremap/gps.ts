@@ -365,7 +365,6 @@ export function runCalibration(
       },
       { enableHighAccuracy: true, maximumAge: 1_500, timeout: 12_000 },
     );
-    timer = setTimeout(finish, durationMs);
   });
 }
 
