@@ -155,7 +155,7 @@ export default function AgriCapitalConnect() {
   const loadMeetings = useCallback(async () => {
     const { data, error } = await (supabase as any).from("internal_meetings")
       .select("id,title,description,agenda,starts_at,ends_at,status,provider,provider_room_id,join_url,created_by_profile_id")
-      .order("starts_at", { ascending: true }).limit(100);
+      .order("starts_at", { ascending: false }).limit(500);
     if (error) { console.error(error); setMeetings([]); return; }
     const rows = (data || []) as Meeting[];
     setMeetings(rows);
