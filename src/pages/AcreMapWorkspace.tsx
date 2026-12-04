@@ -295,7 +295,7 @@ export default function AcreMapWorkspace() {
     setSaving(true);
     try {
       const reference = `ACR-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${String(selectedParcel.id).slice(0, 6).toUpperCase()}-${crypto.randomUUID().slice(0, 5).toUpperCase()}`;
-      const allocatedM2 = plan.lots.reduce((sum, lot) => sum + lot.reelM2, 0) + plan.voies.reduce((sum, voie) => sum + (voie.areaM2 || 0), 0);
+      const allocatedM2 = plan.lots.reduce((sum, lot) => sum + lot.reelM2, 0) + plan.voies.reduce((sum, voie) => sum + (voie.geo && voie.geo.length >= 3 ? polygonAreaM2(voie.geo) : 0), 0);
       const resultPayload = {
         ...plan,
         allocatedM2,
@@ -412,7 +412,7 @@ export default function AcreMapWorkspace() {
                 {canMeasure && <Button size="sm" onClick={capturePoint} disabled={capturing || tracking}><Crosshair className="mr-1.5 h-4 w-4" />{capturing ? `${captureProgress.current}/${captureProgress.target}` : "Capturer sommet"}</Button>}
                 {canMeasure && points.length > 0 && <Button size="icon" variant="outline" title="Annuler le dernier sommet" onClick={undoPoint}><Trash2 className="h-4 w-4" /></Button>}
                 {canMeasure && points.length >= 3 && <Button size="sm" variant="secondary" onClick={finishMeasurement}><CheckCircle2 className="mr-1.5 h-4 w-4" />Fermer le contour</Button>}
-                {canMeasure && points.length >= 3 && <Button size="icon" size="sm" variant="outline" title="Exporter les coordonnées" onClick={exportCoordinates}><Download className="h-4 w-4" /></Button>}
+                {canMeasure && points.length >= 3 && <Button size="sm" variant="outline" title="Exporter les coordonnées" onClick={exportCoordinates}><Download className="h-4 w-4" /></Button>}
               </div>
             </div>
           </Card>
