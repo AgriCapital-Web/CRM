@@ -1913,6 +1913,153 @@ serve(async (req) => {
         })),
       });
     }
+    if (mode === "manual_send") {
+      const authHeader = req.headers.get("Authorization") || "";
+      if (!authHeader.startsWith("Bearer ")) return json(req, { error: "Authentification requise" }, 401);
+      const { data: authData, error: authError } = await admin.auth.getUser(authHeader.slice(7));
+      const actor = authData?.user;
+      if (authError || !actor) return json(req, { error: "Session invalide" }, 401);
+
+      const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", actor.id);
+      const allowedRoles = new Set([
+        "pdg", "dg", "admin", "super_admin", "responsable_operations",
+        "responsable_commercial", "chef_equipe_commercial", "service_client",
+        "chef_equipe_service_client", "responsable_marketing",
+        "responsable_relation_client", "responsable_investisseurs",
+      ]);
+      const canSendDirect = (roles || []).some((row) => allowedRoles.has(String(row.role)));
+      if (!canSendDirect) return json(req, { error: "Vous ne disposez pas des droits d'envoi direct." }, 403);
+
+      const content = String(body.content || "").trim();
+      const subject = String(body.subject || "Message AgriCapital").slice(0, 160);
+      const requestId = String(body.request_id || crypto.randomUUID()).replace(/[^a-zA-Z0-9:_-]/g, "").slice(0, 100);
+      const channels = [...new Set((Array.isArray(body.channels) ? body.channels : [body.channel])
+        .map((value: unknown) => String(value || "").trim().toLowerCase())
+        .filter((value: string) => ["whatsapp", "email", "sms"].includes(value)))];
+      const rawRecipients = Array.isArray(body.recipients) ? body.recipients.slice(0, 100) : [];
+      if (!content || Array.from(content).length > 5000) return json(req, { error: "Le message doit contenir entre 1 et 5 000 caractères." }, 400);
+      if (!channels.length) return json(req, { error: "Sélectionnez au moins un canal." }, 400);
+      if (!rawRecipients.length) return json(req, { error: "Ajoutez au moins un destinataire." }, 400);
+
+      const { data: directoryRows, error: directoryError } = await admin.rpc(
+        "notification_resolve_recipients",
+        { _criteres: { audience: "tous" } },
+      );
+      if (directoryError) throw directoryError;
+      const directory = new Map<string, any>();
+      for (const row of (directoryRows || []) as any[]) {
+        directory.set(String(row.source_type) + ":" + String(row.source_id), row);
+      }
+
+      const contacts: Contact[] = [];
+      const rejected: string[] = [];
+      for (const input of rawRecipients) {
+        const sourceType = String(input?.source_type || "manual");
+        const sourceId = String(input?.source_id || "");
+        let row: any = null;
+        if (sourceType !== "manual" && sourceId) {
+          row = directory.get(sourceType + ":" + sourceId);
+          if (!row) { rejected.push(String(input?.nom_complet || sourceId)); continue; }
+        }
+        const email = String(row?.email ?? input?.email ?? "").trim().toLowerCase();
+        const telephone = String(row?.telephone ?? input?.telephone ?? input?.phone ?? "").trim();
+        const whatsapp = String(row?.telephone ?? input?.whatsapp ?? input?.telephone ?? input?.phone ?? "").trim();
+        const name = String(row?.nom_complet ?? input?.nom_complet ?? input?.name ?? email ?? telephone ?? "Contact").trim();
+        if (!email && !telephone && !whatsapp) { rejected.push(name || "Destinataire sans coordonnées"); continue; }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { rejected.push(name + " (e-mail invalide)"); continue; }
+        const contact: Contact = {
+          source_type: row?.source_type || "manual",
+          source_id: row?.source_id || crypto.randomUUID(),
+          nom_complet: name || "Contact",
+          email: email || null,
+          telephone: telephone || whatsapp || null,
+          whatsapp: whatsapp || telephone || null,
+          role_code: row?.role_code || null,
+          offre_id: row?.offre_id || null,
+          offre_code: row?.offre_code || null,
+          offre_nom: row?.offre_nom || null,
+        };
+        contacts.push(contact);
+      }
+      if (!contacts.length) return json(req, { error: "Aucun destinataire valide.", rejected }, 400);
+
+      const rawAttachments = Array.isArray(body.media_attachments) ? body.media_attachments : [];
+      if (rawAttachments.length > 6) return json(req, { error: "Six pièces jointes maximum par message." }, 400);
+      const allowedMime = /^image\/(jpeg|png)$/i;
+      const mediaAttachments: MediaAttachment[] = [];
+      for (const item of rawAttachments) {
+        if (!item || typeof item.path !== "string" || typeof item.name !== "string" || typeof item.mimeType !== "string") {
+          return json(req, { error: "Pièce jointe invalide." }, 400);
+        }
+        if (item.bucket && item.bucket !== "notification-media") return json(req, { error: "Bucket de pièce jointe non autorisé." }, 400);
+        if (!item.path.startsWith(`${actor.id}/`) || item.path.includes("..")) return json(req, { error: "Accès refusé à une pièce jointe." }, 403);
+        if (!allowedMime.test(item.mimeType)) return json(req, { error: `Type de fichier non pris en charge : ${item.name}` }, 400);
+        mediaAttachments.push({ bucket: "notification-media", path: item.path, name: item.name.slice(0, 180), mimeType: item.mimeType, size: Number(item.size) || undefined });
+      }
+
+      const routingPolicy = await getNotificationRoutingPolicy();
+      const groups = new Map<string, Contact[]>();
+      const addToGroup = (channel: string, contact: Contact) => {
+        const current = groups.get(channel) || [];
+        current.push(contact);
+        groups.set(channel, current);
+      };
+      for (const contact of contacts) {
+        if (channels.includes("email") && contact.email) addToGroup("email", contact);
+        if (channels.includes("sms") || channels.includes("whatsapp")) {
+          const phone = phoneCandidates(contact).length > 0;
+          if (!phone) { rejected.push(`${contact.nom_complet} (téléphone absent)`); continue; }
+          const selectedPhoneChannel = channels.includes("sms") && channels.includes("whatsapp")
+            ? resolveAutomaticChannel(contact, routingPolicy)
+            : channels.includes("whatsapp") ? "whatsapp" : "sms";
+          if (!selectedPhoneChannel) { rejected.push(`${contact.nom_complet} (numéro non routable)`); continue; }
+          if (selectedPhoneChannel === "whatsapp" && !selectedWhatsAppNumber(contact)) {
+            rejected.push(`${contact.nom_complet} (WhatsApp absent)`);
+            continue;
+          }
+          addToGroup(selectedPhoneChannel, selectedPhoneChannel === "whatsapp" ? routedWhatsAppContact(contact, routingPolicy) : contact);
+        }
+      }
+
+      const results: Array<Record<string, unknown>> = [];
+      let totalSent = 0;
+      let totalFailed = 0;
+      for (const [channel, channelContacts] of groups.entries()) {
+        if (!channelContacts.length) continue;
+        if (channel === "sms" && mediaAttachments.length) {
+          rejected.push("Pièces jointes ignorées pour le canal SMS");
+        }
+        const maxLength = channel === "sms" ? routingPolicy.sms_max_characters : channel === "whatsapp" ? 250 : 5000;
+        const normalizedContent = brandAutomatedMessage(content, channel === "email" ? "email" : channel, maxLength);
+        const effectiveLength = Array.from(normalizedContent).length;
+        if (!normalizedContent || effectiveLength > maxLength) {
+          return json(req, { error: `Le message dépasse la limite de ${maxLength} caractères pour ${channel}.`, channel, rejected }, 400);
+        }
+        if (channel === "whatsapp") assertWhatsAppLength(normalizedContent);
+        const eventKey = `manual-send:${requestId}:${channel}`;
+        const result = await deliver({
+          canal: channel,
+          subject,
+          content: normalizedContent,
+          contacts: channelContacts,
+          eventKey,
+          mediaAttachments: channel === "sms" ? [] : mediaAttachments,
+          context: { source: "manual_send", request_id: requestId, actor_id: actor.id },
+        });
+        totalSent += Number(result.sent || 0);
+        totalFailed += Number(result.failed || 0);
+        results.push({ channel, sent: result.sent || 0, failed: result.failed || 0, recipients: channelContacts.length });
+      }
+      return json(req, {
+        ok: totalSent > 0,
+        requestId,
+        recipients: contacts.length,
+        sent: totalSent,
+        failed: totalFailed,
+        results,
+        rejected,
+      }, totalSent > 0 ? 200 : 502);
+    }
     if (mode === "manual_contact") {
       const leadId = String(body.lead_id || "").trim();
       let channel = String(body.channel || "");
