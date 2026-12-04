@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Bell, Mail, MessageSquare, Send, Users, Zap, RefreshCw, Plus, Eye, Smartphone, CheckCircle2, AlertTriangle, PhoneCall, Paperclip, FileText, Image as ImageIcon, X, MoreHorizontal, Pencil, Play, Pause, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import ConfigurationSenndo from "@/pages/parametres/ConfigurationSenndo";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type Segment = { id: string; code: string; nom: string; description: string | null; criteres: Record<string, unknown>; actif: boolean };
 type Campaign = {
@@ -195,6 +196,8 @@ async function convertToSenndoImage(file: File): Promise<File> {
 }
 
 const GestionNotifications = () => {
+  const { can } = usePermissions();
+  const canSendDirect = can("marketing.manage_campaigns");
   const [segments, setSegments] = useState<Segment[]>([]);
   const [templates, setTemplates] = useState<NotificationTemplate[]>([]);
   const [campaignDialogOpen, setCampaignDialogOpen] = useState(false);
@@ -232,6 +235,18 @@ const GestionNotifications = () => {
   const [selectedRecipients, setSelectedRecipients] = useState<Array<{source_type:string;source_id:string}>>([]);
   const [recipientLoading, setRecipientLoading] = useState(false);
   const [recipientTypes, setRecipientTypes] = useState<string[]>([]);
+  const [directDialogOpen, setDirectDialogOpen] = useState(false);
+  const [directSubject, setDirectSubject] = useState("");
+  const [directContent, setDirectContent] = useState("");
+  const [directChannels, setDirectChannels] = useState<string[]>(["email"]);
+  const [directSearch, setDirectSearch] = useState("");
+  const [directTypes, setDirectTypes] = useState<string[]>([]);
+  const [directSelectedRecipients, setDirectSelectedRecipients] = useState<Array<{source_type:string;source_id:string}>>([]);
+  const [directManualRecipients, setDirectManualRecipients] = useState<any[]>([]);
+  const [directManualName, setDirectManualName] = useState("");
+  const [directManualEmail, setDirectManualEmail] = useState("");
+  const [directManualPhone, setDirectManualPhone] = useState("");
+  const [directSending, setDirectSending] = useState(false);
   const [campaignPendingFiles, setCampaignPendingFiles] = useState<File[]>([]);
   const [automationPendingFiles, setAutomationPendingFiles] = useState<File[]>([]);
 
@@ -368,13 +383,79 @@ const GestionNotifications = () => {
 
   useEffect(() => { void checkProviders(); }, []);
 
-  const openRecipientPicker = async () => {
-    setRecipientPickerOpen(true);
+  const loadRecipientDirectory = async () => {
     if (recipientDirectory.length) return;
     setRecipientLoading(true);
-    try { const data = await callDispatch({ mode: "recipient_directory" }); setRecipientDirectory(data.contacts || []); }
-    catch (error: any) { toast.error(error.message || "Impossible de charger les destinataires"); }
-    finally { setRecipientLoading(false); }
+    try {
+      const data = await callDispatch({ mode: "recipient_directory" });
+      setRecipientDirectory(Array.isArray(data.contacts) ? data.contacts : []);
+    } catch (error: any) {
+      toast.error(error.message || "Impossible de charger les destinataires");
+    } finally {
+      setRecipientLoading(false);
+    }
+  };
+
+  const openRecipientPicker = async () => {
+    setRecipientPickerOpen(true);
+    await loadRecipientDirectory();
+  };
+
+  const openDirectDialog = async () => {
+    if (!canSendDirect) return;
+    setDirectDialogOpen(true);
+    await loadRecipientDirectory();
+  };
+
+  const addDirectManualRecipient = () => {
+    const email = directManualEmail.trim().toLowerCase();
+    const phone = directManualPhone.trim();
+    if (!email && !phone) return toast.error("Saisis au moins une adresse e-mail ou un numéro.");
+    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return toast.error("Adresse e-mail invalide.");
+    if (phone && phone.replace(/\\D/g, "").length < 8) return toast.error("Numéro de téléphone invalide.");
+    setDirectManualRecipients((current) => [...current, {
+      source_type: "manual", source_id: crypto.randomUUID(),
+      nom_complet: directManualName.trim() || email || phone,
+      email: email || null, telephone: phone || null, whatsapp: phone || null,
+    }]);
+    setDirectManualName("");
+    setDirectManualEmail("");
+    setDirectManualPhone("");
+  };
+
+  const sendDirectMessage = async () => {
+    if (!canSendDirect) return toast.error("Vous ne disposez pas des droits d'envoi direct.");
+    if (!directContent.trim()) return toast.error("Le message est obligatoire.");
+    if (!directChannels.length) return toast.error("Sélectionne au moins un canal.");
+    const selected = recipientDirectory.filter((contact: any) =>
+      directSelectedRecipients.some((item) => item.source_type === contact.source_type && item.source_id === contact.source_id));
+    const recipients = [...selected, ...directManualRecipients];
+    if (!recipients.length) return toast.error("Sélectionne ou ajoute au moins un destinataire.");
+    setDirectSending(true);
+    try {
+      const result = await callDispatch({
+        mode: "manual_send",
+        recipients,
+        channels: directChannels,
+        subject: directSubject.trim() || "Message AgriCapital",
+        content: directContent.trim(),
+        request_id: crypto.randomUUID(),
+      });
+      if (!result?.ok) throw new Error(result?.error || "Aucun message n'a été accepté par le fournisseur.");
+      toast.success(`${Number(result.sent) || 0} envoi(s) accepté(s) pour ${Number(result.recipients) || recipients.length} destinataire(s).`);
+      if (Array.isArray(result.rejected) && result.rejected.length) toast.warning(`${result.rejected.length} destinataire(s) ignoré(s) : coordonnées manquantes ou invalides.`);
+      setDirectDialogOpen(false);
+      setDirectSubject("");
+      setDirectContent("");
+      setDirectChannels(["email"]);
+      setDirectSelectedRecipients([]);
+      setDirectManualRecipients([]);
+      await load();
+    } catch (error: any) {
+      toast.error(error?.message || "L'envoi direct a échoué.");
+    } finally {
+      setDirectSending(false);
+    }
   };
 
   const restructureCampaignSms = async () => {
