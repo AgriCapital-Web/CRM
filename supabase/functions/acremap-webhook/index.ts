@@ -14,6 +14,40 @@ Deno.serve(async(req)=>{
  const expected=Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
  if(!safeEqual(provided,expected)) return respond({error:"invalid_signature"},401);
  let body:any;try{body=JSON.parse(raw)}catch{return respond({error:"invalid_json"},400)}
+ if(body?.event==="parcelle.upsert"){
+  const p=body.parcelle;
+  if(typeof body.event_id!=="string"||!p||typeof p.id!=="string") return respond({error:"invalid_payload"},400);
+  if(dryRun) return respond({ok:true,dry_run:true,event_id:body.event_id,parcelle_id:p.id,persisted:false});
+  const source=p.source_payload&&typeof p.source_payload==="object"?p.source_payload:{};
+  const total=Number(source.surface_totale_ha??p.declared_area??0);
+  const row={
+   id:String(p.id), id_unique:source.id_unique??String(p.id),
+   proprietaire_id:source.proprietaire_id??p.proprietaire_id??null,
+   nom:p.name??source.nom??p.code??"Parcelle AcreMap", code_parc:p.code??source.code_parc??null,
+   surface_totale_ha:Number.isFinite(Number(p.declared_area??source.surface_totale_ha??0))?Math.max(0,Number(p.declared_area??source.surface_totale_ha??0)):0,
+   surface_proprietaire_ha:Number(source.surface_proprietaire_ha??total)||0,
+   surface_agricapital_ha:Number(source.surface_agricapital_ha??0)||0,
+   surface_attribuee_ha:Number(source.surface_attribuee_ha??0)||0,
+   surface_disponible_ha:Number(source.surface_disponible_ha??total)||0,
+   district_id:source.district_id??null, region_id:source.region_id??null,
+   departement_id:source.departement_id??null, sous_prefecture_id:source.sous_prefecture_id??null,
+   village_id:source.village_id??null, village:source.village??null,
+   localisation_gps_lat:source.localisation_gps_lat??null, localisation_gps_lng:source.localisation_gps_lng??null,
+   polygone_gps:source.polygone_gps??null, duree_convention:source.duree_convention??30,
+   date_convention:p.convention_date?(String(p.convention_date).slice(0,10)):(source.date_convention??null),
+   statut:source.statut??"a_valider", notes:p.notes??source.notes??null,
+   reference_convention:source.reference_convention??null, mode_surface:source.mode_surface??"foncier",
+   plantation_partagee_activee:source.plantation_partagee_activee??false,
+   plantation_surface_cible_ha:source.plantation_surface_cible_ha??null,
+   plantation_type_culture:source.plantation_type_culture??"Palmier à huile",
+   plantation_densite_plants:source.plantation_densite_plants??143,
+   plantation_date_activation:source.plantation_date_activation??null,
+   updated_at:new Date().toISOString()
+  };
+  const {error:parcelError}=await admin.from("parcelles").upsert(row,{onConflict:"id"});
+  if(parcelError)return respond({error:"parcel_upsert_failed"},500);
+  return respond({ok:true,event_id:body.event_id,parcelle_id:p.id,persisted:true});
+ }
  if(body?.event!=="morcellement.published"||typeof body.event_id!=="string"||!body.plan||!Array.isArray(body.lots)) return respond({error:"invalid_payload"},400);
  const plan=body.plan, planId=String(plan.id??"");if(!planId)return respond({error:"missing_plan_id"},400);
  if(dryRun) return respond({ok:true,dry_run:true,event_id:body.event_id,plan_id:planId,lots_received:body.lots.length,persisted:false});
