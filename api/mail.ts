@@ -283,10 +283,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "cancel-scheduled") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
-      const { error } = await client.from("mail_scheduled_messages").update({ status: "cancelled", updated_at: new Date().toISOString() })
-        .eq("id", String(body.id || "")).eq("owner_user_id", user.id).eq("status", "scheduled");
+      const { data, error } = await client.from("mail_scheduled_messages").update({ status: "cancelled", updated_at: new Date().toISOString() })
+        .eq("id", String(body.id || "")).eq("owner_user_id", user.id).eq("status", "scheduled").gt("send_at", new Date().toISOString()).select("id").maybeSingle();
       if (error) throw error;
+      if (!data) return res.status(409).json({ error: "La fenêtre d’annulation est terminée ou le message est déjà en cours d’envoi." });
       return res.status(200).json({ ok: true });
+    }
+
+    if (action === "update-scheduled") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+      const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
+      const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
+      const subject = String(body.subject || "").trim().toLocaleUpperCase("fr-FR").slice(0, 500);
+      if (!to.length || !subject) return res.status(400).json({ error: "Un destinataire et un objet sont obligatoires." });
+      const { data: row, error: lookupError } = await client.from("mail_scheduled_messages").select("id,send_at")
+        .eq("id", String(body.id || "")).eq("owner_user_id", user.id).eq("status", "scheduled").gt("send_at", new Date().toISOString()).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!row) return res.status(409).json({ error: "Ce message n’est plus modifiable : la fenêtre de cinq minutes est terminée." });
+      const html = sanitize(String(body.html || ""));
+      const resolved = await resolveSignaturePhoto(client, user.id, html);
+      const attachments = [...(Array.isArray(body.attachments) ? body.attachments : [])] as AttachmentInput[];
+      if (resolved.attachment) attachments.push(resolved.attachment);
+      const { error } = await client.from("mail_scheduled_messages").update({
+        mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc, subject,
+        html_body: sanitize(resolved.html), text_body: String(body.text || "").slice(0, 100000),
+        attachments, updated_at: new Date().toISOString(),
+      }).eq("id", row.id).eq("owner_user_id", user.id).eq("status", "scheduled").gt("send_at", new Date().toISOString());
+      if (error) throw error;
+      return res.status(200).json({ ok: true, sendAt: row.send_at });
     }
 
     if (action === "schedule" || action === "send") {
