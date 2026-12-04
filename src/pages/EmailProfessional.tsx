@@ -423,6 +423,61 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     document.execCommand(command, false, value);
     setBodyHtml(editorRef.current?.innerHTML || "");
   };
+  const insertEditorTable = () => {
+    const rows = Math.max(1, Math.min(12, Number(window.prompt("Nombre de lignes", "3")) || 3));
+    const columns = Math.max(1, Math.min(10, Number(window.prompt("Nombre de colonnes", "3")) || 3));
+    const cells = Array.from({ length: columns }, () => '<td style="border:1px solid #94a3b8;padding:6px;min-width:72px">&nbsp;</td>').join("");
+    const table = '<table border="1" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin:8px 0"><tbody>' + Array.from({ length: rows }, () => "<tr>" + cells + "</tr>").join("") + '</tbody></table><p></p>';
+    runEditorCommand("insertHTML", table);
+  };
+  const mutateEditorTable = (action: "add-row" | "add-column" | "remove-row" | "remove-column") => {
+    const selection = window.getSelection();
+    const anchor = selection?.anchorNode instanceof Element ? selection.anchorNode : selection?.anchorNode?.parentElement;
+    const cell = anchor?.closest("td,th");
+    const table = cell?.closest("table");
+    const row = cell?.closest("tr");
+    if (!table || !cell || !row) { toast.error("Placez le curseur dans une cellule du tableau."); return; }
+    const columnIndex = Array.from(row.cells).indexOf(cell as HTMLTableCellElement);
+    if (action === "add-row") {
+      const next = table.insertRow(row.rowIndex + 1);
+      for (let i = 0; i < row.cells.length; i++) {
+        const newCell = next.insertCell();
+        newCell.setAttribute("style", "border:1px solid #94a3b8;padding:6px;min-width:72px");
+        newCell.innerHTML = "&nbsp;";
+      }
+    } else if (action === "remove-row") {
+      if (table.rows.length <= 1) { toast.error("Un tableau doit conserver au moins une ligne."); return; }
+      table.deleteRow(row.rowIndex);
+    } else if (action === "add-column") {
+      for (const currentRow of Array.from(table.rows)) {
+        const newCell = currentRow.insertCell(Math.min(columnIndex + 1, currentRow.cells.length));
+        newCell.setAttribute("style", "border:1px solid #94a3b8;padding:6px;min-width:72px");
+        newCell.innerHTML = "&nbsp;";
+      }
+    } else {
+      if (row.cells.length <= 1) { toast.error("Un tableau doit conserver au moins une colonne."); return; }
+      for (const currentRow of Array.from(table.rows)) if (currentRow.cells.length > columnIndex) currentRow.deleteCell(columnIndex);
+    }
+    setBodyHtml(editorRef.current?.innerHTML || "");
+  };
+  const toggleEditorWritingMode = () => {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) { toast.error("Sélectionnez le texte à orienter."); return; }
+    const selected = selection.anchorNode instanceof Element ? selection.anchorNode : selection.anchorNode?.parentElement;
+    const existing = selected?.closest("span[style*='writing-mode']");
+    if (existing) {
+      (existing as HTMLElement).style.removeProperty("writing-mode");
+      (existing as HTMLElement).style.removeProperty("text-orientation");
+    } else {
+      const range = selection.getRangeAt(0);
+      const span = document.createElement("span");
+      span.style.writingMode = "vertical-rl";
+      span.style.textOrientation = "mixed";
+      try { range.surroundContents(span); }
+      catch { span.append(range.extractContents()); range.insertNode(span); }
+    }
+    setBodyHtml(editorRef.current?.innerHTML || "");
+  };
   const selectDraft = (draft: any) => {
     setScheduledId(null);
     setDraftId(draft.id);
@@ -558,6 +613,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <Button type="button" size="icon" variant="ghost" title="Souligné" onClick={() => runEditorCommand("underline")}><Underline className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" title="Liste à puces" onClick={() => runEditorCommand("insertUnorderedList")}><List className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" title="Liste numérotée" onClick={() => runEditorCommand("insertOrderedList")}><ListOrdered className="h-4 w-4" /></Button>
+          <select aria-label="Style du paragraphe" defaultValue="p" className="h-8 rounded border bg-background px-2 text-xs" onChange={(event) => runEditorCommand("formatBlock", event.target.value)}><option value="p">Paragraphe</option><option value="h1">Titre 1</option><option value="h2">Titre 2</option><option value="h3">Titre 3</option></select>
+          <Button type="button" size="icon" variant="ghost" title="Aligner à gauche" onMouseDown={(e) => e.preventDefault()} onClick={() => runEditorCommand("justifyLeft")}><AlignLeft className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Centrer" onMouseDown={(e) => e.preventDefault()} onClick={() => runEditorCommand("justifyCenter")}><AlignCenter className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Aligner à droite" onMouseDown={(e) => e.preventDefault()} onClick={() => runEditorCommand("justifyRight")}><AlignRight className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Texte vertical / horizontal" onMouseDown={(e) => e.preventDefault()} onClick={toggleEditorWritingMode}><TextCursorInput className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Insérer un tableau" onMouseDown={(e) => e.preventDefault()} onClick={insertEditorTable}><TableIcon className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Ajouter une ligne" onMouseDown={(e) => e.preventDefault()} onClick={() => mutateEditorTable("add-row")}><Rows3 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Ajouter une colonne" onMouseDown={(e) => e.preventDefault()} onClick={() => mutateEditorTable("add-column")}><Columns3 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Supprimer la ligne" onMouseDown={(e) => e.preventDefault()} onClick={() => mutateEditorTable("remove-row")}><Trash2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Supprimer la colonne" onMouseDown={(e) => e.preventDefault()} onClick={() => mutateEditorTable("remove-column")}><Columns3 className="h-4 w-4 rotate-180" /></Button>
           <Button type="button" size="icon" variant="ghost" title="Lien" onClick={() => { const url = window.prompt("Adresse du lien"); if (url) runEditorCommand("createLink", url); }}><Link2 className="h-4 w-4" /></Button>
           <label title="Couleur du texte" className="flex h-8 cursor-pointer items-center gap-1 rounded px-1 text-xs hover:bg-muted"><span className="font-bold">A</span><input aria-label="Couleur du texte" type="color" className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0" onChange={(event) => runEditorCommand("foreColor", event.target.value)} /></label>
           <label title="Surlignage" className="flex h-8 cursor-pointer items-center gap-1 rounded px-1 text-xs hover:bg-muted"><span>Fond</span><input aria-label="Couleur de surlignage" type="color" className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0" onChange={(event) => runEditorCommand("hiliteColor", event.target.value)} /></label>
