@@ -369,7 +369,7 @@ const GestionRoles = () => {
       toast({ variant: "destructive", title: "Accès refusé", description: "Vous ne disposez pas de la permission requise pour cette opération." });
       return;
     }
-    const currentRole = editingCode ? roles.find((role) => role.code === editingCode) : null;
+    const currentRole = editingCode ? (roles.find((role) => role.code === editingCode) as (RoleDefinition & { actif?: boolean }) | undefined) : null;
     const code = editingCode || (roleDraft.code || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
     const nom = String(roleDraft.nom || currentRole?.nom || "").trim();
     if (!code || !nom) {
