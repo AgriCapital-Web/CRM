@@ -447,7 +447,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (!item || !item.source) return res.status(404).json({ error: "Message introuvable." });
           const parsed = await simpleParser(item.source);
           await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
-          const parsedAttachments = (parsed.attachments || []).map((a: any) => ({
+          const parsedAttachments = (parsed.attachments || []).filter((a: any) =>
+            String(a.contentDisposition || "").toLowerCase() !== "inline" && !a.cid &&
+            String(a.filename || "").toLowerCase() !== "photo-profil-agricapital"
+          ).map((a: any) => ({
             filename: a.filename || "piece-jointe", contentType: a.contentType || "application/octet-stream",
             size: a.size || a.content?.length || 0, contentBase64: a.content && a.content.length <= 5 * 1024 * 1024 ? a.content.toString("base64") : null,
           }));
