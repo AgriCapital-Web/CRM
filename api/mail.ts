@@ -276,7 +276,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "scheduled") {
       const { data, error } = await client.from("mail_scheduled_messages").select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,send_at,status,error_message,created_at")
-        .eq("owner_user_id", user.id).order("send_at", { ascending: true }).limit(100);
+        .eq("owner_user_id", user.id).eq("status", "scheduled").order("send_at", { ascending: true }).limit(100);
       if (error) throw error;
       return res.status(200).json({ messages: data || [] });
     }
