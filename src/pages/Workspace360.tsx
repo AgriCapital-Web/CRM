@@ -50,9 +50,22 @@ const ROLE_COLOR: Record<string,string> = {
  commercial:"border-l-sky-400", technicien:"border-l-teal-400", mobilisateur_foncier:"border-l-lime-600",
  superviseur_mobilisation_fonciere:"border-l-lime-700",
 };
+const ROLE_SHORT_LABEL: Record<string,string> = {
+ pdg:"PDG",dg:"DG",associe_actionnaire:"Associé",responsable_operations:"Resp. opérations",
+ manager_commercial_national:"Dir. commercial",manager_technique_national:"Dir. technique",responsable_marketing:"Resp. marketing",
+ responsable_relation_client:"Resp. relation client",responsable_financier:"Resp. financier",responsable_foncier:"Resp. foncier",
+ responsable_investisseurs:"Resp. investisseurs",responsable_agronomie:"Dir. agronomie",responsable_logistique:"Resp. logistique",
+ responsable_qualite_durabilite:"Resp. qualité",responsable_juridique_conformite:"Resp. juridique",responsable_si_data:"Resp. SI & Data",
+ responsable_transformation_industrielle:"Resp. industrie",responsable_export_negoce:"Resp. export",controleur_interne:"Contrôle interne",
+ responsable_district:"Resp. district",superviseur_mobilisation_fonciere:"Sup. foncier",responsable_pepinieres:"Resp. pépinière",
+ responsable_commercial:"Resp. commercial",responsable_technique_zone:"Resp. technique",chef_equipe_commercial:"Chef équipe commercial",
+ chef_equipe_technique:"Chef équipe technique",chef_equipe_service_client:"Chef équipe client",chef_plantation:"Chef plantation",
+ chef_pepiniere:"Chef pépinière",superviseur_recolte:"Sup. récolte",commercial:"Commercial",technicien:"Technicien",
+ mobilisateur_foncier:"Mobilisateur",service_client:"Service client",assistant_administratif:"Assistant",
+};
 function roleLabel(node:Row) {
  const code=String(node.role_code||"");
- return ROLE_LABEL[code] || (node.role_name && node.role_name.length<=22 ? node.role_name : "Collaborateur");
+ return ROLE_SHORT_LABEL[code] || (node.role_name && node.role_name.length<=18 ? node.role_name : "Collaborateur");
 }
 function OrganizationCard({node,onSelect}:{node:Row;onSelect:(node:Row)=>void}) {
  const role=String(node.role_code||"");
@@ -67,10 +80,7 @@ function OrganizationCard({node,onSelect}:{node:Row;onSelect:(node:Row)=>void}) 
    <span className="mt-0.5 block text-muted-foreground">{position}</span>
    {node.departement&&<span className="mt-1 block">{node.departement}</span>}
    {zone&&<span className="block text-muted-foreground">{zone}</span>}
-   {(node.manager_name||node.reports_to_role)&&<span className="block text-muted-foreground">Rattachement : {node.manager_name || ROLE_LABEL[String(node.reports_to_role)] || node.reports_to_role}{!node.manager_name?" · poste non pourvu":""}</span>}
-   {node.rattachement_a_verifier&&<span className="block font-medium text-amber-700">Rattachement à confirmer</span>}
-   {node.relation_rh&&<span className="block text-muted-foreground">{node.relation_rh}</span>}
-   {node.type_compte&&<span className="block text-muted-foreground">{node.type_compte}</span>}
+   {(node.manager_name||node.reports_to_role)&&<span className="block text-muted-foreground">Rattachement : {node.manager_name || ROLE_SHORT_LABEL[String(node.reports_to_role)] || node.reports_to_role}</span>}
    {node.telephone&&<span className="mt-1 block text-muted-foreground">{node.telephone}</span>}
    {node.email&&<span className="block truncate text-muted-foreground">{node.email}</span>}
   </span>
@@ -98,35 +108,35 @@ function OrganizationTree({items}:{items:Row[]}) {
  const groups=departments.map(d=>({...d,people:all.filter(n=>d.codes.includes(role(n))&&!used.has(String(n.profile_id||n.id))&&(used.add(String(n.profile_id||n.id)),true))})).filter(d=>d.people.length);
  const other=all.filter(n=>!known.has(String(n.profile_id||n.id))&&!groups.some(g=>g.people.some(p=>String(p.profile_id||p.id)===String(n.profile_id||n.id))));
  const vacant=[
-  {code:"responsable_operations",label:"Responsable des Opérations",level:"direction"},
-  {code:"manager_commercial_national",label:"Responsable Commercial National",level:"direction"},
-  {code:"manager_technique_national",label:"Responsable Technique National",level:"direction"},
-  {code:"responsable_marketing",label:"Responsable Marketing",level:"direction"},
-  {code:"responsable_relation_client",label:"Responsable Relation Client & Support",level:"direction"},
-  {code:"responsable_financier",label:"Responsable Financier",level:"direction"},
-  {code:"responsable_foncier",label:"Responsable Développement Foncier",level:"direction"},
-  {code:"responsable_investisseurs",label:"Responsable Relations Investisseurs",level:"direction"},
-  {code:"responsable_agronomie",label:"Directeur Agronomie & Plantations",level:"direction"},
-  {code:"responsable_logistique",label:"Responsable Logistique",level:"direction"},
-  {code:"responsable_qualite_durabilite",label:"Responsable Qualité, HSE & Durabilité",level:"direction"},
-  {code:"responsable_juridique_conformite",label:"Responsable Juridique & Conformité",level:"direction"},
-  {code:"responsable_si_data",label:"Responsable SI, Data & Digital",level:"direction"},
-  {code:"responsable_transformation_industrielle",label:"Responsable Transformation & Agro-industrie",level:"direction"},
-  {code:"responsable_export_negoce",label:"Responsable Export & Négoce",level:"direction"},
-  {code:"controleur_interne",label:"Contrôleur Interne & Risques",level:"direction"},
-  {code:"responsable_district",label:"Responsable de district",level:"district"},
-  {code:"superviseur_mobilisation_fonciere",label:"Superviseur de zone foncière",level:"district"},
-  {code:"responsable_pepinieres",label:"Responsable Pépinières & Plants",level:"district"},
-  {code:"responsable_commercial",label:"Responsable Commercial de Zone",level:"zone"},
-  {code:"responsable_technique_zone",label:"Responsable Technique de Zone",level:"zone"},
-  {code:"chef_equipe_commercial",label:"Chef d’équipe commercial",level:"team"},
-  {code:"chef_equipe_technique",label:"Chef d’équipe technique",level:"team"},
-  {code:"chef_equipe_service_client",label:"Chef d’équipe Relation client & Support",level:"team"},
-  {code:"chef_plantation",label:"Chef de Plantation",level:"team"},
-  {code:"chef_pepiniere",label:"Chef de Pépinière",level:"team"},
-  {code:"superviseur_recolte",label:"Superviseur Récolte & Collecte",level:"team"},
+  {code:"responsable_operations",label:"Resp. opérations",level:"direction"},
+  {code:"manager_commercial_national",label:"Dir. commercial",level:"direction"},
+  {code:"manager_technique_national",label:"Dir. technique",level:"direction"},
+  {code:"responsable_marketing",label:"Resp. marketing",level:"direction"},
+  {code:"responsable_relation_client",label:"Resp. relation client",level:"direction"},
+  {code:"responsable_financier",label:"Resp. financier",level:"direction"},
+  {code:"responsable_foncier",label:"Resp. foncier",level:"direction"},
+  {code:"responsable_investisseurs",label:"Resp. investisseurs",level:"direction"},
+  {code:"responsable_agronomie",label:"Dir. agronomie",level:"direction"},
+  {code:"responsable_logistique",label:"Resp. logistique",level:"direction"},
+  {code:"responsable_qualite_durabilite",label:"Resp. qualité",level:"direction"},
+  {code:"responsable_juridique_conformite",label:"Resp. juridique",level:"direction"},
+  {code:"responsable_si_data",label:"Resp. SI & Data",level:"direction"},
+  {code:"responsable_transformation_industrielle",label:"Resp. industrie",level:"direction"},
+  {code:"responsable_export_negoce",label:"Resp. export",level:"direction"},
+  {code:"controleur_interne",label:"Contrôle interne",level:"direction"},
+  {code:"responsable_district",label:"Resp. district",level:"district"},
+  {code:"superviseur_mobilisation_fonciere",label:"Sup. foncier",level:"district"},
+  {code:"responsable_pepinieres",label:"Resp. pépinière",level:"district"},
+  {code:"responsable_commercial",label:"Resp. commercial",level:"zone"},
+  {code:"responsable_technique_zone",label:"Resp. technique",level:"zone"},
+  {code:"chef_equipe_commercial",label:"Chef équipe commercial",level:"team"},
+  {code:"chef_equipe_technique",label:"Chef équipe technique",level:"team"},
+  {code:"chef_equipe_service_client",label:"Chef équipe client",level:"team"},
+  {code:"chef_plantation",label:"Chef plantation",level:"team"},
+  {code:"chef_pepiniere",label:"Chef pépinière",level:"team"},
+  {code:"superviseur_recolte",label:"Sup. récolte",level:"team"},
  ];
- const VacantCard=({item}:{item:{code:string;label:string}})=><div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-lg border border-dashed bg-muted/30 px-2 py-1.5 text-left"><div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">{ROLE_LABEL[item.code]?.slice(0,3)||"—"}</div><div className="min-w-0"><p className="truncate text-[11px] font-semibold">{item.label}</p><p className="text-[10px] text-muted-foreground">Poste non occupé · à pourvoir</p></div></div>;
+ const VacantCard=({item}:{item:{code:string;label:string}})=><div className="flex min-h-[46px] min-w-0 items-center gap-2 rounded-lg border border-dashed bg-muted/30 px-2 py-1.5 text-left" title={item.label}><div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold text-muted-foreground">?</div><p className="truncate text-[11px] font-semibold">{ROLE_SHORT_LABEL[item.code] || item.label}</p></div>;
  const vacancies=(level:string,occupied:Row[])=>vacant.filter(v=>v.level===level&&!occupied.some(n=>role(n)===v.code));
  const Cards=({people,columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}:{people:Row[];columns?:string})=><div className={`grid min-w-0 ${columns} gap-1.5 sm:gap-2`}>{people.map(n=><OrganizationCard key={String(n.profile_id||n.id)} node={n} onSelect={setSelectedNode}/>)}</div>;
  const Heading=({children}:{children:string})=><h3 className="text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:text-xs">{children}</h3>;
@@ -138,13 +148,13 @@ function OrganizationTree({items}:{items:Row[]}) {
   <div className="mx-auto w-full max-w-xs space-y-1.5"><Heading>Direction générale</Heading>{dg.length?<Cards people={dg} columns="grid-cols-1"/>:<VacantCard item={{code:"dg",label:"Directeur Général"}}/>}</div>
   {associates.length>0&&<div className="mx-auto max-w-2xl rounded-lg border bg-muted/20 p-2"><Heading>Associés / Actionnaires · Gouvernance</Heading><Cards people={associates} columns="grid-cols-2 sm:grid-cols-4"/></div>}
   <Connector/>
-  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Directions et fonctions rattachées à la Direction générale</Heading><RowCards people={executive} empty={vacancies("direction",executive)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"/></section>
+  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Direction & fonctions</Heading><RowCards people={executive} empty={vacancies("direction",executive)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"/></section>
   <Connector/>
-  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Responsables territoriaux et de filières</Heading><RowCards people={districts} empty={vacancies("district",districts)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
+  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Territoires & filières</Heading><RowCards people={districts} empty={vacancies("district",districts)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
   <Connector/>
-  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Responsables de zone · sous l’autorité du RD</Heading><RowCards people={zones} empty={vacancies("zone",zones)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
+  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Responsables de zone</Heading><RowCards people={zones} empty={vacancies("zone",zones)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
   <Connector/>
-  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Chefs d’équipe et responsables terrain</Heading><RowCards people={teams} empty={vacancies("team",teams)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
+  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Équipes terrain</Heading><RowCards people={teams} empty={vacancies("team",teams)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
   {groups.length>0&&<div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">{groups.map(g=><section key={g.id} className="min-w-0 space-y-1.5 rounded-xl border p-2"><Heading>{g.title}</Heading><Cards people={g.people} columns="grid-cols-2 sm:grid-cols-3"/></section>)}</div>}
   {other.length>0&&<section className="space-y-1.5 rounded-xl border p-2"><Heading>Autres fonctions</Heading><Cards people={other}/></section>}
   <Dialog open={!!selectedNode} onOpenChange={open=>!open&&setSelectedNode(null)}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>{selectedNode?.employee_name||selectedNode?.nom_complet||"Fiche collaborateur"}</DialogTitle></DialogHeader>{selectedNode&&<div className="space-y-3 text-sm"><div className="flex items-center gap-3"><GenderAvatar src={selectedNode.employee_photo_url} gender={selectedNode.employee_gender} alt={selectedNode.employee_name||"Collaborateur"} className="h-14 w-14"/><div><p className="font-semibold">{roleLabel(selectedNode)}</p><p className="text-xs text-muted-foreground">{selectedNode.poste||selectedNode.role_name||""}</p></div></div><div className="grid grid-cols-2 gap-2">{([["Département",selectedNode.departement],["Zone",[selectedNode.district_name,selectedNode.region_name].filter(Boolean).join(" · ")],["Téléphone",selectedNode.telephone],["E-mail",selectedNode.email]] as [string,any][]).filter(([,v])=>v).map(([label,value])=><div key={label} className="min-w-0 rounded-md bg-muted/60 p-2"><p className="text-[10px] text-muted-foreground">{label}</p><p className="break-words text-xs font-medium">{String(value)}</p></div>)}</div></div>}</DialogContent></Dialog>
