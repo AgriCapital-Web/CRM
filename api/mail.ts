@@ -347,15 +347,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const imapConnection = await connectImap(mailbox, password);
     const imap = imapConnection.imap;
     if (action === "empty-trash") {
-      const boxes = await imap.list({ listOnly: true });
-      const trash = boxes.find((box: any) => box.specialUse === "\\Trash") || boxes.find((box: any) => /^(trash|corbeille|deleted items)$/i.test(String(box.name || box.path)));
-      if (!trash) return res.status(404).json({ error: "Le dossier Corbeille est introuvable sur ce serveur." });
-      const trashLock = await imap.getMailboxLock(trash.path);
       try {
-        const uids = await imap.search({ all: true }, { uid: true });
-        if (uids?.length) await imap.messageDelete(uids, { uid: true });
-        return res.status(200).json({ deleted: uids?.length || 0 });
-      } finally { trashLock.release(); }
+        const boxes = await imap.list({ listOnly: true });
+        const trash = boxes.find((box: any) => box.specialUse === "\\Trash") || boxes.find((box: any) => /^(trash|corbeille|deleted items)$/i.test(String(box.name || box.path)));
+        if (!trash) return res.status(404).json({ error: "Le dossier Corbeille est introuvable sur ce serveur." });
+        const trashLock = await imap.getMailboxLock(trash.path);
+        try {
+          const uids = await imap.search({ all: true }, { uid: true });
+          if (uids?.length) await imap.messageDelete(uids, { uid: true });
+          return res.status(200).json({ deleted: uids?.length || 0 });
+        } finally { trashLock.release(); }
+      } finally { await closeImap(imap); }
     }
     if (imapConnection.host !== mailbox.imap_host) {
       const { error: hostUpdateError } = await client.from("mailbox_connections")
