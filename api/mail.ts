@@ -409,7 +409,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               const rawDate = item.internalDate || item.envelope?.date || parsed?.date || new Date();
               const messageDate = rawDate instanceof Date ? rawDate : new Date(rawDate);
               messages.push({ uid: item.uid, subject: item.envelope?.subject || parsed?.subject || "(Sans objet)",
-                from: addressText(parsed?.from) || addressText(item.envelope?.from), date: messageDate.toISOString(),
+                from: addressText(parsed?.from) || addressText(item.envelope?.from), to: addressText(parsed?.to) || addressText(item.envelope?.to), cc: addressText(parsed?.cc) || addressText(item.envelope?.cc), date: messageDate.toISOString(),
                 snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []) });
             }
           }
