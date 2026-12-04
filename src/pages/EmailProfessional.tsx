@@ -13,7 +13,8 @@ import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, C
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
-type MailItem = { uid: number; subject: string; from: string; date: string; snippet: string; seen: boolean };
+type MailItem = { uid: number; subject: string; from: string; date: string; snippet: string; seen: boolean; flags?: string[] };
+type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null };
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
 type FilePayload = { filename: string; contentType: string; contentBase64: string };
@@ -66,6 +67,13 @@ const fileToBase64 = async (file: File): Promise<FilePayload> => {
 };
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
+const classifyMail = (item: MailItem): MailCategory => {
+  const text = [item.from, item.subject, item.snippet].join(" ").toLocaleLowerCase("fr-FR");
+  if ((item.flags || []).includes("\\\\Flagged") || /urgent|prioritaire|action requise|important|immédiat/.test(text)) return "urgent";
+  if (/newsletter|promotion|promos|offre spéciale|réduction|remise|soldes|marketing|désabonner/.test(text)) return "promotions";
+  if (/no.?reply|noreply|notification|alerte automatique|automated|robot@/.test(text)) return "notifications";
+  return "primary";
+};
 const profilePhotoPath = (value: string) => {
   const clean = value.split("?")[0];
   const marker = "/photos-profils/";
@@ -104,6 +112,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [loading, setLoading] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [tab, setTab] = useState("inbox");
+  const [mailCategory, setMailCategory] = useState<MailCategory>("primary");
   const [scheduled, setScheduled] = useState<any[]>([]);
   const [drafts, setDrafts] = useState<any[]>([]);
   const [composeOpen, setComposeOpen] = useState(false);
@@ -343,6 +352,13 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   const filteredMessages = useMemo(() => messages.filter((m) => [m.from, m.subject, m.snippet].join(" ").toLowerCase().includes(search.toLowerCase())), [messages, search]);
+  const visibleMessages = useMemo(() => filteredMessages.filter(item => classifyMail(item) === mailCategory), [filteredMessages, mailCategory]);
+  const categoryCounts = useMemo(() => ({
+    primary: messages.filter(item => classifyMail(item) === "primary").length,
+    notifications: messages.filter(item => classifyMail(item) === "notifications").length,
+    promotions: messages.filter(item => classifyMail(item) === "promotions").length,
+    urgent: messages.filter(item => classifyMail(item) === "urgent").length,
+  }), [messages]);
   const runEditorCommand = (command: string, value?: string) => {
     editorRef.current?.focus();
     document.execCommand(command, false, value);
@@ -423,10 +439,13 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <Card className="min-w-0 overflow-hidden">
           <CardHeader className="border-b p-3 sm:p-4"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><CardTitle className="text-base">{tab === "drafts" ? "Brouillons" : tab === "scheduled" ? "Envois programmés" : folderLabel(folders.find((item) => item.path === folder) || { path: folder })}</CardTitle><div className="flex items-center gap-2"><div className="relative min-w-0 flex-1 sm:w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-8" placeholder="Rechercher dans les messages" value={search} onChange={(e) => setSearch(e.target.value)} /></div>{folders.some((item) => item.path === folder && item.specialUse === "\\\\Trash") && <Button size="sm" variant="destructive" onClick={() => void emptyTrash()}><Trash2 className="mr-1 h-4 w-4" /><span className="hidden sm:inline">Vider la corbeille</span></Button>}<Button size="icon" variant="outline" title="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button></div></div></CardHeader>
           <CardContent className="min-w-0 p-0">
+            {tab === "inbox" && <div className="flex min-w-0 gap-1 overflow-x-auto border-b p-2">
+              {([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="sm" variant={mailCategory === item.id ? "secondary" : "ghost"} className="shrink-0" onClick={() => setMailCategory(item.id)}>{item.label}<Badge className="ml-1" variant="outline">{categoryCounts[item.id]}</Badge></Button>)}
+            </div>}
             <div className="min-w-0 border-b md:border-b-0 md:border-r">
               {tab === "drafts" ? <div className="divide-y">{drafts.map((d) => <button key={d.id} className="w-full p-3 text-left hover:bg-muted/50" onClick={() => selectDraft(d)}><div className="font-medium">{d.subject || "(Sans objet)"}</div><div className="truncate text-xs text-muted-foreground">{(d.to_addresses || []).join(", ")}</div><div className="text-xs text-muted-foreground">{formatDate(d.updated_at)}</div></button>)}{!drafts.length && <p className="p-5 text-sm text-muted-foreground">Aucun brouillon.</p>}</div>
               : tab === "scheduled" ? <div className="divide-y">{scheduled.map((s) => <div key={s.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words font-semibold">{s.subject || "(Sans objet)"}</p><p className="truncate text-xs text-muted-foreground">À : {(s.to_addresses || []).join(", ")} · {formatDate(s.send_at)}</p><Badge variant={s.status === "scheduled" ? "secondary" : "outline"}>{s.status === "scheduled" ? "En attente d’envoi" : s.status === "cancelled" ? "Annulé" : s.status}</Badge></div>{s.status === "scheduled" && <div className="flex shrink-0 gap-1"><Button size="sm" variant="outline" onClick={() => editScheduled(s)}>Modifier</Button><Button size="sm" variant="ghost" onClick={() => void cancelScheduled(s.id)}>Annuler</Button></div>}</div>)}{!scheduled.length && <p className="p-5 text-sm text-muted-foreground">Aucun envoi programmé.</p>}</div>
-              : <div className="divide-y">{filteredMessages.map((m) => <button key={m.uid} onClick={() => void openMessage(m)} className={`w-full min-w-0 p-3 text-left transition-colors hover:bg-muted/50 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><div className="flex items-center justify-between gap-2"><span className={`truncate text-sm ${m.seen ? "font-normal" : "font-semibold"}`}>{m.from}</span>{!m.from.toLowerCase().includes("@agricapital.ci") && <Badge variant="outline" className="shrink-0 text-[9px]">Externe</Badge>}<span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className={`truncate text-sm ${m.seen ? "" : "font-semibold"}`}>{m.subject}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button>)}{!filteredMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : "Aucun message dans ce dossier."}</p>}</div>}
+              : <div className="divide-y">{visibleMessages.map((m) => <button key={m.uid} onClick={() => void openMessage(m)} className={`w-full min-w-0 p-3 text-left transition-colors hover:bg-muted/50 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><div className="flex items-center justify-between gap-2"><span className={`truncate text-sm ${m.seen ? "font-normal" : "font-semibold"}`}>{m.from}</span>{!m.from.toLowerCase().includes("@agricapital.ci") && <Badge variant="outline" className="shrink-0 text-[9px]">Externe</Badge>}<span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className={`truncate text-sm ${m.seen ? "" : "font-semibold"}`}>{m.subject}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button>)}{!visibleMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie."}</p>}</div>}
             </div>
 
           </CardContent>
