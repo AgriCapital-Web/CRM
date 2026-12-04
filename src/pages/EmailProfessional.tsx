@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, Users, Pin } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, Users, Pin, AlignLeft, AlignCenter, AlignRight, Table as TableIcon, Rows3, Columns3, Heading1, Heading2, TextCursorInput } from "lucide-react";
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
@@ -24,7 +24,7 @@ const profileMailName = (person: any) => {
   const fullParts = String(person?.nom_complet || "").trim().split(/\s+/).filter(Boolean);
   const lastFirstName = firstNames.at(-1) || fullParts.at(-2) || fullParts.at(-1) || "AgriCapital";
   const surname = String(person?.nom || fullParts.at(-1) || "").trim().toLocaleUpperCase("fr-FR");
-  return surname ? lastFirstName + "_" + surname : String(person?.nom_complet || lastFirstName);
+  return surname ? lastFirstName + " " + surname : String(person?.nom_complet || lastFirstName);
 };
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
 const isValidAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addressOnly(value));
@@ -32,7 +32,7 @@ const hasExternalAddress = (value: string) => { const addresses: string[] = valu
 function RecipientField({ label, value, onChange, contacts, placeholder }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string }) {
   const [draft, setDraft] = useState("");
   const tokens = value.split(/[;,\n]/).map(v => v.trim()).filter(Boolean);
-  const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 6);
+  const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).sort((a, b) => profileMailName(a).localeCompare(profileMailName(b), "fr", { sensitivity: "base" })).slice(0, 8);
   const add = (raw: string) => {
     const candidates = raw.split(/[;,\n]/).map(part => addressOnly(part).toLowerCase()).filter(isValidAddress);
     const existing = tokens.map(addressOnly).map(v => v.toLowerCase());
@@ -68,6 +68,35 @@ const fileToBase64 = async (file: File): Promise<FilePayload> => {
   return { filename: file.name, contentType: file.type || "application/octet-stream", contentBase64: btoa(binary) };
 };
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const applyWhatsAppMarkup = (html: string) => {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  for (const node of nodes) {
+    if (!node.parentElement || node.parentElement.closest("a,code,pre,script,style")) continue;
+    const value = node.nodeValue || "";
+    const pattern = /\*([^*\n]+)\*|_([^_\n]+)_/g;
+    let match: RegExpExecArray | null;
+    let cursor = 0;
+    const fragment = document.createDocumentFragment();
+    let changed = false;
+    while ((match = pattern.exec(value))) {
+      changed = true;
+      if (match.index > cursor) fragment.append(document.createTextNode(value.slice(cursor, match.index)));
+      const element = document.createElement(match[1] ? "strong" : "em");
+      element.textContent = match[1] || match[2];
+      fragment.append(element);
+      cursor = match.index + match[0].length;
+    }
+    if (changed) {
+      if (cursor < value.length) fragment.append(document.createTextNode(value.slice(cursor)));
+      node.replaceWith(fragment);
+    }
+  }
+  return template.innerHTML;
+};
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
 const classifyMail = (item: MailItem): MailCategory => {
   const text = [item.from, item.subject, item.snippet].join(" ").toLocaleLowerCase("fr-FR");
@@ -78,20 +107,20 @@ const classifyMail = (item: MailItem): MailCategory => {
 };
 const profilePhotoPath = (value: string) => {
   const clean = value.split("?")[0];
-  const marker = "/photos-profils/";
-  const index = clean.indexOf(marker);
-  if (index >= 0) return decodeURIComponent(clean.slice(index + marker.length));
+  const marker = clean.match(/\/(?:photos-profils|account-request-photos|cartes-personnel)\//i);
+  if (marker?.index !== undefined) return decodeURIComponent(clean.slice(marker.index + marker[0].length));
   if (/^https?:\/\//i.test(clean)) return "";
-  return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^photos-profils\//, ""));
+  return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^(?:photos-profils|account-request-photos|cartes-personnel)\//i, ""));
 };
 
 const brandLogoCell = '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" width="76" style="width:76px;max-width:76px;height:auto;display:block"></td>';
 const profilePhotoCell = '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="Photo du collaborateur" width="60" height="60" style="width:60px;height:60px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td>';
 const ensureBrandedSignature = (html: string, includePhoto: boolean) => {
   const source = html || "";
-  const logoTag = source.match(/<img\b(?=[^>]*alt=["']Logo AgriCapital["'])[^>]*>/i)?.[0]
+  const rawLogoTag = source.match(/<img\b(?=[^>]*alt=["']Logo AgriCapital["'])[^>]*>/i)?.[0]
     || brandLogoCell.match(/<img\b[^>]*>/i)?.[0] || "";
-  const photoTag = source.match(/<img\b(?=[^>]*(?:cid:agricapital-profile-photo|photos-profils\/))[^>]*>/i)?.[0]
+  const logoTag = rawLogoTag.replace(/\bsrc=["'][^"']*["']/i, 'src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png"');
+  const photoTag = source.match(/<img\b(?=[^>]*(?:cid:agricapital-profile-photo|(?:photos-profils|account-request-photos|cartes-personnel)\/))[^>]*>/i)?.[0]
     || (includePhoto ? profilePhotoCell.match(/<img\b[^>]*>/i)?.[0] || "" : "");
   if (logoTag && photoTag) {
     const rest = source.replace(logoTag, "").replace(photoTag, "")
@@ -99,7 +128,7 @@ const ensureBrandedSignature = (html: string, includePhoto: boolean) => {
     return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;border-collapse:collapse"><tbody><tr><td style="padding:0 0 8px">' + logoTag + '</td></tr><tr><td style="padding:0 0 8px">' + photoTag + '</td></tr><tr><td>' + rest + '</td></tr></tbody></table>';
   }
   let branded = source;
-  if (includePhoto && !/cid:agricapital-profile-photo|photos-profils\//i.test(branded)) {
+  if (includePhoto && !/cid:agricapital-profile-photo|(?:photos-profils|account-request-photos|cartes-personnel)\//i.test(branded)) {
     branded = branded.includes("<tr") ? branded.replace(/<tr([^>]*)>/i, "<tr$1>" + profilePhotoCell) : '<table cellpadding="0" cellspacing="0"><tr>' + profilePhotoCell + '<td>' + branded + '</td></tr></table>';
   }
   if (!branded.includes('alt="Logo AgriCapital"')) {
@@ -173,10 +202,14 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!raw) { setSignaturePhotoUrl(""); return ""; }
     const path = profilePhotoPath(raw);
     if (!path) { setSignaturePhotoUrl(raw); return raw; }
-    const { data, error } = await supabase.storage.from("photos-profils").createSignedUrl(path, 3600);
-    if (error || !data?.signedUrl) throw error || new Error("Photo de profil indisponible.");
-    setSignaturePhotoUrl(data.signedUrl);
-    return data.signedUrl;
+    for (const bucket of ["photos-profils", "account-request-photos", "cartes-personnel"]) {
+      const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
+      if (!error && data?.signedUrl) {
+        setSignaturePhotoUrl(data.signedUrl);
+        return data.signedUrl;
+      }
+    }
+    throw new Error("Photo de profil indisponible dans les espaces de stockage autorisés.");
   }, [currentProfile?.photo_url]);
 
   useEffect(() => {
@@ -331,7 +364,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setSavingDraft(true);
     try {
       const encoded = await Promise.all(attachments.map(fileToBase64));
-      const payload = { mailboxId, to, cc, bcc, subject: subject.toLocaleUpperCase("fr-FR"), html: bodyHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...encoded] };
+      const editorHtml = applyWhatsAppMarkup(editorRef.current?.innerHTML || bodyHtml);
+      if (editorRef.current) editorRef.current.innerHTML = editorHtml;
+      setBodyHtml(editorHtml);
+      const ltrHtml = '<div dir="ltr" style="direction:ltr;text-align:left;unicode-bidi:plaintext">' + editorHtml + '</div>';
+      const payload = { mailboxId, to, cc, bcc, subject: subject.toLocaleUpperCase("fr-FR"), html: ltrHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...encoded] };
       if (scheduledId) {
         await api("update-scheduled", { ...payload, id: scheduledId });
         toast.success("Message programmé modifié.");
@@ -339,8 +376,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         await api("schedule", { ...payload, sendAt: new Date(sendAt).toISOString() });
         toast.success("E-mail programmé.");
       } else {
-        await api("send", payload);
-        toast.success("Message placé en attente. Vous pouvez l’annuler pendant cinq minutes.");
+        const result = await api("send", payload);
+        if (!result?.sent) throw new Error("Le serveur n’a pas confirmé l’envoi du message.");
+        toast.success("Message envoyé immédiatement.");
       }
       if (draftId) { await api("delete-draft", { id: draftId }); setDraftId(null); }
       setScheduledId(null); setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setStoredAttachments([]); setSendAt("");
@@ -441,8 +479,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Mail className="h-6 w-6" /></div><div><h1 className="text-xl font-bold sm:text-2xl">Messagerie professionnelle</h1><p className="text-sm text-muted-foreground">Vos e-mails AgriCapital, directement dans le CRM.</p></div></div>
         <div className="flex flex-wrap items-center gap-2">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); }}><SelectTrigger className="w-[230px]"><SelectValue placeholder="Choisir une boîte" /></SelectTrigger><SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent></Select>}
-          <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings className="mr-2 h-4 w-4" />Configuration</Button>
-          {mailboxes.length > 0 && <Button onClick={() => openCompose()}><PenSquare className="mr-2 h-4 w-4" />Nouveau message</Button>}
+          <Button variant="outline" size="icon" className="sm:w-auto sm:px-3" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}><Settings className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Configuration</span></Button>
         </div>
       </header>
 
@@ -452,16 +489,17 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signaturePreviewHtml }} /></div></div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}Tester et connecter la boîte</Button>
       </form></CardContent></Card> : <div className="flex min-h-[75vh] min-w-0 flex-col gap-3">
-        <Card className="min-w-0 shrink-0">
-          <CardContent className="flex min-w-0 items-center gap-1 overflow-x-auto p-2 sm:flex-wrap sm:gap-2">
-            <Button className="shrink-0 px-2 sm:px-3" title="Nouveau message" onClick={() => openCompose()}><PenSquare className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Nouveau message</span></Button>
-            <div className="hidden px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:block">Dossiers</div>
-            {orderedFolders.map((f) => <div key={f.path} className="flex shrink-0 items-center gap-0.5"><Button key={f.path} variant={folder === f.path ? "secondary" : "ghost"} className="shrink-0 justify-center px-2 sm:justify-start sm:px-3" title={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}><Inbox className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">{folderLabel(f)}</span>{Number(f.total || 0) > 0 && <Badge className="ml-1" variant={Number(f.unread || 0) > 0 ? "default" : "outline"}>{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>}</Button><Button size="icon" variant="ghost" title={pinnedFolders.includes(f.path) ? "Désépingler ce dossier" : "Épingler ce dossier"} className="h-8 w-7" onClick={() => togglePinnedFolder(f.path)}><Pin className={`h-3.5 w-3.5 ${pinnedFolders.includes(f.path) ? "fill-current text-primary" : "text-muted-foreground"}`} /></Button></div>)}
-            <Button variant={tab === "drafts" ? "secondary" : "ghost"} className="shrink-0 justify-center px-2 sm:justify-start sm:px-3" title="Brouillons" onClick={() => { setTab("drafts"); void loadQueues(); }}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillons</span><Badge className="ml-1" variant="outline">{drafts.length}</Badge></Button>
-            <Button variant={tab === "scheduled" ? "secondary" : "ghost"} className="shrink-0 justify-center px-2 sm:justify-start sm:px-3" title="Messages en attente d’envoi" onClick={() => { setTab("scheduled"); void loadQueues(); }}><Clock3 className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">En attente</span><Badge className="ml-1" variant="outline">{scheduled.length}</Badge></Button>
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+        <Card className="min-w-0 shrink-0 sm:w-56">
+          <CardContent className="flex min-w-0 flex-row items-center gap-1 overflow-x-auto p-2 sm:flex-col sm:items-stretch sm:overflow-visible">
+            <Button className="h-9 shrink-0 px-2 sm:w-full sm:justify-start sm:px-3" title="Nouveau message" aria-label="Nouveau message" onClick={() => openCompose()}><PenSquare className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Nouveau message</span></Button>
+            <div className="hidden px-2 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:block">Dossiers</div>
+            {orderedFolders.map((f) => <div key={f.path} className="flex shrink-0 items-center gap-0.5 sm:w-full"><Button variant={folder === f.path ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center px-2 sm:w-full sm:justify-start sm:px-3" title={folderLabel(f)} aria-label={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}><Inbox className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">{folderLabel(f)}</span>{Number(f.total || 0) > 0 && <Badge className="ml-1" variant={Number(f.unread || 0) > 0 ? "default" : "outline"}>{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>}</Button><Button size="icon" variant="ghost" title={pinnedFolders.includes(f.path) ? "Désépingler ce dossier" : "Épingler ce dossier"} className="hidden h-8 w-7 sm:inline-flex" onClick={() => togglePinnedFolder(f.path)}><Pin className={`h-3.5 w-3.5 ${pinnedFolders.includes(f.path) ? "fill-current text-primary" : "text-muted-foreground"}`} /></Button></div>)}
+            <Button variant={tab === "drafts" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center px-2 sm:w-full sm:justify-start sm:px-3" title="Brouillons" aria-label="Brouillons" onClick={() => { setTab("drafts"); void loadQueues(); }}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillons</span><Badge className="ml-1" variant="outline">{drafts.length}</Badge></Button>
+            <Button variant={tab === "scheduled" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center px-2 sm:w-full sm:justify-start sm:px-3" title="Messages programmés" aria-label="Messages programmés" onClick={() => { setTab("scheduled"); void loadQueues(); }}><Clock3 className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Programmés</span><Badge className="ml-1" variant="outline">{scheduled.length}</Badge></Button>
           </CardContent>
         </Card>
-        <Card className="min-w-0 overflow-hidden">
+        <Card className="min-w-0 flex-1 overflow-hidden">
           <CardHeader className="border-b p-3 sm:p-4"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><CardTitle className="text-base">{tab === "drafts" ? "Brouillons" : tab === "scheduled" ? "Envois programmés" : folderLabel(folders.find((item) => item.path === folder) || { path: folder })}</CardTitle><div className="flex items-center gap-2"><div className="relative min-w-0 flex-1 sm:w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-8" placeholder="Rechercher dans les messages" value={search} onChange={(e) => setSearch(e.target.value)} /></div>{folders.some((item) => item.path === folder && folderLabel(item) === "Corbeille") && <Button size="sm" variant="destructive" onClick={() => void emptyTrash()}><Trash2 className="mr-1 h-4 w-4" /><span className="hidden sm:inline">Vider la corbeille</span></Button>}<Button size="icon" variant="outline" title="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button></div></div></CardHeader>
           <CardContent className="min-w-0 p-0">
             {tab === "inbox" && <div className="flex min-w-0 gap-1 overflow-x-auto border-b p-2">
@@ -475,7 +513,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
           </CardContent>
         </Card>
-      </div>}
+        </div>}
+      </div>
 
       <Dialog open={!!messageDetail} onOpenChange={(value) => { if (!value) setMessageDetail(null); }}>
         <DialogContent className="flex max-h-[94dvh] w-[min(96vw,1100px)] max-w-5xl flex-col overflow-y-auto">
@@ -525,10 +564,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <select aria-label="Taille du texte" defaultValue="3" className="h-8 rounded border bg-background px-1 text-xs" onChange={(event) => runEditorCommand("fontSize", event.target.value)}><option value="2">Petit</option><option value="3">Normal</option><option value="4">Grand</option><option value="5">Très grand</option></select>
           <Button type="button" size="icon" variant="ghost" title="Insérer un emoji" onClick={() => runEditorCommand("insertText", "🙂")}><Smile className="h-4 w-4" /></Button>
         </div>
-        <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-56 max-h-[40vh] overflow-y-auto rounded-b-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-primary" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+        <div ref={editorRef} dir="ltr" contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} onBlur={(e) => { const formatted = applyWhatsAppMarkup(e.currentTarget.innerHTML); e.currentTarget.innerHTML = formatted; setBodyHtml(formatted); }} style={{ direction: "ltr", textAlign: "left", unicodeBidi: "plaintext" }} className="min-h-56 max-h-[40vh] overflow-y-auto rounded-b-lg border p-3 text-left text-sm outline-none focus:ring-2 focus:ring-primary" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" />Joindre des fichiers<input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length} pièce(s) jointe(s) · 10 Mo maximum</span></div>
         {attachments.map((f, i) => <div key={i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.name}</span><Button size="icon" variant="ghost" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => void saveDraft()} disabled={savingDraft}>Brouillon</Button><Button type="button" onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : sendAt ? <CalendarClock className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer · 5 min"}</Button></div></div>
+        <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => void saveDraft()} disabled={savingDraft}>Brouillon</Button><Button type="button" onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : sendAt ? <CalendarClock className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer"}</Button></div></div>
       </div></DialogContent></Dialog>
     </div>;
   return embedded ? content : <MainLayout>{content}</MainLayout>;
