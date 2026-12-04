@@ -327,26 +327,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (resolvedSignature.attachment) attachmentInputs.push(resolvedSignature.attachment);
       const attachments = attachmentsForSend(attachmentInputs);
       const textBody = String(body.text || "").slice(0, 100000);
-      if (action === "schedule") {
-        const sendAt = new Date(String(body.sendAt || ""));
-        if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
-        const { data, error } = await client.from("mail_scheduled_messages").insert({
-          owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc,
-          subject, html_body: finalHtml, text_body: textBody, attachments: attachmentInputs, send_at: sendAt.toISOString(),
-        }).select("id,send_at,status").single();
-        if (error) throw error;
-        return res.status(200).json({ scheduled: data });
-      }
-      const password = decryptPassword(mailbox);
-      const smtp = makeSmtp(mailbox, password);
-      let info: any;
-      try {
-        info = await smtp.sendMail({
-          from: { name: mailbox.display_name, address: mailbox.email_address },
-          to, cc, bcc, subject, html: finalHtml, text: textBody || undefined, attachments,
-        });
-      } finally { smtp.close(); }
-      return res.status(200).json({ sent: true, messageId: info.messageId, accepted: info.accepted });
+      const sendAt = action === "send" ? new Date(Date.now() + 5 * 60 * 1000) : new Date(String(body.sendAt || ""));
+      if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
+      attachmentsForSend(attachmentInputs);
+      const displayName = await getSenderName(client, user.id);
+      const { error: senderError } = await client.from("mailbox_connections").update({ display_name: displayName, updated_at: new Date().toISOString() })
+        .eq("id", mailbox.id).eq("owner_user_id", user.id);
+      if (senderError) throw senderError;
+      const { data, error } = await client.from("mail_scheduled_messages").insert({
+        owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc,
+        subject, html_body: finalHtml, text_body: textBody, attachments: attachmentInputs, send_at: sendAt.toISOString(),
+      }).select("id,send_at,status").single();
+      if (error) throw error;
+      return res.status(200).json({ scheduled: data, queued: action === "send", undoUntil: action === "send" ? sendAt.toISOString() : null });
     }
 
     const mailbox = await getMailbox(client, user.id, String(req.query.mailboxId || ""));
