@@ -346,6 +346,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const password = decryptPassword(mailbox);
     const imapConnection = await connectImap(mailbox, password);
     const imap = imapConnection.imap;
+    if (action === "empty-trash") {
+      const boxes = await imap.list({ listOnly: true });
+      const trash = boxes.find((box: any) => box.specialUse === "\\Trash") || boxes.find((box: any) => /^(trash|corbeille|deleted items)$/i.test(String(box.name || box.path)));
+      if (!trash) return res.status(404).json({ error: "Le dossier Corbeille est introuvable sur ce serveur." });
+      const trashLock = await imap.getMailboxLock(trash.path);
+      try {
+        const uids = await imap.search({ all: true }, { uid: true });
+        if (uids?.length) await imap.messageDelete(uids, { uid: true });
+        return res.status(200).json({ deleted: uids?.length || 0 });
+      } finally { trashLock.release(); }
+    }
     if (imapConnection.host !== mailbox.imap_host) {
       const { error: hostUpdateError } = await client.from("mailbox_connections")
         .update({ imap_host: imapConnection.host, last_error: null, updated_at: new Date().toISOString() })
@@ -354,12 +365,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     try {
       if (action === "folders") {
-        const folders = await imap.list();
-        return res.status(200).json({ folders: folders.map((f: any) => ({ path: f.path, name: f.name, specialUse: f.specialUse || null })) });
+        const folders = await imap.list({ statusQuery: { messages: true, unseen: true } });
+        return res.status(200).json({ folders: folders.map((f: any) => ({
+          path: f.path, name: f.name, specialUse: f.specialUse || null,
+          total: Number(f.status?.messages || 0), unread: Number(f.status?.unseen || 0),
+        })) });
       }
       const folder = String(req.query.folder || "INBOX").replace(/[\r\n]/g, "").slice(0, 120);
       const lock = await imap.getMailboxLock(folder);
       try {
+        if (["move", "delete", "mark-read"].includes(action)) {
+          const uid = Number(req.query.uid);
+          if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
+          if (action === "mark-read") {
+            await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
+            return res.status(200).json({ ok: true });
+          }
+          const boxes = await imap.list({ listOnly: true });
+          const trash = boxes.find((box: any) => box.specialUse === "\\Trash") || boxes.find((box: any) => /^(trash|corbeille|deleted items)$/i.test(String(box.name || box.path)));
+          if (action === "delete" && trash && folder === trash.path) {
+            await imap.messageDelete(uid, { uid: true });
+            return res.status(200).json({ deleted: true, permanent: true });
+          }
+          const destination = action === "delete" ? trash?.path : String(req.query.destination || "").trim();
+          if (!destination) return res.status(400).json({ error: "Choisissez un dossier de destination." });
+          const moved = await imap.messageMove(uid, destination, { uid: true });
+          if (!moved) return res.status(409).json({ error: "Le déplacement du message a été refusé par le serveur." });
+          return res.status(200).json({ moved: true, destination });
+        }
         if (action === "list") {
           const status = await imap.status(folder, { messages: true });
           const messageCount = status && typeof status === "object" ? Number(status.messages || 0) : 0;
