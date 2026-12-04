@@ -55,11 +55,11 @@ const userFormSchema = z.object({
   relation_rh: z.string().nullish().or(z.literal("")),
 });
 const userEditSchema = userFormSchema.extend({
-  username: z.string().trim().max(64).optional().or(z.literal("")),
-  email: z.string().trim().email("Email invalide").max(255).optional().or(z.literal("")),
+  username: z.string().trim().max(64).nullish().or(z.literal("")),
+  email: z.string().trim().email("Email invalide").max(255).nullish().or(z.literal("")),
   nom: z.string().trim().max(100).optional().or(z.literal("")),
   prenoms: z.string().trim().max(100).optional().or(z.literal("")),
-  genre: z.enum(["M", "F"]).optional(),
+  genre: z.enum(["M", "F"]).nullish().or(z.literal("")),
 });
 
 interface UtilisateurFormProps {
@@ -271,8 +271,8 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             prenoms: normalizedPrenoms,
             genre: data.genre || utilisateur.genre || null,
             nom_complet: fullName,
-            username: String(data.username ?? utilisateur.username ?? "").trim(),
-            email: String(data.email ?? utilisateur.email ?? "").trim(),
+            username: String(data.username || utilisateur.username || "").trim(),
+            email: String(data.email || utilisateur.email || "").trim(),
             telephone: data.telephone || null,
             telephone_indicatif: data.telephone_indicatif || null,
             telephone_local: data.telephone_local || null,
