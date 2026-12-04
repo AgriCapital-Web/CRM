@@ -754,7 +754,63 @@ const GestionNotifications = () => {
         </TabsContent>
 
         <TabsContent value="campaigns" className="space-y-5">
-          <Dialog open={campaignDialogOpen} onOpenChange={setCampaignDialogOpen}><DialogTrigger asChild><Button className="mb-3" onClick={() => { setEditingCampaignId(null); setCampaign({ nom: "", description: "", canal: "app", sujet: "", contenu: "", segment_id: "", audience: "tous", programme_le: "" }); setCampaignMedia([]); setCampaignPendingFiles([]); setSelectedRecipients([]); setPreview(null); setRecipientTypes([]); setRecipientSearch(""); }}><Plus className="mr-2 h-4 w-4"/>Créer une campagne</Button></DialogTrigger><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><Card>
+          <div className="flex flex-wrap gap-2">
+            {canSendDirect && <Dialog open={directDialogOpen} onOpenChange={setDirectDialogOpen}>
+              <DialogTrigger asChild><Button variant="outline" onClick={() => void openDirectDialog()}><Send className="mr-2 h-4 w-4"/>Message direct</Button></DialogTrigger>
+              <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-5xl">
+                <DialogHeader><DialogTitle>Envoi direct multicanal</DialogTitle></DialogHeader>
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label>Canaux d'envoi</Label>
+                      <div className="flex flex-wrap gap-3 rounded-md border p-3 text-sm">
+                        {[
+                          ["email","E-mail"],["whatsapp","WhatsApp"],["sms","SMS"],
+                        ].map(([value,label])=><label key={value} className="flex items-center gap-2"><input type="checkbox" checked={directChannels.includes(value)} onChange={(event)=>setDirectChannels(current=>event.target.checked?[...current,value]:current.filter(channel=>channel!==value))}/>{label}</label>)}
+                      </div>
+                    </div>
+                    {directChannels.includes("email") && <Field label="Sujet de l'e-mail"><Input uppercase={false} value={directSubject} onChange={(event)=>setDirectSubject(event.target.value)} placeholder="Information AgriCapital"/></Field>}
+                    <Field label="Message"><Textarea uppercase={false} rows={7} value={directContent} onChange={(event)=>setDirectContent(event.target.value)} placeholder="Rédige ton message ici…"/></Field>
+                    <div className="space-y-2 rounded-lg border p-3">
+                      <Label>Ajouter un destinataire manuel</Label>
+                      <Input value={directManualName} onChange={(event)=>setDirectManualName(event.target.value)} placeholder="Nom (facultatif)"/>
+                      <Input type="email" value={directManualEmail} onChange={(event)=>setDirectManualEmail(event.target.value)} placeholder="Adresse e-mail"/>
+                      <Input type="tel" value={directManualPhone} onChange={(event)=>setDirectManualPhone(event.target.value)} placeholder="Téléphone avec indicatif"/>
+                      <Button type="button" size="sm" variant="outline" className="w-full" onClick={addDirectManualRecipient}><Plus className="mr-2 h-4 w-4"/>Ajouter à la liste</Button>
+                    </div>
+                    {directManualRecipients.length>0 && <div className="space-y-1"><Label>Destinataires saisis</Label>{directManualRecipients.map((recipient,index)=><div key={recipient.source_id} className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2 py-1.5 text-xs"><span className="min-w-0 truncate">{recipient.nom_complet} · {recipient.email||recipient.telephone}</span><Button size="icon" variant="ghost" title="Retirer" onClick={()=>setDirectManualRecipients(current=>current.filter((_,i)=>i!==index))}><X className="h-3.5 w-3.5"/></Button></div>)}</div>}
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2"><Label>Choisir dans le répertoire CRM</Label><Badge variant="outline">{directSelectedRecipients.length} sélectionné(s)</Badge></div>
+                    <Input value={directSearch} onChange={(event)=>setDirectSearch(event.target.value)} placeholder="Rechercher nom, téléphone ou e-mail…"/>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border p-2 text-xs sm:grid-cols-3">
+                      {[
+                        ["client","Clients"],["proprietaire_foncier","Propriétaires"],["equipe","Collaborateurs"],
+                        ["utilisateur","Utilisateurs"],["contact_importe","Contacts importés"],["lead","Leads"],
+                        ["prospect","Prospects"],["beneficiaire_particulier","Bénéficiaires"],["autre","Autres"],
+                      ].map(([value,label])=><label key={value} className="flex min-w-0 items-center gap-1.5"><input type="checkbox" checked={directTypes.includes(value)} onChange={(event)=>setDirectTypes(current=>event.target.checked?[...current,value]:current.filter(item=>item!==value))}/><span>{label}</span></label>)}
+                    </div>
+                    <div className="max-h-[48dvh] space-y-1 overflow-y-auto rounded-md border p-2">
+                      {recipientLoading ? <p className="p-4 text-sm text-muted-foreground">Chargement du répertoire…</p> : recipientDirectory.filter((recipient:any)=>recipientMatchesType(recipient,directTypes)&&[recipient.nom_complet,recipient.email,recipient.telephone,recipient.whatsapp].some((value:any)=>matchesAccentInsensitive(value,directSearch))).length===0 ? <p className="p-4 text-sm text-muted-foreground">Aucun contact pour cette recherche.</p> : recipientDirectory.filter((recipient:any)=>recipientMatchesType(recipient,directTypes)&&[recipient.nom_complet,recipient.email,recipient.telephone,recipient.whatsapp].some((value:any)=>matchesAccentInsensitive(value,directSearch))).map((recipient:any)=>{
+                        const key={source_type:recipient.source_type,source_id:recipient.source_id};
+                        const checked=directSelectedRecipients.some(item=>item.source_type===key.source_type&&item.source_id===key.source_id);
+                        const hasDestination=(directChannels.includes("email")&&Boolean(recipient.email))||((directChannels.includes("sms")||directChannels.includes("whatsapp"))&&Boolean(recipient.telephone||recipient.whatsapp));
+                        return <label key={recipient.source_type+":"+recipient.source_id} className={`flex items-center gap-2 rounded-md p-2 ${hasDestination?"cursor-pointer hover:bg-muted":"cursor-not-allowed opacity-50"}`}>
+                          <input type="checkbox" checked={checked} disabled={!hasDestination} onChange={(event)=>setDirectSelectedRecipients(current=>event.target.checked?[...current.filter(item=>item.source_type!==key.source_type||item.source_id!==key.source_id),key]:current.filter(item=>item.source_type!==key.source_type||item.source_id!==key.source_id))}/>
+                          <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{recipient.nom_complet||"Contact sans nom"}</span><span className="block truncate text-[11px] text-muted-foreground">{recipient.email||recipient.telephone||"Coordonnées absentes"}</span></span>
+                        </label>;
+                      })}
+                    </div>
+                    <p className="text-xs text-muted-foreground">Les destinataires manuels et ceux du répertoire peuvent être mélangés dans un même envoi.</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+                  <Button variant="outline" onClick={()=>setDirectDialogOpen(false)}>Annuler</Button>
+                  <Button onClick={()=>void sendDirectMessage()} disabled={directSending}>{directSending?<><RefreshCw className="mr-2 h-4 w-4 animate-spin"/>Envoi…</>:<><Send className="mr-2 h-4 w-4"/>Envoyer maintenant</>}</Button>
+                </div>
+              </DialogContent>
+            </Dialog>}
+            <Dialog open={campaignDialogOpen} onOpenChange={setCampaignDialogOpen}><DialogTrigger asChild><Button className="mb-3" onClick={() => { setEditingCampaignId(null); setCampaign({ nom: "", description: "", canal: "app", sujet: "", contenu: "", segment_id: "", audience: "tous", programme_le: "" }); setCampaignMedia([]); setCampaignPendingFiles([]); setSelectedRecipients([]); setPreview(null); setRecipientTypes([]); setRecipientSearch(""); }}><Plus className="mr-2 h-4 w-4"/>Créer une campagne</Button></DialogTrigger><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><Card>
             <CardHeader><CardTitle>{editingCampaignId ? "Modifier la campagne" : "Nouvelle campagne"}</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -781,6 +837,7 @@ const GestionNotifications = () => {
               <div className="flex flex-wrap gap-2"><Button onClick={createCampaign}><Plus className="mr-2 h-4 w-4" />{editingCampaignId ? "Enregistrer les modifications" : "Enregistrer la campagne"}</Button><Button variant="outline" onClick={() => void previewAudience(campaign.audience)} disabled={previewing}><Eye className="mr-2 h-4 w-4" />Apercu</Button></div>
             </CardContent>
           </Card></DialogContent></Dialog>
+          </div>
 
           <Card>
             <CardHeader><CardTitle>Campagnes recentes</CardTitle></CardHeader>
