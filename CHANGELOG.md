@@ -2,6 +2,18 @@
 
 Ce journal est maintenu à chaque livraison. Chaque entrée précise les changements fonctionnels, les éventuelles migrations, les vérifications et le statut de production.
 
+
+## Correctifs de prépublication 2.0.3 — 3 décembre 2026
+
+### Espaces de travail et agenda
+- Restauration de l’organisation du 30 novembre : l’espace de travail reste accessible dans l’onglet « Organisation » et l’agenda central reste un module distinct « Agenda & pilotage ».
+- Suppression de l’affichage en double du calendrier dans l’espace de travail ; les listes métier de tâches, événements et réunions restent dans leurs espaces de gestion respectifs.
+- Depuis le calendrier central, un utilisateur autorisé peut modifier les événements, les tâches qui lui sont attribuées ou qu’il a créées, les réunions dont il est l’organisateur et ses disponibilités.
+- La modification d’une réunion conserve les participants et les documents existants.
+- Les anciens liens `/espace-travail-360` et `?module=workspace` renvoient vers l’onglet « Organisation ».
+- Aucun changement de schéma Supabase ni migration de données métier n’est requis.
+
+
 ## 2.0.3 — 2 décembre 2026
 
 ### Vérification des cartes professionnelles
