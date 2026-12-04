@@ -304,6 +304,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const resolved = await resolveSignaturePhoto(client, user.id, html);
       const attachments = [...(Array.isArray(body.attachments) ? body.attachments : [])] as AttachmentInput[];
       if (resolved.attachment) attachments.push(resolved.attachment);
+      attachmentsForSend(attachments);
       const { error } = await client.from("mail_scheduled_messages").update({
         mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc, subject,
         html_body: sanitize(resolved.html), text_body: String(body.text || "").slice(0, 100000),
