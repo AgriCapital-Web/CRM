@@ -326,11 +326,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const finalHtml = sanitize(resolvedSignature.html);
       const attachmentInputs = [...(Array.isArray(body.attachments) ? body.attachments : [])] as AttachmentInput[];
       if (resolvedSignature.attachment) attachmentInputs.push(resolvedSignature.attachment);
-      const attachments = attachmentsForSend(attachmentInputs);
+      attachmentsForSend(attachmentInputs);
       const textBody = String(body.text || "").slice(0, 100000);
       const sendAt = action === "send" ? new Date(Date.now() + 5 * 60 * 1000) : new Date(String(body.sendAt || ""));
       if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
-      attachmentsForSend(attachmentInputs);
       const displayName = await getSenderName(client, user.id);
       const { error: senderError } = await client.from("mailbox_connections").update({ display_name: displayName, updated_at: new Date().toISOString() })
         .eq("id", mailbox.id).eq("owner_user_id", user.id);
