@@ -253,7 +253,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
       const payload = { owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: emails(body.to), cc_addresses: emails(body.cc), bcc_addresses: emails(body.bcc),
         subject: String(body.subject || "").slice(0, 500), html_body: sanitize(String(body.html || "")), text_body: String(body.text || "").slice(0, 100000),
-        attachments: (Array.isArray(body.attachments) ? body.attachments : []).filter((item: any) => item?.cid !== "agricapital-profile-photo"), updated_at: new Date().toISOString() };
+        attachments: Array.isArray(body.attachments) ? body.attachments : [], updated_at: new Date().toISOString() };
       const query = body.id ? client.from("mail_drafts").update(payload).eq("id", String(body.id)).eq("owner_user_id", user.id) : client.from("mail_drafts").insert(payload);
       const { data, error } = await query.select("id,subject,updated_at").single();
       if (error) throw error;
