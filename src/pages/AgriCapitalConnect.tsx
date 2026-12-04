@@ -42,15 +42,16 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 export default function AgriCapitalConnect() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { profile, userRoles } = useAuth();
-  const canManageAllMeetings = userRoles.some(role => ["pdg", "dg"].includes(String(role).trim().toLowerCase()));
   const { can } = usePermissions();
   const canViewMessaging = can("messagerie.view");
+  const canViewAgenda = canViewMessaging || can("agenda.view") || can("calendar.view") || can("workspace.view") || can("system.global_admin");
+  const canManageAllMeetings = userRoles.some(role => ["pdg", "dg"].includes(String(role).trim().toLowerCase())) || can("agenda.manage") || can("calendar.manage") || can("messagerie.manage") || can("system.global_admin");
   const profileId = profile?.id as string | undefined;
   const initialModule = searchParams.get("module");
   const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "mail" && !canViewMessaging ? null : initialModule === "workspace" ? "organisation" : initialModule;
-  const defaultModule = canViewMessaging ? "activities" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation";
+  const defaultModule = canViewAgenda ? "activities" : canViewMessaging ? "messages" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation";
   const [tab, setTab] = useState(normalizedInitialModule || defaultModule);
-  useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "mail" && !canViewMessaging ? null : requested === "meetings" ? "activities" : requested === "workspace" ? "organisation" : requested; setTab(module || defaultModule); }, [searchParams, canViewMessaging, defaultModule]);
+  useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "mail" && !canViewMessaging ? null : requested === "meetings" && !canViewAgenda ? null : requested === "meetings" ? "activities" : requested === "workspace" ? "organisation" : requested; setTab(module || defaultModule); }, [searchParams, canViewMessaging, canViewAgenda, defaultModule]);
   const changeTab = (value: string) => { setTab(value); setSearchParams({ module: value }); };
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -179,19 +180,28 @@ export default function AgriCapitalConnect() {
   }, []);
 
   useEffect(() => {
-    if (!canViewMessaging || !profileId) { setLoading(false); return; }
+    if (!profileId) { setLoading(false); return; }
     let alive = true;
-    void Promise.all([loadConversations(), loadStaff(), loadMeetings()]).finally(() => { if (alive) setLoading(false); });
-    const channel = supabase.channel("agricapital-connect-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "internal_messages" }, (payload: any) => {
-        if (payload.new?.conversation_id && payload.new.conversation_id === selected) void loadMessages(selected);
-        void loadConversations();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "internal_conversations" }, () => void loadConversations())
-      .on("postgres_changes", { event: "*", schema: "public", table: "internal_meetings" }, () => void loadMeetings())
-      .subscribe();
+    const tasks: Promise<unknown>[] = [];
+    if (canViewMessaging) tasks.push(loadConversations(), loadMessages(selected));
+    if (canViewAgenda) tasks.push(loadMeetings());
+    if (canViewMessaging || canViewAgenda) tasks.push(loadStaff());
+    if (tasks.length) void Promise.all(tasks).finally(() => { if (alive) setLoading(false); });
+    else setLoading(false);
+
+    const channel = supabase.channel("agricapital-connect-realtime");
+    if (canViewMessaging) {
+      channel
+        .on("postgres_changes", { event: "*", schema: "public", table: "internal_messages" }, (payload: any) => {
+          if (payload.new?.conversation_id && payload.new.conversation_id === selected) void loadMessages(selected);
+          void loadConversations();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "internal_conversations" }, () => void loadConversations());
+    }
+    if (canViewAgenda) channel.on("postgres_changes", { event: "*", schema: "public", table: "internal_meetings" }, () => void loadMeetings());
+    if (canViewMessaging || canViewAgenda) channel.subscribe();
     return () => { alive = false; void supabase.removeChannel(channel); };
-  }, [canViewMessaging, profileId, selected, loadConversations, loadStaff, loadMeetings, loadMessages]);
+  }, [canViewMessaging, canViewAgenda, profileId, selected, loadConversations, loadStaff, loadMeetings, loadMessages]);
 
   useEffect(() => { if (selected) void loadMessages(selected); else setMessages([]); }, [selected, loadMessages]);
 
@@ -363,7 +373,7 @@ export default function AgriCapitalConnect() {
 
   };
 
-  if (!canViewMessaging && !can("finance.view") && !can("documents.view") && !can("decision_center.view")) {
+  if (!canViewMessaging && !canViewAgenda && !can("finance.view") && !can("documents.view") && !can("decision_center.view")) {
     return <ProtectedRoute><MainLayout><Card><CardContent className="p-6 text-center">Accès non autorisé.</CardContent></Card></MainLayout></ProtectedRoute>;
   }
 
@@ -374,8 +384,8 @@ export default function AgriCapitalConnect() {
           <Tabs value={tab} onValueChange={changeTab} className="min-w-0">
             <TabsList aria-label="Modules" className="flex h-auto w-full min-w-0 max-w-full flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap p-1 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible">
               
+              {canViewAgenda && <TabsTrigger value="activities" aria-label="Agenda & pilotage" title="Agenda & pilotage" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Clock3 className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Agenda & pilotage</span></TabsTrigger>}
               {canViewMessaging && <>
-                <TabsTrigger value="activities" aria-label="Agenda & pilotage" title="Agenda & pilotage" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Clock3 className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Agenda & pilotage</span></TabsTrigger>
                 <TabsTrigger value="messages" aria-label="Messages internes" title="Messages internes" className="h-10 min-w-10 shrink-0 gap-2 px-3"><MessageCircle className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Messages internes</span></TabsTrigger>
                 
                 <TabsTrigger value="organisation" aria-label="Organisation" title="Organisation" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Users className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Organisation</span></TabsTrigger>
@@ -388,13 +398,13 @@ export default function AgriCapitalConnect() {
             </TabsList>
             {canViewMessaging && <TabsContent value="mail" className="mt-3 min-w-0"><EmailProfessional embedded /></TabsContent>}
 
-            <TabsContent value="activities" className="mt-3 min-w-0 space-y-3">
+            {canViewAgenda && <TabsContent value="activities" className="mt-3 min-w-0 space-y-3">
 
               <UnifiedAgenda profileId={profileId} meetings={meetings} canManageAll={canManageAllMeetings} onScheduleMeeting={(draft) => { if (draft) { setMeetingTitle(draft.title); setMeetingStart(draft.start); setMeetingEnd(draft.end); setMeetingDescription(draft.description); } setMeetingOpen(true); }} onMeetingChanged={loadMeetings} />
             <Dialog open={meetingOpen} onOpenChange={setMeetingOpen}><DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto overscroll-contain"><DialogHeader><DialogTitle>Nouvelle réunion</DialogTitle></DialogHeader><div className="space-y-3"><div className="space-y-1"><Label>Titre</Label><Input value={meetingTitle} onChange={e => setMeetingTitle(e.target.value)} placeholder="Réunion de coordination" /><p className="text-xs text-muted-foreground">La réunion et son appel audio/vidéo se rejoignent depuis cet espace de travail.</p></div><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Début</Label><Input type="datetime-local" value={meetingStart} onChange={e => setMeetingStart(e.target.value)} /></div><div className="space-y-1"><Label>Fin</Label><Input type="datetime-local" value={meetingEnd} onChange={e => setMeetingEnd(e.target.value)} /></div></div><div className="space-y-1"><Label>Ordre du jour</Label><Textarea value={meetingAgenda} onChange={e => setMeetingAgenda(e.target.value)} rows={3} /></div><div className="space-y-1"><Label>Description / préparation</Label><Textarea value={meetingDescription} onChange={e => setMeetingDescription(e.target.value)} rows={2} /></div><div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-medium">Invité externe (facultatif)</p><div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Nom</Label><Input value={externalGuestName} onChange={e => setExternalGuestName(e.target.value)} placeholder="Nom de l’invité" /></div><div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" value={externalGuestEmail} onChange={e => setExternalGuestEmail(e.target.value)} placeholder="invite@exemple.ci" /></div></div><p className="text-xs text-muted-foreground">Un lien sécurisé à durée limitée sera créé et copié après l’enregistrement.</p></div><div className="space-y-1"><Label>Documents à joindre</Label><Input type="file" multiple onChange={e => setMeetingFiles(Array.from(e.target.files || []))} /><p className="text-xs text-muted-foreground">{meetingFiles.length ? `${meetingFiles.length} fichier(s) sélectionné(s)` : "PDF, images, documents Office et fichiers partagés (50 Mo maximum par fichier)."}</p></div><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => { setMeetingAudience("all"); setMeetingTeams([]); setMeetingRoles([]); setMeetingMembers(staff.filter(s => s.id !== profileId).map(s => s.id)); }}>Toute l’équipe</Button><Button type="button" size="sm" variant="ghost" onClick={() => { setMeetingAudience("selected"); setMeetingMembers([]); setMeetingCoHosts([]); setMeetingTeams([]); setMeetingRoles([]); }}>Effacer la sélection</Button></div><div className="space-y-1"><Label>Inviter des équipes</Label><div className="max-h-32 space-y-1 overflow-y-auto rounded-lg border p-2">{staffTeams.map(team => <label key={team.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"><input type="checkbox" checked={meetingTeams.includes(team.id)} onChange={e => setMeetingTeams(current => e.target.checked ? [...current, team.id] : current.filter(id => id !== team.id))} />{team.nom}<span className="ml-auto text-xs text-muted-foreground">{team.member_profile_ids.length} membre(s)</span></label>)}</div></div><div className="space-y-1"><Label>Sélectionner plusieurs rôles</Label><div className="flex flex-wrap gap-2 rounded-lg border p-2">{staffRoles.map(role => <label key={role.code} className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs"><input type="checkbox" checked={meetingRoles.includes(role.code)} onChange={e => setMeetingRoles(current => e.target.checked ? [...current, role.code] : current.filter(code => code !== role.code))} />{role.nom}</label>)}</div><p className="text-xs text-muted-foreground">Tous les membres des rôles cochés seront invités automatiquement.</p></div><Label>Inviter des collaborateurs</Label><div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border p-1.5">{staff.filter(s => s.id !== profileId).map(s => {
   const active = meetingMembers.includes(s.id);
   return <button key={s.id} type="button" aria-pressed={active} onClick={() => setMeetingMembers(current => active ? current.filter(id => id !== s.id) : [...current, s.id])} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "bg-primary/10 text-foreground" : "hover:bg-muted/70"}`}><span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">{s.nom_complet.split(/\\s+/).map((part: string) => part[0]).slice(0,2).join("").toUpperCase()}{active && <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background"><Check className="h-3 w-3" /></span>}</span><span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.nom_complet}</span></button>;
-})}</div><div className="space-y-1"><Label>Co-hôtes de la réunion</Label><div className="max-h-32 space-y-1 overflow-y-auto rounded-lg border p-2">{staff.filter(s => s.id !== profileId).map(s => <label key={s.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"><input type="checkbox" checked={meetingCoHosts.includes(s.id)} onChange={e => setMeetingCoHosts(current => e.target.checked ? [...current, s.id] : current.filter(id => id !== s.id))} /><span className="truncate">{s.nom_complet}</span></label>)}</div><p className="text-xs text-muted-foreground">Un co-hôte peut gérer les micros et les caméras des participants.</p></div><Button className="w-full" onClick={() => void createMeeting()}>Enregistrer la réunion</Button></div></DialogContent></Dialog></TabsContent>
+})}</div><div className="space-y-1"><Label>Co-hôtes de la réunion</Label><div className="max-h-32 space-y-1 overflow-y-auto rounded-lg border p-2">{staff.filter(s => s.id !== profileId).map(s => <label key={s.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"><input type="checkbox" checked={meetingCoHosts.includes(s.id)} onChange={e => setMeetingCoHosts(current => e.target.checked ? [...current, s.id] : current.filter(id => id !== s.id))} /><span className="truncate">{s.nom_complet}</span></label>)}</div><p className="text-xs text-muted-foreground">Un co-hôte peut gérer les micros et les caméras des participants.</p></div><Button className="w-full" onClick={() => void createMeeting()}>Enregistrer la réunion</Button></div></DialogContent></Dialog></TabsContent>}
             <TabsContent value="messages" className="mt-3 min-w-0 space-y-3"><TabInsights mode="messages" />
               <div className="grid min-w-0 gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
                 <Card className={selected ? "hidden min-w-0 lg:block" : "min-w-0"}>
