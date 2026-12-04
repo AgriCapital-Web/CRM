@@ -19,6 +19,7 @@ import FileUploadVisual from "@/components/ui/file-upload-visual";
 import { logAdminAction } from "@/lib/audit";
 import { useSystemReferences } from "@/hooks/useSystemReferences";
 import RoleGeographyFields from "@/components/common/RoleGeographyFields";
+import { formatStructuredPersonName } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 
 
@@ -53,6 +54,13 @@ const userFormSchema = z.object({
   salaire_base: z.string().optional().or(z.literal("")),
   relation_rh: z.string().nullish().or(z.literal("")),
 });
+const userEditSchema = userFormSchema.extend({
+  username: z.string().trim().max(64).optional().or(z.literal("")),
+  email: z.string().trim().email("Email invalide").max(255).optional().or(z.literal("")),
+  nom: z.string().trim().max(100).optional().or(z.literal("")),
+  prenoms: z.string().trim().max(100).optional().or(z.literal("")),
+  genre: z.enum(["M", "F"]).optional(),
+});
 
 interface UtilisateurFormProps {
   utilisateur?: any;
@@ -62,7 +70,7 @@ interface UtilisateurFormProps {
 
 const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFormProps) => {
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
-    resolver: zodResolver(userFormSchema),
+    resolver: zodResolver(utilisateur ? userEditSchema : userFormSchema),
     defaultValues: utilisateur ? { ...utilisateur, nom: utilisateur.nom || String(utilisateur.nom_complet || "").trim().split(/\\s+/).slice(-1)[0] || "", prenoms: utilisateur.prenoms || String(utilisateur.nom_complet || "").trim().split(/\\s+/).slice(0,-1).join(" ") || "" } : {},
   });
   const { toast } = useToast();
@@ -101,12 +109,10 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
   useEffect(() => {
     if (!rolesDisponibles.length) return;
     const officialCodes = new Set<string>(rolesDisponibles.map((r) => String(r.code)));
-    setSelectedRoles((current) => {
-      const next = current.filter((role) => officialCodes.has(role));
-      if (next.length === current.length && next.every((role, index) => role === current[index])) return current;
-      return next;
-    });
-    setPrimaryRole((current) => current && officialCodes.has(current) ? current : "");
+    if (!utilisateur) {
+      setSelectedRoles((current) => current.filter((role) => officialCodes.has(role)));
+      setPrimaryRole((current) => current && officialCodes.has(current) ? current : "");
+    }
   }, [rolesDisponibles]);
 
   // Les règles de couverture et les équipes compatibles viennent des référentiels SQL.
@@ -190,31 +196,35 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
 
 
   const onSubmit = async (data: any) => {
-    if (canAssignRoles && selectedRoles.length === 0) {
+    const initialRoles = (utilisateur?.user_roles?.map((r: any) => String(r.role)).filter(Boolean) || []);
+    const initialPrimaryRole = utilisateur?.user_roles?.find((r: any) => r.is_primary === true)?.role || "";
+    const roleSelectionChanged = !utilisateur || selectedRoles.length !== initialRoles.length
+      || selectedRoles.some((role) => !initialRoles.includes(role)) || primaryRole !== initialPrimaryRole;
+    if (canAssignRoles && roleSelectionChanged && selectedRoles.length === 0) {
       toast({ variant: "destructive", title: "Rôle requis", description: "Sélectionnez au moins un rôle officiel." });
       return;
     }
-    if (canAssignRoles && (!primaryRole || !selectedRoles.includes(primaryRole))) {
+    if (canAssignRoles && roleSelectionChanged && (!primaryRole || !selectedRoles.includes(primaryRole))) {
       toast({ variant: "destructive", title: "Rôle principal requis", description: "Choisissez un rôle principal parmi les rôles attribués." });
       return;
     }
-    if (effectivePrimaryRole && roleCoverageLoading) {
+    if (roleSelectionChanged && effectivePrimaryRole && roleCoverageLoading) {
       toast({ variant: "destructive", title: "Référentiel en chargement", description: "La couverture du rôle principal est en cours de vérification. Réessayez dans un instant." });
       return;
     }
-    if (effectivePrimaryRole && roleCoverage === null) {
+    if (roleSelectionChanged && effectivePrimaryRole && roleCoverage === null) {
       toast({ variant: "destructive", title: "Couverture indisponible", description: "Impossible de vérifier le niveau de couverture du rôle dans le référentiel." });
       return;
     }
-    const requiredGeo = needsCoverage ? requiredGeoLevel() : null;
+    const requiredGeo = roleSelectionChanged && needsCoverage ? requiredGeoLevel() : null;
     const existingGeoValue = requiredGeo ? (utilisateur?.[requiredGeo] || (requiredGeo === "departement_geo_id" ? utilisateur?.departement_geo_id : null)) : null;
     if (requiredGeo && !data[requiredGeo] && !existingGeoValue) {
       toast({ variant: "destructive", title: "Couverture requise", description: "Sélectionnez la zone géographique exigée par le rôle principal." });
       return;
     }
-    const normalizedNom = String(data.nom || "").trim().toLocaleUpperCase("fr-FR");
-    const normalizedPrenoms = String(data.prenoms || "").trim().toLocaleUpperCase("fr-FR");
-    const fullName = [normalizedPrenoms, normalizedNom].filter(Boolean).join(" ");
+    const normalizedNom = String(data.nom || utilisateur?.nom || "").trim().toLocaleUpperCase("fr-FR");
+    const normalizedPrenoms = String(data.prenoms || utilisateur?.prenoms || "").trim().toLocaleUpperCase("fr-FR");
+    const fullName = formatStructuredPersonName(normalizedNom, normalizedPrenoms) || [normalizedPrenoms, normalizedNom].filter(Boolean).join(" ");
     setLoading(true);
     try {
 
@@ -259,10 +269,10 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           .update({
             nom: normalizedNom,
             prenoms: normalizedPrenoms,
-            genre: data.genre,
+            genre: data.genre || utilisateur.genre || null,
             nom_complet: fullName,
-            username: String(data.username || "").trim(),
-            email: String(data.email || "").trim(),
+            username: String(data.username ?? utilisateur.username ?? "").trim(),
+            email: String(data.email ?? utilisateur.email ?? "").trim(),
             telephone: data.telephone || null,
             telephone_indicatif: data.telephone_indicatif || null,
             telephone_local: data.telephone_local || null,
@@ -275,13 +285,15 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             whatsapp: data.whatsapp || null,
             whatsapp_indicatif: data.whatsapp_indicatif || null,
             whatsapp_local: data.whatsapp_local || null,
-            departement: data.departement || null,
-            relation_rh: data.relation_rh || null,
-            ...(canManagePayroll ? { salaire_base: data.salaire_base === "" || data.salaire_base == null ? null : Number(data.salaire_base) } : {}),
-            taux_commission: data.taux_commission ? Number(data.taux_commission) : null,
-            district_id: data.district_id || null,
-            region_id: data.region_id || null,
-            equipe_id: showEquipe ? (data.equipe_id || null) : null,
+            departement: data.departement !== undefined ? (data.departement || null) : (utilisateur.departement || null),
+            relation_rh: data.relation_rh !== undefined ? (data.relation_rh || null) : (utilisateur.relation_rh || null),
+            ...(canManagePayroll ? { salaire_base: data.salaire_base === undefined ? (utilisateur.salaire_base ?? null) : (data.salaire_base === "" || data.salaire_base == null ? null : Number(data.salaire_base)) } : {}),
+            taux_commission: data.taux_commission === undefined ? (utilisateur.taux_commission ?? null) : (data.taux_commission ? Number(data.taux_commission) : null),
+            district_id: data.district_id !== undefined ? (data.district_id || null) : (utilisateur.district_id || null),
+            region_id: data.region_id !== undefined ? (data.region_id || null) : (utilisateur.region_id || null),
+            departement_geo_id: data.departement_geo_id !== undefined ? (data.departement_geo_id || null) : (utilisateur.departement_geo_id || null),
+            sous_prefecture_id: data.sous_prefecture_id !== undefined ? (data.sous_prefecture_id || null) : (utilisateur.sous_prefecture_id || null),
+            equipe_id: showEquipe ? (data.equipe_id !== undefined ? (data.equipe_id || null) : (utilisateur.equipe_id || null)) : (data.departement !== undefined && data.departement !== utilisateur.departement ? null : (utilisateur.equipe_id || null)),
             photo_url: photoUrl || null,
             type_piece_identite: data.type_piece_identite || null,
             numero_piece_identite: data.numero_piece_identite || null,
@@ -320,6 +332,8 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           const rolesChanged = selectedRoles.length !== anciensRoles.length
             || selectedRoles.some((role) => !anciensRoles.includes(role))
             || (utilisateur?.user_roles?.find((r: any) => r.is_primary === true)?.role || "") !== primaryRole;
+          const geoFields = ["district_id", "region_id", "departement_geo_id", "sous_prefecture_id"];
+          const geoChanged = geoFields.some((field) => data[field] !== undefined && String(data[field] || "") !== String(utilisateur?.[field] || ""));
           if (canManageRoles && rolesChanged) {
             const { data: roleResult, error: roleError } = await supabase.functions.invoke("admin-manage-user", {
               body: { action: "set_roles", user_id: uid, roles: selectedRoles, primary_role: primaryRole },
@@ -329,7 +343,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             }
           }
 
-          if (canAssignRoles && effectivePrimaryRole) {
+          if (canAssignRoles && (rolesChanged || geoChanged) && effectivePrimaryRole) {
             await savePrimaryZoneAssignment(uid, data);
           }
 
@@ -495,18 +509,18 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
         </CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
           <div className="space-y-2">
-            <Label>Nom *</Label>
-            <Input {...register("nom", { required: true, onChange: e => setValue("nom", e.target.value.toLocaleUpperCase("fr-FR")) })} defaultValue={utilisateur?.nom || String(utilisateur?.nom_complet || "").trim().split(/\\s+/).slice(-1)[0] || ""} />
+            <Label>Nom{!utilisateur && " *"}</Label>
+            <Input {...register("nom", { required: !utilisateur, onChange: e => setValue("nom", e.target.value.toLocaleUpperCase("fr-FR")) })} defaultValue={utilisateur?.nom || String(utilisateur?.nom_complet || "").trim().split(/\\s+/).slice(-1)[0] || ""} />
             {errors.nom?.message && <p className="text-sm text-destructive">{String(errors.nom.message)}</p>}
           </div>
           <div className="space-y-2">
-            <Label>Prénom *</Label>
-            <Input {...register("prenoms", { required: true, onChange: e => setValue("prenoms", e.target.value.toLocaleUpperCase("fr-FR")) })} defaultValue={utilisateur?.prenoms || String(utilisateur?.nom_complet || "").trim().split(/\\s+/).slice(0,-1).join(" ") || ""} />
+            <Label>Prénom{!utilisateur && " *"}</Label>
+            <Input {...register("prenoms", { required: !utilisateur, onChange: e => setValue("prenoms", e.target.value.toLocaleUpperCase("fr-FR")) })} defaultValue={utilisateur?.prenoms || String(utilisateur?.nom_complet || "").trim().split(/\\s+/).slice(0,-1).join(" ") || ""} />
             {errors.prenoms?.message && <p className="text-sm text-destructive">{String(errors.prenoms.message)}</p>}
           </div>
 
           <div className="space-y-2">
-            <Label>Genre *</Label>
+            <Label>Genre{!utilisateur && " *"}</Label>
             <Select value={watch("genre") || ""} onValueChange={(value) => setValue("genre", value as "M" | "F", { shouldValidate: true })}>
               <SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Sélectionner le genre" /></SelectTrigger>
               <SelectContent><SelectItem value="F">Féminin (F)</SelectItem><SelectItem value="M">Masculin (M)</SelectItem></SelectContent>
@@ -515,16 +529,16 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           </div>
 
           <div className="space-y-2">
-            <Label>Username *</Label>
-            <Input {...register("username", { required: true })} />
+            <Label>Username{!utilisateur && " *"}</Label>
+            <Input {...register("username", { required: !utilisateur })} />
             {errors.username?.message && <p className="text-sm text-destructive">{String(errors.username.message)}</p>}
           </div>
 
           {!utilisateur && <div className="sm:col-span-2 rounded-md border border-primary/20 bg-primary/5 p-3 text-sm"><span className="font-medium">Un mot de passe initial unique sera généré et affiché après la création.</span> Le changement sera obligatoire à la première connexion.</div>}
 
           <div className="space-y-2">
-            <Label>Email *</Label>
-            <Input type="email" {...register("email", { required: true })} />
+            <Label>Email{!utilisateur && " *"}</Label>
+            <Input type="email" {...register("email", { required: !utilisateur })} />
             {errors.email?.message && <p className="text-sm text-destructive">{String(errors.email.message)}</p>}
           </div>
 
