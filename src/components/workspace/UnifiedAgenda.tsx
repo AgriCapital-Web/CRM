@@ -42,6 +42,13 @@ const KIND_STYLE: Record<Kind, string> = {
 };
 const KIND_DOT: Record<Kind, string> = { event: "bg-primary", meeting: "bg-accent", task: "bg-secondary-foreground/60", availability: "bg-muted-foreground", payment: "bg-destructive" };
 const KIND_LABEL: Record<Kind, string> = { event: "Événement", meeting: "Réunion", task: "Tâche", availability: "Disponibilité", payment: "Échéance de paiement" };
+const styleForItem = (item: Item) => item.kind === "event" && item.subtype === "appointment"
+  ? "border-cyan-500 bg-cyan-500/10 text-foreground"
+  : item.kind === "event" && item.subtype === "meeting" ? KIND_STYLE.meeting : KIND_STYLE[item.kind];
+const dotForItem = (item: Item) => item.kind === "event" && item.subtype === "appointment"
+  ? "bg-cyan-500" : item.kind === "event" && item.subtype === "meeting" ? KIND_DOT.meeting : KIND_DOT[item.kind];
+const labelForItem = (item: Item) => item.kind === "event" && item.subtype === "appointment"
+  ? "Rendez-vous" : item.kind === "event" && item.subtype === "meeting" ? "Réunion" : KIND_LABEL[item.kind];
 
 const fr = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", o).format(d);
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -381,7 +388,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
 
   const Chip = ({ it, compact }: { it: Item; compact?: boolean }) => (
     <button type="button" onClick={(ev) => { ev.stopPropagation(); setSelected(it); }}
-      className={`block w-full truncate rounded border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight hover:opacity-80 ${KIND_STYLE[it.kind]} ${it.status === "done" ? "line-through opacity-60" : ""}`}>
+      className={`block w-full truncate rounded border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight hover:opacity-80 ${styleForItem(it)} ${it.status === "done" ? "line-through opacity-60" : ""}`}>
       {!compact && !it.all_day && <span className="mr-1 font-semibold tabular-nums">{time(it.starts_at)}</span>}{it.title}
     </button>
   );
@@ -562,9 +569,9 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     <Dialog open={!!selected} onOpenChange={o => !o && setSelected(null)}>
       <DialogContent className="sm:max-w-md">
         {selected && <>
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><span className={`h-3 w-3 shrink-0 rounded-sm ${KIND_DOT[selected.kind]}`} />{selected.title}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><span className={`h-3 w-3 shrink-0 rounded-sm ${dotForItem(selected)}`} />{selected.title}</DialogTitle></DialogHeader>
           <div className="space-y-2 text-sm" onDoubleClick={editSelected} title="Double-cliquez sur les informations pour modifier">
-            <p className="text-xs uppercase text-muted-foreground">{KIND_LABEL[selected.kind]}{selected.kind === "task" && " · " + (PRIORITIES.find(([v]) => v === selected.subtype)?.[1] || "")}{selected.kind === "event" && " · " + (EVENT_TYPES.find(([v]) => v === selected.subtype)?.[1] || "")}</p>
+            <p className="text-xs uppercase text-muted-foreground">{labelForItem(selected)}{selected.kind === "task" && " · " + (PRIORITIES.find(([v]) => v === selected.subtype)?.[1] || "")}{selected.kind === "event" && " · " + (EVENT_TYPES.find(([v]) => v === selected.subtype)?.[1] || "")}</p>
             <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" />
               <span className="capitalize">{fr(new Date(selected.starts_at), { weekday: "long", day: "numeric", month: "long" })}</span>
               {!selected.all_day && <span className="tabular-nums">{time(selected.starts_at)}{selected.kind !== "task" && " – " + time(selected.ends_at)}</span>}
