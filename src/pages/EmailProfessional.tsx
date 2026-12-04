@@ -33,10 +33,11 @@ function RecipientField({ label, value, onChange, contacts, placeholder }: { lab
   const tokens = value.split(/[;,\\n]/).map(v => v.trim()).filter(Boolean);
   const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 6);
   const add = (raw: string) => {
-    const address = addressOnly(raw).toLowerCase();
-    if (!isValidAddress(address)) return;
+    const candidates = raw.split(/[;,\\n]/).map(part => addressOnly(part).toLowerCase()).filter(isValidAddress);
     const existing = tokens.map(addressOnly).map(v => v.toLowerCase());
-    if (!existing.includes(address)) onChange([...tokens, address].join(", "));
+    const next = [...tokens];
+    for (const address of candidates) if (!existing.includes(address)) { next.push(address); existing.push(address); }
+    if (next.length !== tokens.length) onChange(next.join(", "));
     setDraft("");
   };
   return <div className="space-y-1">
@@ -53,7 +54,7 @@ function RecipientField({ label, value, onChange, contacts, placeholder }: { lab
       <Input value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => {
         if (event.key === "Enter" || event.key === ",") { event.preventDefault(); add(matches[0]?.email || draft); }
         if (event.key === "Backspace" && !draft && tokens.length) onChange(tokens.slice(0, -1).join(", "));
-      }} onBlur={() => { if (isValidAddress(draft)) add(draft); }} placeholder={tokens.length ? "Ajouter…" : placeholder} className="h-7 min-w-[150px] flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0" />
+      }} onBlur={() => { if (draft.trim()) add(draft); }} placeholder={tokens.length ? "Ajouter…" : placeholder} className="h-7 min-w-[150px] flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0" />
     </div>
     {draft.trim() && matches.length > 0 && <div className="max-h-44 overflow-y-auto rounded-md border bg-popover p-1 shadow-md">{matches.map(person => <button key={person.id} type="button" onMouseDown={event => event.preventDefault()} onClick={() => person.email && add(person.email)} className="flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-muted"><span className="min-w-0"><strong className="block truncate text-emerald-700 dark:text-emerald-300">{profileMailName(person)}</strong><span className="block truncate text-xs text-muted-foreground">{person.email}</span></span><span className="text-xs text-muted-foreground">{person.poste || ""}</span></button>)}</div>}
   </div>;
