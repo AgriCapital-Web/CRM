@@ -1870,32 +1870,46 @@ serve(async (req) => {
       return json(req, { ok: true, content: rewritten, bodyCharacters, maxBodyCharacters: 158, engine: "internal" });
     }
     if (mode === "recipient_directory") {
-      // Use the same canonical recipient resolver as campaign previews and sends.
-      // Directly querying legacy CRM columns here caused the picker to fail with
-      // a  non-2xx response when a legacy column was absent from the live schema.
-      // resolveContacts already applies active/contact eligibility, canonical IDs,
-      // and deduplication across the supported audiences.
-      const [allContacts,otherContacts]=await Promise.all([resolveDirectoryContacts({audience:"tous"}),resolveDirectoryContacts({audience:"autres"})]);
-      const contacts=[...allContacts,...otherContacts];
-      const directory = new Map<string, Contact>();
-      for (const contact of contacts) {
-        if (!contact?.source_type || !contact?.source_id) continue;
-        const key = String(contact.source_type) + ":" + String(contact.source_id);
-        if (!directory.has(key)) directory.set(key, contact);
+      // Le RPC SQL est la source canonique du répertoire. On évite l'hydratation
+      // multi-tables qui pouvait faire échouer toute la liste si une table liée
+      // contenait une ancienne colonne ou une relation absente.
+      const { data: directoryRows, error: directoryError } = await admin.rpc(
+        "notification_resolve_recipients",
+        { _criteres: { audience: "tous" } },
+      );
+      if (directoryError) throw directoryError;
+      const directory = new Map<string, any>();
+      for (const row of (directoryRows || []) as any[]) {
+        if (!row?.source_type || !row?.source_id) continue;
+        const key = String(row.source_type) + ":" + String(row.source_id);
+        if (!directory.has(key)) {
+          const contact = {
+            source_type: row.source_type,
+            source_id: row.source_id,
+            user_id: row.user_id || null,
+            nom_complet: String(row.nom_complet || "").trim(),
+            email: row.email || null,
+            telephone: row.telephone || null,
+            whatsapp: row.telephone || null,
+            role_code: row.role_code || null,
+            offre_id: row.offre_id || null,
+            offre_code: row.offre_code || null,
+            offre_nom: row.offre_nom || null,
+          };
+          directory.set(key, contact);
+        }
       }
+      const contacts = [...directory.values()].sort((a, b) =>
+        String(a.nom_complet || a.email || a.telephone || "").localeCompare(
+          String(b.nom_complet || b.email || b.telephone || ""), "fr", { sensitivity: "base" },
+        ),
+      );
       return json(req, {
         ok: true,
-        contacts: [...directory.values()].map((contact) => ({
-          source_type: contact.source_type,
-          source_id: contact.source_id,
-          nom_complet: contact.nom_complet || "",
-          nom: contact.nom || null,
-          prenoms: contact.prenoms || null,
-          email: contact.email || null,
-          telephone: contact.telephone || null,
+        contacts: contacts.map((contact) => ({
+          ...contact,
           whatsapp: selectedWhatsAppNumber(contact),
           whatsapp_format_valid: Boolean(selectedWhatsAppNumber(contact)),
-          role_code: contact.role_code || null,
         })),
       });
     }
