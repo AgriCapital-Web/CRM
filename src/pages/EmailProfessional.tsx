@@ -256,19 +256,31 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     } catch (error: any) { toast.error(error.message); }
   };
 
-  const openCompose = async (reply?: MailDetail) => {
+  const openCompose = async (reply?: MailDetail, mode: "reply" | "all" | "forward" = "reply") => {
     let refreshedPhoto = signaturePhotoUrl;
     try { refreshedPhoto = await refreshSignaturePhotoUrl(); } catch { /* La signature conserve son image de repli si le stockage est indisponible. */ }
-    setDraftId(null);
-    setTo(reply ? reply.from : "");
-    setCc(""); setBcc("");
-    setSubject(reply ? (/^re:/i.test(reply.subject) ? reply.subject : `Re: ${reply.subject}`) : "");
+    setDraftId(null); setScheduledId(null);
+    const ownAddress = selectedMailbox?.email_address?.toLowerCase();
+    setTo(reply && mode !== "forward" ? reply.from : "");
+    setCc(reply && mode === "all" ? [reply.to, reply.cc].filter(Boolean).join(", ").split(/[;,]/).map((v: string) => v.trim()).filter(v => v && !v.toLowerCase().includes(ownAddress || "\\u0000")).join(", ") : "");
+    setBcc("");
+    const prefix = mode === "forward" ? "TR" : "Re";
+    setSubject(reply ? (/^(re|tr|fwd):/i.test(reply.subject) ? reply.subject : `${prefix}: ${reply.subject}`) : "");
     const signatureFallback = refreshedPhoto || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
     const signature = ensureBrandedSignature(selectedMailbox?.signature_html || signatureHtml || generatedSignature, Boolean(currentProfile?.photo_url))
       .replace(/cid:agricapital-profile-photo/g, signatureFallback)
-      .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signatureFallback}"`);
-    setBodyHtml(reply ? `<p></p><blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b">Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :<br>${escapeHtml(reply.text || "").replace(/\n/g, "<br>")}</blockquote>${signature}` : `<p></p>${signature}`);
+      .replace(/src=(["'])[^"']*\\/photos-profils\\/[^"']*\\1/gi, `src="${signatureFallback}"`);
+    const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
+    setBodyHtml(`<p></p>${quote}${signature}`);
     setAttachments([]); setSendAt(""); setComposeOpen(true);
+  };
+  const editScheduled = (item: any) => {
+    setScheduledId(item.id); setDraftId(null);
+    setTo((item.to_addresses || []).join(", ")); setCc((item.cc_addresses || []).join(", "));
+    setBcc((item.bcc_addresses || []).join(", ")); setSubject(item.subject || "");
+    setBodyHtml(item.html_body || ""); setAttachments([]); setSendAt("");
+    if (item.mailbox_id) setMailboxId(item.mailbox_id);
+    setComposeOpen(true);
   };
 
   const saveDraft = async () => {
@@ -289,18 +301,20 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setSavingDraft(true);
     try {
       const encoded = await Promise.all(attachments.map(fileToBase64));
-      const payload = { mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: encoded };
-      if (sendAt) {
+      const payload = { mailboxId, to, cc, bcc, subject: subject.toLocaleUpperCase("fr-FR"), html: bodyHtml, text: editorRef.current?.innerText || "", attachments: encoded };
+      if (scheduledId) {
+        await api("update-scheduled", { ...payload, id: scheduledId });
+        toast.success("Message programmé modifié.");
+      } else if (sendAt) {
         await api("schedule", { ...payload, sendAt: new Date(sendAt).toISOString() });
         toast.success("E-mail programmé.");
-        await loadQueues();
       } else {
         await api("send", payload);
-        toast.success("E-mail envoyé.");
-        if (folder.toLowerCase().includes("sent")) await loadInbox();
+        toast.success("Message placé en attente. Vous pouvez l’annuler pendant cinq minutes.");
       }
       if (draftId) { await api("delete-draft", { id: draftId }); setDraftId(null); }
-      setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setSendAt("");
+      setScheduledId(null); setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setSendAt("");
+      await loadQueues();
     } catch (error: any) { toast.error(error.message); }
     finally { setSavingDraft(false); }
   };
@@ -335,6 +349,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setBodyHtml(editorRef.current?.innerHTML || "");
   };
   const selectDraft = (draft: any) => {
+    setScheduledId(null);
     setDraftId(draft.id);
     if (draft.mailbox_id) setMailboxId(draft.mailbox_id);
     setTo((draft.to_addresses || []).join(", ")); setCc((draft.cc_addresses || []).join(", "));
