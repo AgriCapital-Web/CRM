@@ -46,6 +46,7 @@ const pointLabel = (index: number) => {
   return label;
 };
 const parcelLabel = (parcel: ParcelRow) => parcel.reference || parcel.code_parcelle || parcel.nom || `Parcelle ${String(parcel.id).slice(0, 8)}`;
+const lotLabel = (lot: LotRow) => lot.code_lot || lot.reference || `Lot ${lot.numero_h}`;
 const mapPoints = (value: unknown): { lat: number; lng: number }[] => Array.isArray(value)
   ? value.filter((p: any) => Number.isFinite(Number(p?.lat)) && Number.isFinite(Number(p?.lng))).map((p: any) => ({ lat: Number(p.lat), lng: Number(p.lng) }))
   : [];
@@ -61,7 +62,9 @@ export default function AcreMapWorkspace() {
   const [parcels, setParcels] = useState<ParcelRow[]>([]);
   const [owners, setOwners] = useState<ParcelRow[]>([]);
   const [lots, setLots] = useState<LotRow[]>([]);
+  const [plans, setPlans] = useState<ParcelRow[]>([]);
   const [measurements, setMeasurements] = useState<ParcelRow[]>([]);
+  const [selectedLotCode, setSelectedLotCode] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [selectedParcelId, setSelectedParcelId] = useState("");
@@ -91,6 +94,13 @@ export default function AcreMapWorkspace() {
 
   const selectedParcel = useMemo(() => parcels.find((p) => p.id === selectedParcelId) || null, [parcels, selectedParcelId]);
   const existingPolygon = useMemo(() => mapPoints(selectedParcel?.polygone_gps), [selectedParcel]);
+  const selectedLot = useMemo(() => lots.find((lot) => lotLabel(lot) === selectedLotCode) || null, [lots, selectedLotCode]);
+  const selectedLotPoints = useMemo(() => mapPoints(selectedLot?.bornes_gps?.length ? selectedLot.bornes_gps : selectedLot?.polygone_gps), [selectedLot]);
+  const selectedLotSegments = useMemo(() => selectedLotPoints.map((point, index) => ({
+    from: String(selectedLot?.bornes_gps?.[index]?.label || pointLabel(index)),
+    to: String(selectedLot?.bornes_gps?.[(index + 1) % selectedLotPoints.length]?.label || pointLabel((index + 1) % selectedLotPoints.length)),
+    distance: haversine(point, selectedLotPoints[(index + 1) % selectedLotPoints.length]),
+  })), [selectedLotPoints, selectedLot]);
   const displayPerimeter = points.length ? points : existingPolygon;
   const areaM2 = points.length >= 3 ? polygonAreaM2(points) : Number(selectedParcel?.surface_totale_ha || 0) * 10000;
   const perimeterM = points.length >= 3 ? polygonPerimeterM(points) : 0;
@@ -118,15 +128,20 @@ export default function AcreMapWorkspace() {
   }, [db, canViewOwners]);
 
   const loadParcelRecords = useCallback(async (parcelId: string) => {
-    if (!parcelId) { setLots([]); setMeasurements([]); return; }
-    const [lotResult, measurementResult] = await Promise.all([
+    if (!parcelId) { setLots([]); setPlans([]); setMeasurements([]); setSelectedLotCode(""); return; }
+    const [lotResult, measurementResult, planResult] = await Promise.all([
       db.from("lots_hectares").select("*").eq("parcelle_id", parcelId).order("numero_h"),
       db.from("acremap_measurements").select("id,status,area_m2,perimeter_m,measured_at,created_at").eq("parcelle_id", parcelId).order("created_at", { ascending: false }).limit(12),
+      db.from("acremap_morcellement_plans").select("id,reference,status,total_m2,target_m2,allocated_m2,created_at,conforme").eq("parcelle_id", parcelId).order("created_at", { ascending: false }).limit(10),
     ]);
     if (lotResult.error) toast.error("Chargement des lots impossible : " + lotResult.error.message);
     else setLots(lotResult.data || []);
     if (measurementResult.error) toast.error("Chargement des levés impossible : " + measurementResult.error.message);
     else setMeasurements(measurementResult.data || []);
+    if (planResult.error) toast.error("Chargement des morcellements impossible : " + planResult.error.message);
+    else setPlans(planResult.data || []);
+    const lotRows = lotResult.data || [];
+    setSelectedLotCode((current) => current && lotRows.some((lot: LotRow) => lotLabel(lot) === current) ? current : lotRows[0] ? lotLabel(lotRows[0]) : "");
   }, [db]);
 
   useEffect(() => { void loadParcels(); }, [loadParcels]);
@@ -140,6 +155,7 @@ export default function AcreMapWorkspace() {
     setMeasurementId(null);
     setPlan(null);
     setSavedPlanId(null);
+    setSelectedLotCode("");
   }, [selectedParcelId]);
   useEffect(() => () => watchRef.current?.stop(), []);
 
@@ -400,6 +416,7 @@ export default function AcreMapWorkspace() {
                 currentAccuracy={current?.accuracy}
                 satellite={satellite}
                 lots={previewLots.length ? previewLots : savedLotPolygons}
+                selectedLotCode={selectedLotCode}
                 className="h-[52vh] min-h-[340px] w-full"
                 onMapClick={addManualPoint}
                 locateRequest={locateRequest}
@@ -475,9 +492,17 @@ export default function AcreMapWorkspace() {
               <CardHeader className="p-3 pb-2"><CardTitle className="flex items-center gap-2 text-sm"><Sprout className="h-4 w-4" />Lots & historique</CardTitle></CardHeader>
               <CardContent className="space-y-2 p-3 pt-0">
                 <div className="flex items-center justify-between text-xs"><span>Lots liés à la parcelle</span><Badge variant="outline">{lots.length}</Badge></div>
-                {lots.length === 0 ? <p className="text-xs text-muted-foreground">Aucun lot enregistré sur cette parcelle.</p> : <div className="max-h-40 space-y-1 overflow-y-auto">{lots.map((lot) => <div key={lot.id} className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-2 py-1.5 text-xs"><span className="font-medium">{lot.code_lot || lot.reference || `Lot ${lot.numero_h}`}</span><span>{fmtArea(Number(lot.surface_reelle_m2 || Number(lot.surface_ha || 0) * 10000))}</span><Badge variant="outline">{lot.part_morcellement || lot.part_type}</Badge></div>)}</div>}
+                {lots.length === 0 ? <p className="text-xs text-muted-foreground">Aucun lot enregistré sur cette parcelle.</p> : <div className="max-h-40 space-y-1 overflow-y-auto">{lots.map((lot) => <button type="button" key={lot.id} onClick={() => setSelectedLotCode(lotLabel(lot))} aria-pressed={selectedLotCode === lotLabel(lot)} className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors ${selectedLotCode === lotLabel(lot) ? "bg-primary/10 ring-1 ring-primary/30" : "bg-muted/40 hover:bg-muted"}`}><span className="min-w-0 truncate font-medium">{lotLabel(lot)}</span><span className="shrink-0">{fmtArea(Number(lot.surface_reelle_m2 || Number(lot.surface_ha || 0) * 10000))}</span><Badge variant="outline">{lot.part_morcellement || lot.part_type}</Badge></button>)}</div>}
                 <div className="flex items-center justify-between pt-1 text-xs"><span>Derniers levés GPS</span><Badge variant="outline">{measurements.length}</Badge></div>
                 {measurements.slice(0, 4).map((measurement) => <div key={measurement.id} className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground"><span>{new Date(measurement.measured_at || measurement.created_at).toLocaleString("fr-FR")}</span><span>{fmtArea(Number(measurement.area_m2 || 0))}</span></div>)}
+                <div className="flex items-center justify-between border-t pt-2 text-xs"><span>Morcellements enregistrés</span><Badge variant="outline">{plans.length}</Badge></div>
+                {plans.length === 0 ? <p className="text-[11px] text-muted-foreground">Aucun morcellement enregistré.</p> : plans.slice(0, 5).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 text-[11px]"><span className="min-w-0 truncate font-medium">{item.reference || "Plan de morcellement"}</span><span className="shrink-0 text-muted-foreground">{fmtArea(Number(item.total_m2 || 0))}</span><Badge variant={item.status === "validated" ? "secondary" : "outline"}>{item.status === "validated" ? "Validé" : item.status}</Badge></div>)}
+                {selectedLot && selectedLotSegments.length > 0 && <div className="space-y-1 border-t pt-2">
+                  <div className="flex items-center justify-between text-xs font-semibold"><span>{lotLabel(selectedLot)} · bornes</span><Badge variant="secondary">{selectedLotSegments.length}</Badge></div>
+                  <div className="max-h-32 overflow-y-auto rounded-md border px-2">
+                    {selectedLotSegments.map((segment, index) => <div key={index} className="flex items-center justify-between gap-2 border-b py-1.5 text-[10px] last:border-0"><span className="font-medium">{segment.from} → {segment.to}</span><span className="tabular-nums text-muted-foreground">{fmtDistance(segment.distance)}</span></div>)}
+                  </div>
+                </div>}
               </CardContent>
             </Card>
           </div>
