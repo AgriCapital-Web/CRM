@@ -294,7 +294,7 @@ export function runCalibration(
     let rejected = 0;
     const start = Date.now();
     let watchId = -1;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+
 
     const finish = () => {
       if (watchId >= 0) navigator.geolocation.clearWatch(watchId);
@@ -329,7 +329,7 @@ export function runCalibration(
       });
     };
 
-    watchId = navigator.geolocation.watchPosition(
+    const timer = setTimeout(finish, durationMs);\n    watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const acc = pos.coords.accuracy ?? 999;
         // Pendant la calibration on garde large (50 m) : le but est de mesurer
