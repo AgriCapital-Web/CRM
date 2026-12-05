@@ -354,8 +354,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const trashLock = await imap.getMailboxLock(trash.path);
         try {
           const uids = await imap.search({ all: true }, { uid: true });
-          if (uids?.length) await imap.messageDelete(uids, { uid: true });
-          return res.status(200).json({ deleted: uids?.length || 0 });
+          const deleted = Array.isArray(uids) ? uids.length : 0;
+          if (deleted > 0 && Array.isArray(uids)) {
+            await imap.messageDelete(uids, { uid: true });
+          }
+          return res.status(200).json({ deleted });
         } finally { trashLock.release(); }
       } finally { await closeImap(imap); }
     }
