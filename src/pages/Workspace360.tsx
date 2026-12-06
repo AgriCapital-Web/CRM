@@ -13,7 +13,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { GenderAvatar } from "@/components/common/GenderAvatar";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CalendarDays, CheckSquare, BriefcaseBusiness, Network, Bell, RefreshCw, Plus, Clock, Users, Pencil, Video } from "lucide-react";
@@ -28,128 +27,137 @@ const tabs: {id:Tab; label:string; icon:any}[] = [
 ];
 const fmt=(value:string|null|undefined)=>value?new Date(value).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"Non défini";
 const toLocalDateTime=(value:string|null|undefined)=>{if(!value)return "";const date=new Date(value);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
-const ROLE_LABEL: Record<string,string> = {
- pdg:"PDG", dg:"DG", associe_actionnaire:"Associé", manager_commercial_national:"RCN",
- manager_technique_national:"RTN", responsable_operations:"RO", responsable_district:"RD",
- responsable_commercial:"RCZ", responsable_technique_zone:"RTZ",
- chef_equipe_commercial:"CEC", chef_equipe_technique:"CET",
- chef_equipe_service_client:"CE Support", ressources_humaines:"RH",
- comptable:"Comptable", assistant_administratif:"Assistant", service_client:"Support",
- commercial:"Commercial", technicien:"Technicien", mobilisateur_foncier:"Mobilisateur",
- superviseur_mobilisation_fonciere:"SMF",
- responsable_marketing:"Marketing", responsable_relation_client:"Relation client", responsable_financier:"Finance", responsable_foncier:"Foncier", responsable_investisseurs:"Investisseurs", responsable_agronomie:"Agronomie", responsable_pepinieres:"Pépinières", responsable_logistique:"Logistique", responsable_qualite_durabilite:"Qualité / HSE", responsable_juridique_conformite:"Juridique", responsable_si_data:"SI / Data", responsable_transformation_industrielle:"Agro-industrie", responsable_export_negoce:"Export", controleur_interne:"Contrôle interne", assistant_rh:"Assistant RH", assistant_comptable:"Assistant comptable", gestionnaire_stocks:"Stocks", chef_plantation:"Chef plantation", chef_pepiniere:"Chef pépinière", superviseur_recolte:"Récolte", charge_formation_producteurs:"Formation producteurs",
+const ROLE_ABBREVIATIONS: Record<string, string> = {
+  pdg: "PDG", dg: "DG", associe_actionnaire: "ASS",
+  responsable_operations: "RO", manager_commercial_national: "RCN", manager_technique_national: "RTN",
+  responsable_marketing: "RMK", responsable_relation_client: "RRC", responsable_financier: "RF",
+  comptable: "CPT", assistant_comptable: "AC", assistant_administratif: "AA",
+  responsable_foncier: "RFO", responsable_investisseurs: "RI", responsable_agronomie: "RAG",
+  responsable_pepinieres: "RPE", responsable_logistique: "RLOG", responsable_qualite_durabilite: "RQD",
+  responsable_juridique_conformite: "RJC", responsable_si_data: "RSI", responsable_transformation_industrielle: "RTI",
+  responsable_export_negoce: "REN", controleur_interne: "CI", ressources_humaines: "RH", assistant_rh: "ARH",
+  responsable_district: "RD", superviseur_mobilisation_fonciere: "SMF",
+  responsable_commercial: "RCZ", responsable_technique_zone: "RTZ",
+  chef_equipe_commercial: "CEC", chef_equipe_technique: "CET", chef_equipe_service_client: "CRS",
+  chef_plantation: "CP", chef_pepiniere: "CPE", superviseur_recolte: "SR",
+  commercial: "COM", technicien: "TECH", mobilisateur_foncier: "MF", service_client: "SC",
+  gestionnaire_stocks: "GS", charge_formation_producteurs: "CFP",
 };
-const ROLE_COLOR: Record<string,string> = {
- pdg:"border-l-slate-800", dg:"border-l-slate-700", associe_actionnaire:"border-l-violet-600",
- manager_commercial_national:"border-l-blue-700", manager_technique_national:"border-l-emerald-700",
- responsable_operations:"border-l-amber-700", responsable_district:"border-l-indigo-700",
- responsable_commercial:"border-l-blue-500", responsable_technique_zone:"border-l-emerald-500",
- chef_equipe_commercial:"border-l-sky-500", chef_equipe_technique:"border-l-teal-500",
- ressources_humaines:"border-l-fuchsia-600", comptable:"border-l-orange-600",
- assistant_administratif:"border-l-slate-500", service_client:"border-l-cyan-600",
- commercial:"border-l-sky-400", technicien:"border-l-teal-400", mobilisateur_foncier:"border-l-lime-600",
- superviseur_mobilisation_fonciere:"border-l-lime-700",
+
+const ROLE_PARENT: Record<string, string | null> = {
+  pdg: null, dg: "pdg", associe_actionnaire: "pdg",
+  responsable_operations: "dg", manager_commercial_national: "dg", manager_technique_national: "dg",
+  responsable_marketing: "manager_commercial_national", responsable_relation_client: "manager_commercial_national",
+  responsable_financier: "dg", comptable: "responsable_financier", assistant_comptable: "comptable",
+  assistant_administratif: "responsable_operations", responsable_foncier: "responsable_operations",
+  responsable_investisseurs: "dg", responsable_agronomie: "manager_technique_national",
+  responsable_pepinieres: "responsable_agronomie", responsable_logistique: "responsable_operations",
+  responsable_qualite_durabilite: "responsable_operations", responsable_juridique_conformite: "dg",
+  responsable_si_data: "dg", responsable_transformation_industrielle: "manager_technique_national",
+  responsable_export_negoce: "manager_commercial_national", controleur_interne: "dg",
+  ressources_humaines: "dg", assistant_rh: "ressources_humaines",
+  responsable_district: "responsable_operations", superviseur_mobilisation_fonciere: "responsable_district",
+  responsable_commercial: "responsable_district", responsable_technique_zone: "responsable_district",
+  chef_equipe_commercial: "responsable_commercial", chef_equipe_technique: "responsable_technique_zone",
+  chef_equipe_service_client: "responsable_relation_client", chef_plantation: "responsable_agronomie",
+  chef_pepiniere: "responsable_pepinieres", superviseur_recolte: "responsable_agronomie",
+  commercial: "chef_equipe_commercial", technicien: "chef_equipe_technique",
+  mobilisateur_foncier: "superviseur_mobilisation_fonciere", service_client: "chef_equipe_service_client",
+  gestionnaire_stocks: "responsable_logistique", charge_formation_producteurs: "responsable_agronomie",
 };
-function roleLabel(node:Row) {
- const code=String(node.role_code||"");
- return ROLE_LABEL[code] || (node.role_name && node.role_name.length<=22 ? node.role_name : "Collaborateur");
+
+const ROLE_ORDER = Object.keys(ROLE_ABBREVIATIONS);
+const normalizeRoleCode = (value: unknown) => String(value || "").trim().toLowerCase().replace(/\\s+/g, "_");
+const roleAbbreviation = (code: string) => ROLE_ABBREVIATIONS[code] || code.split("_").map(part => part[0] || "").join("").toUpperCase().slice(0, 5);
+
+function OrganizationCard({ code }: { code: string }) {
+  return <div className="flex h-[46px] w-[76px] shrink-0 items-center justify-center rounded-md border bg-card px-1 py-1 shadow-sm">
+    <span className="max-w-full truncate text-[11px] font-bold leading-3 sm:text-xs">{roleAbbreviation(code)}</span>
+  </div>;
 }
-function OrganizationCard({node,onSelect}:{node:Row;onSelect:(node:Row)=>void}) {
- const role=String(node.role_code||"");
- const zone=[node.district_name,node.region_name].filter(Boolean).join(" · ");
- const name=String(node.employee_name||node.nom_complet||"Collaborateur");
- const position=String(node.poste||node.role_name||roleLabel(node));
- return <button type="button" onClick={()=>onSelect(node)} title={name+" — "+position+(zone?" — "+zone:"")} aria-label={"Voir la fiche de "+name} className={`group relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border border-l-4 bg-card px-1 py-1 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${ROLE_COLOR[role]||"border-l-muted-foreground"}`}>
-  <GenderAvatar src={node.employee_photo_url} gender={node.employee_gender} alt={name} className="h-6 w-6 ring-1 ring-border sm:h-8 sm:w-8" />
-  <span className="max-w-full truncate text-[9px] font-bold leading-3 sm:text-[11px] sm:leading-4">{roleLabel(node)}</span>
-  <span className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-30 hidden w-52 -translate-x-1/2 rounded-md border bg-popover p-2.5 text-left text-xs text-popover-foreground shadow-xl group-hover:block group-focus-visible:block">
-   <span className="block font-semibold">{name}</span>
-   <span className="mt-0.5 block text-muted-foreground">{position}</span>
-   {node.departement&&<span className="mt-1 block">{node.departement}</span>}
-   {zone&&<span className="block text-muted-foreground">{zone}</span>}
-   {(node.manager_name||node.reports_to_role)&&<span className="block text-muted-foreground">Rattachement : {node.manager_name || ROLE_LABEL[String(node.reports_to_role)] || node.reports_to_role}{!node.manager_name?" · poste non pourvu":""}</span>}
-   {node.rattachement_a_verifier&&<span className="block font-medium text-amber-700">Rattachement à confirmer</span>}
-   {node.relation_rh&&<span className="block text-muted-foreground">{node.relation_rh}</span>}
-   {node.type_compte&&<span className="block text-muted-foreground">{node.type_compte}</span>}
-   {node.telephone&&<span className="mt-1 block text-muted-foreground">{node.telephone}</span>}
-   {node.email&&<span className="block truncate text-muted-foreground">{node.email}</span>}
-  </span>
- </button>;
+
+function VacantCard() {
+  return <div className="flex h-[66px] w-[76px] shrink-0 items-center justify-center rounded-md border border-dashed bg-muted/30">
+    <span className="text-xl font-semibold text-muted-foreground">?</span>
+  </div>;
 }
-function OrganizationTree({items}:{items:Row[]}) {
- const [selectedNode,setSelectedNode]=useState<Row|null>(null);
- const role=(n:Row)=>String(n.role_code||"");
- const unique=(arr:Row[])=>Array.from(new Map(arr.map(x=>[String(x.profile_id||x.id),x])).values());
- const all=unique(items);
- const take=(codes:string[])=>all.filter(n=>codes.includes(role(n)));
- const pdg=take(["pdg"]), dg=take(["dg"]), associates=take(["associe_actionnaire"]);
- const executiveCodes=["responsable_operations","manager_commercial_national","manager_technique_national","responsable_marketing","responsable_relation_client","responsable_financier","comptable","responsable_foncier","responsable_investisseurs","responsable_agronomie","responsable_logistique","responsable_qualite_durabilite","responsable_juridique_conformite","responsable_si_data","responsable_transformation_industrielle","responsable_export_negoce","controleur_interne","ressources_humaines"];
- const executive=take(executiveCodes), districts=take(["responsable_district","superviseur_mobilisation_fonciere","responsable_pepinieres"]), zones=take(["responsable_commercial","responsable_technique_zone"]);
- const teams=take(["chef_equipe_commercial","chef_equipe_technique","chef_equipe_service_client","chef_plantation","chef_pepiniere","superviseur_recolte"]);
- const known=new Set([...pdg,...dg,...associates,...executive,...districts,...zones,...teams].map(n=>String(n.profile_id||n.id)));
- const departments=[
-  {id:"commercial",title:"Équipe commerciale",codes:["commercial"]},
-  {id:"foncier",title:"Développement foncier",codes:["mobilisateur_foncier"]},
-  {id:"technique",title:"Technique & agronomie",codes:["technicien","charge_formation_producteurs"]},
-  {id:"relation",title:"Relation client & support",codes:["service_client","assistant_administratif"]},
-  {id:"finance",title:"Comptabilité & administration",codes:["assistant_comptable","assistant_rh","gestionnaire_stocks"]},
- ];
- const used=new Set<string>();
- const groups=departments.map(d=>({...d,people:all.filter(n=>d.codes.includes(role(n))&&!used.has(String(n.profile_id||n.id))&&(used.add(String(n.profile_id||n.id)),true))})).filter(d=>d.people.length);
- const other=all.filter(n=>!known.has(String(n.profile_id||n.id))&&!groups.some(g=>g.people.some(p=>String(p.profile_id||p.id)===String(n.profile_id||n.id))));
- const vacant=[
-  {code:"responsable_operations",label:"Responsable des Opérations",level:"direction"},
-  {code:"manager_commercial_national",label:"Responsable Commercial National",level:"direction"},
-  {code:"manager_technique_national",label:"Responsable Technique National",level:"direction"},
-  {code:"responsable_marketing",label:"Responsable Marketing",level:"direction"},
-  {code:"responsable_relation_client",label:"Responsable Relation Client & Support",level:"direction"},
-  {code:"responsable_financier",label:"Responsable Financier",level:"direction"},
-  {code:"responsable_foncier",label:"Responsable Développement Foncier",level:"direction"},
-  {code:"responsable_investisseurs",label:"Responsable Relations Investisseurs",level:"direction"},
-  {code:"responsable_agronomie",label:"Directeur Agronomie & Plantations",level:"direction"},
-  {code:"responsable_logistique",label:"Responsable Logistique",level:"direction"},
-  {code:"responsable_qualite_durabilite",label:"Responsable Qualité, HSE & Durabilité",level:"direction"},
-  {code:"responsable_juridique_conformite",label:"Responsable Juridique & Conformité",level:"direction"},
-  {code:"responsable_si_data",label:"Responsable SI, Data & Digital",level:"direction"},
-  {code:"responsable_transformation_industrielle",label:"Responsable Transformation & Agro-industrie",level:"direction"},
-  {code:"responsable_export_negoce",label:"Responsable Export & Négoce",level:"direction"},
-  {code:"controleur_interne",label:"Contrôleur Interne & Risques",level:"direction"},
-  {code:"responsable_district",label:"Responsable de district",level:"district"},
-  {code:"superviseur_mobilisation_fonciere",label:"Superviseur de zone foncière",level:"district"},
-  {code:"responsable_pepinieres",label:"Responsable Pépinières & Plants",level:"district"},
-  {code:"responsable_commercial",label:"Responsable Commercial de Zone",level:"zone"},
-  {code:"responsable_technique_zone",label:"Responsable Technique de Zone",level:"zone"},
-  {code:"chef_equipe_commercial",label:"Chef d’équipe commercial",level:"team"},
-  {code:"chef_equipe_technique",label:"Chef d’équipe technique",level:"team"},
-  {code:"chef_equipe_service_client",label:"Chef d’équipe Relation client & Support",level:"team"},
-  {code:"chef_plantation",label:"Chef de Plantation",level:"team"},
-  {code:"chef_pepiniere",label:"Chef de Pépinière",level:"team"},
-  {code:"superviseur_recolte",label:"Superviseur Récolte & Collecte",level:"team"},
- ];
- const VacantCard=({item}:{item:{code:string;label:string}})=><div className="flex min-h-[52px] min-w-0 items-center gap-2 rounded-lg border border-dashed bg-muted/30 px-2 py-1.5 text-left"><div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">{ROLE_LABEL[item.code]?.slice(0,3)||"—"}</div><div className="min-w-0"><p className="truncate text-[11px] font-semibold">{item.label}</p><p className="text-[10px] text-muted-foreground">Poste non occupé · à pourvoir</p></div></div>;
- const vacancies=(level:string,occupied:Row[])=>vacant.filter(v=>v.level===level&&!occupied.some(n=>role(n)===v.code));
- const Cards=({people,columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}:{people:Row[];columns?:string})=><div className={`grid min-w-0 ${columns} gap-1.5 sm:gap-2`}>{people.map(n=><OrganizationCard key={String(n.profile_id||n.id)} node={n} onSelect={setSelectedNode}/>)}</div>;
- const Heading=({children}:{children:string})=><h3 className="text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:text-xs">{children}</h3>;
- const Connector=()=> <div className="mx-auto h-3 w-px bg-border sm:h-4"/>;
- const RowCards=({people,empty,columns}:{people:Row[];empty?:{code:string;label:string}[];columns?:string})=><div className={`grid min-w-0 ${columns||"grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"} gap-1.5 sm:gap-2`}>{people.map(n=><OrganizationCard key={String(n.profile_id||n.id)} node={n} onSelect={setSelectedNode}/>)}{empty?.map(v=><VacantCard key={v.code} item={v}/>)}</div>;
- return <div className="space-y-2 sm:space-y-3">
-  <div className="flex flex-col items-center gap-1.5"><Heading>Présidence</Heading><div className="w-32 sm:w-40">{pdg.length?<OrganizationCard node={pdg[0]} onSelect={setSelectedNode}/>:<VacantCard item={{code:"pdg",label:"Président-Directeur Général"}}/>}</div></div>
-  <Connector/>
-  <div className="mx-auto w-full max-w-xs space-y-1.5"><Heading>Direction générale</Heading>{dg.length?<Cards people={dg} columns="grid-cols-1"/>:<VacantCard item={{code:"dg",label:"Directeur Général"}}/>}</div>
-  {associates.length>0&&<div className="mx-auto max-w-2xl rounded-lg border bg-muted/20 p-2"><Heading>Associés / Actionnaires · Gouvernance</Heading><Cards people={associates} columns="grid-cols-2 sm:grid-cols-4"/></div>}
-  <Connector/>
-  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Directions et fonctions rattachées à la Direction générale</Heading><RowCards people={executive} empty={vacancies("direction",executive)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"/></section>
-  <Connector/>
-  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Responsables territoriaux et de filières</Heading><RowCards people={districts} empty={vacancies("district",districts)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
-  <Connector/>
-  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Responsables de zone · sous l’autorité du RD</Heading><RowCards people={zones} empty={vacancies("zone",zones)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
-  <Connector/>
-  <section className="space-y-1.5 rounded-xl border bg-card p-2 sm:p-3"><Heading>Chefs d’équipe et responsables terrain</Heading><RowCards people={teams} empty={vacancies("team",teams)} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"/></section>
-  {groups.length>0&&<div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">{groups.map(g=><section key={g.id} className="min-w-0 space-y-1.5 rounded-xl border p-2"><Heading>{g.title}</Heading><Cards people={g.people} columns="grid-cols-2 sm:grid-cols-3"/></section>)}</div>}
-  {other.length>0&&<section className="space-y-1.5 rounded-xl border p-2"><Heading>Autres fonctions</Heading><Cards people={other}/></section>}
-  <Dialog open={!!selectedNode} onOpenChange={open=>!open&&setSelectedNode(null)}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>{selectedNode?.employee_name||selectedNode?.nom_complet||"Fiche collaborateur"}</DialogTitle></DialogHeader>{selectedNode&&<div className="space-y-3 text-sm"><div className="flex items-center gap-3"><GenderAvatar src={selectedNode.employee_photo_url} gender={selectedNode.employee_gender} alt={selectedNode.employee_name||"Collaborateur"} className="h-14 w-14"/><div><p className="font-semibold">{roleLabel(selectedNode)}</p><p className="text-xs text-muted-foreground">{selectedNode.poste||selectedNode.role_name||""}</p></div></div><div className="grid grid-cols-2 gap-2">{([["Département",selectedNode.departement],["Zone",[selectedNode.district_name,selectedNode.region_name].filter(Boolean).join(" · ")],["Téléphone",selectedNode.telephone],["E-mail",selectedNode.email]] as [string,any][]).filter(([,v])=>v).map(([label,value])=><div key={label} className="min-w-0 rounded-md bg-muted/60 p-2"><p className="text-[10px] text-muted-foreground">{label}</p><p className="break-words text-xs font-medium">{String(value)}</p></div>)}</div></div>}</DialogContent></Dialog>
- </div>;
+
+function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
+  const definitions = new Map<string, { code: string; parent: string | null }>();
+  for (const code of ROLE_ORDER) definitions.set(code, { code, parent: ROLE_PARENT[code] ?? "dg" });
+  definitions.set("pdg", { code: "pdg", parent: null });
+
+  for (const job of jobs || []) {
+    const code = normalizeRoleCode(job.role_code);
+    const status = String(job.status || "").toLowerCase();
+    if (!code || ["draft", "archived", "inactive", "rejected"].includes(status)) continue;
+    const explicitParent = normalizeRoleCode(job.reports_to_role);
+    definitions.set(code, {
+      code,
+      parent: code === "pdg" ? null : (explicitParent && definitions.has(explicitParent) ? explicitParent : (ROLE_PARENT[code] || "dg")),
+    });
+  }
+
+  for (const item of items || []) {
+    const code = normalizeRoleCode(item.role_code);
+    if (!code || definitions.has(code)) continue;
+    const explicitParent = normalizeRoleCode(item.reports_to_role);
+    definitions.set(code, { code, parent: explicitParent || "dg" });
+  }
+
+  const membersByRole = new Map<string, Row[]>();
+  for (const item of items || []) {
+    const code = normalizeRoleCode(item.role_code);
+    if (!code) continue;
+    const members = membersByRole.get(code) || [];
+    const identity = String(item.profile_id || item.id || "");
+    if (!members.some(member => String(member.profile_id || member.id || "") === identity)) members.push(item);
+    membersByRole.set(code, members);
+  }
+
+  const order = (code: string) => {
+    const index = ROLE_ORDER.indexOf(code);
+    return index < 0 ? ROLE_ORDER.length : index;
+  };
+  const parentOf = (code: string) => {
+    if (code === "pdg") return null;
+    const parent = definitions.get(code)?.parent || "dg";
+    return definitions.has(parent) && parent !== code ? parent : "dg";
+  };
+  const childrenOf = (code: string) => Array.from(definitions.keys())
+    .filter(child => parentOf(child) === code)
+    .sort((a, b) => order(a) - order(b) || a.localeCompare(b, "fr"));
+
+  const renderRole = (code: string, ancestors: Set<string>): any => {
+    if (ancestors.has(code)) return null;
+    const nextAncestors = new Set(ancestors);
+    nextAncestors.add(code);
+    const members = membersByRole.get(code) || [];
+    const children = childrenOf(code);
+    return <div key={code} className="flex w-max min-w-[92px] flex-col items-center">
+      <div className="flex w-max items-center justify-center gap-1">
+        {members.length ? <OrganizationCard code={code} /> : <VacantCard />}
+      </div>
+      {children.length > 0 && <div className="flex w-max min-w-full flex-col items-center">
+        <div className="h-4 w-px bg-border" />
+        {children.length > 1 && <div className="h-px w-full bg-border" />}
+        <div className="flex w-max items-start justify-center gap-2 sm:gap-3">
+          {children.map(child => <div key={child} className="flex w-max flex-col items-center">
+            <div className="h-3 w-px bg-border" />
+            {renderRole(child, nextAncestors)}
+          </div>)}
+        </div>
+      </div>}
+    </div>;
+  };
+
+  return <div className="w-full min-w-0 overflow-x-auto py-2">
+    <div className="mx-auto flex w-max min-w-full justify-center">
+      {renderRole("pdg", new Set())}
+    </div>
+  </div>;
 }
+
 
 export default function Workspace360({ embedded = false }: { embedded?: boolean } = {}) {
  const {user,profile,loading:authLoading}=useAuth();
@@ -338,7 +346,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
   {canManageHR&&<div><Dialog open={jobOpen} onOpenChange={setJobOpen}><DialogTrigger asChild><Button className="w-full sm:w-auto"><Plus className="mr-2 h-4 w-4"/>Créer une fiche de poste</Button></DialogTrigger><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>Créer une fiche de poste</DialogTitle></DialogHeader><Card><CardContent className="grid gap-3 pt-5 sm:grid-cols-2"><div><Label>Intitulé du poste</Label><Input value={jobTitle} onChange={e=>setJobTitle(e.target.value)} placeholder="Ex. Responsable commercial"/></div><div><Label>Département / service</Label><Input value={jobDepartment} onChange={e=>setJobDepartment(e.target.value)}/></div><div className="sm:col-span-2"><Label>Mission principale</Label><Textarea value={jobPurpose} onChange={e=>setJobPurpose(e.target.value)}/></div><div><Label>Responsabilités (une par ligne)</Label><Textarea value={jobResponsibilities} onChange={e=>setJobResponsibilities(e.target.value)}/></div><div><Label>Compétences requises (une par ligne)</Label><Textarea value={jobSkills} onChange={e=>setJobSkills(e.target.value)}/></div><div><Label>Objectifs / indicateurs (un par ligne)</Label><Textarea value={jobObjectives} onChange={e=>setJobObjectives(e.target.value)}/></div><div><Label>Visibilité après publication</Label><Select value={jobAccess} onValueChange={setJobAccess}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="private">Privée / affectation uniquement</SelectItem><SelectItem value="employee">Tous les collaborateurs</SelectItem><SelectItem value="manager">Managers</SelectItem><SelectItem value="hr">RH uniquement</SelectItem></SelectContent></Select></div><div className="sm:col-span-2"><Button onClick={()=>void saveJob()}><Plus className="mr-2 h-4 w-4"/>Enregistrer le brouillon</Button></div></CardContent></Card></DialogContent></Dialog></div>}
   {canManageHR&&<Card><CardHeader><CardTitle>Fiches de poste et publication</CardTitle></CardHeader><CardContent className="space-y-2">{jobs.map(j=><div key={j.id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{j.title}</p><p className="text-sm text-muted-foreground">{j.department||"Service non défini"} · v{j.version} · {j.status}</p></div>{j.status!=="published"&&<Button variant="outline" onClick={()=>void publishJob(j)}>Publier</Button>}</div>)}</CardContent></Card>}
   {canManageHR&&<Dialog open={assignJobOpen} onOpenChange={setAssignJobOpen}><DialogTrigger asChild><Button><Plus className="mr-2 h-4 w-4"/>Affecter une fiche de poste</Button></DialogTrigger><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><Card><CardHeader><CardTitle>Affecter une fiche à un collaborateur</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-3"><div><Label>Collaborateur</Label><Select value={assignProfile} onValueChange={setAssignProfile}><SelectTrigger><SelectValue placeholder="Choisir"/></SelectTrigger><SelectContent>{staff.map(s=><SelectItem key={s.id} value={s.id}>{formatUserShortName(s.nom_complet)}</SelectItem>)}</SelectContent></Select></div><div><Label>Fiche publiée ou brouillon</Label><Select value={assignJob} onValueChange={setAssignJob}><SelectTrigger><SelectValue placeholder="Choisir une fiche"/></SelectTrigger><SelectContent>{jobs.map(j=><SelectItem key={j.id} value={j.id}>{j.title}</SelectItem>)}</SelectContent></Select></div><div className="flex items-end"><Button onClick={()=>void assignJobToStaff()} disabled={!assignProfile||!assignJob}>Affecter la fiche</Button></div></CardContent></Card></DialogContent></Dialog>}</div>}
-  {tab==="org"&&<div className="space-y-4"><Card><CardHeader><CardTitle>Organigramme automatique</CardTitle></CardHeader><CardContent>{loading?<p className="py-6 text-center text-sm text-muted-foreground">Chargement de l’organigramme…</p>:<OrganizationTree items={org.filter(o=>canManageHR||o.profile_id===profileId||o.manager_profile_id===profileId)} />}{!loading&&!org.length&&<p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Aucun collaborateur actif ne correspond aux données disponibles.</p>}</CardContent></Card></div>}
+  {tab==="org"&&<div className="w-full min-w-0 overflow-x-auto py-2">{loading?<div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"/>:<OrganizationTree items={org.filter(o=>canManageHR||o.profile_id===profileId||o.manager_profile_id===profileId)} jobs={jobs}/>}</div>}
 
   {tab==="notifications"&&<Card><CardHeader><CardTitle>Centre de notifications</CardTitle></CardHeader><CardContent className="space-y-2">{notifications.map(n=><div key={n.id} className="flex items-start justify-between gap-3 rounded-lg border p-3"><div><p className="font-medium">{n.title}</p><p className="text-sm text-muted-foreground">{n.body||n.notification_type} · {fmt(n.created_at)}</p>{n.read_at&&<Badge variant="outline">Lue</Badge>}</div>{!n.read_at&&<Button size="sm" variant="outline" onClick={()=>void markRead(n)}>Marquer comme lue</Button>}</div>)}{!notifications.length&&<p className="text-sm text-muted-foreground">Aucune notification.</p>}</CardContent></Card>}
  </div>;
