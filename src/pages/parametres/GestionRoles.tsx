@@ -467,10 +467,8 @@ const GestionRoles = () => {
                     <Label>Utilisateur</Label>
                     <Select value={selectedProfile} onValueChange={(value) => {
                       const profile = profiles.find((p) => p.id === value);
-                      const hasPrimary = Boolean(profile?.user_id && userRoles.some((ur) => ur.user_id === profile.user_id && ur.is_primary === true));
                       setSelectedProfile(value);
-                      setSelectedRole("");
-                      setSelectedPrimaryRole(!hasPrimary);
+                      setSelectedRole(profile?.user_id ? getUserRoles(value)[0]?.role || "" : "");
                     }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner un utilisateur" />
@@ -482,10 +480,7 @@ const GestionRoles = () => {
                               <span className="max-w-full truncate text-sm">{profile.nom_complet || profile.email}</span>
                               <span className="flex max-w-full flex-wrap gap-1">
                                 {getUserRoles(profile.id).length
-                                  ? getUserRoles(profile.id).map((userRole: any) => {
-                                      const assignedRole = roles.find((role) => role.code === userRole.role);
-                                      return <span key={userRole.id || userRole.role} className="max-w-full truncate rounded-sm bg-muted px-1.5 py-0.5 text-[9px] leading-tight text-muted-foreground">{assignedRole?.nom || roleLabel(userRole.role)}{userRole.is_primary ? " · principal" : ""}</span>;
-                                    })
+                                  ? <span className="max-w-full truncate rounded-sm bg-muted px-1.5 py-0.5 text-[9px] leading-tight text-muted-foreground">{roles.find((role) => role.code === getUserRoles(profile.id)[0]?.role)?.nom || roleLabel(getUserRoles(profile.id)[0]?.role)}</span>
                                   : <span className="text-[9px] leading-tight text-muted-foreground">Aucun rôle assigné</span>}
                               </span>
                             </div>
@@ -512,13 +507,7 @@ const GestionRoles = () => {
                       </SelectContent>
                     </Select>
                   </div>
-                  {selectedProfile && selectedRole && (
-                    <label className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
-                      <Checkbox checked={selectedPrimaryRole} onCheckedChange={(checked)=>setSelectedPrimaryRole(checked===true)} />
-                      <span>{selectedRoleIsCurrentPrimary ? "Rôle principal actuel" : "Définir comme rôle principal"}</span>
-                    </label>
-                  )}
-                  <p className="text-xs text-muted-foreground">Le statut principal est enregistré dans la base de données et utilisé pour déterminer le périmètre principal de l’utilisateur.</p>
+                  <p className="rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">Chaque collaborateur possède un seul rôle. Les responsabilités complémentaires se configurent séparément dans ses permissions individuelles, sans lui attribuer un autre rôle.</p>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setAssignDialogOpen(false)}>
@@ -541,7 +530,7 @@ const GestionRoles = () => {
                 <TableRow>
                   <TableHead>Utilisateur</TableHead>
                   <TableHead>Département</TableHead>
-                  <TableHead>Rôles assignés</TableHead>
+                  <TableHead>Rôle attribué</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -575,31 +564,21 @@ const GestionRoles = () => {
                             {profileRoles.length === 0 ? (
                               <span className="text-muted-foreground text-sm">Aucun rôle</span>
                             ) : (
-                              profileRoles.map((ur) => (
-                                <Badge
-                                  key={ur.id}
-                                  variant={ur.role === APP_ROLES.PDG ? "destructive" : "secondary"}
-                                  className="cursor-pointer hover:opacity-80"
-                                  onClick={() => setUserRoleToRemove(ur)}
-                                  title="Cliquer pour retirer"
-                                >
-                                  {roles.find((r) => r.code === ur.role)?.nom || ur.role}{ur.is_primary ? " · Principal" : ""} ×
-                                </Badge>
-                              ))
+                              <Badge variant={profileRoles[0]?.role === APP_ROLES.PDG ? "destructive" : "secondary"}>
+                                {roles.find((r) => r.code === profileRoles[0]?.role)?.nom || profileRoles[0]?.role}
+                              </Badge>
                             )}
                           </div>
                         </TableCell>
                         <TableCell className="text-right">
-                          {(Boolean(profile.user_id) || canCreateUsers) && <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
+                          <div className="flex justify-end gap-1">
+                            {(Boolean(profile.user_id) || canCreateUsers) && <Button variant="ghost" size="icon" title="Modifier le rôle unique" aria-label={`Modifier le rôle de ${profile.nom_complet}`} onClick={() => {
                               setSelectedProfile(profile.id);
+                              setSelectedRole(getUserRoles(profile.id)[0]?.role || "");
                               setAssignDialogOpen(true);
-                            }}
-                          >
-                            <Plus className="h-4 w-4" />
-                          </Button>}
+                            }}><Pencil className="h-4 w-4" /></Button>}
+                            {Boolean(profile.user_id) && <Button variant="ghost" size="icon" title="Gérer les permissions individuelles" aria-label={`Gérer les permissions de ${profile.nom_complet}`} onClick={() => openUserPermissions(profile)}><ShieldCheck className="h-4 w-4" /></Button>}
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
