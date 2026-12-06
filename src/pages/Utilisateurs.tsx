@@ -18,7 +18,6 @@ import {
   DropdownMenuItem, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Users, Plus, Search, Edit, Shield, MoreHorizontal, UserCheck, UserX, KeyRound, AtSign, Trash2, Eye, EyeOff } from "lucide-react";
 import UtilisateurFormNew from "@/components/forms/UtilisateurFormNew";
@@ -188,6 +187,7 @@ const Utilisateurs = () => {
 
   const runAdminAction = async () => {
     if (!adminTarget || !adminAction) return;
+    if (adminAction === "roles" && !selectedRole) { toast({ variant: "destructive", title: "Rôle requis", description: "Sélectionnez le rôle unique à attribuer." }); return; }
     if (adminAction === "roles" && !adminTarget.user_id && !["M", "F"].includes(String(adminTarget.genre || ""))) {
       toast({ variant: "destructive", title: "Genre requis", description: "Modifiez d’abord la fiche utilisateur pour renseigner le genre avant de créer son compte de connexion." });
       return;
