@@ -54,7 +54,6 @@ const GestionRoles = () => {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedProfile, setSelectedProfile] = useState<string>("");
   const [selectedRole, setSelectedRole] = useState<string>("");
-  const [selectedPrimaryRole, setSelectedPrimaryRole] = useState(true);
 
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
   const [roleDraft, setRoleDraft] = useState<any>(emptyRole);
@@ -67,8 +66,10 @@ const GestionRoles = () => {
   const [permissionDraft, setPermissionDraft] = useState({ code: "", module: "", action: "", libelle: "", description: "" });
 
   const [roleToDelete, setRoleToDelete] = useState<RoleDefinition | null>(null);
-  const [userRoleToRemove, setUserRoleToRemove] = useState<any>(null);
   const [tableSearch, setTableSearch] = useState("");
+  const [userOverrides, setUserOverrides] = useState<any[]>([]);
+  const [userPermissionProfile, setUserPermissionProfile] = useState<any | null>(null);
+  const [userPermissionDraft, setUserPermissionDraft] = useState<string[]>([]);
   const canManageRoles = can("roles.manage_permissions") && rolesFromDb && matrixFromDb;
   const canViewUsers = can("utilisateurs.view");
   const canCreateUsers = can("utilisateurs.create");
@@ -120,6 +121,9 @@ const GestionRoles = () => {
       setProfiles((profilesData || []).filter((profile: any) => profile.type_compte === "interne"));
       setUserRoles(rolesData || []);
       setCustomPermissions(permissionData || []);
+      const { data: overrideData, error: overrideError } = await (supabase as any).from("user_permission_overrides").select("user_id,permission_code,effect");
+      if (overrideError) throw overrideError;
+      setUserOverrides(overrideData || []);
       const assignedRoleCodes = new Set((rolesData || []).map((assignment: any) => assignment.role));
       setFutureRoles((futureRolesData || []).filter((r: any) => !assignedRoleCodes.has(r.code)).map((r: any) => ({ code:r.code, nom:r.nom, court:r.court, description:r.description, niveau:r.niveau, niveauLabel:r.niveau_label, couleur:"bg-muted text-muted-foreground", actif:r.actif !== false })));
     } catch (error: any) {
@@ -140,13 +144,6 @@ const GestionRoles = () => {
     const uid = profile?.user_id;
     return userRoles.filter((ur) => ur.user_id === uid).sort((a, b) => Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary)));
   };
-
-  const selectedProfileRecord = profiles.find((p) => p.id === selectedProfile);
-  const selectedProfilePrimaryRole = selectedProfileRecord?.user_id
-    ? userRoles.find((ur) => ur.user_id === selectedProfileRecord.user_id && ur.is_primary === true) || null
-    : null;
-  const selectedProfileHasPrimary = Boolean(selectedProfilePrimaryRole);
-  const selectedRoleIsCurrentPrimary = Boolean(selectedProfilePrimaryRole && selectedProfilePrimaryRole.role === selectedRole);
 
   /** Utilisateurs dont le rôle n'appartient pas au catalogue officiel en base */
   const divergences = useMemo(() => {
@@ -238,6 +235,39 @@ const GestionRoles = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const openUserPermissions = (profile: any) => {
+    setUserPermissionProfile(profile);
+    const uid = profile.user_id;
+    setUserPermissionDraft(userOverrides.filter((item) => item.user_id === uid && item.effect === "allow").map((item) => item.permission_code));
+  };
+
+  const saveUserPermissions = async () => {
+    if (!userPermissionProfile?.user_id) return;
+    setSaving(true);
+    try {
+      const uid = userPermissionProfile.user_id;
+      const current = userOverrides.filter((item) => item.user_id === uid && item.effect === "allow").map((item) => item.permission_code);
+      const toRemove = current.filter((code) => !userPermissionDraft.includes(code));
+      const toAdd = userPermissionDraft.filter((code) => !current.includes(code));
+      if (toRemove.length) {
+        const { error } = await (supabase as any).from("user_permission_overrides").delete().eq("user_id", uid).eq("effect", "allow").in("permission_code", toRemove);
+        if (error) throw error;
+      }
+      if (toAdd.length) {
+        const { data: actor } = await supabase.auth.getUser();
+        const rows = toAdd.map((permission_code) => ({ user_id: uid, permission_code, effect: "allow", reason: "Permission individuelle configurée par le Super Administrateur.", granted_by: actor.user?.id || null }));
+        const { error } = await (supabase as any).from("user_permission_overrides").upsert(rows, { onConflict: "user_id,permission_code" });
+        if (error) throw error;
+      }
+      await logAdminAction({ action: "MODIFICATION_PERMISSIONS_INDIVIDUELLES", entite: "user_permission_overrides", cible_user_id: uid, cible_libelle: userPermissionProfile.nom_complet, nouvelle_valeur: { permissions: userPermissionDraft } });
+      toast({ title: "Permissions individuelles enregistrées" });
+      setUserPermissionProfile(null);
+      await fetchData();
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Enregistrement impossible", description: getSafeErrorMessage(error) });
+    } finally { setSaving(false); }
   };
 
   // ---------- CRUD des rôles ----------
