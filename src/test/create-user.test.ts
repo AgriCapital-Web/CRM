@@ -16,7 +16,7 @@ const createUserSource = createUserSourcePath ? fs.readFileSync(createUserSource
  * On teste ici la contract shape du body envoyé.
  */
 describe("create-user edge function contract", () => {
-  it("body ne doit pas contenir de champ 'role' racine", () => {
+  it("body doit contenir un seul champ 'role'", () => {
     const body = {
       email: "test@x.com",
       password: "SuperSecret123!",
@@ -24,12 +24,12 @@ describe("create-user edge function contract", () => {
       telephone: "0700000000",
       equipe_id: null,
       photo_url: null,
-      roles: ["commercial"],
+      role: "commercial",
       username: "test",
     };
-    expect((body as any).role).toBeUndefined();
-    expect(Array.isArray(body.roles)).toBe(true);
-    expect(body.roles).toContain("commercial");
+    expect(body.role).toBe("commercial");
+    expect((body as any).roles).toBeUndefined();
+    expect((body as any).primary_role).toBeUndefined();
   });
 
   it("liste des rôles autorisés inclut les rôles métiers", () => {
@@ -48,5 +48,7 @@ describe("create-user edge function contract", () => {
     expect(createUserSource).toContain("Réinitialisez son mot de passe au lieu de le recréer");
     expect(createUserSource).toContain("user_already_existed");
     expect(createUserSource).toContain("user_roles");
+    expect(createUserSource).not.toContain("is_primary");
+    expect(createUserSource).not.toContain("primary_role");
   });
 });
