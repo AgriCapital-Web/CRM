@@ -292,10 +292,12 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setBcc("");
     const prefix = mode === "forward" ? "TR" : "Re";
     setSubject(reply ? (/^(re|tr|fwd):/i.test(reply.subject) ? reply.subject : `${prefix}: ${reply.subject}`) : "");
-    const signatureFallback = refreshedPhoto || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+    // Conserver un CID stable dans le HTML envoyé : les URL signées du bucket privé
+    // expirent et les data: URI sont supprimées par le sanitiseur HTML.
+    // L'API mail télécharge la photo du profil authentifié et joint l'image en inline.
     const signature = ensureBrandedSignature(selectedMailbox?.signature_html || signatureHtml || generatedSignature, Boolean(currentProfile?.photo_url))
-      .replace(/cid:agricapital-profile-photo/g, signatureFallback)
-      .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signatureFallback}"`);
+      .replace(/src=(["'])cid:agricapital-profile-photo\1/gi, 'src="cid:agricapital-profile-photo"')
+      .replace(/src=(["'])[^"']*(?:\/photos-profils\/|photos-profils\/)[^"']*\1/gi, 'src="cid:agricapital-profile-photo"');
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p></p>${quote}${signature}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeOpen(true);
