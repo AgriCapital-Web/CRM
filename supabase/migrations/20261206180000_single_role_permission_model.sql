@@ -157,6 +157,27 @@ join public.app_roles ar on ar.code=mapping.role_code and ar.actif is true
 join public.app_permissions ap on ap.code=mapping.permission_code and ap.actif is true
 on conflict (role_code,permission_code) do nothing;
 
+
+insert into public.app_permissions(code,module,action,libelle,description,actif) values
+  ('messagerie.create_meetings','messagerie','create_meetings','Créer des réunions','Autorise la création et la planification de réunions internes.',true),
+  ('messagerie.manage_meetings','messagerie','manage_meetings','Gérer toutes les réunions','Autorise la gestion de toutes les réunions internes et de leurs paramètres.',true),
+  ('messagerie.manage_participants','messagerie','manage_participants','Inviter et gérer les participants','Autorise l''invitation et la gestion des participants aux conversations et réunions.',true),
+  ('mail_professionnel.view','mail_professionnel','view','Consulter la boîte professionnelle','Autorise l''accès au module Mail professionnel.',true),
+  ('mail_professionnel.send','mail_professionnel','send','Envoyer des e-mails','Autorise la rédaction et l''envoi d''e-mails professionnels.',true),
+  ('mail_professionnel.manage_mailboxes','mail_professionnel','manage_mailboxes','Connecter et gérer les boîtes e-mail','Autorise la connexion, la configuration et la suppression des boîtes professionnelles.',true),
+  ('mail_professionnel.manage_signatures','mail_professionnel','manage_signatures','Créer et modifier les signatures','Autorise la gestion des signatures professionnelles.',true),
+  ('mail_professionnel.manage_folders','mail_professionnel','manage_folders','Gérer les dossiers et classements','Autorise la création et l''organisation des dossiers de messagerie.',true)
+on conflict(code) do update set module=excluded.module,action=excluded.action,libelle=excluded.libelle,description=excluded.description,actif=true;
+
+insert into public.role_permissions(role_code,permission_code)
+select rp.role_code,mapping.permission_code
+from public.role_permissions rp
+join (values
+  ('messagerie.send','messagerie.create_meetings'),
+  ('messagerie.send','messagerie.manage_participants')
+) as mapping(source_permission,permission_code) on mapping.source_permission=rp.permission_code
+on conflict(role_code,permission_code) do nothing;
+
 -- Preserve every permission granted by secondary roles as a user-level allow
 -- before collapsing assignments to one role. Explicit deny overrides remain untouched.
 with ranked as (
