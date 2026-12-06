@@ -71,6 +71,8 @@ from (values
   ('chef_equipe_technique','system.independent_service_operations'),
   ('manager_technique_national','system.independent_service_operations'),
   ('responsable_operations','system.independent_service_operations'),
+  ('responsable_operations','system.manage_hr'),
+  ('responsable_operations','finance.view'),
   ('rh','system.manage_hr'),
   ('responsable_rh','system.manage_hr'),
   ('ressources_humaines','system.manage_hr'),
@@ -467,6 +469,7 @@ as $function$
     private.crm_is_global_admin(_user_id)
     or private.crm_user_has_role_permission(_user_id,'finance.view')
     or private.crm_user_has_role_permission(_user_id,'finance.manage')
+    or private.crm_user_has_role_permission(_user_id,'system.independent_service_write')
   );
 $function$;
 
@@ -478,6 +481,7 @@ as $function$
     or private.crm_user_has_role_permission(_user_id,'system.manage_hr')
     or private.crm_user_has_role_permission(_user_id,'ressources_humaines.view')
     or private.crm_user_has_role_permission(_user_id,'hr.view')
+    or private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
   );
 $function$;
 
@@ -1090,5 +1094,40 @@ begin
   end if;
 end;
 $notification_permission_migration$;
+
+
+create or replace function public.is_finance_staff(_user_id uuid)
+returns boolean language sql stable security definer set search_path='public'
+as $function$ select private.is_finance_staff(_user_id); $function$;
+
+create or replace function public.is_rh(_user_id uuid)
+returns boolean language sql stable security definer set search_path='public'
+as $function$ select private.is_rh(_user_id); $function$;
+
+create or replace function private.can_manage_user_profiles(_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _user_id is not null and private.crm_user_has_role_permission(_user_id,'utilisateurs.view');
+$function$;
+
+do $portfolio_permission_migration$
+declare v_definition text; v_old text; v_new text;
+begin
+  v_definition:=pg_get_functiondef('public.list_visible_portfolio_profiles()'::regprocedure);
+  v_old:='exists(select 1 from public.user_roles ur where ur.user_id=p.user_id and ur.role=''technicien'')';
+  v_new:='private.crm_user_has_role_permission(p.user_id,''rapports.view_technique'') or private.crm_user_has_role_permission(p.user_id,''rapports.manage_technique'')';
+  if position(v_old in v_definition)=0 then raise exception 'Filtre technicien du portefeuille introuvable'; end if;
+  v_definition:=replace(v_definition,v_old,v_new);
+  v_old:='exists(select 1 from public.user_roles ur where ur.user_id=p.user_id and ur.role in (''commercial'',''chef_equipe_commercial'',''responsable_commercial''))';
+  v_new:='private.crm_user_has_role_permission(p.user_id,''system.commercial_assignable'')';
+  if position(v_old in v_definition)=0 then raise exception 'Filtre commercial du portefeuille introuvable'; end if;
+  v_definition:=replace(v_definition,v_old,v_new);
+  v_old:='exists(select 1 from public.user_roles ur where ur.user_id=p.user_id and ur.role=''mobilisateur_foncier'')';
+  v_new:='private.crm_user_has_role_permission(p.user_id,''foncier.view'') or private.crm_user_has_role_permission(p.user_id,''proprietaires.create'')';
+  if position(v_old in v_definition)=0 then raise exception 'Filtre foncier du portefeuille introuvable'; end if;
+  v_definition:=replace(v_definition,v_old,v_new);
+  execute v_definition;
+end;
+$portfolio_permission_migration$;
 
 commit;
