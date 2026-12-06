@@ -1042,4 +1042,53 @@ as $function$
     );
 $function$;
 
+
+-- Notification audiences follow effective capabilities so added permissions receive the same operational alerts.
+do $notification_permission_migration$
+declare
+  v_definition text;
+  v_old text;
+  v_new text;
+  v_signature regprocedure;
+begin
+  foreach v_signature in array array[
+    'public.notify_acquisition_validation_review()'::regprocedure,
+    'public.notify_client_validation_review()'::regprocedure,
+    'public.notify_resubmitted_client_validation()'::regprocedure
+  ] loop
+    v_definition:=pg_get_functiondef(v_signature);
+    v_old:='select distinct ur.user_id from public.user_roles ur where ur.role in (''pdg'', ''service_client'', ''chef_equipe_service_client'')';
+    v_new:='select distinct p.user_id from public.profiles p where p.user_id is not null and (private.crm_is_global_admin(p.user_id) or private.crm_user_has_role_permission(p.user_id,''system.service_client''))';
+    if position(v_old in v_definition)>0 then
+      v_definition:=replace(v_definition,v_old,v_new);
+    else
+      v_old:='select distinct ur.user_id from public.user_roles ur' || chr(10) || '      where ur.role in (''pdg'', ''service_client'', ''chef_equipe_service_client'')';
+      if position(v_old in v_definition)>0 then
+        v_definition:=replace(v_definition,v_old,v_new);
+      else
+        raise exception 'Impossible de migrer l''audience de notification de %',v_signature;
+      end if;
+    end if;
+    execute v_definition;
+  end loop;
+
+  v_signature:='public.notify_portail_support_request()'::regprocedure;
+  v_definition:=pg_get_functiondef(v_signature);
+  v_old:='SELECT ur.user_id FROM public.user_roles ur WHERE ur.role IN (''service_client'',''chef_equipe_service_client'') AND ur.user_id IS NOT NULL';
+  v_new:='SELECT p.user_id FROM public.profiles p WHERE p.user_id IS NOT NULL AND private.crm_user_has_role_permission(p.user_id,''system.service_client'')';
+  if position(v_old in v_definition)=0 then raise exception 'Impossible de migrer les destinataires du support portail'; end if;
+  v_definition:=replace(v_definition,v_old,v_new);
+  execute v_definition;
+
+  v_signature:='public.notify_client_validation_review()'::regprocedure;
+  v_definition:=pg_get_functiondef(v_signature);
+  v_old:='join public.user_roles ur on ur.user_id = manager.user_id and ur.role in (''chef_equipe_commercial'', ''responsable_commercial'')';
+  v_new:='join public.profiles manager_permission_profile on manager_permission_profile.user_id = manager.user_id and (private.crm_user_has_role_permission(manager.user_id,''system.commercial_manager'') or private.crm_user_has_role_permission(manager.user_id,''system.commercial_director''))';
+  if position(v_old in v_definition)>0 then
+    v_definition:=replace(v_definition,v_old,v_new);
+    execute v_definition;
+  end if;
+end;
+$notification_permission_migration$;
+
 commit;
