@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { kkiapayBindingError } from "../_shared/kkiapay-binding.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,7 +47,7 @@ serve(async (req) => {
 
     const { data: payment, error: paymentError } = await admin
       .from("paiements")
-      .select("id,client_id,montant,montant_paye,statut,reference,kkiapay_transaction_id,metadata,mode_paiement")
+      .select("id,client_id,montant,montant_paye,statut,reference,kkiapay_transaction_id,metadata,mode_paiement,created_at")
       .eq("id", paiementId)
       .maybeSingle();
     if (paymentError) throw paymentError;
@@ -109,11 +110,13 @@ serve(async (req) => {
     const status = String(result?.status || "").toUpperCase();
     const providerAmount = Number(result?.amount);
     const due = Number(payment.metadata?.kkiapay_widget_amount ?? payment.montant);
+    const bindingError = kkiapayBindingError(result, [payment.id, payment.reference], payment.created_at);
+    if (bindingError) return json({ success: false, error: bindingError }, 409);
     if (status !== "SUCCESS") {
       return json({
         success: true,
         applied: false,
-        transaction: { id: transactionId, status, isPaymentSuccessful: false, failureMessage: result?.failureMessage || null },
+        transaction: { id: transactionId, status, isPaymentSuccessful: false },
       });
     }
     if (!Number.isFinite(due) || due <= 0 || !Number.isFinite(providerAmount) || Math.abs(providerAmount - due) > 1) {

@@ -40,21 +40,13 @@ serve(async (req) => {
     ]);
     if (limitInsertError) throw new Error("Vérification anti-abus indisponible.");
 
-    // Search by phone suffix, not by an arbitrary first 100 clients.
-    const suffix = telephone.slice(-8);
-    const { data: clients, error: clientError } = await supabase.from("clients")
-      .select("id,nom_complet,telephone,email,compte_actif,statut_global")
-      .ilike("telephone", "%" + suffix + "%")
-      .limit(50);
-    if (clientError) throw clientError;
-    const client = (clients || []).find((c: any) => { try { return normalizePhone(c.telephone) === telephone; } catch { return false; } });
-    if (!client) return json({ success: false, code: "CLIENT_NOT_FOUND", error: "Ce numéro ne correspond pas à un dossier client AgriCapital. Vérifiez le numéro utilisé lors de votre contractualisation ou contactez directement notre équipe." }, 404);
+    // The caller has not proven control of this phone number: never attach the
+    // request to a client account nor post a message as that client. Staff match
+    // the declared phone manually before replying.
     const subject = "Espace client inaccessible";
-    const fullMessage = [`Objet : ${subject}`, "", `Nom déclaré : ${nom}`, `Téléphone contractualisé : ${client.telephone}`, "", message].join("\n");
-    const { data: request, error: requestError } = await supabase.from("portail_support_requests").insert({ client_id: client.id, nom_complet: nom, telephone, objet: subject, message: fullMessage, statut: "ouvert", canal: "portail_public" }).select("id").single();
+    const fullMessage = [`Objet : ${subject}`, "", `Nom déclaré : ${nom}`, `Téléphone déclaré (non vérifié) : ${telephone}`, "", message].join("\n");
+    const { data: request, error: requestError } = await supabase.from("portail_support_requests").insert({ client_id: null, nom_complet: nom, telephone, objet: subject, message: fullMessage, statut: "ouvert", canal: "portail_public" }).select("id").single();
     if (requestError) throw requestError;
-    const { error: messageError } = await supabase.from("portail_messages").insert({ client_id: client.id, auteur_type: "client", auteur_nom: nom, message: fullMessage, lu: false });
-    if (messageError) console.error("portal-contact-support message insert:", messageError);
     return json({ success: true, request_id: request.id, message: "Votre demande a bien été transmise à l'équipe AgriCapital. Nous allons traiter votre demande." });
   } catch (error: any) { console.error("portal-contact-support internal error:", error); return json({ success: false, code:"TEMPORARY_SERVICE_ERROR", error:"Votre message n’a pas pu être envoyé. Veuillez réessayer ou contacter AgriCapital au +225 05 64 55 17 17." }, 500); }
 });

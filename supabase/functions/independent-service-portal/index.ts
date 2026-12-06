@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { kkiapayBindingError } from "../_shared/kkiapay-binding.ts";
 
 const cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info"};
 const json=(data:any,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});
@@ -132,9 +133,9 @@ serve(async(req:Request)=>{
   const body=await req.json();const action=String(body?.action||"");const service=secret();if(!service)throw Error("Service base de données indisponible.");
   const admin=createClient(Deno.env.get("SUPABASE_URL")!,service);
   if(action==="request_otp"){
-   const phone=normalize(body.phone);const customer=await customerByPhone(admin,phone);if(!customer)return json({success:false,error:"Aucun dossier de prestations indépendantes ne correspond à ce numéro."},404);
+   const phone=normalize(body.phone);const customer=await customerByPhone(admin,phone);const otpAccepted=()=>json({success:true,otp_sent:true,expires_in:600});if(!customer)return otpAccepted();
    const {data:recent}=await admin.from("independent_service_portal_otps").select("created_at").eq("customer_id",customer.id).gte("created_at",new Date(Date.now()-60_000).toISOString()).limit(1);
-   if(recent?.length)return json({success:false,error:"Un code vient d’être demandé. Patientez une minute."},429);
+   if(recent?.length)return otpAccepted();
    const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");const expires=new Date(Date.now()+10*60_000).toISOString();
    const {data:row,error}=await admin.from("independent_service_portal_otps").insert({customer_id:customer.id,phone_e164:e164(body.phone),code_hash:await sha(code+":"+phone+":"+service),expires_at:expires}).select("id").single();if(error)throw error;
    try{await sendWhatsApp(admin,e164(body.phone),code,row.id);}catch(e){await admin.from("independent_service_portal_otps").delete().eq("id",row.id);throw e;}
@@ -142,10 +143,10 @@ serve(async(req:Request)=>{
   }
   if(action==="verify_otp"){
    const phone=normalize(body.phone);const code=String(body.code||"");if(!/^\d{6}$/.test(code))return json({success:false,error:"Saisissez le code à 6 chiffres."},400);
-   const customer=await customerByPhone(admin,phone);if(!customer)return json({success:false,error:"Dossier client introuvable."},404);
+   const customer=await customerByPhone(admin,phone);const otpRejected=()=>json({success:false,error:"Code incorrect ou expiré. Demandez un nouveau code."},400);if(!customer)return otpRejected();
    const {data:otp,error}=await admin.from("independent_service_portal_otps").select("*").eq("customer_id",customer.id).is("verified_at",null).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle();if(error)throw error;
-   if(!otp||otp.attempts>=5)return json({success:false,error:"Code expiré ou trop de tentatives. Demandez un nouveau code."},400);
-   const hash=await sha(code+":"+phone+":"+service);if(hash!==otp.code_hash){await admin.from("independent_service_portal_otps").update({attempts:otp.attempts+1}).eq("id",otp.id);return json({success:false,error:"Code incorrect."},401);}
+   if(!otp||otp.attempts>=5)return otpRejected();
+   const hash=await sha(code+":"+phone+":"+service);if(hash!==otp.code_hash){await admin.from("independent_service_portal_otps").update({attempts:otp.attempts+1}).eq("id",otp.id);return otpRejected();}
    await admin.from("independent_service_portal_otps").update({verified_at:new Date().toISOString()}).eq("id",otp.id);
    const raw=crypto.randomUUID()+"."+crypto.randomUUID()+"."+crypto.randomUUID();await admin.from("independent_service_portal_sessions").insert({customer_id:customer.id,token_hash:await sha(raw),expires_at:new Date(Date.now()+7*86400_000).toISOString()});
    return json({success:true,access_token:raw});
@@ -177,15 +178,17 @@ serve(async(req:Request)=>{
    const customerId=await sessionCustomer(admin,String(body.access_token||""));
    const paymentId=String(body.payment_id||""),transactionId=String(body.transaction_id||"");
    if(!/^[0-9a-f-]{36}$/i.test(paymentId)||!transactionId.trim()||transactionId.length>128)return json({success:false,error:"Références de paiement invalides."},400);
-   const {data:payment,error:paymentError}=await admin.from("independent_service_payments").select("id,invoice_id,amount,status,provider_transaction_id,provider,independent_service_invoices!inner(id,independent_service_proformas!inner(client_id))").eq("id",paymentId).maybeSingle();
+   const {data:payment,error:paymentError}=await admin.from("independent_service_payments").select("id,invoice_id,amount,status,provider_transaction_id,provider,idempotency_key,created_at,independent_service_invoices!inner(id,independent_service_proformas!inner(client_id))").eq("id",paymentId).maybeSingle();
    if(paymentError)throw paymentError;if(!payment||payment.provider!=="kkiapay"||payment.independent_service_invoices?.independent_service_proformas?.client_id!==customerId)return json({success:false,error:"Paiement introuvable pour ce compte."},404);
    if(payment.status==="succeeded"&&payment.provider_transaction_id===transactionId)return json({success:true,already_confirmed:true});
    if(payment.status==="succeeded")return json({success:false,error:"Ce paiement est déjà confirmé."},409);
    const privateKey=Deno.env.get("KKIAPAY_PRIVATE_KEY");if(!privateKey)return json({success:false,error:"Vérification Kkiapay non configurée."},503);
+   const {data:reused,error:reuseError}=await admin.from("independent_service_payments").select("id").eq("provider_transaction_id",transactionId).neq("id",payment.id).limit(1).maybeSingle();if(reuseError)throw reuseError;if(reused)return json({success:false,error:"Transaction déjà rattachée à un autre paiement."},409);
    const response=await fetch("https://api.kkiapay.me/api/v1/transactions/status",{method:"POST",headers:{"Content-Type":"application/json","x-private-key":privateKey},body:JSON.stringify({transactionId}),signal:AbortSignal.timeout(12000)});
    if(!response.ok)return json({success:false,error:"Vérification Kkiapay indisponible."},502);
    const providerData=await response.json();const status=String(providerData?.status||"").toUpperCase();
    if(status!=="SUCCESS")return json({success:false,pending:true,error:"La transaction n’est pas encore confirmée par Kkiapay."},409);
+   const bindingError=kkiapayBindingError(providerData,[payment.id,payment.idempotency_key,payment.invoice_id],payment.created_at);if(bindingError)return json({success:false,error:bindingError},409);
    const providerAmount=Number(providerData?.amount);if(!Number.isFinite(providerAmount)||Math.abs(providerAmount-Number(payment.amount))>1)return json({success:false,error:"Le montant confirmé ne correspond pas au paiement attendu."},409);
    const {data:finalized,error:finalizeError}=await admin.rpc("finalize_independent_service_payment",{p_payment_id:payment.id,p_transaction_id:transactionId,p_provider_amount:providerAmount,p_provider_payload:{status,amount:providerAmount,source:providerData?.source||null,fees:providerData?.fees||0,verified_at:new Date().toISOString()}});
    if(finalizeError)throw finalizeError;

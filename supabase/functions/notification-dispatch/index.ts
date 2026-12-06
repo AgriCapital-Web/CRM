@@ -681,7 +681,7 @@ async function sendWhatsApp(contact: Contact, content: string, dedupeKey: string
     (error as any).providerStatus = payload?.status ?? response.status;
     (error as any).recipient = recipient;
     if (providerCode !== "RECIPIENT_NOT_REACHABLE" || index === recipients.length - 1) throw error;
-    console.warn("[NotificationWhatsApp] numéro injoignable, essai du prochain numéro explicitement WhatsApp", { sourceType: contact.source_type, sourceId: contact.source_id, attempted: recipient });
+    console.warn("[NotificationWhatsApp] numéro injoignable, essai du prochain numéro explicitement WhatsApp", { sourceType: contact.source_type, sourceId: contact.source_id });
     continue;
   }
   const acceptedMessageId = payload?.id ?? payload?.messageId ?? payload?.message?.id ?? null;

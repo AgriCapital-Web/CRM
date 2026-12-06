@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
       }, 400);
     }
 
-    console.log("User creation initiated for:", email);
+    console.log("User creation initiated");
 
     // Never overwrite an existing account's password from the creation flow.
     const { data: existingProfiles, error: existingProfileError } = await supabase

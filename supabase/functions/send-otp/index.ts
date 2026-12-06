@@ -54,45 +54,10 @@ serve(async (req) => {
     // ===== STATUS (panneau sécurité du portail) =====
     // Ne renvoie JAMAIS le code : uniquement des métadonnées de diagnostic
     // (horodatage, expiration, tentatives, numéro et e-mail masqués).
+    // The unauthenticated `status` action was removed: it disclosed OTP activity
+    // and masked contact details for any submitted phone number.
     if (action === 'status') {
-      const tenMinAgo0 = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-      const [{ data: last }, { count: recent }, { data: sous }] = await Promise.all([
-        supabase.from('otp_codes')
-          .select('created_at, expires_at, verified, attempts')
-          .eq('telephone', cleanPhone)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase.from('otp_codes')
-          .select('*', { count: 'exact', head: true })
-          .eq('telephone', cleanPhone)
-          .gt('created_at', tenMinAgo0),
-        supabase.from('souscripteurs')
-          .select('email')
-          .eq('telephone', cleanPhone)
-          .limit(1)
-          .maybeSingle(),
-      ]);
-
-      const expiresAt = last?.expires_at ? new Date(last.expires_at).getTime() : 0;
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          status: {
-             telephone_masque: maskPhone(cleanPhone),
-            email_masque: maskEmail(sous?.email),
-            created_at: last?.created_at ?? null,
-            expires_at: last?.expires_at ?? null,
-            verified: !!last?.verified,
-            attempts: last?.attempts ?? 0,
-            expired: expiresAt ? expiresAt < Date.now() : true,
-            seconds_restantes: expiresAt ? Math.max(0, Math.floor((expiresAt - Date.now()) / 1000)) : 0,
-            demandes_10min: recent || 0,
-          },
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ success: false, error: 'Action indisponible.' }), { status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // ===== LEGACY SEND OTP — DÉSACTIVÉ =====

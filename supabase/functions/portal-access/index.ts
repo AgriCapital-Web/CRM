@@ -97,12 +97,16 @@ serve(async (req: Request) => {
     if (!secret) throw new Error("Service database indisponible.");
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, secret);
     const client = await findClient(supabase, phone);
-    if (!client) return json({ success: false, code: "CLIENT_NOT_FOUND", error: "Ce numéro n'est pas enregistré dans votre dossier client AgriCapital." });
+    // Uniform answer for unknown or not-yet-ready numbers so that the phone
+    // namespace cannot be probed for account existence or status.
+    const genericInspect = () => json({ success: true, demo: false, telephone_masque: maskPhone(phone), needs_access_code_setup: false, locked_until: null, pre_activation: false, otp_required_for_setup: false });
+    const genericFailure = () => json({ success: false, error: action === "login" ? "Code d'accès invalide." : "Opération impossible pour ce numéro. Contactez AgriCapital si le problème persiste." });
+    if (!client) return action === "inspect" ? genericInspect() : genericFailure();
     const isDemo = client.id_unique === "AC-DEMO";
     const isBeneficiary = client.type_client === "beneficiaire_particulier";
     const isPreActivation = !client.compte_actif && client.validation_statut === "valide" && !client.is_internal && !isDemo && !isBeneficiary;
     if (!client.compte_actif && !isDemo && !isBeneficiary && !isPreActivation) {
-      return json({ success: false, code: "CLIENT_NOT_READY", error: "Votre dossier client doit être validé avant l’accès au portail." });
+      return action === "inspect" ? genericInspect() : genericFailure();
     }
     const { data: access, error: accessError } = await supabase.from("client_portal_access_codes")
       .select("id,locked_until,last_verified_at").eq("client_id", client.id).maybeSingle();

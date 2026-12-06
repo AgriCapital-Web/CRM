@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
         return json({ success: true, simulation: true });
       }
       if (action === "pay_echeance") {
-        return json({ success: true, simulation: true, demo: true });
+        return json({ success: false, error: "Le paiement en ligne de cette échéance est indisponible." }, 410);
       }
 
       return json({
@@ -100,62 +100,10 @@ Deno.serve(async (req) => {
 
     // Paiement d'une échéance (seule écriture autorisée depuis le portail).
     // En l'absence de clé KKiaPay configurée, le portail fonctionne en mode simulation.
+    // Portal installment settlement is disabled: it could mark installments as
+    // paid without a provider-verified transaction bound to the installment.
     if (action === "pay_echeance") {
-      const echeanceId = String(echeance_id ?? "");
-      if (!echeanceId) return json({ success: false, error: "echeance_id requis" }, 400);
-
-      const { data: ech } = await supabase
-        .from("agriplan_echeances")
-        .select("*")
-        .eq("id", echeanceId)
-        .eq("client_id", client.id)
-        .maybeSingle();
-      if (!ech) return json({ success: false, error: "Échéance introuvable" }, 404);
-      if (ech.statut === "payee") return json({ success: false, error: "Échéance déjà réglée" }, 400);
-
-      const kkiapayKey = Deno.env.get("KKIAPAY_PRIVATE_KEY");
-      const txId = typeof kkiapay_transaction_id === "string" ? kkiapay_transaction_id : null;
-      let simulation = false;
-
-      if (kkiapayKey && txId) {
-        const res = await fetch("https://api.kkiapay.me/api/v1/transactions/status", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-api-key": Deno.env.get("KKIAPAY_PUBLIC_KEY") ?? "",
-            "x-private-key": kkiapayKey,
-            "x-secret-key": Deno.env.get("KKIAPAY_SECRET_KEY") ?? "",
-          },
-          body: JSON.stringify({ transactionId: txId }),
-        }).catch(() => null);
-        const verif = res && res.ok ? await res.json().catch(() => null) : null;
-        if (!verif || String(verif.status).toUpperCase() !== "SUCCESS") {
-          return json({ success: false, error: "Transaction non vérifiée par KKiaPay" }, 402);
-        }
-      } else {
-        simulation = true;
-      }
-
-      const montantPaye = Number(ech.montant_paye ?? 0) + Number(ech.montant ?? 0);
-      const { error: upErr } = await supabase
-        .from("agriplan_echeances")
-        .update({ montant_paye: montantPaye, statut: "payee", updated_at: new Date().toISOString() })
-        .eq("id", echeanceId);
-      if (upErr) return json({ success: false, error: upErr.message }, 400);
-
-      if (ech.vente_id) {
-        await supabase.rpc("agriplan_recompute_vente", { _vente_id: ech.vente_id });
-      }
-      await supabase.from("agriplan_evenements").insert({
-        client_id: client.id,
-        entity_type: "echeance",
-        entity_id: echeanceId,
-        action: simulation ? "paiement_simule" : "paiement_portail",
-        details: `${ech.libelle ?? "Échéance"} — ${ech.montant} FCFA${txId ? ` (tx ${txId})` : ""}`,
-        visible_client: true,
-      });
-
-      return json({ success: true, simulation });
+      return json({ success: false, error: "Le paiement en ligne de cette échéance est indisponible. Contactez AgriCapital." }, 410);
     }
 
     const [ventes, echeances, plantations, visites, documents, messages, evenements, offres] = await Promise.all([

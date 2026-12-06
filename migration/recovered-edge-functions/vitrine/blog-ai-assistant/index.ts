@@ -73,7 +73,14 @@ serve(async (req) => {
       });
     }
 
-    const { content, action, categories, generateImage, generateVideo, generateGallery, editorialBrief } = await req.json();
+    const rawBody = await req.json();
+    const { content, action, generateImage, generateVideo, generateGallery } = rawBody;
+    // Editorial fields are untrusted data: keep them short, single-line and free
+    // of prompt delimiters before they are placed in the system prompt.
+    const cleanField = (v: unknown, max = 200) => typeof v === "string" ? v.replace(/[\r\n\t`<>{}]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
+    const briefIn = rawBody?.editorialBrief && typeof rawBody.editorialBrief === "object" ? rawBody.editorialBrief : null;
+    const editorialBrief = briefIn ? Object.fromEntries(["publication","identity","category","format","angle","targetLength","structure","style"].map((k) => [k, cleanField(briefIn[k])])) as Record<string,string> : null;
+    const categories = Array.isArray(rawBody?.categories) ? rawBody.categories.slice(0, 30).map((c: any) => ({ name: cleanField(c?.name, 60) })).filter((c: any) => c.name) : null;
     const editorialContext = editorialBrief && typeof editorialBrief === "object"
       ? `
 BRIEF ÉDITORIAL TRANSMIS PAR LE STUDIO:

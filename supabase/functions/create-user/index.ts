@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ success: false, error: "Vous ne pouvez pas attribuer ce rôle." }, 403);
     }
 
-    console.log("User creation initiated for:", email);
+    console.log("User creation initiated");
 
     // Never overwrite an existing account's password from the creation flow.
     const { data: existingProfiles, error: existingProfileError } = await supabase

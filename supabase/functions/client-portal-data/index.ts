@@ -146,7 +146,7 @@ serve(async(req)=>{
       }
       if (photoPath) {
         const { data: signedPhoto, error: signedPhotoError } = await supabase.storage
-          .from("photos-profils").createSignedUrl(photoPath, 7 * 24 * 60 * 60);
+          .from("photos-profils").createSignedUrl(photoPath, 300);
         if (!signedPhotoError && signedPhoto?.signedUrl) commercialRes.data.photo_url = signedPhoto.signedUrl;
         else console.warn("[client-portal-data] Photo commerciale indisponible", { profileId: commercialRes.data.id });
       }
@@ -274,7 +274,7 @@ serve(async(req)=>{
         media=m||[];
         for(const item of media){
           if(item.storage_path){
-            const {data:signed}=await supabase.storage.from("rapports-techniques").createSignedUrl(item.storage_path,3600);
+            const {data:signed}=await supabase.storage.from("rapports-techniques").createSignedUrl(item.storage_path,300);
             item.url=signed?.signedUrl||null;
           }
         }

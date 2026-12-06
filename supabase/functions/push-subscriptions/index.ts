@@ -63,6 +63,15 @@ serve(async (req) => {
         return json({ success: false, error: "Abonnement push invalide." }, 400);
       }
 
+      const { data: existing, error: existingError } = await admin.from("push_subscriptions")
+        .select("user_id,client_id,p256dh,auth").eq("endpoint", String(subscription.endpoint)).maybeSingle();
+      if (existingError) throw existingError;
+      if (existing) {
+        const sameOwner = (owner.user_id && existing.user_id === owner.user_id) || (owner.client_id && existing.client_id === owner.client_id);
+        const provesPossession = existing.p256dh === String(subscription.keys.p256dh) && existing.auth === String(subscription.keys.auth);
+        if (!sameOwner && !provesPossession) return json({ success: false, error: "Abonnement push invalide." }, 403);
+      }
+
       const { error } = await admin.from("push_subscriptions").upsert({
         user_id: owner.user_id,
         client_id: owner.client_id,

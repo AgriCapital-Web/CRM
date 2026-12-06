@@ -58,7 +58,7 @@ serve(async(req)=>{
       if(error) throw error;
       const messagesWithUrls=await Promise.all((data||[]).map(async(m:any)=>{
         if(!m.piece_jointe_url||!m.piece_jointe_bucket) return m;
-        const {data:signed}=await supabase.storage.from(m.piece_jointe_bucket).createSignedUrl(m.piece_jointe_url,3600);
+        const {data:signed}=await supabase.storage.from(m.piece_jointe_bucket).createSignedUrl(m.piece_jointe_url,300);
         return {...m,piece_jointe_url:signed?.signedUrl||null};
       }));
       const {data:notifications}=await supabase.from("portail_notifications").select("id,type,title,message,data,read,created_at").eq("client_id",session.clientId).order("created_at",{ascending:false}).limit(50);
