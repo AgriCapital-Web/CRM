@@ -23,7 +23,7 @@ insert into public.user_permission_overrides
   (user_id, permission_code, effect, reason, granted_by)
 select sp.user_id, sp.permission_code, 'allow',
        'Migration du modèle multi-rôles vers un rôle unique : permission conservée depuis un ancien rôle complémentaire.',
-       null
+       coalesce((select ur_admin.user_id from public.user_roles ur_admin where ur_admin.role='pdg' order by ur_admin.created_at asc limit 1), sp.user_id)
 from secondary_permissions sp
 join public.app_permissions ap on ap.code = sp.permission_code and ap.actif is true
 where not exists (
