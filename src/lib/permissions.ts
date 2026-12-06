@@ -1,4 +1,4 @@
-/** Métadonnées UI des permissions connues. Les droits réellement attribués viennent exclusivement de public.role_permissions. */
+/** Catalogue d’affichage. Les droits effectifs proviennent de role_permissions et user_permission_overrides, calculés par la base. */
 
 import { ROLES, OFFICIAL_ROLE_CODES } from "@/lib/roles";
 
