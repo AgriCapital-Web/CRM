@@ -749,7 +749,7 @@ returns boolean language sql stable security definer set search_path='public'
 as $function$
   select _user_id is not null and (
     private.crm_is_global_admin(_user_id)
-    or private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
+    or private.crm_user_has_role_permission(_user_id,'system.manage_account_requests')
   );
 $function$;
 
@@ -758,7 +758,7 @@ returns boolean language sql stable security definer set search_path=''
 as $function$
   select _user_id is not null and (
     private.crm_is_global_admin(_user_id)
-    or private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
+    or private.crm_user_has_role_permission(_user_id,'system.manage_account_requests')
   );
 $function$;
 
