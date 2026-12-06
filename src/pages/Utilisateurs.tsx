@@ -51,8 +51,7 @@ const Utilisateurs = () => {
   const [permissionOverrides, setPermissionOverrides] = useState<Record<string, string>>({});
   const [permissionSearch, setPermissionSearch] = useState("");
   const [adminTarget, setAdminTarget] = useState<any>(null);
-  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
-  const [primaryRole, setPrimaryRole] = useState<string>("");
+  const [selectedRole, setSelectedRole] = useState<string>("");
   const [newPassword, setNewPassword] = useState("");
   const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [newUsername, setNewUsername] = useState("");
@@ -103,7 +102,7 @@ const Utilisateurs = () => {
       let accountRequests: any[] = [];
       if (userIds.length) {
         const [{ data: roleData, error: rolesError }, { data: requestData, error: requestError }] = await Promise.all([
-          (supabase as any).from("user_roles").select("*").in("user_id", userIds),
+          (supabase as any).from("user_roles").select("user_id,role").in("user_id", userIds),
           (supabase as any).from("account_requests").select("auth_user_id,role_souhaite,poste_souhaite,statut").in("auth_user_id", userIds),
         ]);
         if (rolesError) throw rolesError;
@@ -156,21 +155,12 @@ const Utilisateurs = () => {
   useRealtime({ table: "profiles", onChange: fetchUtilisateurs });
   useRealtime({ table: "user_roles", onChange: fetchUtilisateurs });
 
-  const getRoles = (user: any) => {
-    return user.user_roles?.map((r: any) => r.role) || [];
-  };
-
-  // Le rôle affiché est exactement celui marqué principal en base.
-  // Les rôles secondaires restent attribués et leurs permissions restent complémentaires.
-  const getHighestRole = (user: any) =>
-    user.user_roles?.find((r: any) => r.is_primary === true)?.role || null;
+  const getUserRole = (user: any) => user.user_roles?.[0]?.role || null;
 
   const openAdminAction = async (user: any, action: "roles" | "password" | "username" | "permissions") => {
     setAdminTarget(user);
     setAdminAction(action);
-    const assignedRoles = getRoles(user);
-    setSelectedRoles(assignedRoles);
-    setPrimaryRole(user.user_roles?.find((r: any) => r.is_primary)?.role || assignedRoles[0] || "");
+    setSelectedRole(getUserRole(user) || "");
     setNewPassword("");
     setShowAdminPassword(false);
     setNewUsername(user.username || "");
@@ -247,8 +237,7 @@ const Utilisateurs = () => {
             region_id: adminTarget.region_id || null,
             equipe_id: adminTarget.equipe_id || null,
             photo_url: adminTarget.photo_url || null,
-            roles: selectedRoles,
-            primary_role: primaryRole || selectedRoles[0],
+            role: selectedRole,
           },
         });
         let payload: any = created;
@@ -270,7 +259,7 @@ const Utilisateurs = () => {
       }
 
       const body: any = { user_id: adminTarget.user_id };
-      if (adminAction === "roles") { body.action = "set_roles"; body.roles = selectedRoles; body.primary_role = primaryRole; }
+      if (adminAction === "roles") { if (!selectedRole) throw new Error("Sélectionnez un rôle."); body.action = "set_roles"; body.role = selectedRole; }
       if (adminAction === "password") { body.action = "set_password"; body.password = newPassword; }
       if (adminAction === "username") { body.action = "set_username"; body.username = newUsername; }
 
@@ -286,7 +275,7 @@ const Utilisateurs = () => {
       toast({
         title: "Modification appliquée",
         description: adminAction === "roles"
-          ? `Rôles : ${(payload?.roles || selectedRoles).join(", ")}`
+          ? `Rôle : ${appRoles.find((r) => r.code === (payload?.role || selectedRole))?.nom || payload?.role || selectedRole}`
           : adminAction === "password"
             ? "Mot de passe administrateur enregistré. L’utilisateur devra le modifier à sa prochaine connexion."
             : `Identifiant : ${payload?.username || newUsername}`,
@@ -407,7 +396,7 @@ const Utilisateurs = () => {
                 <TableHead>Nom complet</TableHead>
                 <TableHead>E-mail</TableHead>
                 <TableHead>Téléphone</TableHead>
-                <TableHead>Rôle principal</TableHead>
+                <TableHead>Rôle attribué</TableHead>
                 <TableHead>Statut</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -419,9 +408,9 @@ const Utilisateurs = () => {
                   <TableCell className="whitespace-nowrap">{user.email || "—"}</TableCell>
                   <TableCell className="whitespace-nowrap" onClick={(event) => event.stopPropagation()}><ContactLauncher phone={user.telephone} email={user.email} name={formatTablePersonName(user.nom_complet) || user.email || "Utilisateur"} kind="staff" status={user.statut || user.status || ""}/></TableCell>
                   <TableCell>
-                    {getHighestRole(user) ? (
+                    {getUserRole(user) ? (
                       <Badge variant="outline" className="whitespace-nowrap text-xs">
-                        {appRoles.find((item) => item.code === getHighestRole(user))?.nom || String(getHighestRole(user) ?? "").replace(/_/g, " ")}
+                        {appRoles.find((item) => item.code === getUserRole(user))?.nom || String(getUserRole(user) ?? "").replace(/_/g, " ")}
                       </Badge>
                     ) : user.account_request_pending && user.requested_role ? (
                       <div className="flex flex-col items-start gap-1">
@@ -460,7 +449,7 @@ const Utilisateurs = () => {
                         </DropdownMenuItem>}
                         {((!user.user_id && canCreateUsers) || (Boolean(user.user_id) && canManageRoles)) && <DropdownMenuItem onClick={() => openAdminAction(user, "roles")}>
                           <Shield className="h-4 w-4 mr-2" />
-                          Gérer les rôles
+                          Modifier le rôle
                         </DropdownMenuItem>}
                         {capabilities.globalAdmin && Boolean(user.user_id) && <DropdownMenuItem onClick={() => void openAdminAction(user, "permissions")}>
                           <Shield className="h-4 w-4 mr-2" />Permissions individuelles
@@ -527,7 +516,7 @@ const Utilisateurs = () => {
         <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle>
-              {adminAction === "roles" && `Rôles de ${displayStaffName(adminTarget)}`}
+              {adminAction === "roles" && `Rôle de ${displayStaffName(adminTarget)}`}
               {adminAction === "password" && `Nouveau mot de passe — ${formatUserShortName(adminTarget?.nom_complet)}`}
               {adminAction === "username" && `Identifiant — ${formatUserShortName(adminTarget?.nom_complet)}`}
               {adminAction === "permissions" && `Permissions individuelles — ${formatUserShortName(adminTarget?.nom_complet)}`}
@@ -535,28 +524,19 @@ const Utilisateurs = () => {
           </DialogHeader>
 
           {adminAction === "roles" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {appRoles.map((r) => (
-                <div key={r.code} className="rounded border p-2">
-                  <label className="flex items-center gap-2 text-sm cursor-pointer">
-                    <Checkbox checked={selectedRoles.includes(r.code)} onCheckedChange={(c) => {
-                      if (c) { setSelectedRoles((prev) => prev.includes(r.code) ? prev : [...prev, r.code]); if (!primaryRole) setPrimaryRole(r.code); }
-                      else { setSelectedRoles((prev) => prev.filter((x) => x !== r.code)); if (primaryRole === r.code) setPrimaryRole(selectedRoles.find((x) => x !== r.code) || ""); }
-                    }} />
-                    <span>{r.nom}</span>
-                  </label>
-                  {selectedRoles.includes(r.code) && <label className="mt-2 flex items-center gap-2 border-t pt-2 pl-1 text-xs text-muted-foreground cursor-pointer">
-                    <Checkbox checked={primaryRole === r.code} onCheckedChange={(c) => c && setPrimaryRole(r.code)} />
-                    <span>Rôle principal</span>
-                  </label>}
-                </div>
-              ))}
+            <div className="space-y-3">
+              <Label htmlFor="user-single-role">Rôle attribué à ce collaborateur</Label>
+              <select id="user-single-role" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={selectedRole} onChange={(event) => setSelectedRole(event.target.value)}>
+                <option value="">Sélectionner un rôle</option>
+                {appRoles.filter((role) => role.actif !== false).map((role) => <option key={role.code} value={role.code}>{role.nom}</option>)}
+              </select>
+              <p className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">Chaque utilisateur conserve un seul rôle. Les accès complémentaires se règlent dans « Permissions individuelles » et ne créent pas de rôle supplémentaire.</p>
             </div>
           )}
 
           {adminAction === "permissions" && (
             <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">« Hériter du rôle » conserve les droits du ou des rôles attribués. Une autorisation individuelle peut accorder ou retirer un accès sans modifier ces rôles.</p>
+              <p className="text-xs text-muted-foreground">« Hériter du rôle » conserve les droits du rôle attribué. Une autorisation individuelle peut accorder ou retirer un accès sans modifier ces rôles.</p>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
