@@ -313,7 +313,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         if (result.error) console.warn("Annuaire de messagerie partiellement disponible", { code: result.error.code });
       }
     };
-    void loadDirectory();    };
+    };
     void loadDirectory();
     return () => { active = false; };
   }, []);
@@ -499,6 +499,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
 
   const content = (
+    <>
     <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-col gap-3 p-2 sm:p-4">
       <header className="flex min-w-0 flex-row items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -578,7 +579,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         </Card>
       </div>}
     </div>
-  );
 
       <Dialog open={!!messageDetail} onOpenChange={(value) => { if (!value) setMessageDetail(null); }}>
         <DialogContent className="flex max-h-[94dvh] w-[min(96vw,1100px)] max-w-5xl flex-col overflow-y-auto">
@@ -654,7 +654,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         {attachments.map((f, i) => <div key={i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.name}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" aria-label="Enregistrer le brouillon" onClick={() => void saveDraft()} disabled={savingDraft}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillon</span></Button><Button type="button" aria-label={scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer"} onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : sendAt ? <CalendarClock className="h-4 w-4 sm:mr-2" /> : <Send className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer · 5 min"}</span></Button></div></div>
       </div></DialogContent></Dialog>
-    </div>;
+    </>);
   return embedded ? content : <MainLayout>{content}</MainLayout>;
 };
 
