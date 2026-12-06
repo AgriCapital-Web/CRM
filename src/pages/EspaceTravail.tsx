@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { FileText, FileSpreadsheet, Presentation, FolderOpen, Plus, Save, Users, MessageSquare, History, ExternalLink, Paperclip, Send, RefreshCw, Search, Copy, Trash2, Download, Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, Undo2, Redo2, Link as LinkIcon, Printer, Heading2, Eraser } from "lucide-react";
 import { toast } from "sonner";
 import OfficeFormatTools, { type OfficeDocumentType } from "@/components/workspace/OfficeFormatTools";
-import ExcelJS from "exceljs";
+import ExcelJS from "exceljs-community";
 
 type WorkspaceDoc = {
   id: string; title: string; document_type: "document" | "spreadsheet" | "presentation" | "file";
