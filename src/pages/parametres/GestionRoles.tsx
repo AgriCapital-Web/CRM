@@ -40,7 +40,7 @@ const emptyRole = {
 
 const GestionRoles = () => {
   const { toast } = useToast();
-  const { can } = usePermissions();
+  const { can, reload: reloadEffectivePermissions } = usePermissions();
   const { roles, reload: reloadRoles, fromDatabase: rolesFromDb } = useAppRoles();
   const { matrix, reload: reloadMatrix, fromDatabase: matrixFromDb } = useRolePermissionMatrix();
   const { departements } = useDepartementsEntreprise();
@@ -54,7 +54,6 @@ const GestionRoles = () => {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedProfile, setSelectedProfile] = useState<string>("");
   const [selectedRole, setSelectedRole] = useState<string>("");
-  const [selectedPrimaryRole, setSelectedPrimaryRole] = useState(true);
 
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
   const [roleDraft, setRoleDraft] = useState<any>(emptyRole);
@@ -67,8 +66,10 @@ const GestionRoles = () => {
   const [permissionDraft, setPermissionDraft] = useState({ code: "", module: "", action: "", libelle: "", description: "" });
 
   const [roleToDelete, setRoleToDelete] = useState<RoleDefinition | null>(null);
-  const [userRoleToRemove, setUserRoleToRemove] = useState<any>(null);
   const [tableSearch, setTableSearch] = useState("");
+  const [userOverrides, setUserOverrides] = useState<any[]>([]);
+  const [userPermissionProfile, setUserPermissionProfile] = useState<any | null>(null);
+  const [userPermissionDraft, setUserPermissionDraft] = useState<string[]>([]);
   const canManageRoles = can("roles.manage_permissions") && rolesFromDb && matrixFromDb;
   const canViewUsers = can("utilisateurs.view");
   const canCreateUsers = can("utilisateurs.create");
@@ -120,6 +121,9 @@ const GestionRoles = () => {
       setProfiles((profilesData || []).filter((profile: any) => profile.type_compte === "interne"));
       setUserRoles(rolesData || []);
       setCustomPermissions(permissionData || []);
+      const { data: overrideData, error: overrideError } = await (supabase as any).from("user_permission_overrides").select("user_id,permission_code,effect");
+      if (overrideError) throw overrideError;
+      setUserOverrides(overrideData || []);
       const assignedRoleCodes = new Set((rolesData || []).map((assignment: any) => assignment.role));
       setFutureRoles((futureRolesData || []).filter((r: any) => !assignedRoleCodes.has(r.code)).map((r: any) => ({ code:r.code, nom:r.nom, court:r.court, description:r.description, niveau:r.niveau, niveauLabel:r.niveau_label, couleur:"bg-muted text-muted-foreground", actif:r.actif !== false })));
     } catch (error: any) {
@@ -138,15 +142,8 @@ const GestionRoles = () => {
   const getUserRoles = (profileId: string) => {
     const profile = profiles.find((p) => p.id === profileId);
     const uid = profile?.user_id;
-    return userRoles.filter((ur) => ur.user_id === uid).sort((a, b) => Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary)));
+    return userRoles.filter((ur) => ur.user_id === uid).slice(0, 1);
   };
-
-  const selectedProfileRecord = profiles.find((p) => p.id === selectedProfile);
-  const selectedProfilePrimaryRole = selectedProfileRecord?.user_id
-    ? userRoles.find((ur) => ur.user_id === selectedProfileRecord.user_id && ur.is_primary === true) || null
-    : null;
-  const selectedProfileHasPrimary = Boolean(selectedProfilePrimaryRole);
-  const selectedRoleIsCurrentPrimary = Boolean(selectedProfilePrimaryRole && selectedProfilePrimaryRole.role === selectedRole);
 
   /** Utilisateurs dont le rôle n'appartient pas au catalogue officiel en base */
   const divergences = useMemo(() => {
@@ -175,21 +172,14 @@ const GestionRoles = () => {
   // ---------- Attribution des rôles ----------
   const handleAssignRole = async () => {
     if (!selectedProfile || !selectedRole) {
-      toast({ variant: "destructive", title: "Erreur", description: "Sélectionnez un utilisateur et un rôle" });
+      toast({ variant: "destructive", title: "Erreur", description: "Sélectionnez un utilisateur et un rôle." });
       return;
     }
     setSaving(true);
     try {
       const profile = profiles.find((p) => p.id === selectedProfile);
-      if (!profile) throw new Error("Personnel introuvable");
-
-      const existingRows = profile.user_id
-        ? userRoles.filter((ur) => ur.user_id === profile.user_id)
-        : [];
-      const existingCodes = existingRows.map((ur) => ur.role);
-      const currentPrimary = existingRows.find((ur) => ur.is_primary === true) || null;
+      if (!profile) throw new Error("Personnel introuvable.");
       let uid = profile.user_id as string | null;
-
       if (!uid) {
         const tempPassword = crypto.randomUUID().replace(/-/g, "").slice(0, 16) + "Aa!";
         const { data: created, error: createError } = await supabase.functions.invoke("admin-manage-user", {
@@ -211,137 +201,78 @@ const GestionRoles = () => {
             region_id: profile.region_id || null,
             equipe_id: profile.equipe_id || null,
             photo_url: profile.photo_url || null,
-            roles: [selectedRole],
-            primary_role: selectedRole,
+            role: selectedRole,
           },
         });
-        if (createError || !created?.success) {
-          throw new Error(created?.error || createError?.message || "Création du compte impossible");
-        }
+        if (createError || !created?.success) throw new Error(created?.error || createError?.message || "Création du compte impossible.");
         uid = created.user_id;
-        await logAdminAction({
-          action: "ATTRIBUTION_ROLE",
-          entite: "user_roles",
-          cible_user_id: uid,
-          cible_libelle: profile.nom_complet,
-          nouvelle_valeur: { roles: [selectedRole], primary_role: selectedRole },
-        });
         toast({
           title: "Compte créé et rôle attribué",
-          description: created.temp_password
-            ? `Mot de passe provisoire : ${created.temp_password}`
-            : "Le compte utilisateur a été créé.",
+          description: created.temp_password ? `Mot de passe provisoire : ${created.temp_password}` : "Le compte utilisateur a été créé.",
           duration: 15000,
         });
       } else {
-        let nextRoles = [...existingCodes];
-        let primaryRole = currentPrimary?.role || selectedRole;
-        if (existingCodes.includes(selectedRole)) {
-          if (selectedPrimaryRole) {
-            primaryRole = selectedRole;
-          } else {
-            if (currentPrimary?.role !== selectedRole) {
-              throw new Error("Ce rôle est déjà attribué à cet utilisateur.");
-            }
-            const alternativePrimary = existingCodes.find((role) => role !== selectedRole);
-            if (!alternativePrimary) {
-              throw new Error("Un compte doit conserver un rôle principal. Attribuez d’abord un autre rôle.");
-            }
-            primaryRole = alternativePrimary;
-          }
-        } else {
-          nextRoles = [...nextRoles, selectedRole];
-          primaryRole = selectedPrimaryRole ? selectedRole : (currentPrimary?.role || selectedRole);
-        }
-
         const { data: updated, error: updateError } = await supabase.functions.invoke("admin-manage-user", {
-          body: {
-            action: "set_roles",
-            user_id: uid,
-            roles: nextRoles,
-            primary_role: primaryRole,
-          },
+          body: { action: "set_roles", user_id: uid, role: selectedRole },
         });
-        if (updateError || !updated?.success) {
-          throw new Error(updated?.error || updateError?.message || "Mise à jour des rôles impossible");
-        }
-
-        await logAdminAction({
-          action: "ATTRIBUTION_ROLE",
-          entite: "user_roles",
-          cible_user_id: uid,
-          cible_libelle: profile.nom_complet,
-          ancienne_valeur: { roles: existingCodes, primary_role: currentPrimary?.role || null },
-          nouvelle_valeur: { roles: nextRoles, primary_role: primaryRole },
-        });
-        toast({
-          title: "Rôles mis à jour",
-          description: `Rôle principal : ${roles.find((r) => r.code === primaryRole)?.nom || primaryRole}.`,
-        });
+        if (updateError || !updated?.success) throw new Error(updated?.error || updateError?.message || "Mise à jour du rôle impossible.");
       }
-
+      await logAdminAction({
+        action: "ATTRIBUTION_ROLE_UNIQUE",
+        entite: "user_roles",
+        cible_user_id: uid,
+        cible_libelle: profile.nom_complet,
+        nouvelle_valeur: { role: selectedRole },
+      });
+      toast({ title: "Rôle enregistré", description: `${roles.find((r) => r.code === selectedRole)?.nom || selectedRole} est désormais le seul rôle de ce compte.` });
       setAssignDialogOpen(false);
       setSelectedProfile("");
       setSelectedRole("");
-      setSelectedPrimaryRole(true);
       await fetchData();
     } catch (error: any) {
       console.error("[GestionRoles] attribution du rôle impossible", error);
-      toast({
-        variant: "destructive",
-        title: "Attribution impossible",
-        description: error?.message || getSafeErrorMessage(error),
-      });
+      toast({ variant: "destructive", title: "Attribution impossible", description: error?.message || getSafeErrorMessage(error) });
     } finally {
       setSaving(false);
     }
   };
 
-  const confirmRemoveRole = async () => {
-    if (!userRoleToRemove) return;
+  const openUserPermissions = (profile: any) => {
+    setUserPermissionProfile(profile);
+    const uid = profile.user_id;
+    setUserPermissionDraft(userOverrides.filter((item) => item.user_id === uid && item.effect === "allow").map((item) => item.permission_code));
+  };
+
+  const saveUserPermissions = async () => {
+    if (!canManageRoles || !userPermissionProfile?.user_id) return;
     setSaving(true);
     try {
-      const remainingRoles = userRoles
-        .filter((role) => role.user_id === userRoleToRemove.user_id && role.role !== userRoleToRemove.role)
-        .map((role) => role.role);
-      if (remainingRoles.length === 0) {
-        throw new Error("Un compte doit conserver au moins un rôle. Utilisez la gestion des utilisateurs pour désactiver le compte si nécessaire.");
+      const uid = userPermissionProfile.user_id;
+      const current = userOverrides.filter((item) => item.user_id === uid && item.effect === "allow").map((item) => item.permission_code);
+      const toRemove = current.filter((code) => !userPermissionDraft.includes(code));
+      const toAdd = userPermissionDraft.filter((code) => !current.includes(code));
+      for (const permission_code of toRemove) {
+        const { error } = await supabase.rpc("crm_set_user_permission_override", {
+          _target_user_id: uid, _permission_code: permission_code, _effect: "inherit",
+          _reason: "Retrait d'une permission individuelle par le Super Administrateur.",
+        });
+        if (error) throw error;
       }
-      const currentPrimary = userRoles.find((role) => role.user_id === userRoleToRemove.user_id && role.is_primary === true);
-      const primaryRole = userRoleToRemove.is_primary
-        ? remainingRoles[0]
-        : (currentPrimary?.role && remainingRoles.includes(currentPrimary.role) ? currentPrimary.role : remainingRoles[0]);
-
-      const { data: updated, error } = await supabase.functions.invoke("admin-manage-user", {
-        body: {
-          action: "set_roles",
-          user_id: userRoleToRemove.user_id,
-          roles: remainingRoles,
-          primary_role: primaryRole,
-        },
-      });
-      if (error || !updated?.success) throw new Error(updated?.error || error?.message || "Retrait du rôle impossible");
-
-      await logAdminAction({
-        action: "RETRAIT_ROLE",
-        entite: "user_roles",
-        cible_user_id: userRoleToRemove.user_id,
-        ancienne_valeur: { role: userRoleToRemove.role, is_primary: userRoleToRemove.is_primary },
-        nouvelle_valeur: { roles: remainingRoles, primary_role: primaryRole },
-      });
-      toast({ title: "Succès", description: "Rôle retiré" });
-      setUserRoleToRemove(null);
+      for (const permission_code of toAdd) {
+        const { error } = await supabase.rpc("crm_set_user_permission_override", {
+          _target_user_id: uid, _permission_code: permission_code, _effect: "allow",
+          _reason: "Permission individuelle complémentaire configurée par le Super Administrateur.",
+        });
+        if (error) throw error;
+      }
+      await logAdminAction({ action: "MODIFICATION_PERMISSIONS_INDIVIDUELLES", entite: "user_permission_overrides", cible_user_id: uid, cible_libelle: userPermissionProfile.nom_complet, nouvelle_valeur: { permissions: userPermissionDraft } });
+      toast({ title: "Permissions individuelles enregistrées" });
+      setUserPermissionProfile(null);
+      await reloadEffectivePermissions();
       await fetchData();
     } catch (error: any) {
-      console.error("[GestionRoles] retrait du rôle impossible", error);
-      toast({
-        variant: "destructive",
-        title: "Retrait impossible",
-        description: error?.message || getSafeErrorMessage(error),
-      });
-    } finally {
-      setSaving(false);
-    }
+      toast({ variant: "destructive", title: "Enregistrement impossible", description: getSafeErrorMessage(error) });
+    } finally { setSaving(false); }
   };
 
   // ---------- CRUD des rôles ----------
@@ -541,10 +472,8 @@ const GestionRoles = () => {
                     <Label>Utilisateur</Label>
                     <Select value={selectedProfile} onValueChange={(value) => {
                       const profile = profiles.find((p) => p.id === value);
-                      const hasPrimary = Boolean(profile?.user_id && userRoles.some((ur) => ur.user_id === profile.user_id && ur.is_primary === true));
                       setSelectedProfile(value);
-                      setSelectedRole("");
-                      setSelectedPrimaryRole(!hasPrimary);
+                      setSelectedRole(profile?.user_id ? getUserRoles(value)[0]?.role || "" : "");
                     }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner un utilisateur" />
@@ -556,10 +485,7 @@ const GestionRoles = () => {
                               <span className="max-w-full truncate text-sm">{profile.nom_complet || profile.email}</span>
                               <span className="flex max-w-full flex-wrap gap-1">
                                 {getUserRoles(profile.id).length
-                                  ? getUserRoles(profile.id).map((userRole: any) => {
-                                      const assignedRole = roles.find((role) => role.code === userRole.role);
-                                      return <span key={userRole.id || userRole.role} className="max-w-full truncate rounded-sm bg-muted px-1.5 py-0.5 text-[9px] leading-tight text-muted-foreground">{assignedRole?.nom || roleLabel(userRole.role)}{userRole.is_primary ? " · principal" : ""}</span>;
-                                    })
+                                  ? <span className="max-w-full truncate rounded-sm bg-muted px-1.5 py-0.5 text-[9px] leading-tight text-muted-foreground">{roles.find((role) => role.code === getUserRoles(profile.id)[0]?.role)?.nom || roleLabel(getUserRoles(profile.id)[0]?.role)}</span>
                                   : <span className="text-[9px] leading-tight text-muted-foreground">Aucun rôle assigné</span>}
                               </span>
                             </div>
@@ -572,7 +498,7 @@ const GestionRoles = () => {
                     <Label>Rôle à attribuer</Label>
                     <Select value={selectedRole} onValueChange={(value) => {
                       setSelectedRole(value);
-                      setSelectedPrimaryRole(selectedProfileHasPrimary ? selectedProfilePrimaryRole?.role === value : true);
+
                     }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner un rôle" />
@@ -586,13 +512,7 @@ const GestionRoles = () => {
                       </SelectContent>
                     </Select>
                   </div>
-                  {selectedProfile && selectedRole && (
-                    <label className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
-                      <Checkbox checked={selectedPrimaryRole} onCheckedChange={(checked)=>setSelectedPrimaryRole(checked===true)} />
-                      <span>{selectedRoleIsCurrentPrimary ? "Rôle principal actuel" : "Définir comme rôle principal"}</span>
-                    </label>
-                  )}
-                  <p className="text-xs text-muted-foreground">Le statut principal est enregistré dans la base de données et utilisé pour déterminer le périmètre principal de l’utilisateur.</p>
+                  <p className="rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">Chaque collaborateur possède un seul rôle. Les responsabilités complémentaires se configurent séparément dans ses permissions individuelles, sans lui attribuer un autre rôle.</p>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setAssignDialogOpen(false)}>
@@ -615,7 +535,7 @@ const GestionRoles = () => {
                 <TableRow>
                   <TableHead>Utilisateur</TableHead>
                   <TableHead>Département</TableHead>
-                  <TableHead>Rôles assignés</TableHead>
+                  <TableHead>Rôle attribué</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -649,31 +569,21 @@ const GestionRoles = () => {
                             {profileRoles.length === 0 ? (
                               <span className="text-muted-foreground text-sm">Aucun rôle</span>
                             ) : (
-                              profileRoles.map((ur) => (
-                                <Badge
-                                  key={ur.id}
-                                  variant={ur.role === APP_ROLES.PDG ? "destructive" : "secondary"}
-                                  className="cursor-pointer hover:opacity-80"
-                                  onClick={() => setUserRoleToRemove(ur)}
-                                  title="Cliquer pour retirer"
-                                >
-                                  {roles.find((r) => r.code === ur.role)?.nom || ur.role}{ur.is_primary ? " · Principal" : ""} ×
-                                </Badge>
-                              ))
+                              <Badge variant={profileRoles[0]?.role === APP_ROLES.PDG ? "destructive" : "secondary"}>
+                                {roles.find((r) => r.code === profileRoles[0]?.role)?.nom || profileRoles[0]?.role}
+                              </Badge>
                             )}
                           </div>
                         </TableCell>
                         <TableCell className="text-right">
-                          {(Boolean(profile.user_id) || canCreateUsers) && <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
+                          <div className="flex justify-end gap-1">
+                            {(Boolean(profile.user_id) || canCreateUsers) && <Button variant="ghost" size="icon" title="Modifier le rôle unique" aria-label={`Modifier le rôle de ${profile.nom_complet}`} onClick={() => {
                               setSelectedProfile(profile.id);
+                              setSelectedRole(getUserRoles(profile.id)[0]?.role || "");
                               setAssignDialogOpen(true);
-                            }}
-                          >
-                            <Plus className="h-4 w-4" />
-                          </Button>}
+                            }}><Pencil className="h-4 w-4" /></Button>}
+                            {Boolean(profile.user_id) && canManageRoles && <Button variant="ghost" size="icon" title="Gérer les permissions individuelles" aria-label={`Gérer les permissions de ${profile.nom_complet}`} onClick={() => openUserPermissions(profile)}><ShieldCheck className="h-4 w-4" /></Button>}
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
@@ -916,6 +826,41 @@ const GestionRoles = () => {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!userPermissionProfile} onOpenChange={(open) => !open && setUserPermissionProfile(null)}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Permissions individuelles — {userPermissionProfile?.nom_complet}</DialogTitle>
+            <DialogDescription>Ajoutez des accès complémentaires à ce collaborateur sans lui attribuer un deuxième rôle. Les droits de son rôle restent inchangés.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-5">
+            <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+              <p className="font-semibold">Permissions héritées du rôle</p>
+              <p className="mt-1 text-xs text-muted-foreground">{(matrix[getUserRoles(userPermissionProfile?.id || "")[0]?.role] || []).length} permission(s) sont déjà accordées par le rôle attribué. Elles restent gérées dans la matrice des rôles.</p>
+            </div>
+            {Object.entries(permissionGroups).map(([module, permissions]) => {
+              const inherited = new Set(matrix[getUserRoles(userPermissionProfile?.id || "")[0]?.role] || []);
+              const additional = permissions.filter((permission) => !inherited.has(permission.code));
+              if (!additional.length) return null;
+              return <section key={module} className="space-y-2 rounded-lg border p-3">
+                <h4 className="text-sm font-semibold">{module}</h4>
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                  {additional.map((permission) => (
+                    <label key={permission.code} className="flex cursor-pointer items-start gap-2 text-sm">
+                      <Checkbox checked={userPermissionDraft.includes(permission.code)} onCheckedChange={(checked) => setUserPermissionDraft((current) => checked === true ? [...new Set([...current, permission.code])] : current.filter((code) => code !== permission.code))} />
+                      <span>{permission.libelle}<span className="block text-[10px] text-muted-foreground">{permission.code}</span></span>
+                    </label>
+                  ))}
+                </div>
+              </section>;
+            })}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUserPermissionProfile(null)}>Annuler</Button>
+            <Button onClick={() => void saveUserPermissions()} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enregistrer les permissions</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Dialog matrice de permissions */}
       <Dialog open={!!permDialogRole} onOpenChange={(o) => !o && setPermDialogRole(null)}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
@@ -986,16 +931,6 @@ const GestionRoles = () => {
         onConfirm={confirmDeleteRole}
       />
 
-      <ConfirmDialog
-        open={!!userRoleToRemove}
-        onOpenChange={(o) => !o && setUserRoleToRemove(null)}
-        title="Retirer ce rôle ?"
-        description={`Le rôle « ${roleLabel(userRoleToRemove?.role)} » sera retiré à cet utilisateur.`}
-        confirmLabel="Retirer"
-        destructive
-        loading={saving}
-        onConfirm={confirmRemoveRole}
-      />
     </div>
   );
 };

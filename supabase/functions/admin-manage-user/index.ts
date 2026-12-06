@@ -29,7 +29,7 @@ serve(async (req) => {
     const { data: caller } = await admin.auth.getUser(token);
     if (!caller?.user) return json({ error: "Session invalide", step }, 401);
     step = "parse_body";
-    const { action, user_id, password, username, email, nom_complet, nom, prenoms, genre, telephone, telephone_indicatif, telephone_local, telephone_principal_whatsapp, telephone_secondaire, telephone_secondaire_local, telephone_secondaire_indicatif, telephone_secondaire_whatsapp, whatsapp, whatsapp_indicatif, whatsapp_local, departement, relation_rh, equipe_id, photo_url, type_piece_identite, numero_piece_identite, piece_identite_url, piece_identite_recto_url, piece_identite_verso_url, piece_identite_page_principale_url, roles, actif, primary_role } = await req.json();
+    const { action, user_id, password, username, email, nom_complet, nom, prenoms, genre, telephone, telephone_indicatif, telephone_local, telephone_principal_whatsapp, telephone_secondaire, telephone_secondaire_local, telephone_secondaire_indicatif, telephone_secondaire_whatsapp, whatsapp, whatsapp_indicatif, whatsapp_local, departement, relation_rh, equipe_id, photo_url, type_piece_identite, numero_piece_identite, piece_identite_url, piece_identite_recto_url, piece_identite_verso_url, piece_identite_page_principale_url, roles, role, actif } = await req.json();
     if (!action || (action !== "create_user" && !user_id)) return json({ error: "action requis et user_id obligatoire sauf pour create_user", step }, 400);
 
     if (action === "complete_forced_password_change") {
@@ -63,20 +63,18 @@ serve(async (req) => {
       const cleanEmail = String(email ?? "").trim().toLowerCase();
       const cleanUsername = String(username ?? "").trim().toLowerCase();
       const cleanName = String(nom_complet ?? "").trim();
-      const roleList: string[] = Array.isArray(roles)
-        ? Array.from(new Set(roles.filter((r: unknown): r is string => typeof r === "string" && r.trim().length > 0)))
-        : [];
-      const primaryRole = typeof primary_role === "string" && roleList.includes(primary_role) ? primary_role : roleList[0];
+      const requestedRole = typeof role === "string" ? role.trim() : Array.isArray(roles) ? String(roles[0] || "").trim() : "";
+      const roleList = requestedRole ? [requestedRole] : [];
       if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return json({ error: "Adresse e-mail valide obligatoire.", step }, 400);
       if (!/^[a-z0-9._-]{2,64}$/.test(cleanUsername)) return json({ error: "Identifiant invalide (2 à 64 caractères : lettres, chiffres, point, tiret et soulignement).", step }, 400);
       if (cleanName.length < 2) return json({ error: "Le nom complet est obligatoire.", step }, 400);
-      if (!roleList.length || !primaryRole) return json({ error: "Sélectionnez au moins un rôle et un rôle principal.", step }, 400);
+      if (roleList.length !== 1) return json({ error: "Attribuez exactement un rôle à ce compte.", step }, 400);
       const requestedRelationRh = String(relation_rh ?? "Employé").trim();
       const normalizedRelationRh = requestedRelationRh.toLocaleUpperCase("fr-FR");
-      if (normalizedRelationRh === "PDG" && !roleList.includes("pdg")) {
+      if (normalizedRelationRh === "PDG" && roleList[0] !== "pdg") {
         return json({ error: "La fonction PDG doit correspondre au rôle PDG attribué en base.", step }, 400);
       }
-      if (normalizedRelationRh === "DG" && !roleList.includes("dg")) {
+      if (normalizedRelationRh === "DG" && roleList[0] !== "dg") {
         return json({ error: "La fonction DG doit correspondre au rôle DG attribué en base.", step }, 400);
       }
       const { data: available, error: usernameError } = await admin.rpc("username_available", { _username: cleanUsername });
@@ -85,7 +83,7 @@ serve(async (req) => {
       const { data: rolesFound, error: rolesLookupError } = await admin.from("app_roles").select("code,actif").in("code", roleList);
       if (rolesLookupError) return json({ error: `Vérification des rôles impossible : ${rolesLookupError.message}`, step }, 400);
       const validRoles = new Set((rolesFound || []).filter((r: any) => r.actif === true).map((r: any) => String(r.code)));
-      if (roleList.some((r) => !validRoles.has(r))) return json({ error: "Un ou plusieurs rôles sont inconnus ou inactifs.", step }, 400);
+      if (roleList.some((r) => !validRoles.has(r))) return json({ error: "Le rôle sélectionné est inconnu ou inactif.", step }, 400);
       const roleChecks = await Promise.all(roleList.map((role) => admin.rpc("user_can_assign_app_role", {
         p_actor_user_id: caller.user.id,
         p_role_code: role,
@@ -144,7 +142,7 @@ serve(async (req) => {
           piece_identite_recto_url: piece_identite_recto_url ?? piece_identite_url ?? null,
           piece_identite_verso_url: piece_identite_verso_url ?? null,
           piece_identite_page_principale_url: piece_identite_page_principale_url ?? null,
-          poste: primaryRole,
+          poste: requestedRole,
           actif: true,
           type_compte: "interne",
           password_change_required: true,
@@ -152,25 +150,23 @@ serve(async (req) => {
         const { error: profileError } = await admin.from("profiles").upsert(profilePayload, { onConflict: "id" });
         if (profileError) throw new Error("Profil : " + profileError.message);
         step = "assign_roles";
-        const { error: roleError } = await admin.rpc("admin_set_user_roles_with_primary_authorized", {
+        const { error: roleError } = await admin.rpc("admin_set_user_role_authorized", {
           p_user_id: authId,
-          p_roles: roleList,
-          p_primary_role: primaryRole,
+          p_role_code: requestedRole,
           p_actor_user_id: caller.user.id,
         });
-        if (roleError) throw new Error("Attribution des rôles : " + roleError.message);
+        if (roleError) throw new Error("Attribution du rôle : " + roleError.message);
         step = "verify_created_account";
         const [{ data: profileCheck, error: profileCheckError }, { data: roleCheck, error: roleCheckError }] = await Promise.all([
           admin.from("profiles").select("id,user_id,actif,password_change_required").eq("user_id", authId).maybeSingle(),
-          admin.from("user_roles").select("role,is_primary").eq("user_id", authId),
+          admin.from("user_roles").select("role").eq("user_id", authId),
         ]);
         if (profileCheckError) throw new Error("Vérification du profil : " + profileCheckError.message);
-        if (roleCheckError) throw new Error("Vérification des rôles : " + roleCheckError.message);
-        const primaryRows = (roleCheck || []).filter((r: any) => r.is_primary === true);
-        if (!profileCheck || profileCheck.actif !== true || profileCheck.password_change_required !== true || primaryRows.length !== 1 || primaryRows[0].role !== primaryRole) {
-          throw new Error("Le compte, son activation, son obligation de changement de mot de passe ou son rôle principal n'a pas été confirmé.");
+        if (roleCheckError) throw new Error("Vérification du rôle : " + roleCheckError.message);
+        if (!profileCheck || profileCheck.actif !== true || profileCheck.password_change_required !== true || (roleCheck || []).length !== 1 || roleCheck[0].role !== requestedRole) {
+          throw new Error("Le compte, son activation, son obligation de changement de mot de passe ou son rôle unique n'a pas été confirmé.");
         }
-        return json({ success: true, action, user_id: authId, roles: (roleCheck || []).map((r: any) => r.role), primary_role: primaryRole, actif: true, password_change_required: true, temp_password: tempPassword });
+        return json({ success: true, action, user_id: authId, role: requestedRole, actif: true, password_change_required: true, temp_password: tempPassword });
       } catch (error) {
         await admin.from("user_roles").delete().eq("user_id", authId).catch(() => {});
         await admin.from("profiles").delete().eq("user_id", authId).catch(() => {});
@@ -243,11 +239,9 @@ serve(async (req) => {
     }
 
     if (action === "set_roles") {
-      step = "set_roles";
-      const list: string[] = Array.isArray(roles) ? Array.from(new Set(roles.filter((r: unknown): r is string => typeof r === "string" && r.trim().length > 0))) : [];
-      if (list.length === 0) return json({ error: "Au moins un rôle est requis", step }, 400);
-      const primaryRole = typeof primary_role === "string" && list.includes(primary_role) ? primary_role : list[0];
-      // Résout l'identifiant du compte de connexion (l'appelant peut envoyer l'id du profil).
+      step = "set_role";
+      const requestedRole = typeof role === "string" ? role.trim() : Array.isArray(roles) ? String(roles[0] || "").trim() : "";
+      if (!requestedRole || (Array.isArray(roles) && roles.length > 1)) return json({ error: "Un seul rôle doit être attribué à chaque utilisateur.", step }, 400);
       step = "resolve_user";
       let authId: string | null = null;
       const { data: direct } = await admin.auth.admin.getUserById(user_id);
@@ -259,29 +253,25 @@ serve(async (req) => {
           if (viaProfile?.user) authId = viaProfile.user.id;
         }
       }
-      if (!authId) {
-        return json({ error: "Ce profil n'a pas de compte de connexion actif. Créez d'abord son accès.", step }, 404);
-      }
-      const roleChecks = await Promise.all(list.map((role) => admin.rpc("user_can_assign_app_role", {
+      if (!authId) return json({ error: "Ce profil n'a pas de compte de connexion actif. Créez d'abord son accès.", step }, 404);
+      const { data: roleAllowed, error: roleCheckError } = await admin.rpc("user_can_assign_app_role", {
         p_actor_user_id: caller.user.id,
-        p_role_code: role,
-      })));
-      if (roleChecks.some((check) => check.error)) return json({ error: "Vérification des rôles attribuables impossible.", step }, 500);
-      if (roleChecks.some((check) => check.data !== true)) return json({ error: "Un des rôles sélectionnés ne peut pas être attribué par ce compte.", step }, 403);
-      step = "save_roles_transactionally";
-      const { error: saveError } = await admin.rpc("admin_set_user_roles_with_primary_authorized", {
+        p_role_code: requestedRole,
+      });
+      if (roleCheckError) return json({ error: "Vérification du rôle attribuable impossible.", step }, 500);
+      if (roleAllowed !== true) return json({ error: "Ce rôle ne peut pas être attribué par ce compte.", step }, 403);
+      step = "save_single_role";
+      const { error: saveError } = await admin.rpc("admin_set_user_role_authorized", {
         p_user_id: authId,
-        p_roles: list,
-        p_primary_role: primaryRole,
+        p_role_code: requestedRole,
         p_actor_user_id: caller.user.id,
       });
       if (saveError) return json({ error: saveError.message, step }, 400);
-      step = "verify_roles";
-      const { data: check, error: checkError } = await admin.from("user_roles").select("role,is_primary").eq("user_id", authId);
+      step = "verify_single_role";
+      const { data: check, error: checkError } = await admin.from("user_roles").select("role").eq("user_id", authId);
       if (checkError) return json({ error: checkError.message, step }, 400);
-      const verifiedPrimary = (check || []).filter((r: any) => r.is_primary === true);
-      if (verifiedPrimary.length !== 1 || verifiedPrimary[0].role !== primaryRole) {
-        return json({ error: "Le rôle principal n'a pas été enregistré correctement.", step }, 500);
+      if ((check || []).length !== 1 || check[0].role !== requestedRole) {
+        return json({ error: "Le rôle unique n'a pas été enregistré correctement.", step }, 500);
       }
       const { data: activatedProfiles, error: activeError } = await admin.rpc("admin_set_profile_active_authorized", {
         p_user_id: authId,
@@ -289,10 +279,8 @@ serve(async (req) => {
         p_actor_user_id: caller.user.id,
       });
       if (activeError) return json({ error: activeError.message, step }, 400);
-      if (!(activatedProfiles ?? []).some((p: any) => p.actif === true)) {
-        return json({ error: "Le statut actif du compte n'a pas été confirmé.", step }, 500);
-      }
-      return json({ success: true, action, primary_role: primaryRole, roles: (check ?? []).map((r: any) => r.role) });
+      if (!(activatedProfiles ?? []).some((p: any) => p.actif === true)) return json({ error: "Le statut actif du compte n'a pas été confirmé.", step }, 500);
+      return json({ success: true, action, role: requestedRole });
     }
 
     if (action === "delete_user") {

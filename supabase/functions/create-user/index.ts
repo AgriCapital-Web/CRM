@@ -72,7 +72,6 @@ Deno.serve(async (req) => {
     if (!isAdmin) {
       return jsonResponse({ success: false, error: "Accès réservé aux administrateurs" }, 403);
     }
-    const { data: isSuperAdmin } = await supabase.rpc("has_role", { _user_id: caller.id, _role: "super_admin" });
 
 
 
@@ -85,8 +84,7 @@ Deno.serve(async (req) => {
       telephone_local,
       equipe_id,
       photo_url,
-      roles,
-      primary_role,
+      role,
       username,
       whatsapp,
       whatsapp_indicatif,
@@ -99,13 +97,8 @@ Deno.serve(async (req) => {
       poste
     } = await req.json();
     const email = String(rawEmail || "").trim().toLowerCase();
-    const requestedRoles = Array.isArray(roles) ? roles : [];
-    const invalidRoles = requestedRoles.filter((role: string) => !VALID_ROLES.includes(role));
-    const uniqueRoles = [...new Set(requestedRoles)].filter((role: string) => VALID_ROLES.includes(role));
-    const primaryRole = primary_role === undefined
-      ? (uniqueRoles[0] || null)
-      : (uniqueRoles.includes(String(primary_role || "")) ? String(primary_role) : null);
-    const roleInserts = uniqueRoles.map((role: string) => ({ role, is_primary: role === primaryRole }));
+    const requestedRole = String(role || "").trim();
+    const invalidRole = !VALID_ROLES.includes(requestedRole);
 
     // Input validation
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
@@ -126,22 +119,22 @@ Deno.serve(async (req) => {
       }, 400);
     }
 
-    if (requestedRoles.length === 0) {
+    if (!requestedRole) {
       return jsonResponse({
         success: false,
-        error: "Aucun rôle fourni. La création doit passer par user_roles avec au moins un rôle valide.",
+        error: "Attribuez exactement un rôle à ce compte.",
       }, 400);
     }
 
-    if (requestedRoles.includes("super_admin") && !isSuperAdmin) {
-      return jsonResponse({ success: false, error: "Seul le super administrateur peut attribuer le rôle super_admin." }, 403);
+    if (invalidRole) {
+      return jsonResponse({ success: false, error: `Rôle inconnu ou inactif : ${requestedRole}` }, 400);
     }
-
-    if (invalidRoles.length > 0 || roleInserts.length === 0) {
-      return jsonResponse({
-        success: false,
-        error: `Configuration des rôles invalide: ${invalidRoles.join(", ") || "aucun rôle reconnu"}`,
-      }, 400);
+    const { data: roleAllowed, error: rolePermissionError } = await supabase.rpc("user_can_assign_app_role", {
+      p_actor_user_id: caller.id,
+      p_role_code: requestedRole,
+    });
+    if (rolePermissionError || roleAllowed !== true) {
+      return jsonResponse({ success: false, error: "Vous ne pouvez pas attribuer ce rôle." }, 403);
     }
 
     console.log("User creation initiated for:", email);
@@ -234,37 +227,25 @@ Deno.serve(async (req) => {
 
     console.log("Profile created successfully");
 
-    // Roles are managed only through user_roles. Replace stale roles, then upsert the requested set.
+    // Un seul rôle est conservé par compte.
     const { error: deleteRolesError } = await supabase
       .from("user_roles")
       .delete()
       .eq("user_id", authUser.id);
+    if (deleteRolesError) throw new Error("Impossible de préparer l'attribution du rôle unique.");
 
-    if (deleteRolesError) {
-      console.error("Roles delete error:", deleteRolesError);
-      throw new Error("Configuration user_roles manquante ou inaccessible: impossible de réinitialiser les rôles.");
-    }
-
-    const { error: rolesError } = await supabase
+    const { error: roleError } = await supabase
       .from("user_roles")
-      .upsert(
-        roleInserts.map((role: { role: string; is_primary: boolean }) => ({ user_id: authUser.id, role: role.role, is_primary: role.is_primary })),
-        { onConflict: "user_id,role" },
-      );
-
-    if (rolesError) {
-      console.error("Roles error:", rolesError);
-      throw new Error("Configuration user_roles manquante ou invalide: impossible d'attribuer les rôles.");
-    }
+      .insert({ user_id: authUser.id, role: requestedRole });
+    if (roleError) throw new Error("Impossible d'attribuer le rôle unique : " + roleError.message);
 
     const { data: persistedRoles, error: verifyRolesError } = await supabase
       .from("user_roles")
-      .select("role,is_primary")
+      .select("role")
       .eq("user_id", authUser.id);
-    if (verifyRolesError) throw new Error(`Impossible de vérifier les rôles: ${verifyRolesError.message}`);
-    const persistedPrimary = (persistedRoles || []).find((r: any) => r.is_primary === true)?.role;
-    if (persistedPrimary !== primaryRole) {
-      throw new Error(`Le rôle principal n'a pas été enregistré correctement (attendu: ${primaryRole || "aucun"}, enregistré: ${persistedPrimary || "aucun"}).`);
+    if (verifyRolesError) throw new Error(`Impossible de vérifier le rôle : ${verifyRolesError.message}`);
+    if ((persistedRoles || []).length !== 1 || persistedRoles[0].role !== requestedRole) {
+      throw new Error("Le rôle unique n'a pas été enregistré correctement.");
     }
 
     console.log("User roles assigned successfully");

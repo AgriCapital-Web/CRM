@@ -147,16 +147,20 @@ const resolveSignaturePhoto = async (client: any, userId: string, html: string):
     profile = fallback.data;
   }
   const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
-  if (!path) return { html: html.replace(imagePattern, "") };
+  if (!path) {
+    if (imagePattern.test(html)) throw new Error("La photo de profil est référencée dans la signature, mais aucun fichier photo n’est associé à votre profil.");
+    return { html };
+  }
   const { data, error } = await client.storage.from("photos-profils").download(path);
   if (error || !data) throw new Error("La photo de profil n’est pas accessible pour la signature. Vérifiez les droits de lecture du dossier photo.");
   const bytes = Buffer.from(await data.arrayBuffer());
   if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error("La photo de signature doit être valide et ne pas dépasser 5 Mo.");
   const contentType = data.type || "image/jpeg";
-  if (!contentType.startsWith("image/")) throw new Error("Le fichier du profil n’est pas une image exploitable pour la signature.");
+  if (!["image/jpeg","image/png","image/gif","image/webp"].includes(contentType.toLowerCase())) throw new Error("Le fichier du profil doit être une image JPEG, PNG, GIF ou WebP.");
+  const extension = contentType.toLowerCase() === "image/png" ? "png" : contentType.toLowerCase() === "image/gif" ? "gif" : contentType.toLowerCase() === "image/webp" ? "webp" : "jpg";
   return {
     html: html.replace(imagePattern, (tag) => tag.replace(/src=["'][^"']+["']/i, 'src="cid:agricapital-profile-photo"')),
-    attachment: { filename: "photo-profil-agricapital", contentType, contentBase64: bytes.toString("base64"), cid: "agricapital-profile-photo" },
+    attachment: { filename: `photo-profil-agricapital.${extension}`, contentType, contentBase64: bytes.toString("base64"), cid: "agricapital-profile-photo" },
   };
 };
 const addressText = (items: any) => (Array.isArray(items) ? items : items ? [items] : []).map((x) => x?.name ? `${x.name} <${x.address}>` : x?.address).filter(Boolean).join(", ");
@@ -174,6 +178,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (authError || !authData.user) return res.status(401).json({ error: "Session invalide." });
     const user = authData.user;
     const body = parseBody(req.body);
+    stage = "permission-check";
+    const { data: effectivePermissions, error: permissionError } = await client.rpc("crm_current_user_permissions");
+    if (permissionError) throw permissionError;
+    const granted = new Set<string>(Array.isArray(effectivePermissions) ? effectivePermissions : []);
+    const requiredPermission: Record<string, string> = {
+      status: "mail_professionnel.view",
+      folders: "mail_professionnel.view",
+      list: "mail_professionnel.view",
+      read: "mail_professionnel.view",
+      "mark-read": "mail_professionnel.view",
+      connect: "mail_professionnel.manage_mailboxes",
+      "update-signature": "mail_professionnel.manage_signatures",
+      "save-draft": "mail_professionnel.send",
+      drafts: "mail_professionnel.view",
+      "delete-draft": "mail_professionnel.send",
+      scheduled: "mail_professionnel.view",
+      "cancel-scheduled": "mail_professionnel.send",
+      "update-scheduled": "mail_professionnel.send",
+      schedule: "mail_professionnel.send",
+      send: "mail_professionnel.send",
+      "empty-trash": "mail_professionnel.manage_folders",
+      delete: "mail_professionnel.manage_folders",
+      move: "mail_professionnel.manage_folders",
+    };
+    const required = requiredPermission[action];
+    if (!required) return res.status(400).json({ error: "Action de messagerie inconnue." });
+    if (!granted.has("mail_professionnel.view") || !granted.has(required)) {
+      return res.status(403).json({ error: "Permission insuffisante pour cette opération de Mail professionnel." });
+    }
 
     if (action === "status") {
       const { data, error } = await client.from("mailbox_connections")

@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Download, FileSpreadsheet, FileText, Plus, RefreshCw, Target, Wallet, TrendingUp, AlertTriangle } from "lucide-react";
-import ExcelJS from "exceljs";
+import ExcelJS from "exceljs-community";
+import type { Worksheet } from "exceljs-community";
 import { FINANCE_EXPENSE_CATEGORIES } from "@/lib/finance-categories";
 import { jsPDF } from "jspdf";
 
@@ -169,7 +170,7 @@ export default function PlanificationBudgetaire({ embedded = false }: { embedded
       await workbook.xlsx.load(await file.arrayBuffer());
       const normalize = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
       const cellText = (value: any) => value && typeof value === "object" && "text" in value ? String(value.text ?? "") : value && typeof value === "object" && "result" in value ? String(value.result ?? "") : String(value ?? "");
-      const readSheet = (sheet: ExcelJS.Worksheet) => {
+      const readSheet = (sheet: Worksheet) => {
         const headerRow = sheet.getRow(1);
         const headers = new Map<number, string>();
         headerRow.eachCell((cell, col) => headers.set(col, normalize(cellText(cell.value))));

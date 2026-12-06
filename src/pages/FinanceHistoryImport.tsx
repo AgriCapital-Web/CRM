@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import ExcelJS from "exceljs";
+import ExcelJS from "exceljs-community";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";

@@ -1,4 +1,4 @@
-/** Métadonnées UI des permissions connues. Les droits réellement attribués viennent exclusivement de public.role_permissions. */
+/** Catalogue d’affichage. Les droits effectifs proviennent de role_permissions et user_permission_overrides, calculés par la base. */
 
 import { ROLES, OFFICIAL_ROLE_CODES } from "@/lib/roles";
 
@@ -34,7 +34,8 @@ export const PERMISSION_CATALOG: PermissionDef[] = [
   ...build("commissions", "Commissions", [["view", "Consulter"], ["validate", "Valider"], ["manage_payouts", "Paramétrer et effectuer les versements"]]),
   ...build("beneficiaires", "Bénéficiaires", [["view", "Consulter"], ["create", "Créer un bénéficiaire"], ["update", "Modifier"]]),
   ...build("portefeuilles", "Portefeuilles", [["view", "Consulter"], ["manage_payouts", "Gérer les versements"]]),
-  ...build("messagerie", "Messagerie du portail", [["view", "Consulter les messages"], ["send", "Envoyer des messages"], ["delete", "Supprimer des messages"]]),
+  ...build("messagerie", "Messagerie interne", [["view", "Consulter les conversations"], ["send", "Envoyer des messages"], ["delete", "Supprimer des messages"], ["create_meetings", "Créer des réunions"], ["manage_meetings", "Gérer toutes les réunions"], ["manage_participants", "Inviter et gérer les participants"]]),
+  ...build("mail_professionnel", "Mail professionnel", [["view", "Consulter la boîte professionnelle"], ["send", "Envoyer des e-mails"], ["manage_mailboxes", "Connecter et gérer les boîtes e-mail"], ["manage_signatures", "Créer et modifier les signatures"], ["manage_folders", "Gérer les dossiers et classements"]]),
   ...build("tickets", "Support", [["view", "Consulter"], ["create", "Créer"], ["update", "Traiter"]]),
   ...build("parametres", "Paramètres", [["view", "Accéder aux paramètres"], ["manage_geo", "Gérer le référentiel géographique"], ["manage_teams", "Gérer les équipes"], ["manage_users", "Gérer les utilisateurs"], ["manage_system", "Gérer la configuration système"], ["view_audit", "Consulter les journaux d'audit"]]),
   ...build("finance", "Finance & Comptabilité", [["view", "Consulter"], ["manage", "Gérer"], ["expenses", "Gérer les dépenses"], ["payroll", "Gérer les salaires et la paie"], ["associates", "Gérer les mouvements des associés"], ["reports", "Consulter les rapports financiers"]]),
