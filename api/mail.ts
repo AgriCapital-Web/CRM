@@ -124,26 +124,37 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
     const filename = String(item.filename || "").replace(/[\\r\\n]/g, "").slice(0, 180);
     if (!filename) throw new Error("Une pièce jointe n’a pas de nom de fichier valide.");
     const contentType = String(item.contentType || "application/octet-stream").slice(0, 160);
-    if (item.storagePath) {
+    const cid = item.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(item.cid) ? item.cid : undefined;
+    let content: Buffer;
+    if (item.contentBase64) {
+      content = Buffer.from(String(item.contentBase64), "base64");
+    } else if (item.storagePath) {
       const path = String(item.storagePath);
       if (!path.startsWith(`${userId}/`) || path.includes("..") || path.startsWith("/")) throw new Error("Une pièce jointe ne correspond pas à votre espace de stockage.");
-      const size = Number(item.size || 0);
-      if (!Number.isFinite(size) || size <= 0) throw new Error("Taille de pièce jointe invalide.");
-      total += size;
-      if (total > MAX_ATTACHMENT_BYTES) throw new Error("Les pièces jointes ne doivent pas dépasser 10 Mo au total.");
-      const { data, error } = await client.storage.from("mail-attachments").createSignedUrl(path, 31536000);
+      const { data, error } = await client.storage.from("mail-attachments").createSignedUrl(path, 3600);
       if (error || !data?.signedUrl) throw new Error("Une pièce jointe n’est plus accessible. Ajoutez-la de nouveau.");
-      prepared.push({ filename, contentType, size, storagePath: path, signedUrl: data.signedUrl });
-      continue;
+      const response = await fetch(data.signedUrl);
+      if (!response.ok) throw new Error("Impossible de récupérer une pièce jointe téléversée.");
+      content = Buffer.from(await response.arrayBuffer());
+    } else {
+      throw new Error("Une pièce jointe ne possède plus de contenu accessible.");
     }
-    const content = Buffer.from(String(item.contentBase64 || ""), "base64");
     total += content.length;
     if (!content.length || total > MAX_ATTACHMENT_BYTES) throw new Error("Les pièces jointes ne doivent pas dépasser 10 Mo au total.");
-    const cid = item.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(item.cid) ? item.cid : undefined;
-    prepared.push({ filename, contentType, contentBase64: content.toString("base64"), size: content.length, ...(cid ? { cid } : {}) });
+    prepared.push({
+      filename, contentType, contentBase64: content.toString("base64"), size: content.length,
+      ...(item.storagePath ? { storagePath: item.storagePath } : {}),
+      ...(cid ? { cid } : {}),
+    });
   }
   return prepared;
 };
+
+const sanitizeStoredAttachments = (items: any[] = [], keepLegacyContent = false) => items.map(item => {
+  if (keepLegacyContent && !item?.storagePath) return item;
+  const { contentBase64, signedUrl, ...metadata } = item || {};
+  return metadata;
+});
 
 const profilePhotoPath = (value: string) => {
   const clean = value.split("?")[0];
@@ -282,7 +293,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data, error } = await client.from("mail_drafts").select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,updated_at")
         .eq("owner_user_id", user.id).order("updated_at", { ascending: false }).limit(50);
       if (error) throw error;
-      return res.status(200).json({ drafts: data || [] });
+      return res.status(200).json({ drafts: (data || []).map((draft: any) => ({ ...draft, attachments: sanitizeStoredAttachments(draft.attachments || [], true) })) });
     }
 
     if (action === "delete-draft") {
@@ -296,7 +307,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data, error } = await client.from("mail_scheduled_messages").select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,send_at,status,error_message,created_at")
         .eq("owner_user_id", user.id).eq("status", "scheduled").order("send_at", { ascending: true }).limit(100);
       if (error) throw error;
-      return res.status(200).json({ messages: data || [] });
+      return res.status(200).json({ messages: (data || []).map((message: any) => ({ ...message, attachments: sanitizeStoredAttachments(message.attachments || [], true) })) });
     }
 
     if (action === "sent" || action === "failed") {
@@ -306,7 +317,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .eq("owner_user_id", user.id).eq("status", status)
         .order(action === "sent" ? "sent_at" : "created_at", { ascending: false }).limit(100);
       if (error) throw error;
-      return res.status(200).json({ messages: data || [] });
+      return res.status(200).json({ messages: (data || []).map((message: any) => ({ ...message, attachments: sanitizeStoredAttachments(message.attachments || [], false) })) });
     }
 
     if (action === "retry") {
