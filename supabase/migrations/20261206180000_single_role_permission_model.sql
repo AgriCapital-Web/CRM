@@ -931,4 +931,103 @@ begin
 end;
 $function$;
 
+
+-- Commission visibility is determined by the granted module permissions and the user's geographic/team scope.
+create or replace function private.can_view_commission_team(_user_id uuid,_team_id uuid,_type text)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select private.crm_user_has_role_permission(_user_id,'commissions.view')
+    and exists(
+      select 1 from public.equipes t where t.id=_team_id and (
+        private.crm_is_global_admin(_user_id)
+        or private.crm_user_has_global_scope(_user_id)
+        or (
+          private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
+          and (
+            exists(select 1 from public.profiles v where v.user_id=_user_id and v.region_id is not null and v.region_id=t.region_id)
+            or exists(select 1 from public.zone_assignments z where z.user_id=_user_id and z.zone_type='region' and z.zone_id=t.region_id)
+          )
+        )
+        or (
+          private.crm_user_has_role_permission(_user_id,'system.role_responsable_district')
+          and exists(select 1 from public.profiles v where v.user_id=_user_id and v.district_id is not null
+            and v.district_id=coalesce(t.district_id,(select r.district_id from public.regions r where r.id=t.region_id)))
+        )
+        or (
+          _type='technique' and lower(coalesce(t.type_equipe,'')) like '%technique%'
+          and private.crm_user_has_role_permission(_user_id,'system.technical_manager')
+          and exists(select 1 from public.profiles v where v.user_id=_user_id and v.region_id is not null and v.region_id=t.region_id)
+        )
+        or (
+          lower(coalesce(t.type_equipe,'')) like '%commercial%' and _type<>'technique'
+          and private.crm_user_has_role_permission(_user_id,'system.commercial_manager')
+          and exists(select 1 from public.profiles v where v.user_id=_user_id and v.region_id is not null and v.region_id=t.region_id)
+        )
+      )
+    );
+$function$;
+
+create or replace function private.can_read_commission(_user_id uuid,_profile_id uuid,_type text)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select private.crm_user_has_role_permission(_user_id,'commissions.view')
+    and (
+      private.crm_is_global_admin(_user_id)
+      or private.crm_user_has_global_scope(_user_id)
+      or (
+        private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
+        and (
+          exists(select 1 from public.profiles v join public.profiles t on t.id=_profile_id
+            where v.user_id=_user_id and v.region_id is not null and v.region_id=t.region_id)
+          or exists(select 1 from public.zone_assignments z join public.profiles t on t.id=_profile_id
+            where z.user_id=_user_id and z.zone_type='region' and z.zone_id=t.region_id)
+        )
+      )
+      or (
+        private.crm_user_has_role_permission(_user_id,'system.role_responsable_district')
+        and exists(select 1 from public.profiles v join public.profiles t on t.id=_profile_id
+          where v.user_id=_user_id and v.district_id is not null and v.district_id=t.district_id)
+      )
+      or exists(select 1 from public.profiles v join public.profiles t on t.id=_profile_id
+        where v.user_id=_user_id and v.id=t.id)
+      or (
+        _type='technique'
+        and private.crm_user_has_role_permission(_user_id,'system.technical_manager')
+        and exists(select 1 from public.profiles v join public.profiles t on t.id=_profile_id
+          where v.user_id=_user_id and v.region_id is not null and v.region_id=t.region_id)
+        and (private.crm_user_has_role_permission((select p.user_id from public.profiles p where p.id=_profile_id),'rapports.view_technique')
+          or private.crm_user_has_role_permission((select p.user_id from public.profiles p where p.id=_profile_id),'rapports.manage_technique'))
+      )
+      or (
+        _type<>'technique'
+        and private.crm_user_has_role_permission(_user_id,'system.commercial_director')
+        and private.crm_user_has_role_permission((select p.user_id from public.profiles p where p.id=_profile_id),'system.commercial_assignable')
+        and exists(select 1 from public.profiles v join public.profiles t on t.id=_profile_id
+          where v.user_id=_user_id and v.region_id is not null and v.region_id=t.region_id)
+      )
+      or (
+        private.crm_user_has_role_permission(_user_id,'foncier.recommend_mobilizer')
+        and private.crm_user_has_role_permission((select p.user_id from public.profiles p where p.id=_profile_id),'foncier.view')
+        and exists(select 1 from public.profiles v join public.profiles t on t.id=_profile_id
+          where v.user_id=_user_id and v.region_id is not null and v.region_id=t.region_id)
+      )
+      or (
+        (_type='technique'
+          and private.crm_user_has_role_permission(_user_id,'system.technical_manager')
+          and (private.crm_user_has_role_permission((select p.user_id from public.profiles p where p.id=_profile_id),'rapports.view_technique')
+            or private.crm_user_has_role_permission((select p.user_id from public.profiles p where p.id=_profile_id),'rapports.manage_technique')))
+        or (_type<>'technique'
+          and private.crm_user_has_role_permission(_user_id,'system.commercial_manager')
+          and private.crm_user_has_role_permission((select p.user_id from public.profiles p where p.id=_profile_id),'system.commercial_assignable'))
+      )
+      and exists(select 1 from public.equipes t
+        where ((_type='technique' and lower(coalesce(t.type_equipe,'')) like '%technique%')
+          or (_type<>'technique' and lower(coalesce(t.type_equipe,'')) like '%commercial%'))
+        and private.can_view_commission_team(_user_id,t.id,_type)
+        and (t.id=(select target.equipe_id from public.profiles target where target.id=_profile_id)
+          or exists(select 1 from public.equipe_membres em where em.profile_id=_profile_id and em.equipe_id=t.id)))
+      )
+    );
+$function$;
+
 commit;
