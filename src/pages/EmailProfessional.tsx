@@ -484,6 +484,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
           </CardContent>
         </Card>
+        </main>
       </div>}
 
       <Dialog open={!!messageDetail} onOpenChange={(value) => { if (!value) setMessageDetail(null); }}>
