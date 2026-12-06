@@ -142,7 +142,7 @@ const GestionRoles = () => {
   const getUserRoles = (profileId: string) => {
     const profile = profiles.find((p) => p.id === profileId);
     const uid = profile?.user_id;
-    return userRoles.filter((ur) => ur.user_id === uid).sort((a, b) => Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary)));
+    return userRoles.filter((ur) => ur.user_id === uid).slice(0, 1);
   };
 
   /** Utilisateurs dont le rôle n'appartient pas au catalogue officiel en base */
@@ -493,7 +493,7 @@ const GestionRoles = () => {
                     <Label>Rôle à attribuer</Label>
                     <Select value={selectedRole} onValueChange={(value) => {
                       setSelectedRole(value);
-                      setSelectedPrimaryRole(selectedProfileHasPrimary ? selectedProfilePrimaryRole?.role === value : true);
+
                     }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner un rôle" />
