@@ -73,12 +73,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
   const canAssignRoles = canManageRoles || (!utilisateur && canCreateUsers);
   const [loading, setLoading] = useState(false);
   const [createdAccount, setCreatedAccount] = useState<{ user_id: string; tempPassword: string } | null>(null);
-  const [selectedRoles, setSelectedRoles] = useState<string[]>(
-    utilisateur?.user_roles?.map((r: any) => r.role).filter(Boolean) || [],
-  );
-  const [primaryRole, setPrimaryRole] = useState<string>(
-    utilisateur?.user_roles?.find((r: any) => r.is_primary === true)?.role || "",
-  );
+  const [selectedRole, setSelectedRole] = useState<string>(utilisateur?.user_roles?.[0]?.role || "");
   const [equipes, setEquipes] = useState<any[]>([]);
   const [showEquipe, setShowEquipe] = useState(false);
   const [roleCoverage, setRoleCoverage] = useState<string | null>(null);
@@ -99,18 +94,12 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
   const { byCategory: refs } = useSystemReferences(["piece_identite","relation_rh"]);
 
   useEffect(() => {
-    if (!rolesDisponibles.length) return;
-    const officialCodes = new Set<string>(rolesDisponibles.map((r) => String(r.code)));
-    setSelectedRoles((current) => {
-      const next = current.filter((role) => officialCodes.has(role));
-      if (next.length === current.length && next.every((role, index) => role === current[index])) return current;
-      return next;
-    });
-    setPrimaryRole((current) => current && officialCodes.has(current) ? current : "");
-  }, [rolesDisponibles]);
+    if (!rolesDisponibles.length || !selectedRole) return;
+    if (!rolesDisponibles.some((role) => role.code === selectedRole && role.actif !== false)) setSelectedRole("");
+  }, [rolesDisponibles, selectedRole]);
 
   // Les règles de couverture et les équipes compatibles viennent des référentiels SQL.
-  const effectivePrimaryRole = primaryRole || selectedRoles[0] || "";
+  const effectiveRole = selectedRole;
   const needsCoverage = useMemo(
     () => Boolean(roleCoverage && roleCoverage !== "global"),
     [roleCoverage],
@@ -128,7 +117,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
   useEffect(() => {
     let active = true;
     setRoleCoverage(null);
-    if (!effectivePrimaryRole) {
+    if (!effectiveRole) {
       setRoleCoverageLoading(false);
       return () => { active = false; };
     }
@@ -185,21 +174,17 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
       const { data, error } = await (supabase as any).from("zone_assignments").select("zone_id").eq("user_id", utilisateur.user_id).eq("zone_type", zoneType).limit(1).maybeSingle();
       if (!error && data?.zone_id) setValue(field, data.zone_id);
     })();
-  }, [utilisateur?.user_id, primaryRole, needsCoverage, roleCoverage, roleCoverageLoading, setValue]);
+  }, [utilisateur?.user_id, selectedRole, needsCoverage, roleCoverage, roleCoverageLoading, setValue]);
 
 
 
   const onSubmit = async (data: any) => {
-    if (canAssignRoles && selectedRoles.length === 0) {
-      toast({ variant: "destructive", title: "Rôle requis", description: "Sélectionnez au moins un rôle officiel." });
-      return;
-    }
-    if (canAssignRoles && (!primaryRole || !selectedRoles.includes(primaryRole))) {
-      toast({ variant: "destructive", title: "Rôle principal requis", description: "Choisissez un rôle principal parmi les rôles attribués." });
+    if (canAssignRoles && !selectedRole) {
+      toast({ variant: "destructive", title: "Rôle requis", description: "Sélectionnez un rôle officiel." });
       return;
     }
     if (effectivePrimaryRole && roleCoverageLoading) {
-      toast({ variant: "destructive", title: "Référentiel en chargement", description: "La couverture du rôle principal est en cours de vérification. Réessayez dans un instant." });
+      toast({ variant: "destructive", title: "Référentiel en chargement", description: "La couverture du rôle attribué est en cours de vérification. Réessayez dans un instant." });
       return;
     }
     if (effectivePrimaryRole && roleCoverage === null) {
@@ -315,17 +300,15 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
         // Les rôles sont liés au compte Auth. Un ancien profil sans compte de connexion
         // ne doit jamais provoquer une erreur de clé étrangère.
         const uid = utilisateur.user_id;
-        const anciensRoles = (utilisateur?.user_roles?.map((r: any) => String(r.role)).filter(Boolean) || []);
+        const ancienRole = String(utilisateur?.user_roles?.[0]?.role || "");
         if (uid) {
-          const rolesChanged = selectedRoles.length !== anciensRoles.length
-            || selectedRoles.some((role) => !anciensRoles.includes(role))
-            || (utilisateur?.user_roles?.find((r: any) => r.is_primary === true)?.role || "") !== primaryRole;
-          if (canManageRoles && rolesChanged) {
+          const roleChanged = selectedRole !== ancienRole;
+          if (canManageRoles && roleChanged) {
             const { data: roleResult, error: roleError } = await supabase.functions.invoke("admin-manage-user", {
-              body: { action: "set_roles", user_id: uid, roles: selectedRoles, primary_role: primaryRole },
+              body: { action: "set_roles", user_id: uid, role: selectedRole },
             });
             if (roleError || roleResult?.error || roleResult?.success !== true) {
-              throw new Error(roleResult?.error || roleError?.message || "L'enregistrement des rôles n'a pas été confirmé.");
+              throw new Error(roleResult?.error || roleError?.message || "L'enregistrement du rôle n'a pas été confirmé.");
             }
           }
 
@@ -339,8 +322,8 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             entite_id: utilisateur.id,
             cible_user_id: uid,
             cible_libelle: fullName,
-            ancienne_valeur: { roles: anciensRoles, departement: utilisateur?.departement },
-            nouvelle_valeur: { roles: selectedRoles, departement: data.departement },
+            ancienne_valeur: { role: ancienRole, departement: utilisateur?.departement },
+            nouvelle_valeur: { role: selectedRole, departement: data.departement },
           });
           toast({ title: "Succès", description: "Utilisateur modifié" });
         } else {
@@ -386,8 +369,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             photo_url: photoUrl,
             type_piece_identite: data.type_piece_identite || null,
             numero_piece_identite: data.numero_piece_identite || null,
-            roles: selectedRoles,
-            primary_role: primaryRole,
+            role: selectedRole,
             }
           });
 
@@ -468,17 +450,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
     }
   };
 
-  const toggleRole = (role: string) => {
-    setSelectedRoles(prev => {
-      const next = prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role];
-      setPrimaryRole(current => {
-        if (next.includes(current)) return current;
-        // À la création, le premier rôle choisi devient le candidat principal.
-        return prev.length === 0 && next.length > 0 ? next[0] : "";
-      });
-      return next;
-    });
-  };
+
 
   return (
     <form onSubmit={handleSubmit(onSubmit, (invalid: any) => {
@@ -609,46 +581,17 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
 
 
       )}      <Card>
-        <CardHeader>
-          <CardTitle>Rôles officiels</CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle>Rôle attribué</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 border rounded-lg">
-            {rolesDisponibles.map((role) => (
-              <div key={role.code} className="flex items-start space-x-2">
-                <Checkbox
-                  id={role.code}
-                  checked={selectedRoles.includes(role.code)}
-                  onCheckedChange={() => canAssignRoles && toggleRole(role.code)}
-                  disabled={!canAssignRoles}
-                />
-                <label htmlFor={role.code} className="text-sm cursor-pointer leading-tight">
-                  <span className="font-medium">{role.nom}</span>
-                  <Badge variant="outline" className="ml-2 text-[10px]">
-                    Niveau {role.niveau}
-                  </Badge>
-                  <span className="block text-xs text-muted-foreground">{role.description}</span>
-                </label>
-              </div>
-            ))}
-          </div>
           <div className="space-y-2">
-            <Label>Rôle principal *</Label>
-            <Select value={primaryRole} onValueChange={setPrimaryRole} disabled={!canAssignRoles}>
-              <SelectTrigger>
-                <SelectValue placeholder="Choisir le rôle principal" />
-              </SelectTrigger>
-              <SelectContent>
-                {rolesDisponibles.filter((role) => selectedRoles.includes(role.code)).map((role) => (
-                  <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>
-                ))}
-              </SelectContent>
+            <Label>Rôle unique du collaborateur *</Label>
+            <Select value={selectedRole} onValueChange={setSelectedRole} disabled={!canAssignRoles}>
+              <SelectTrigger><SelectValue placeholder="Sélectionner un rôle" /></SelectTrigger>
+              <SelectContent>{rolesDisponibles.filter((role) => role.actif !== false).map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">Le rôle principal détermine le périmètre hiérarchique principal. Les autres rôles peuvent ajouter des permissions complémentaires.</p>
           </div>
-          {canAssignRoles && selectedRoles.length === 0 && (
-            <p className="text-sm text-destructive">Au moins un rôle officiel doit être attribué.</p>
-          )}
+          <p className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">Un seul rôle est attribué à chaque collaborateur. Les responsabilités complémentaires se gèrent par permissions individuelles, sans créer d'autres rôles.</p>
+          {canAssignRoles && !selectedRole && <p className="text-sm text-destructive">Sélectionnez un rôle officiel.</p>}
         </CardContent>
       </Card>
 
