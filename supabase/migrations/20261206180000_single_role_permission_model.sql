@@ -490,7 +490,6 @@ as $function$
     or private.crm_user_has_role_permission(_user_id,'system.manage_hr')
     or private.crm_user_has_role_permission(_user_id,'ressources_humaines.view')
     or private.crm_user_has_role_permission(_user_id,'hr.view')
-    or private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
   );
 $function$;
 
