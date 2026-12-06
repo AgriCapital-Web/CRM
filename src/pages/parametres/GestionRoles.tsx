@@ -40,7 +40,7 @@ const emptyRole = {
 
 const GestionRoles = () => {
   const { toast } = useToast();
-  const { can } = usePermissions();
+  const { can, reload: reloadEffectivePermissions } = usePermissions();
   const { roles, reload: reloadRoles, fromDatabase: rolesFromDb } = useAppRoles();
   const { matrix, reload: reloadMatrix, fromDatabase: matrixFromDb } = useRolePermissionMatrix();
   const { departements } = useDepartementsEntreprise();
@@ -264,6 +264,7 @@ const GestionRoles = () => {
       await logAdminAction({ action: "MODIFICATION_PERMISSIONS_INDIVIDUELLES", entite: "user_permission_overrides", cible_user_id: uid, cible_libelle: userPermissionProfile.nom_complet, nouvelle_valeur: { permissions: userPermissionDraft } });
       toast({ title: "Permissions individuelles enregistrées" });
       setUserPermissionProfile(null);
+      await reloadEffectivePermissions();
       await fetchData();
     } catch (error: any) {
       toast({ variant: "destructive", title: "Enregistrement impossible", description: getSafeErrorMessage(error) });
