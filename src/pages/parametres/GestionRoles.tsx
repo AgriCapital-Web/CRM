@@ -829,19 +829,26 @@ const GestionRoles = () => {
             <DialogDescription>Ajoutez des accès complémentaires à ce collaborateur sans lui attribuer un deuxième rôle. Les droits de son rôle restent inchangés.</DialogDescription>
           </DialogHeader>
           <div className="space-y-5">
-            {Object.entries(permissionGroups).map(([module, permissions]) => (
-              <section key={module} className="space-y-2 rounded-lg border p-3">
+            <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+              <p className="font-semibold">Permissions héritées du rôle</p>
+              <p className="mt-1 text-xs text-muted-foreground">{(matrix[getUserRoles(userPermissionProfile?.id || "")[0]?.role] || []).length} permission(s) sont déjà accordées par le rôle attribué. Elles restent gérées dans la matrice des rôles.</p>
+            </div>
+            {Object.entries(permissionGroups).map(([module, permissions]) => {
+              const inherited = new Set(matrix[getUserRoles(userPermissionProfile?.id || "")[0]?.role] || []);
+              const additional = permissions.filter((permission) => !inherited.has(permission.code));
+              if (!additional.length) return null;
+              return <section key={module} className="space-y-2 rounded-lg border p-3">
                 <h4 className="text-sm font-semibold">{module}</h4>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                  {permissions.map((permission) => (
+                  {additional.map((permission) => (
                     <label key={permission.code} className="flex cursor-pointer items-start gap-2 text-sm">
                       <Checkbox checked={userPermissionDraft.includes(permission.code)} onCheckedChange={(checked) => setUserPermissionDraft((current) => checked === true ? [...new Set([...current, permission.code])] : current.filter((code) => code !== permission.code))} />
                       <span>{permission.libelle}<span className="block text-[10px] text-muted-foreground">{permission.code}</span></span>
                     </label>
                   ))}
                 </div>
-              </section>
-            ))}
+              </section>;
+            })}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setUserPermissionProfile(null)}>Annuler</Button>
