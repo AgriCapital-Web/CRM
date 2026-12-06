@@ -174,6 +174,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (authError || !authData.user) return res.status(401).json({ error: "Session invalide." });
     const user = authData.user;
     const body = parseBody(req.body);
+    stage = "permission-check";
+    const { data: effectivePermissions, error: permissionError } = await client.rpc("crm_current_user_permissions");
+    if (permissionError) throw permissionError;
+    const granted = new Set<string>(Array.isArray(effectivePermissions) ? effectivePermissions : []);
+    const requiredPermission: Record<string, string> = {
+      status: "mail_professionnel.view",
+      folders: "mail_professionnel.view",
+      list: "mail_professionnel.view",
+      read: "mail_professionnel.view",
+      "mark-read": "mail_professionnel.view",
+      connect: "mail_professionnel.manage_mailboxes",
+      "update-signature": "mail_professionnel.manage_signatures",
+      "save-draft": "mail_professionnel.send",
+      drafts: "mail_professionnel.view",
+      "delete-draft": "mail_professionnel.send",
+      scheduled: "mail_professionnel.view",
+      "cancel-scheduled": "mail_professionnel.send",
+      "update-scheduled": "mail_professionnel.send",
+      schedule: "mail_professionnel.send",
+      send: "mail_professionnel.send",
+      "empty-trash": "mail_professionnel.manage_folders",
+      delete: "mail_professionnel.manage_folders",
+      move: "mail_professionnel.manage_folders",
+    };
+    const required = requiredPermission[action];
+    if (!required) return res.status(400).json({ error: "Action de messagerie inconnue." });
+    if (!granted.has("mail_professionnel.view") || !granted.has(required)) {
+      return res.status(403).json({ error: "Permission insuffisante pour cette opération de Mail professionnel." });
+    }
 
     if (action === "status") {
       const { data, error } = await client.from("mailbox_connections")
