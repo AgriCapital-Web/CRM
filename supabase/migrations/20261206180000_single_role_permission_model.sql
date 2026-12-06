@@ -375,4 +375,155 @@ begin
 end;
 $function$;
 
+
+-- Preserve capabilities that were formerly inferred by SQL from role names.
+insert into public.role_permissions(role_code,permission_code)
+select distinct rp.role_code,'system.manage_account_requests'
+from public.role_permissions rp
+join public.app_permissions ap on ap.code='system.manage_account_requests' and ap.actif is true
+where rp.permission_code='parametres.manage_users'
+on conflict (role_code,permission_code) do nothing;
+
+insert into public.role_permissions(role_code,permission_code)
+select distinct rp.role_code,'system.manage_user_credentials'
+from public.role_permissions rp
+join public.app_permissions ap on ap.code='system.manage_user_credentials' and ap.actif is true
+where rp.permission_code in ('utilisateurs.update','utilisateurs.reset_password')
+on conflict (role_code,permission_code) do nothing;
+
+insert into public.role_permissions(role_code,permission_code)
+select ar.code,'system.role_responsable_district'
+from public.app_roles ar
+join public.app_permissions ap on ap.code='system.role_responsable_district' and ap.actif is true
+where ar.code='responsable_district' and ar.actif is true
+on conflict (role_code,permission_code) do nothing;
+
+-- Compatibility helpers now resolve operational functions through permissions,
+-- not through a second/hidden role assignment.
+create or replace function private.has_role(_user_id uuid, _role text)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select case lower(trim(coalesce(_role,'')))
+    when 'pdg' then private.crm_is_global_admin(_user_id) and exists(select 1 from public.user_roles ur where ur.user_id=_user_id and lower(trim(ur.role))='pdg')
+    when 'dg' then private.crm_is_global_admin(_user_id) and exists(select 1 from public.user_roles ur where ur.user_id=_user_id and lower(trim(ur.role))='dg')
+    when 'commercial' then private.crm_user_has_role_permission(_user_id,'system.commercial_assignable')
+    when 'chef_equipe_commercial' then private.crm_user_has_role_permission(_user_id,'system.commercial_manager')
+    when 'responsable_commercial' then private.crm_user_has_role_permission(_user_id,'system.commercial_director')
+    when 'service_client' then private.crm_user_has_role_permission(_user_id,'system.service_client')
+    when 'chef_equipe_service_client' then private.crm_user_has_role_permission(_user_id,'system.service_client')
+    when 'technicien' then private.crm_user_has_role_permission(_user_id,'rapports.view_technique') or private.crm_user_has_role_permission(_user_id,'plantations.update')
+    when 'chef_equipe_technique' then private.crm_user_has_role_permission(_user_id,'system.technical_manager') or private.crm_user_has_role_permission(_user_id,'rapports.manage_technique')
+    when 'mobilisateur_foncier' then private.crm_user_has_role_permission(_user_id,'foncier.view') or private.crm_user_has_role_permission(_user_id,'proprietaires.create')
+    when 'comptable' then private.crm_user_has_role_permission(_user_id,'finance.view') or private.crm_user_has_role_permission(_user_id,'finance.manage')
+    when 'responsable_operations' then private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
+    when 'responsable_district' then private.crm_user_has_role_permission(_user_id,'system.role_responsable_district')
+    when 'rh' then private.crm_user_has_role_permission(_user_id,'system.manage_hr')
+    when 'responsable_rh' then private.crm_user_has_role_permission(_user_id,'system.manage_hr')
+    when 'ressources_humaines' then private.crm_user_has_role_permission(_user_id,'system.manage_hr')
+    else exists(select 1 from public.user_roles ur where ur.user_id=_user_id and lower(trim(ur.role))=lower(trim(_role)))
+  end;
+$function$;
+
+create or replace function public.has_role(_user_id uuid, _role text)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select private.has_role(_user_id,_role);
+$function$;
+
+create or replace function private.is_commercial_assignable(_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _user_id is not null
+    and exists(select 1 from public.profiles p where p.user_id=_user_id and p.actif is true)
+    and private.crm_user_has_role_permission(_user_id,'system.commercial_assignable');
+$function$;
+
+create or replace function private.is_service_client(_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _user_id is not null and private.crm_user_has_role_permission(_user_id,'system.service_client');
+$function$;
+
+create or replace function private.is_finance_staff(_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _user_id is not null and (
+    private.crm_is_global_admin(_user_id)
+    or private.crm_user_has_role_permission(_user_id,'finance.view')
+    or private.crm_user_has_role_permission(_user_id,'finance.manage')
+  );
+$function$;
+
+create or replace function private.is_rh(_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _user_id is not null and (
+    private.crm_is_global_admin(_user_id)
+    or private.crm_user_has_role_permission(_user_id,'system.manage_hr')
+    or private.crm_user_has_role_permission(_user_id,'ressources_humaines.view')
+    or private.crm_user_has_role_permission(_user_id,'hr.view')
+  );
+$function$;
+
+create or replace function private.can_supervise_leads(_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _user_id is not null and (
+    private.crm_is_global_admin(_user_id)
+    or private.crm_user_has_role_permission(_user_id,'system.can_supervise_leads')
+    or private.crm_user_has_role_permission(_user_id,'system.commercial_manager')
+    or private.crm_user_has_role_permission(_user_id,'system.service_client')
+  );
+$function$;
+
+create or replace function public.can_supervise_leads(_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _user_id=auth.uid() and private.can_supervise_leads(_user_id);
+$function$;
+
+create or replace function private.can_service_assign_lead(_actor uuid, _target uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select private.crm_user_has_role_permission(_actor,'system.service_client')
+    and private.crm_user_has_role_permission(_target,'system.commercial_assignable');
+$function$;
+
+create or replace function private.is_commercial_scope_member(_manager uuid, _commercial uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _manager=_commercial
+    or (private.crm_user_has_role_permission(_manager,'system.commercial_manager')
+      and exists(select 1 from public.profiles pm join public.profiles pc on pc.user_id=_commercial
+        where pm.user_id=_manager and pm.equipe_id is not null and pm.equipe_id=pc.equipe_id));
+$function$;
+
+create or replace function public.get_commercial_directory()
+returns table(user_id uuid, profile_id uuid, nom_complet text, email text, actif boolean, role_codes text[])
+language sql stable security definer set search_path=''
+as $function$
+  select p.user_id,p.id,p.nom_complet,p.email,p.actif,
+         array[p.role_code]
+  from public.profiles p
+  where p.user_id is not null and p.actif is true
+    and private.crm_user_has_role_permission(p.user_id,'system.commercial_assignable')
+    and public.is_staff(auth.uid())
+  order by p.nom_complet;
+$function$;
+
+create or replace function public.get_technician_directory()
+returns table(user_id uuid, profile_id uuid, nom_complet text, region_id uuid, equipe_id uuid)
+language sql stable security definer set search_path=''
+as $function$
+  select p.user_id,p.id,p.nom_complet,p.region_id,p.equipe_id
+  from public.profiles p
+  where p.user_id is not null and p.actif is true
+    and (private.crm_user_has_role_permission(p.user_id,'rapports.view_technique')
+      or private.crm_user_has_role_permission(p.user_id,'rapports.manage_technique'))
+    and public.is_staff(auth.uid())
+    and private.can_assign_technician_to(auth.uid(),p.id)
+  group by p.user_id,p.id,p.nom_complet,p.region_id,p.equipe_id
+  order by p.nom_complet;
+$function$;
+
 commit;
