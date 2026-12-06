@@ -26,7 +26,6 @@ interface MainLayoutProps { children: ReactNode; }
 const MainLayout = ({ children }: MainLayoutProps) => {
   const { signOut, profile, userRoles } = useAuth();
   const { can } = usePermissions();
-  const isFoncierRole = userRoles.length === 1 && ["mobilisateur_foncier", "superviseur_mobilisation_fonciere", "responsable_foncier"].includes(userRoles[0]);
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -65,7 +64,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: CloudUpload, label: "Synchronisation", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
   ];
 
-  const visibleMenuItems = menuItems.filter(item => !(isFoncierRole && item.path === "/leads") && (item.label === "AgriCapital 360"
+  const visibleMenuItems = menuItems.filter(item => (item.label === "AgriCapital 360"
     ? (profile?.type_compte === "interne" || can("messagerie.view") || can("finance.view") || can("documents.view") || can("decision_center.view"))
     : item.path === "/finance" ? (can("finance.view") || can("finance.payroll"))
     
@@ -219,7 +218,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <Button variant="outline" size="icon" className="h-9 w-9" onClick={syncNow} disabled={isSyncing || !isOnline} title="Synchroniser">
               <RefreshCw className={cn("h-4 w-4", isSyncing && "animate-spin")} />
             </Button>
-            <div className="text-right leading-tight"><p className="text-sm font-semibold">{formatStructuredPersonName(profile?.nom, profile?.prenoms)}</p><p className="text-xs text-muted-foreground">{userRoles.map(r => ROLE_SHORT_LABELS[r] || r).join(" / ") || "Compte actif"}</p></div>
+            <div className="text-right leading-tight"><p className="text-sm font-semibold">{formatStructuredPersonName(profile?.nom, profile?.prenoms)}</p><p className="text-xs text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</p></div>
             <Avatar className="h-9 w-9 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
           </div>
         </header>
