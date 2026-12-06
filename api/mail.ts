@@ -147,16 +147,20 @@ const resolveSignaturePhoto = async (client: any, userId: string, html: string):
     profile = fallback.data;
   }
   const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
-  if (!path) return { html: html.replace(imagePattern, "") };
+  if (!path) {
+    if (imagePattern.test(html)) throw new Error("La photo de profil est référencée dans la signature, mais aucun fichier photo n’est associé à votre profil.");
+    return { html };
+  }
   const { data, error } = await client.storage.from("photos-profils").download(path);
   if (error || !data) throw new Error("La photo de profil n’est pas accessible pour la signature. Vérifiez les droits de lecture du dossier photo.");
   const bytes = Buffer.from(await data.arrayBuffer());
   if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error("La photo de signature doit être valide et ne pas dépasser 5 Mo.");
   const contentType = data.type || "image/jpeg";
-  if (!contentType.startsWith("image/")) throw new Error("Le fichier du profil n’est pas une image exploitable pour la signature.");
+  if (!["image/jpeg","image/png","image/gif","image/webp"].includes(contentType.toLowerCase())) throw new Error("Le fichier du profil doit être une image JPEG, PNG, GIF ou WebP.");
+  const extension = contentType.toLowerCase() === "image/png" ? "png" : contentType.toLowerCase() === "image/gif" ? "gif" : contentType.toLowerCase() === "image/webp" ? "webp" : "jpg";
   return {
     html: html.replace(imagePattern, (tag) => tag.replace(/src=["'][^"']+["']/i, 'src="cid:agricapital-profile-photo"')),
-    attachment: { filename: "photo-profil-agricapital", contentType, contentBase64: bytes.toString("base64"), cid: "agricapital-profile-photo" },
+    attachment: { filename: `photo-profil-agricapital.${extension}`, contentType, contentBase64: bytes.toString("base64"), cid: "agricapital-profile-photo" },
   };
 };
 const addressText = (items: any) => (Array.isArray(items) ? items : items ? [items] : []).map((x) => x?.name ? `${x.name} <${x.address}>` : x?.address).filter(Boolean).join(", ");
