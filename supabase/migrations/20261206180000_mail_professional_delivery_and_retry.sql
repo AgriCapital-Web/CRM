@@ -35,7 +35,7 @@ RETURNS TABLE(
   bcc_addresses jsonb, subject text, html_body text, text_body text, attachments jsonb
 )
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','vault','pg_temp'
-AS $
+AS $$
 BEGIN
   IF p_secret IS NULL OR NOT EXISTS (
     SELECT 1 FROM vault.decrypted_secrets
@@ -65,7 +65,7 @@ BEGIN
   FROM claimed c
   JOIN public.mailbox_connections m ON m.id = c.mailbox_id;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.mail_claim_due_scheduled_messages(text) FROM PUBLIC, authenticated;
 GRANT EXECUTE ON FUNCTION public.mail_claim_due_scheduled_messages(text) TO anon;
 
