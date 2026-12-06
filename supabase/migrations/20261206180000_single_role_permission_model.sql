@@ -526,4 +526,64 @@ as $function$
   order by p.nom_complet;
 $function$;
 
+
+-- Correct typed directory projections and make technician eligibility permission-based.
+create or replace function public.get_commercial_directory()
+returns table(user_id uuid, profile_id uuid, nom_complet text, email text, actif boolean, roles text[])
+language sql stable security definer set search_path=''
+as $function$
+  select p.user_id,p.id,p.nom_complet,p.email,p.actif,
+         coalesce(array(select ur.role from public.user_roles ur where ur.user_id=p.user_id),array[]::text[])
+  from public.profiles p
+  where p.user_id is not null and p.actif is true
+    and private.crm_user_has_role_permission(p.user_id,'system.commercial_assignable')
+    and public.is_staff(auth.uid())
+  order by p.nom_complet;
+$function$;
+
+create or replace function private.can_assign_technician_to(_actor uuid, _target_profile uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _target_profile is not null
+    and exists (
+      select 1 from public.profiles t
+      where t.id=_target_profile and coalesce(t.actif,false)=true
+        and (
+          private.crm_user_has_role_permission(t.user_id,'rapports.view_technique')
+          or private.crm_user_has_role_permission(t.user_id,'rapports.manage_technique')
+          or private.crm_user_has_role_permission(t.user_id,'plantations.update')
+        )
+    )
+    and (
+      private.is_global_admin(_actor)
+      or private.has_role(_actor,'responsable_operations')
+      or _actor=(select user_id from public.profiles where id=_target_profile)
+      or (
+        private.has_role(_actor,'chef_equipe_technique')
+        and (
+          exists (
+            select 1 from public.profiles a, public.profiles t
+            where a.user_id=_actor and t.id=_target_profile
+              and (
+                (a.equipe_id is not null and a.equipe_id=t.equipe_id)
+                or (a.district_id is not null and a.district_id=t.district_id)
+                or (a.region_id is not null and a.region_id=t.region_id)
+              )
+          )
+          or exists (
+            select 1 from public.zone_assignments z
+            join public.profiles t on t.id=_target_profile
+            where z.user_id=_actor and (
+              (z.zone_type='region' and z.zone_id=t.region_id)
+              or (z.zone_type='district' and z.zone_id=t.district_id)
+              or (z.zone_type='departement' and exists (
+                select 1 from public.departements d where d.id=z.zone_id and d.region_id=t.region_id
+              ))
+            )
+          )
+        )
+      )
+    );
+$function$;
+
 commit;
