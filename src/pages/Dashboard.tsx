@@ -206,7 +206,7 @@ const Dashboard = () => {
   const [topClients, setTopClients] = useState<any[]>([]);
   const [regional, setRegional] = useState<any[]>([]);
   const [teamPerformance, setTeamPerformance] = useState<any[]>([]);
-  const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ periodLabel: "", zones: [], teams: [] });
+  const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ periodLabel: "", zones: [], teams: [], bestSeller: null, bestTechnician: null });
   const fetchStats = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -827,12 +827,29 @@ const Dashboard = () => {
             monthlyTeamScores.set(teamId, row);
           });
         };
+        const personScores = { sale: new Map<string, number>(), intervention: new Map<string, number>() };
+        const addPerson = (actorId: string, kind: "sale" | "intervention") => {
+          if (!actorId) return;
+          const profile: any = profileByUser.get(actorId) || profileById.get(actorId);
+          const key = String(profile?.id || actorId);
+          personScores[kind].set(key, (personScores[kind].get(key) || 0) + 1);
+        };
         monthSales.forEach((item: any) => {
           const client = clientsById.get(String(item.client_id || ""));
           const actorId = String(client?.commercial_id || item.created_by || client?.created_by || "");
           addTeamActivity(actorId, "sale");
+          addPerson(actorId, "sale");
         });
-        monthInterventions.forEach((item: any) => addTeamActivity(String(item.agent_technique_id || ""), "intervention"));
+        monthInterventions.forEach((item: any) => { addTeamActivity(String(item.agent_technique_id || ""), "intervention"); addPerson(String(item.agent_technique_id || ""), "intervention"); });
+        const pickBest = (map: Map<string, number>) => {
+          const ranked = [...map.entries()].map(([id, score]) => {
+            const profile: any = profileById.get(id) || profileByUser.get(id);
+            return { id, score, nom: String(profile?.nom_complet || profile?.username || "").trim() };
+          }).filter((item) => item.nom && item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr"));
+          return ranked[0] || null;
+        };
+        const bestSeller = pickBest(personScores.sale);
+        const bestTechnician = pickBest(personScores.intervention);
 
         const departmentNameById = new Map<string, string>(departements.map((item: MonthlyGeoRecord) => [String(item.id), String(item.nom || "")] as [string, string]));
         const regionNameById = new Map<string, string>(regions.map((item: MonthlyGeoRecord) => [String(item.id), String(item.nom || "")] as [string, string]));
@@ -887,7 +904,7 @@ const Dashboard = () => {
 
         const topZones = [...zoneScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
         const topTeams = [...monthlyTeamScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
-        setMonthlyHighlights({ periodLabel, zones: topZones, teams: topTeams });
+        setMonthlyHighlights({ periodLabel, zones: topZones, teams: topTeams, bestSeller, bestTechnician });
       }
 
       // Le pilotage technique couvre toutes les plantations et tous les parcours visibles,
@@ -1271,14 +1288,14 @@ const Dashboard = () => {
                 </section>
               )}
 
-              <section aria-labelledby="dashboard-ops-performance" className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-border bg-muted/20 p-3 shadow-sm sm:p-4 md:grid-cols-2 xl:grid-cols-3">
-                <div className="md:col-span-2 xl:col-span-3"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Pilotage opérationnel & performance</h2></div>
+              <section aria-labelledby="dashboard-ops-performance" className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-3 rounded-2xl border border-border bg-muted/20 p-3 shadow-sm sm:p-4">
+                <div className="col-span-full"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Pilotage opérationnel & performance</h2></div>
               {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
                 <section aria-labelledby="dashboard-operations" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
                   <div><h3 id="dashboard-operations" className="text-sm font-bold">Opérations & suivi technique</h3></div>
-                <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
-                  <Card>
-                    <CardHeader><CardTitle className="text-base flex items-center gap-2"><Tractor className="h-5 w-5 text-primary" />Parcours de plantation</CardTitle></CardHeader>
+                <div className="min-w-0">
+                  <Card className="min-w-0">
+                    <CardHeader className="p-3 pb-1"><CardTitle className="flex items-center gap-2 whitespace-nowrap text-sm"><Tractor className="h-4 w-4 shrink-0 text-primary" />Parcours de plantation</CardTitle></CardHeader>
                     <CardContent className="min-w-0 space-y-1 p-3">
                       {cycle.map((c) => (
                         <div key={c.label} title={c.label} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(68px,auto)_minmax(72px,1fr)] items-center gap-2 border-b border-border/60 py-2 last:border-0">
@@ -1299,19 +1316,15 @@ const Dashboard = () => {
                 <div className="min-w-0 rounded-xl border border-border bg-card p-2.5 sm:p-3">
                   <h3 className="mb-3 text-sm font-semibold">Équipes</h3>
                   <div className="space-y-2">
-                    <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(70px,.6fr)_minmax(90px,.8fr)_minmax(90px,.8fr)] gap-3 border-b pb-2 text-[11px] font-semibold text-muted-foreground sm:grid">
-                      <span>Équipe</span><span>Membres</span><span>Activité réalisée</span><span>Surface suivie</span>
-                    </div>
                     {teamPerformance.map((team) => {
                       const activity = team.type === "commercial" ? Number(team.clients) : Number(team.interventions);
                       const surface = Number(team.hectares) || 0;
                       const maxActivity = Math.max(1, ...teamPerformance.map((item) => item.type === "commercial" ? Number(item.clients) : Number(item.interventions)));
                       const maxSurface = Math.max(1, ...teamPerformance.map((item) => Number(item.hectares) || 0));
-                      return <div key={team.key} className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-1 border-b border-border/60 py-1.5 last:border-0 sm:grid-cols-[minmax(0,1.2fr)_minmax(55px,.45fr)_minmax(110px,1fr)_minmax(110px,1fr)] sm:items-center">
-                        <div className="min-w-0"><p className="truncate text-xs font-semibold" title={team.nom}>{team.nom}</p><p className="text-[10px] text-muted-foreground">{team.type === "commercial" ? "Équipe commerciale" : "Équipe technique"}</p></div>
-                        <div className="flex items-center justify-between text-xs sm:block"><span className="text-muted-foreground sm:hidden">Membres</span><span className="font-semibold tabular-nums">{team.members}</span></div>
-                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Activité réalisée</span><strong className="tabular-nums">{team.type === "commercial" ? team.clients+" client(s)" : team.interventions+" intervention(s)"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-sky-600" style={{width:visibleProgress(activity/maxActivity*100)+"%"}} /></div></div>
-                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="text-muted-foreground">Surface suivie</span><strong className="tabular-nums">{team.type === "commercial" ? num(team.hectares)+" ha" : "—"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:visibleProgress(surface/maxSurface*100)+"%"}} /></div></div>
+                      return <div key={team.key} className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 border-b border-border/60 py-1.5 last:border-0">
+                        <div className="col-span-2 flex min-w-0 items-center justify-between gap-2"><p className="truncate text-xs font-semibold" title={team.nom}>{team.nom}</p><span className="shrink-0 whitespace-nowrap text-[10px] text-muted-foreground">{team.members} membre(s)</span></div>
+                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="whitespace-nowrap text-muted-foreground">{team.type === "commercial" ? "Ventes" : "Missions"}</span><strong className="whitespace-nowrap tabular-nums">{team.type === "commercial" ? team.clients : team.interventions}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-sky-600" style={{width:visibleProgress(activity/maxActivity*100)+"%"}} /></div></div>
+                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="whitespace-nowrap text-muted-foreground">Surface</span><strong className="whitespace-nowrap tabular-nums">{team.type === "commercial" ? num(team.hectares)+" ha" : "—"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:visibleProgress(surface/maxSurface*100)+"%"}} /></div></div>
                       </div>;
                     })}
                   </div>
@@ -1334,13 +1347,19 @@ const Dashboard = () => {
 
               </section>
 
-              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams.length > 0) && (
+              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
                 <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Zones & équipes du mois</h3>
                     <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>
                   </div>
-                  <div className="grid min-w-0 gap-3 md:grid-cols-2">
+                  {(monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
+                    <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                      {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><Award className="h-4 w-4 shrink-0 text-amber-600" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur vendeur</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} vente(s)</p></div></div>}
+                      {monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-2.5 py-2"><Tractor className="h-4 w-4 shrink-0 text-violet-600" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} mission(s)</p></div></div>}
+                    </div>
+                  )}
+                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                     {monthlyHighlights.zones.length > 0 && (
                       <div className="min-w-0 rounded-lg border border-emerald-200/70 bg-emerald-50/40 p-3">
                         <div className="mb-2 flex items-center gap-2 text-xs font-bold text-emerald-900"><MapPin className="h-4 w-4" />Zones en tête</div>
@@ -1353,7 +1372,7 @@ const Dashboard = () => {
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-2"><strong className="truncate text-xs text-slate-900">{item.nom}</strong><span className="shrink-0 text-[10px] font-bold tabular-nums text-emerald-800">{item.score}</span></div>
                                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-emerald-100"><div className="h-full rounded-full bg-emerald-600 transition-[width] duration-700" style={{ width: width + "%" }} /></div>
-                                <p className="mt-1 text-[10px] text-slate-500">{item.sales} vente(s) · {item.interventions} intervention(s)</p>
+                                <p className="mt-1 whitespace-nowrap text-[10px] text-slate-500">{item.sales} vente(s) · {item.interventions} mission(s)</p>
                               </div>
                             </div>;
                           })}
@@ -1372,7 +1391,7 @@ const Dashboard = () => {
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-2"><strong className="truncate text-xs text-slate-900">{item.nom}</strong><span className="shrink-0 text-[10px] font-bold tabular-nums text-sky-800">{item.score}</span></div>
                                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sky-100"><div className="h-full rounded-full bg-sky-600 transition-[width] duration-700" style={{ width: width + "%" }} /></div>
-                                <p className="mt-1 text-[10px] text-slate-500">{item.sales} vente(s) · {item.interventions} intervention(s)</p>
+                                <p className="mt-1 whitespace-nowrap text-[10px] text-slate-500">{[item.sales ? item.sales+" vente(s)" : "", item.interventions ? item.interventions+" mission(s)" : ""].filter(Boolean).join(" · ")}</p>
                               </div>
                             </div>;
                           })}
