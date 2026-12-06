@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -283,6 +284,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   const openCompose = async (reply?: MailDetail, mode: "reply" | "all" | "forward" = "reply") => {
+    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission d’envoyer des e-mails."); return; }
     try { await refreshSignaturePhotoUrl(); } catch { /* L'envoi utilisera le CID et la photo récupérée côté serveur. */ }
     setDraftId(null); setScheduledId(null);
     const ownAddress = selectedMailbox?.email_address?.toLowerCase();
@@ -311,6 +313,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   const saveDraft = async () => {
+    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de gérer les brouillons."); return; }
     if (!mailboxId) return;
     setSavingDraft(true);
     try {
@@ -328,6 +331,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   const sendMail = async () => {
+    if (!canSendMail) return toast.error("Vous ne disposez pas de la permission d’envoyer des e-mails.");
     if (!mailboxId) return toast.error("Aucune boîte e-mail n'est connectée.");
     setSavingDraft(true);
     try {
@@ -352,6 +356,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const connectMailbox = async (event: FormEvent) => {
     event.preventDefault();
+    if (!canManageMailboxes) { toast.error("Vous ne disposez pas de la permission de gérer les boîtes e-mail."); return; }
     setConnecting(true);
     try {
       const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml });
@@ -365,6 +370,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   const updateSignature = async () => {
+    if (!canManageSignatures) { toast.error("Vous ne disposez pas de la permission de modifier les signatures."); return; }
     if (!mailboxId) return;
     try {
       await api("update-signature", { mailboxId, signatureHtml });
@@ -442,17 +448,17 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><Mail className="h-6 w-6" /></div><div><h1 className="text-xl font-bold sm:text-2xl">Mail professionnel</h1><p className="text-sm text-muted-foreground">Vos e-mails AgriCapital, directement dans le CRM.</p></div></div>
         <div className="flex flex-wrap items-center gap-2">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); }}><SelectTrigger className="w-[230px]"><SelectValue placeholder="Choisir une boîte" /></SelectTrigger><SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent></Select>}
-          <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings className="mr-2 h-4 w-4" />Configuration</Button>
-          {mailboxes.length > 0 && <Button onClick={() => openCompose()}><PenSquare className="mr-2 h-4 w-4" />Nouveau message</Button>}
+          {(canManageMailboxes || canManageSignatures) && <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings className="mr-2 h-4 w-4" />Configuration</Button>}
+          {mailboxes.length > 0 && <Button onClick={() => openCompose()} disabled={!canSendMail}><PenSquare className="mr-2 h-4 w-4" />Nouveau message</Button>}
         </div>
       </header>
 
-      {mailboxes.length === 0 ? <Card className="mx-auto w-full max-w-3xl"><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Connecter votre boîte AgriCapital</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
+      {mailboxes.length === 0 ? (canManageMailboxes ? <Card className="mx-auto w-full max-w-3xl"><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Connecter votre boîte AgriCapital</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom d’expéditeur automatique</Label><Input value={connectionName} readOnly className="bg-muted" /></div></div>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
         <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signaturePreviewHtml }} /></div></div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}Tester et connecter la boîte</Button>
-      </form></CardContent></Card> : <div className="grid min-h-[75vh] min-w-0 grid-cols-1 gap-3 lg:grid-cols-[230px_minmax(0,1fr)]">
+      </form></CardContent></Card> : <Card className="mx-auto w-full max-w-3xl"><CardContent className="p-6 text-sm text-muted-foreground">Aucune boîte professionnelle n’est connectée à votre compte. Demandez à un administrateur de configurer votre accès.</CardContent></Card>) : <div className="grid min-h-[75vh] min-w-0 grid-cols-1 gap-3 lg:grid-cols-[230px_minmax(0,1fr)]">
         <aside className="min-w-0">
           <Card className="min-w-0 lg:sticky lg:top-3">
             <CardContent className="flex min-w-0 gap-1 overflow-x-auto p-2 lg:flex-col">
@@ -516,9 +522,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         {selectedMailbox && <div className="space-y-4">
           <div className="rounded-xl border bg-muted/30 p-3"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Boîte connectée</p><p className="mt-1 font-semibold">{selectedMailbox.email_address}</p></div>
           <div className="flex flex-wrap items-center justify-between gap-2"><div><Label>Signature professionnelle</Label><p className="text-xs text-muted-foreground">Elle est ajoutée automatiquement à vos nouveaux messages et réponses.</p></div><Button type="button" size="sm" variant="outline" onClick={() => setSignatureHtml(generatedSignature)}>Restaurer la signature automatique</Button></div>
-          <textarea aria-label="Code HTML de la signature" className="min-h-40 w-full rounded-md border bg-background p-3 font-mono text-xs" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} />
+          <textarea aria-label="Code HTML de la signature" className="min-h-40 w-full rounded-md border bg-background p-3 font-mono text-xs" value={signatureHtml} onChange={(e) => setSignatureHtml(e.target.value)} disabled={!canManageSignatures} />
           <div className="space-y-2"><div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">Aperçu réel</p><Badge variant={signaturePhotoUrl ? "secondary" : "outline"}>{signaturePhotoUrl ? "Photo du profil chargée" : "Photo non disponible"}</Badge></div><div className="overflow-hidden rounded-xl border bg-white p-3"><iframe title="Aperçu de la signature professionnelle" sandbox="" srcDoc={signaturePreviewHtml} className="h-52 w-full bg-white" /></div></div>
-          <div className="flex justify-end"><Button onClick={() => void updateSignature()}>Enregistrer la signature</Button></div>
+          <div className="flex justify-end">{canManageSignatures && <Button onClick={() => void updateSignature()}>Enregistrer la signature</Button>}</div>
         </div>}
         <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><Input type="email" placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /><Input placeholder="Nom d’expéditeur automatique" value={connectionName} readOnly className="bg-muted" /></div><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><Button type="submit" disabled={connecting}>{connecting ? "Connexion…" : "Tester et ajouter"}</Button></form>
       </DialogContent></Dialog>
@@ -543,9 +549,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-56 max-h-[40vh] overflow-y-auto rounded-b-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-primary" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" />Joindre des fichiers<input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length} pièce(s) jointe(s) · 10 Mo maximum</span></div>
         {attachments.map((f, i) => <div key={i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.name}</span><Button size="icon" variant="ghost" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => void saveDraft()} disabled={savingDraft}>Brouillon</Button><Button type="button" onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : sendAt ? <CalendarClock className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer · 5 min"}</Button></div></div>
+        <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => void saveDraft()} disabled={!canSendMail || savingDraft}>Brouillon</Button><Button type="button" onClick={() => void sendMail()} disabled={!canSendMail || savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : sendAt ? <CalendarClock className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer · 5 min"}</Button></div></div>
       </div></DialogContent></Dialog>
     </div>;
+  if (!canViewMail) return embedded ? <Card><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card> : <MainLayout><Card className="m-6"><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card></MainLayout>;
   return embedded ? content : <MainLayout>{content}</MainLayout>;
 };
 
