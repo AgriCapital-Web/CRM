@@ -13,7 +13,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { GenderAvatar } from "@/components/common/GenderAvatar";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CalendarDays, CheckSquare, BriefcaseBusiness, Network, Bell, RefreshCw, Plus, Clock, Users, Pencil, Video } from "lucide-react";
@@ -71,10 +70,9 @@ const ROLE_ORDER = Object.keys(ROLE_ABBREVIATIONS);
 const normalizeRoleCode = (value: unknown) => String(value || "").trim().toLowerCase().replace(/\\s+/g, "_");
 const roleAbbreviation = (code: string) => ROLE_ABBREVIATIONS[code] || code.split("_").map(part => part[0] || "").join("").toUpperCase().slice(0, 5);
 
-function OrganizationCard({ node, code }: { node: Row; code: string }) {
-  return <div className="flex h-[66px] w-[76px] shrink-0 flex-col items-center justify-center gap-1 rounded-md border bg-card px-1 py-1 shadow-sm">
-    <GenderAvatar src={node.employee_photo_url || node.photo_url} gender={node.employee_gender || node.gender} alt={roleAbbreviation(code)} className="h-7 w-7 ring-1 ring-border sm:h-8 sm:w-8" />
-    <span className="max-w-full truncate text-[10px] font-bold leading-3 sm:text-[11px]">{roleAbbreviation(code)}</span>
+function OrganizationCard({ code }: { code: string }) {
+  return <div className="flex h-[46px] w-[76px] shrink-0 items-center justify-center rounded-md border bg-card px-1 py-1 shadow-sm">
+    <span className="max-w-full truncate text-[11px] font-bold leading-3 sm:text-xs">{roleAbbreviation(code)}</span>
   </div>;
 }
 
@@ -138,7 +136,7 @@ function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
     const children = childrenOf(code);
     return <div key={code} className="flex w-max min-w-[92px] flex-col items-center">
       <div className="flex w-max items-center justify-center gap-1">
-        {members.length ? members.map(member => <OrganizationCard key={String(member.profile_id || member.id)} node={member} code={code} />) : <VacantCard />}
+        {members.length ? <OrganizationCard code={code} /> : <VacantCard />}
       </div>
       {children.length > 0 && <div className="flex w-max min-w-full flex-col items-center">
         <div className="h-4 w-px bg-border" />
