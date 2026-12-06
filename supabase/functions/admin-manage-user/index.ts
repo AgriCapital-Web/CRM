@@ -71,10 +71,10 @@ serve(async (req) => {
       if (roleList.length !== 1) return json({ error: "Attribuez exactement un rôle à ce compte.", step }, 400);
       const requestedRelationRh = String(relation_rh ?? "Employé").trim();
       const normalizedRelationRh = requestedRelationRh.toLocaleUpperCase("fr-FR");
-      if (normalizedRelationRh === "PDG" && !roleList[0] === "pdg") {
+      if (normalizedRelationRh === "PDG" && roleList[0] !== "pdg") {
         return json({ error: "La fonction PDG doit correspondre au rôle PDG attribué en base.", step }, 400);
       }
-      if (normalizedRelationRh === "DG" && !roleList[0] === "dg") {
+      if (normalizedRelationRh === "DG" && roleList[0] !== "dg") {
         return json({ error: "La fonction DG doit correspondre au rôle DG attribué en base.", step }, 400);
       }
       const { data: available, error: usernameError } = await admin.rpc("username_available", { _username: cleanUsername });
@@ -142,7 +142,7 @@ serve(async (req) => {
           piece_identite_recto_url: piece_identite_recto_url ?? piece_identite_url ?? null,
           piece_identite_verso_url: piece_identite_verso_url ?? null,
           piece_identite_page_principale_url: piece_identite_page_principale_url ?? null,
-          poste: primaryRole,
+          poste: requestedRole,
           actif: true,
           type_compte: "interne",
           password_change_required: true,
