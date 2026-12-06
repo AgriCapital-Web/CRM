@@ -3,59 +3,6 @@ begin;
 
 lock table public.user_roles in share row exclusive mode;
 
--- Preserve every permission granted by secondary roles as a user-level allow
--- before collapsing assignments to one role. Explicit deny overrides remain untouched.
-with ranked as (
-  select ur.user_id, ur.role,
-         row_number() over (
-           partition by ur.user_id
-           order by ur.is_primary desc nulls last, ur.created_at asc, ur.role asc
-         ) as position
-  from public.user_roles ur
-),
-secondary_permissions as (
-  select distinct r.user_id, rp.permission_code
-  from ranked r
-  join public.role_permissions rp on rp.role_code = r.role
-  where r.position > 1
-)
-insert into public.user_permission_overrides
-  (user_id, permission_code, effect, reason, granted_by)
-select sp.user_id, sp.permission_code, 'allow',
-       'Migration du modèle multi-rôles vers un rôle unique : permission conservée depuis un ancien rôle complémentaire.',
-       coalesce((select ur_admin.user_id from public.user_roles ur_admin where ur_admin.role='pdg' order by ur_admin.created_at asc limit 1), sp.user_id)
-from secondary_permissions sp
-join public.app_permissions ap on ap.code = sp.permission_code and ap.actif is true
-where not exists (
-  select 1 from public.role_permissions base_rp
-  join ranked base_role on base_role.user_id = sp.user_id and base_role.position = 1
-  where base_rp.role_code = base_role.role and base_rp.permission_code = sp.permission_code
-)
-and not exists (
-  select 1 from public.user_permission_overrides existing
-  where existing.user_id = sp.user_id and existing.permission_code = sp.permission_code
-);
-
--- Keep the former primary role (or the oldest assignment when no primary was set).
-with ranked as (
-  select id,
-         row_number() over (
-           partition by user_id
-           order by is_primary desc nulls last, created_at asc, role asc
-         ) as position
-  from public.user_roles
-)
-delete from public.user_roles ur
-using ranked r
-where ur.id = r.id and r.position > 1;
-
-drop trigger if exists trg_enforce_single_primary_user_role on public.user_roles;
-drop function if exists public.enforce_single_primary_user_role();
-
-alter table public.user_roles drop column if exists is_primary;
-create unique index if not exists user_roles_one_role_per_user_uidx
-  on public.user_roles(user_id);
-
 -- Move former implicit role capabilities into the explicit permission matrix.
 -- This makes those capabilities configurable like every other permission.
 insert into public.role_permissions(role_code, permission_code)
@@ -143,6 +90,105 @@ join public.app_roles ar on ar.code = mapping.role_code and ar.actif is true
 join public.app_permissions ap on ap.code = mapping.permission_code and ap.actif is true
 on conflict (role_code, permission_code) do nothing;
 
+-- Preserve capabilities that were formerly inferred by SQL from role names.
+insert into public.role_permissions(role_code,permission_code)
+select distinct rp.role_code,'system.manage_account_requests'
+from public.role_permissions rp
+join public.app_permissions ap on ap.code='system.manage_account_requests' and ap.actif is true
+where rp.permission_code='parametres.manage_users'
+on conflict (role_code,permission_code) do nothing;
+
+insert into public.role_permissions(role_code,permission_code)
+select distinct rp.role_code,'system.manage_user_credentials'
+from public.role_permissions rp
+join public.app_permissions ap on ap.code='system.manage_user_credentials' and ap.actif is true
+where rp.permission_code in ('utilisateurs.update','utilisateurs.reset_password')
+on conflict (role_code,permission_code) do nothing;
+
+insert into public.role_permissions(role_code,permission_code)
+select ar.code,'system.role_responsable_district'
+from public.app_roles ar
+join public.app_permissions ap on ap.code='system.role_responsable_district' and ap.actif is true
+where ar.code='responsable_district' and ar.actif is true
+on conflict (role_code,permission_code) do nothing;
+
+insert into public.role_permissions(role_code,permission_code)
+select ar.code,'system.can_supervise_leads'
+from public.app_roles ar
+join public.app_permissions ap on ap.code='system.can_supervise_leads' and ap.actif is true
+where ar.code in ('responsable_operations','responsable_commercial','responsable_district','chef_equipe_commercial','manager_commercial_national','service_client','chef_equipe_service_client','pdg')
+and ar.actif is true
+on conflict (role_code,permission_code) do nothing;
+
+insert into public.role_permissions(role_code,permission_code)
+select ar.code,'system.role_technique'
+from public.app_roles ar
+join public.app_permissions ap on ap.code='system.role_technique' and ap.actif is true
+where ar.code in ('technicien','chef_equipe_technique')
+and ar.actif is true
+on conflict (role_code,permission_code) do nothing;
+
+insert into public.role_permissions(role_code,permission_code)
+select ar.code,'system.client_only'
+from public.app_roles ar
+join public.app_permissions ap on ap.code='system.client_only' and ap.actif is true
+where ar.code='user' and ar.actif is true
+on conflict (role_code,permission_code) do nothing;
+
+
+-- Preserve every permission granted by secondary roles as a user-level allow
+-- before collapsing assignments to one role. Explicit deny overrides remain untouched.
+with ranked as (
+  select ur.user_id, ur.role,
+         row_number() over (
+           partition by ur.user_id
+           order by ur.is_primary desc nulls last, ur.created_at asc, ur.role asc
+         ) as position
+  from public.user_roles ur
+),
+secondary_permissions as (
+  select distinct r.user_id, rp.permission_code
+  from ranked r
+  join public.role_permissions rp on rp.role_code = r.role
+  where r.position > 1
+)
+insert into public.user_permission_overrides
+  (user_id, permission_code, effect, reason, granted_by)
+select sp.user_id, sp.permission_code, 'allow',
+       'Migration du modèle multi-rôles vers un rôle unique : permission conservée depuis un ancien rôle complémentaire.',
+       coalesce((select ur_admin.user_id from public.user_roles ur_admin where ur_admin.role='pdg' order by ur_admin.created_at asc limit 1), sp.user_id)
+from secondary_permissions sp
+join public.app_permissions ap on ap.code = sp.permission_code and ap.actif is true
+where not exists (
+  select 1 from public.role_permissions base_rp
+  join ranked base_role on base_role.user_id = sp.user_id and base_role.position = 1
+  where base_rp.role_code = base_role.role and base_rp.permission_code = sp.permission_code
+)
+and not exists (
+  select 1 from public.user_permission_overrides existing
+  where existing.user_id = sp.user_id and existing.permission_code = sp.permission_code
+);
+
+-- Keep the former primary role (or the oldest assignment when no primary was set).
+with ranked as (
+  select id,
+         row_number() over (
+           partition by user_id
+           order by is_primary desc nulls last, created_at asc, role asc
+         ) as position
+  from public.user_roles
+)
+delete from public.user_roles ur
+using ranked r
+where ur.id = r.id and r.position > 1;
+
+drop trigger if exists trg_enforce_single_primary_user_role on public.user_roles;
+drop function if exists public.enforce_single_primary_user_role();
+
+alter table public.user_roles drop column if exists is_primary;
+create unique index if not exists user_roles_one_role_per_user_uidx
+  on public.user_roles(user_id);
+
 create or replace function public.crm_current_user_permissions()
 returns text[]
 language sql
@@ -223,6 +269,9 @@ begin
   end if;
 end;
 $function$;
+
+revoke all on function public.admin_set_user_role_authorized(uuid,text,uuid) from public, anon, authenticated;
+grant execute on function public.admin_set_user_role_authorized(uuid,text,uuid) to service_role;
 
 -- Remove the former multi-role / primary-role RPCs; all callers now use the single-role API.
 drop function if exists public.admin_set_user_roles_with_primary(uuid,text[],text,uuid);
@@ -353,28 +402,6 @@ end;
 $function$;
 
 
--- Preserve capabilities that were formerly inferred by SQL from role names.
-insert into public.role_permissions(role_code,permission_code)
-select distinct rp.role_code,'system.manage_account_requests'
-from public.role_permissions rp
-join public.app_permissions ap on ap.code='system.manage_account_requests' and ap.actif is true
-where rp.permission_code='parametres.manage_users'
-on conflict (role_code,permission_code) do nothing;
-
-insert into public.role_permissions(role_code,permission_code)
-select distinct rp.role_code,'system.manage_user_credentials'
-from public.role_permissions rp
-join public.app_permissions ap on ap.code='system.manage_user_credentials' and ap.actif is true
-where rp.permission_code in ('utilisateurs.update','utilisateurs.reset_password')
-on conflict (role_code,permission_code) do nothing;
-
-insert into public.role_permissions(role_code,permission_code)
-select ar.code,'system.role_responsable_district'
-from public.app_roles ar
-join public.app_permissions ap on ap.code='system.role_responsable_district' and ap.actif is true
-where ar.code='responsable_district' and ar.actif is true
-on conflict (role_code,permission_code) do nothing;
-
 -- Compatibility helpers now resolve operational functions through permissions,
 -- not through a second/hidden role assignment.
 create or replace function private.has_role(_user_id uuid, _role text)
@@ -475,19 +502,6 @@ as $function$
         where pm.user_id=_manager and pm.equipe_id is not null and pm.equipe_id=pc.equipe_id));
 $function$;
 
-create or replace function public.get_commercial_directory()
-returns table(user_id uuid, profile_id uuid, nom_complet text, email text, actif boolean, role_codes text[])
-language sql stable security definer set search_path=''
-as $function$
-  select p.user_id,p.id,p.nom_complet,p.email,p.actif,
-         array[p.role_code]
-  from public.profiles p
-  where p.user_id is not null and p.actif is true
-    and private.crm_user_has_role_permission(p.user_id,'system.commercial_assignable')
-    and public.is_staff(auth.uid())
-  order by p.nom_complet;
-$function$;
-
 create or replace function public.get_technician_directory()
 returns table(user_id uuid, profile_id uuid, nom_complet text, region_id uuid, equipe_id uuid)
 language sql stable security definer set search_path=''
@@ -563,28 +577,5 @@ as $function$
     );
 $function$;
 
-
-insert into public.role_permissions(role_code,permission_code)
-select ar.code,'system.can_supervise_leads'
-from public.app_roles ar
-join public.app_permissions ap on ap.code='system.can_supervise_leads' and ap.actif is true
-where ar.code in ('responsable_operations','responsable_commercial','responsable_district','chef_equipe_commercial','manager_commercial_national','service_client','chef_equipe_service_client','pdg')
-and ar.actif is true
-on conflict (role_code,permission_code) do nothing;
-
-insert into public.role_permissions(role_code,permission_code)
-select ar.code,'system.role_technique'
-from public.app_roles ar
-join public.app_permissions ap on ap.code='system.role_technique' and ap.actif is true
-where ar.code in ('technicien','chef_equipe_technique')
-and ar.actif is true
-on conflict (role_code,permission_code) do nothing;
-
-insert into public.role_permissions(role_code,permission_code)
-select ar.code,'system.client_only'
-from public.app_roles ar
-join public.app_permissions ap on ap.code='system.client_only' and ap.actif is true
-where ar.code='user' and ar.actif is true
-on conflict (role_code,permission_code) do nothing;
 
 commit;
