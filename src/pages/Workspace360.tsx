@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { CalendarDays, CheckSquare, BriefcaseBusiness, Network, Bell, RefreshCw, Plus, Clock, Users, Pencil, Video, Mars, Venus, UserRound } from "lucide-react";
+import { CalendarDays, CheckSquare, BriefcaseBusiness, Network, Bell, RefreshCw, Plus, Clock, Users, Pencil, Video, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 type Tab = "agenda" | "tasks" | "projects" | "job" | "org" | "notifications";
@@ -73,18 +73,20 @@ const roleAbbreviation = (code: string) => ROLE_ABBREVIATIONS[code] || code.spli
 function OrganizationCard({ code, member }: { code: string; member: Row }) {
   const photoUrl = useSignedUrl("photos-profils", member.employee_photo_url || member.photo_url || null);
   const gender = String(member.employee_gender || member.genre || "").trim().toLowerCase();
-  const GenderIcon = /^(f|femme|féminin|feminin|female)$/.test(gender)
-    ? Venus
+  const genderSymbol = /^(f|femme|féminin|feminin|female)$/.test(gender)
+    ? "♀"
     : /^(m|homme|masculin|male)$/.test(gender)
-      ? Mars
-      : UserRound;
+      ? "♂"
+      : null;
 
   return <div title={String(member.employee_name || roleAbbreviation(code))} className="flex h-[54px] w-[88px] shrink-0 items-center justify-center rounded-md border bg-card px-1.5 py-1 shadow-sm">
     <div className="flex min-w-0 items-center gap-1.5">
       <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
         {photoUrl
           ? <img src={photoUrl} alt="" className="h-full w-full object-cover" />
-          : <GenderIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+          : genderSymbol
+            ? <span className="text-base font-semibold text-muted-foreground" aria-label={gender}>{genderSymbol}</span>
+            : <UserRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
       </div>
       <span className="max-w-full truncate text-[11px] font-bold leading-3 sm:text-xs">{roleAbbreviation(code)}</span>
     </div>
