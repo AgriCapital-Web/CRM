@@ -821,6 +821,34 @@ const GestionRoles = () => {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!userPermissionProfile} onOpenChange={(open) => !open && setUserPermissionProfile(null)}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Permissions individuelles — {userPermissionProfile?.nom_complet}</DialogTitle>
+            <DialogDescription>Ajoutez des accès complémentaires à ce collaborateur sans lui attribuer un deuxième rôle. Les droits de son rôle restent inchangés.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-5">
+            {Object.entries(permissionGroups).map(([module, permissions]) => (
+              <section key={module} className="space-y-2 rounded-lg border p-3">
+                <h4 className="text-sm font-semibold">{module}</h4>
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                  {permissions.map((permission) => (
+                    <label key={permission.code} className="flex cursor-pointer items-start gap-2 text-sm">
+                      <Checkbox checked={userPermissionDraft.includes(permission.code)} onCheckedChange={(checked) => setUserPermissionDraft((current) => checked === true ? [...new Set([...current, permission.code])] : current.filter((code) => code !== permission.code))} />
+                      <span>{permission.libelle}<span className="block text-[10px] text-muted-foreground">{permission.code}</span></span>
+                    </label>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUserPermissionProfile(null)}>Annuler</Button>
+            <Button onClick={() => void saveUserPermissions()} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enregistrer les permissions</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Dialog matrice de permissions */}
       <Dialog open={!!permDialogRole} onOpenChange={(o) => !o && setPermDialogRole(null)}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
@@ -891,16 +919,6 @@ const GestionRoles = () => {
         onConfirm={confirmDeleteRole}
       />
 
-      <ConfirmDialog
-        open={!!userRoleToRemove}
-        onOpenChange={(o) => !o && setUserRoleToRemove(null)}
-        title="Retirer ce rôle ?"
-        description={`Le rôle « ${roleLabel(userRoleToRemove?.role)} » sera retiré à cet utilisateur.`}
-        confirmLabel="Retirer"
-        destructive
-        loading={saving}
-        onConfirm={confirmRemoveRole}
-      />
     </div>
   );
 };
