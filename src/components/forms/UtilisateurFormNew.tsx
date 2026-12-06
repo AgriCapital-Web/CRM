@@ -586,7 +586,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             <Label>Rôle unique du collaborateur *</Label>
             <Select value={selectedRole} onValueChange={setSelectedRole} disabled={!canAssignRoles}>
               <SelectTrigger><SelectValue placeholder="Sélectionner un rôle" /></SelectTrigger>
-              <SelectContent>{rolesDisponibles.filter((role) => role.actif !== false).map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent>
+              <SelectContent>{rolesDisponibles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <p className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">Un seul rôle est attribué à chaque collaborateur. Les responsabilités complémentaires se gèrent par permissions individuelles, sans créer d'autres rôles.</p>
