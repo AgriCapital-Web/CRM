@@ -450,6 +450,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setBodyHtml(editorRef.current?.innerHTML || "");
   };
   const selectDraft = (draft: any) => {
+    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de modifier les brouillons."); return; }
     setScheduledId(null);
     setDraftId(draft.id);
     if (draft.mailbox_id) setMailboxId(draft.mailbox_id);
@@ -459,10 +460,12 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setComposeOpen(true);
   };
   const cancelScheduled = async (id: string) => {
+    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de gérer les envois programmés."); return; }
     try { await api("cancel-scheduled", { id }); await loadQueues(); toast.success("Envoi programmé annulé."); }
     catch (error: any) { toast.error(error.message); }
   };
   const retryMessage = async (message: any) => {
+    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de relancer un e-mail."); return; }
     if (message.status === "sent" && !window.confirm("Le serveur SMTP a accepté le premier envoi, sans confirmer la réception finale. Une relance peut créer un doublon si le message a été livré. Continuer ?")) return;
     try {
       await api("retry", { id: message.id });
@@ -473,6 +476,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     } catch (error: any) { toast.error(error.message); }
   };
   const deleteMessage = async () => {
+    if (!canManageFolders) { toast.error("Vous ne disposez pas de la permission de gérer les dossiers."); return; }
     if (!selectedUid) return;
     try {
       await api("delete", undefined, { mailboxId, folder, uid: String(selectedUid) });
@@ -482,6 +486,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     } catch (error: any) { toast.error(error.message); }
   };
   const moveMessage = async (destination: string) => {
+    if (!canManageFolders) { toast.error("Vous ne disposez pas de la permission de gérer les dossiers."); return; }
     if (!selectedUid || !destination) return;
     try {
       await api("move", undefined, { mailboxId, folder, uid: String(selectedUid), destination });
@@ -491,6 +496,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     } catch (error: any) { toast.error(error.message); }
   };
   const emptyTrash = async () => {
+    if (!canManageFolders) { toast.error("Vous ne disposez pas de la permission de gérer les dossiers."); return; }
     if (!window.confirm("Vider définitivement la corbeille ? Cette action est irréversible.")) return;
     try {
       const result = await api("empty-trash", undefined, { mailboxId });
@@ -668,6 +674,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" aria-label="Enregistrer le brouillon" onClick={() => void saveDraft()} disabled={savingDraft}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillon</span></Button><Button type="button" aria-label={scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer"} onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : sendAt ? <CalendarClock className="h-4 w-4 sm:mr-2" /> : <Send className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer · 5 min"}</span></Button></div></div>
       </div></DialogContent></Dialog>
     </>);
+  if (!canViewMail) return embedded ? <Card><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card> : <MainLayout><Card className="m-6"><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card></MainLayout>;
   return embedded ? content : <MainLayout>{content}</MainLayout>;
 };
 
