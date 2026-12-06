@@ -59,12 +59,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const { data: rolesData } = await (supabase as any)
           .from('user_roles')
-          .select('role, is_primary')
+          .select('role')
           .eq('user_id', userId);
-        const sortedRoleRows = (rolesData || [])
-          .sort((a: any, b: any) => Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary)));
-        roles = sortedRoleRows.map((r: any) => r.role);
-        loadedPrimaryRole = sortedRoleRows.find((r: any) => r.is_primary === true)?.role || null;
+        roles = (rolesData || []).map((r: any) => r.role).filter(Boolean).slice(0, 1);
+        loadedPrimaryRole = roles[0] || null;
       } catch {
         roles = [];
       }
@@ -267,10 +265,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const userId = authData.user?.id;
         const { data: prof } = await (supabase as any).from('profiles').select('*').eq('user_id', userId).maybeSingle();
-        const { data: roles } = await (supabase as any).from('user_roles').select('role, is_primary').eq('user_id', userId);
-        const rolesList = (roles || [])
-          .sort((a: any, b: any) => Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary)))
-          .map((r: any) => r.role);
+        const { data: roles } = await (supabase as any).from('user_roles').select('role').eq('user_id', userId).limit(1);
+        const rolesList = (roles || []).map((r: any) => r.role).filter(Boolean).slice(0, 1);
         if (prof) {
           const salt = generateAuthSalt();
           const hashed = await hashPassword(password, salt);
