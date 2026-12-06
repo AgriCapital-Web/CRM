@@ -3,6 +3,15 @@ begin;
 
 lock table public.user_roles in share row exclusive mode;
 
+insert into public.app_permissions(code,module,action,libelle,description,actif)
+values('system.responsable_operations','Opérations','supervision','Superviser les opérations','Autorise la supervision opérationnelle transversale et les fonctions d''encadrement associées.',true)
+on conflict(code) do update set module=excluded.module,action=excluded.action,libelle=excluded.libelle,description=excluded.description,actif=true;
+
+insert into public.role_permissions(role_code,permission_code)
+select 'responsable_operations','system.responsable_operations'
+where exists(select 1 from public.app_roles where code='responsable_operations' and actif is true)
+on conflict(role_code,permission_code) do nothing;
+
 -- Move former implicit role capabilities into the explicit permission matrix.
 -- This makes those capabilities configurable like every other permission.
 insert into public.role_permissions(role_code, permission_code)
@@ -433,7 +442,7 @@ as $function$
     when 'superviseur_mobilisation_fonciere' then private.crm_user_has_role_permission(_user_id,'foncier.recommend_mobilizer')
     when 'mobilisateur_foncier' then private.crm_user_has_role_permission(_user_id,'foncier.view') or private.crm_user_has_role_permission(_user_id,'proprietaires.create')
     when 'comptable' then private.crm_user_has_role_permission(_user_id,'finance.view') or private.crm_user_has_role_permission(_user_id,'finance.manage')
-    when 'responsable_operations' then private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
+    when 'responsable_operations' then private.crm_user_has_role_permission(_user_id,'system.responsable_operations')
     when 'responsable_district' then private.crm_user_has_role_permission(_user_id,'system.role_responsable_district')
     when 'rh' then private.crm_user_has_role_permission(_user_id,'system.manage_hr')
     when 'responsable_rh' then private.crm_user_has_role_permission(_user_id,'system.manage_hr')
