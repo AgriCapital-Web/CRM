@@ -244,7 +244,7 @@ const GestionRoles = () => {
   };
 
   const saveUserPermissions = async () => {
-    if (!userPermissionProfile?.user_id) return;
+    if (!canManageRoles || !userPermissionProfile?.user_id) return;
     setSaving(true);
     try {
       const uid = userPermissionProfile.user_id;
@@ -578,7 +578,7 @@ const GestionRoles = () => {
                               setSelectedRole(getUserRoles(profile.id)[0]?.role || "");
                               setAssignDialogOpen(true);
                             }}><Pencil className="h-4 w-4" /></Button>}
-                            {Boolean(profile.user_id) && <Button variant="ghost" size="icon" title="Gérer les permissions individuelles" aria-label={`Gérer les permissions de ${profile.nom_complet}`} onClick={() => openUserPermissions(profile)}><ShieldCheck className="h-4 w-4" /></Button>}
+                            {Boolean(profile.user_id) && canManageRoles && <Button variant="ghost" size="icon" title="Gérer les permissions individuelles" aria-label={`Gérer les permissions de ${profile.nom_complet}`} onClick={() => openUserPermissions(profile)}><ShieldCheck className="h-4 w-4" /></Button>}
                           </div>
                         </TableCell>
                       </TableRow>
