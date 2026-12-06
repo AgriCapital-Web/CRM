@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { FileUp, FileText, FileSpreadsheet, Presentation, File as FileIcon, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import ExcelJS from "exceljs";
+import ExcelJS from "exceljs-community";
 import JSZip from "jszip";
 import mammoth from "mammoth";
 import PptxGenJS from "pptxgenjs";
