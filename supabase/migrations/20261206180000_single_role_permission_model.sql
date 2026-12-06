@@ -224,32 +224,9 @@ begin
 end;
 $function$;
 
--- Legacy RPC names remain as strict one-role adapters during client rollout.
-create or replace function public.admin_set_user_roles_with_primary(
-  p_user_id uuid, p_roles text[], p_primary_role text
-) returns void
-language plpgsql security definer set search_path = ''
-as $function$
-begin
-  if p_roles is null or cardinality(p_roles) <> 1 then
-    raise exception 'Un seul rôle peut être attribué à un utilisateur.' using errcode='22023';
-  end if;
-  perform public.admin_set_user_role_authorized(p_user_id,p_roles[1],auth.uid());
-end;
-$function$;
-
-create or replace function public.admin_set_user_roles_with_primary_authorized(
-  p_user_id uuid, p_roles text[], p_primary_role text, p_actor_user_id uuid
-) returns void
-language plpgsql security definer set search_path = ''
-as $function$
-begin
-  if p_roles is null or cardinality(p_roles) <> 1 then
-    raise exception 'Un seul rôle peut être attribué à un utilisateur.' using errcode='22023';
-  end if;
-  perform public.admin_set_user_role_authorized(p_user_id,p_roles[1],p_actor_user_id);
-end;
-$function$;
+-- Remove the former multi-role / primary-role RPCs; all callers now use the single-role API.
+drop function if exists public.admin_set_user_roles_with_primary(uuid,text[],text,uuid);
+drop function if exists public.admin_set_user_roles_with_primary(uuid,text[],text);
 
 -- Geographic coverage now follows the user's single assigned role.
 create or replace function private.set_user_primary_zone_assignment(
