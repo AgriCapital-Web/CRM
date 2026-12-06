@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Download, FileSpreadsheet, FileText, Plus, RefreshCw, Target, Wallet, TrendingUp, AlertTriangle } from "lucide-react";
-import ExcelJS from "exceljs";
+import ExcelJS from "exceljs-community";
 import { FINANCE_EXPENSE_CATEGORIES } from "@/lib/finance-categories";
 import { jsPDF } from "jspdf";
 
