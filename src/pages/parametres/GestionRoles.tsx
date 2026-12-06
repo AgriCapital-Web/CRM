@@ -175,21 +175,14 @@ const GestionRoles = () => {
   // ---------- Attribution des rôles ----------
   const handleAssignRole = async () => {
     if (!selectedProfile || !selectedRole) {
-      toast({ variant: "destructive", title: "Erreur", description: "Sélectionnez un utilisateur et un rôle" });
+      toast({ variant: "destructive", title: "Erreur", description: "Sélectionnez un utilisateur et un rôle." });
       return;
     }
     setSaving(true);
     try {
       const profile = profiles.find((p) => p.id === selectedProfile);
-      if (!profile) throw new Error("Personnel introuvable");
-
-      const existingRows = profile.user_id
-        ? userRoles.filter((ur) => ur.user_id === profile.user_id)
-        : [];
-      const existingCodes = existingRows.map((ur) => ur.role);
-      const currentPrimary = existingRows.find((ur) => ur.is_primary === true) || null;
+      if (!profile) throw new Error("Personnel introuvable.");
       let uid = profile.user_id as string | null;
-
       if (!uid) {
         const tempPassword = crypto.randomUUID().replace(/-/g, "").slice(0, 16) + "Aa!";
         const { data: created, error: createError } = await supabase.functions.invoke("admin-manage-user", {
@@ -211,134 +204,37 @@ const GestionRoles = () => {
             region_id: profile.region_id || null,
             equipe_id: profile.equipe_id || null,
             photo_url: profile.photo_url || null,
-            roles: [selectedRole],
-            primary_role: selectedRole,
+            role: selectedRole,
           },
         });
-        if (createError || !created?.success) {
-          throw new Error(created?.error || createError?.message || "Création du compte impossible");
-        }
+        if (createError || !created?.success) throw new Error(created?.error || createError?.message || "Création du compte impossible.");
         uid = created.user_id;
-        await logAdminAction({
-          action: "ATTRIBUTION_ROLE",
-          entite: "user_roles",
-          cible_user_id: uid,
-          cible_libelle: profile.nom_complet,
-          nouvelle_valeur: { roles: [selectedRole], primary_role: selectedRole },
-        });
         toast({
           title: "Compte créé et rôle attribué",
-          description: created.temp_password
-            ? `Mot de passe provisoire : ${created.temp_password}`
-            : "Le compte utilisateur a été créé.",
+          description: created.temp_password ? `Mot de passe provisoire : ${created.temp_password}` : "Le compte utilisateur a été créé.",
           duration: 15000,
         });
       } else {
-        let nextRoles = [...existingCodes];
-        let primaryRole = currentPrimary?.role || selectedRole;
-        if (existingCodes.includes(selectedRole)) {
-          if (selectedPrimaryRole) {
-            primaryRole = selectedRole;
-          } else {
-            if (currentPrimary?.role !== selectedRole) {
-              throw new Error("Ce rôle est déjà attribué à cet utilisateur.");
-            }
-            const alternativePrimary = existingCodes.find((role) => role !== selectedRole);
-            if (!alternativePrimary) {
-              throw new Error("Un compte doit conserver un rôle principal. Attribuez d’abord un autre rôle.");
-            }
-            primaryRole = alternativePrimary;
-          }
-        } else {
-          nextRoles = [...nextRoles, selectedRole];
-          primaryRole = selectedPrimaryRole ? selectedRole : (currentPrimary?.role || selectedRole);
-        }
-
         const { data: updated, error: updateError } = await supabase.functions.invoke("admin-manage-user", {
-          body: {
-            action: "set_roles",
-            user_id: uid,
-            roles: nextRoles,
-            primary_role: primaryRole,
-          },
+          body: { action: "set_role", user_id: uid, role: selectedRole },
         });
-        if (updateError || !updated?.success) {
-          throw new Error(updated?.error || updateError?.message || "Mise à jour des rôles impossible");
-        }
-
-        await logAdminAction({
-          action: "ATTRIBUTION_ROLE",
-          entite: "user_roles",
-          cible_user_id: uid,
-          cible_libelle: profile.nom_complet,
-          ancienne_valeur: { roles: existingCodes, primary_role: currentPrimary?.role || null },
-          nouvelle_valeur: { roles: nextRoles, primary_role: primaryRole },
-        });
-        toast({
-          title: "Rôles mis à jour",
-          description: `Rôle principal : ${roles.find((r) => r.code === primaryRole)?.nom || primaryRole}.`,
-        });
+        if (updateError || !updated?.success) throw new Error(updated?.error || updateError?.message || "Mise à jour du rôle impossible.");
       }
-
+      await logAdminAction({
+        action: "ATTRIBUTION_ROLE_UNIQUE",
+        entite: "user_roles",
+        cible_user_id: uid,
+        cible_libelle: profile.nom_complet,
+        nouvelle_valeur: { role: selectedRole },
+      });
+      toast({ title: "Rôle enregistré", description: `${roles.find((r) => r.code === selectedRole)?.nom || selectedRole} est désormais le seul rôle de ce compte.` });
       setAssignDialogOpen(false);
       setSelectedProfile("");
       setSelectedRole("");
-      setSelectedPrimaryRole(true);
       await fetchData();
     } catch (error: any) {
       console.error("[GestionRoles] attribution du rôle impossible", error);
-      toast({
-        variant: "destructive",
-        title: "Attribution impossible",
-        description: error?.message || getSafeErrorMessage(error),
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const confirmRemoveRole = async () => {
-    if (!userRoleToRemove) return;
-    setSaving(true);
-    try {
-      const remainingRoles = userRoles
-        .filter((role) => role.user_id === userRoleToRemove.user_id && role.role !== userRoleToRemove.role)
-        .map((role) => role.role);
-      if (remainingRoles.length === 0) {
-        throw new Error("Un compte doit conserver au moins un rôle. Utilisez la gestion des utilisateurs pour désactiver le compte si nécessaire.");
-      }
-      const currentPrimary = userRoles.find((role) => role.user_id === userRoleToRemove.user_id && role.is_primary === true);
-      const primaryRole = userRoleToRemove.is_primary
-        ? remainingRoles[0]
-        : (currentPrimary?.role && remainingRoles.includes(currentPrimary.role) ? currentPrimary.role : remainingRoles[0]);
-
-      const { data: updated, error } = await supabase.functions.invoke("admin-manage-user", {
-        body: {
-          action: "set_roles",
-          user_id: userRoleToRemove.user_id,
-          roles: remainingRoles,
-          primary_role: primaryRole,
-        },
-      });
-      if (error || !updated?.success) throw new Error(updated?.error || error?.message || "Retrait du rôle impossible");
-
-      await logAdminAction({
-        action: "RETRAIT_ROLE",
-        entite: "user_roles",
-        cible_user_id: userRoleToRemove.user_id,
-        ancienne_valeur: { role: userRoleToRemove.role, is_primary: userRoleToRemove.is_primary },
-        nouvelle_valeur: { roles: remainingRoles, primary_role: primaryRole },
-      });
-      toast({ title: "Succès", description: "Rôle retiré" });
-      setUserRoleToRemove(null);
-      await fetchData();
-    } catch (error: any) {
-      console.error("[GestionRoles] retrait du rôle impossible", error);
-      toast({
-        variant: "destructive",
-        title: "Retrait impossible",
-        description: error?.message || getSafeErrorMessage(error),
-      });
+      toast({ variant: "destructive", title: "Attribution impossible", description: error?.message || getSafeErrorMessage(error) });
     } finally {
       setSaving(false);
     }
