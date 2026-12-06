@@ -213,7 +213,7 @@ const GestionRoles = () => {
         });
       } else {
         const { data: updated, error: updateError } = await supabase.functions.invoke("admin-manage-user", {
-          body: { action: "set_role", user_id: uid, role: selectedRole },
+          body: { action: "set_roles", user_id: uid, role: selectedRole },
         });
         if (updateError || !updated?.success) throw new Error(updated?.error || updateError?.message || "Mise à jour du rôle impossible.");
       }
