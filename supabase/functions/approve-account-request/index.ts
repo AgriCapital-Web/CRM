@@ -188,6 +188,7 @@ serve(async (req) => {
           password: tempPassword,
           email_confirm: true,
           user_metadata: { nom_complet: reqRow.nom_complet, nom: reqRow.nom, prenoms: reqRow.prenoms, genre: reqRow.genre ?? null, username: reqRow.username ?? undefined },
+          app_metadata: { crm_provisioned: true },
         });
         if (cErr) return json({ error: cErr.message, step, logs }, 400);
         userId = created.user!.id;

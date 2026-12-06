@@ -10565,7 +10565,7 @@ export type Database = {
         Row: {
           assigne_a: string | null
           canal: string
-          client_id: string
+          client_id: string | null
           created_at: string
           id: string
           message: string
@@ -10580,7 +10580,7 @@ export type Database = {
         Insert: {
           assigne_a?: string | null
           canal?: string
-          client_id: string
+          client_id?: string | null
           created_at?: string
           id?: string
           message: string
@@ -10594,7 +10594,7 @@ export type Database = {
         Update: {
           assigne_a?: string | null
           canal?: string
-          client_id?: string
+          client_id?: string | null
           created_at?: string
           id?: string
           message?: string

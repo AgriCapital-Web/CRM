@@ -103,6 +103,7 @@ serve(async (req) => {
         password: tempPassword,
         email_confirm: true,
         user_metadata: { nom_complet: cleanName, nom: String(nom ?? "").trim().toLocaleUpperCase("fr-FR") || null, prenoms: String(prenoms ?? "").trim().toLocaleUpperCase("fr-FR") || null, genre: genre ?? null, username: cleanUsername },
+        app_metadata: { crm_provisioned: true },
       });
       if (createError || !created?.user?.id) return json({ error: createError?.message || "Création du compte Auth non confirmée.", step }, 400);
       const authId = created.user.id;

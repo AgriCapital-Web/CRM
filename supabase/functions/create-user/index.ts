@@ -164,7 +164,8 @@ Deno.serve(async (req) => {
       email,
       password,
       email_confirm: true,
-      user_metadata: { nom_complet, username, existing_profile_id: existingProfile?.user_id ? undefined : existingProfile?.id },
+      user_metadata: { nom_complet, username },
+      app_metadata: { crm_provisioned: true, existing_profile_id: existingProfile?.user_id ? undefined : existingProfile?.id },
     });
 
     if (authError) {
