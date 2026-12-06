@@ -26,4 +26,47 @@ CREATE INDEX IF NOT EXISTS idx_mail_scheduled_owner_failed_at
 CREATE UNIQUE INDEX IF NOT EXISTS uq_mail_scheduled_active_retry
   ON public.mail_scheduled_messages(retry_of)
   WHERE retry_of IS NOT NULL AND status IN ('scheduled', 'processing');
+-- Un seul envoi par minute : évite les dépassements de durée des fonctions serverless.
+CREATE OR REPLACE FUNCTION public.mail_claim_due_scheduled_messages(p_secret text)
+RETURNS TABLE(
+  id uuid, owner_user_id uuid, mailbox_id uuid, email_address text, display_name text,
+  smtp_host text, smtp_port integer, smtp_secure boolean, password_ciphertext text,
+  password_iv text, password_tag text, to_addresses jsonb, cc_addresses jsonb,
+  bcc_addresses jsonb, subject text, html_body text, text_body text, attachments jsonb
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','vault','pg_temp'
+AS $
+BEGIN
+  IF p_secret IS NULL OR NOT EXISTS (
+    SELECT 1 FROM vault.decrypted_secrets
+    WHERE name = 'mail_dispatch_secret' AND decrypted_secret = p_secret
+  ) THEN
+    RAISE EXCEPTION 'Accès de dispatch refusé';
+  END IF;
+  RETURN QUERY
+  WITH due AS (
+    SELECT s.id
+    FROM public.mail_scheduled_messages s
+    WHERE (s.status = 'scheduled' AND s.send_at <= now())
+       OR (s.status = 'processing' AND s.processing_at < now() - interval '20 minutes')
+    ORDER BY s.send_at
+    FOR UPDATE SKIP LOCKED
+    LIMIT 1
+  ), claimed AS (
+    UPDATE public.mail_scheduled_messages s
+    SET status = 'processing', processing_at = now(), updated_at = now()
+    FROM due d
+    WHERE s.id = d.id
+    RETURNING s.*
+  )
+  SELECT c.id, c.owner_user_id, m.id, m.email_address, m.display_name, m.smtp_host,
+    m.smtp_port, m.smtp_secure, m.password_ciphertext, m.password_iv, m.password_tag,
+    c.to_addresses, c.cc_addresses, c.bcc_addresses, c.subject, c.html_body, c.text_body, c.attachments
+  FROM claimed c
+  JOIN public.mailbox_connections m ON m.id = c.mailbox_id;
+END;
+$;
+REVOKE ALL ON FUNCTION public.mail_claim_due_scheduled_messages(text) FROM PUBLIC, authenticated;
+GRANT EXECUTE ON FUNCTION public.mail_claim_due_scheduled_messages(text) TO anon;
+
 COMMIT;
