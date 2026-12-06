@@ -251,14 +251,18 @@ const GestionRoles = () => {
       const current = userOverrides.filter((item) => item.user_id === uid && item.effect === "allow").map((item) => item.permission_code);
       const toRemove = current.filter((code) => !userPermissionDraft.includes(code));
       const toAdd = userPermissionDraft.filter((code) => !current.includes(code));
-      if (toRemove.length) {
-        const { error } = await (supabase as any).from("user_permission_overrides").delete().eq("user_id", uid).eq("effect", "allow").in("permission_code", toRemove);
+      for (const permission_code of toRemove) {
+        const { error } = await supabase.rpc("crm_set_user_permission_override", {
+          _target_user_id: uid, _permission_code: permission_code, _effect: "inherit",
+          _reason: "Retrait d'une permission individuelle par le Super Administrateur.",
+        });
         if (error) throw error;
       }
-      if (toAdd.length) {
-        const { data: actor } = await supabase.auth.getUser();
-        const rows = toAdd.map((permission_code) => ({ user_id: uid, permission_code, effect: "allow", reason: "Permission individuelle configurée par le Super Administrateur.", granted_by: actor.user?.id || null }));
-        const { error } = await (supabase as any).from("user_permission_overrides").upsert(rows, { onConflict: "user_id,permission_code" });
+      for (const permission_code of toAdd) {
+        const { error } = await supabase.rpc("crm_set_user_permission_override", {
+          _target_user_id: uid, _permission_code: permission_code, _effect: "allow",
+          _reason: "Permission individuelle complémentaire configurée par le Super Administrateur.",
+        });
         if (error) throw error;
       }
       await logAdminAction({ action: "MODIFICATION_PERMISSIONS_INDIVIDUELLES", entite: "user_permission_overrides", cible_user_id: uid, cible_libelle: userPermissionProfile.nom_complet, nouvelle_valeur: { permissions: userPermissionDraft } });
