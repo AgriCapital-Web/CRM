@@ -578,4 +578,357 @@ as $function$
 $function$;
 
 
+
+-- Finance, team directories and operational selectors now use permissions, not role-name membership.
+create or replace function public.finance_list_active_profiles()
+returns table(id uuid, nom_complet text, email text, poste text, relation_rh text, actif boolean, salaire_base numeric)
+language sql stable security definer set search_path='public','pg_temp'
+as $function$
+  select p.id,p.nom_complet,p.email,p.poste,p.relation_rh,p.actif,
+    case when private.crm_is_global_admin(auth.uid())
+      or private.crm_user_has_role_permission(auth.uid(),'finance.payroll')
+      or private.crm_user_has_role_permission(auth.uid(),'system.manage_hr')
+      or private.crm_user_has_role_permission(auth.uid(),'hr.view')
+      or private.crm_user_has_role_permission(auth.uid(),'ressources_humaines.view')
+      then p.salaire_base else null end
+  from public.profiles p
+  where coalesce(p.actif,false)=true and p.user_id is not null
+    and (
+      private.crm_is_global_admin(auth.uid())
+      or private.crm_user_has_role_permission(auth.uid(),'finance.view')
+      or private.crm_user_has_role_permission(auth.uid(),'system.manage_hr')
+      or public.workspace_current_profile_id() is not null
+    )
+  order by p.nom_complet;
+$function$;
+
+create or replace function public.get_available_team_members(p_equipe_id uuid)
+returns table(id uuid, nom_complet text, user_id uuid, equipe_id uuid, roles text[])
+language plpgsql stable security definer set search_path=''
+as $function$
+declare
+  v_team public.equipes%rowtype;
+  v_member_permission text;
+  v_leader_permission text;
+begin
+  if auth.uid() is null or not private.crm_user_can_manage_team(auth.uid(),p_equipe_id) then
+    raise exception 'Permission insuffisante pour consulter les candidats de cette équipe.' using errcode='42501';
+  end if;
+  select * into v_team from public.equipes where id=p_equipe_id;
+  if not found then raise exception 'Équipe introuvable.' using errcode='P0002'; end if;
+  v_member_permission:=case when v_team.type_equipe='technique' then 'rapports.view_technique' else 'system.commercial_assignable' end;
+  v_leader_permission:=case when v_team.type_equipe='technique' then 'system.technical_manager' else 'system.commercial_manager' end;
+  return query
+  select p.id,p.nom_complet,p.user_id,p.equipe_id,
+    coalesce(array(select ur.role from public.user_roles ur where ur.user_id=p.user_id),array[]::text[])
+  from public.profiles p
+  where p.actif is true and p.user_id is not null
+    and (private.crm_user_has_role_permission(p.user_id,v_member_permission)
+      or private.crm_user_has_role_permission(p.user_id,v_leader_permission))
+    and (v_team.region_id is null or p.region_id=v_team.region_id)
+    and (v_team.district_id is null or p.district_id=v_team.district_id)
+    and private.crm_user_can_access_geo(auth.uid(),p.region_id,p.district_id,null,null)
+    and not exists(select 1 from public.equipe_membres em where em.equipe_id=p_equipe_id and em.profile_id=p.id)
+  order by p.nom_complet;
+end;
+$function$;
+
+create or replace function public.get_team_responsible_candidates(p_team_type text)
+returns table(id uuid, nom_complet text, user_id uuid, roles text[])
+language plpgsql stable security definer set search_path=''
+as $function$
+declare v_permission text;
+begin
+  if auth.uid() is null or not private.crm_has_role_permission('parametres.manage_teams') then
+    raise exception 'Permission insuffisante pour consulter les responsables d''équipe.' using errcode='42501';
+  end if;
+  if p_team_type not in ('commercial','technique') then raise exception 'Type d''équipe invalide.' using errcode='22023'; end if;
+  v_permission:=case when p_team_type='technique' then 'system.technical_manager' else 'system.commercial_manager' end;
+  return query
+  select p.id,p.nom_complet,p.user_id,
+    coalesce(array(select ur.role from public.user_roles ur where ur.user_id=p.user_id),array[]::text[])
+  from public.profiles p
+  where p.actif is true and p.user_id is not null
+    and private.crm_user_has_role_permission(p.user_id,v_permission)
+    and private.crm_user_can_access_geo(auth.uid(),p.region_id,p.district_id,null,null)
+  order by p.nom_complet;
+end;
+$function$;
+
+create or replace function public.get_team_responsible_candidates(p_team_type text,p_region_id uuid)
+returns table(id uuid, nom_complet text, user_id uuid, roles text[])
+language plpgsql stable security definer set search_path=''
+as $function$
+declare v_permission text; v_district_id uuid;
+begin
+  if auth.uid() is null or not private.crm_has_role_permission('parametres.manage_teams') then
+    raise exception 'Permission insuffisante pour consulter les responsables d''équipe.' using errcode='42501';
+  end if;
+  if p_team_type not in ('commercial','technique') then raise exception 'Type d''équipe invalide.' using errcode='22023'; end if;
+  if p_region_id is not null then
+    select r.district_id into v_district_id from public.regions r where r.id=p_region_id;
+    if not private.crm_user_can_access_geo(auth.uid(),p_region_id,v_district_id,null,null) then
+      raise exception 'Région hors de votre périmètre.' using errcode='42501';
+    end if;
+  end if;
+  v_permission:=case when p_team_type='technique' then 'system.technical_manager' else 'system.commercial_manager' end;
+  return query
+  select p.id,p.nom_complet,p.user_id,
+    coalesce(array(select ur.role from public.user_roles ur where ur.user_id=p.user_id),array[]::text[])
+  from public.profiles p
+  where p.actif is true and p.user_id is not null
+    and private.crm_user_has_role_permission(p.user_id,v_permission)
+    and (p_region_id is null or p.region_id=p_region_id)
+    and private.crm_user_can_access_geo(auth.uid(),p.region_id,p.district_id,null,null)
+  order by p.nom_complet;
+end;
+$function$;
+
+create or replace function public.list_assignable_technicians()
+returns table(id uuid, nom_complet text, user_id uuid, equipe_id uuid, region_id uuid)
+language plpgsql stable security definer set search_path=''
+as $function$
+begin
+  if auth.uid() is null then return; end if;
+  if not (
+    private.is_global_admin(auth.uid())
+    or private.crm_user_has_role_permission(auth.uid(),'system.independent_service_operations')
+    or private.crm_user_has_role_permission(auth.uid(),'system.technical_manager')
+    or private.crm_user_has_role_permission(auth.uid(),'rapports.manage_technique')
+  ) then return; end if;
+  return query
+  select distinct p.id,p.nom_complet,p.user_id,p.equipe_id,p.region_id
+  from public.profiles p
+  where p.actif is true and p.user_id is not null
+    and (private.crm_user_has_role_permission(p.user_id,'rapports.view_technique')
+      or private.crm_user_has_role_permission(p.user_id,'rapports.manage_technique')
+      or private.crm_user_has_role_permission(p.user_id,'plantations.update'))
+    and private.can_assign_technician_to(auth.uid(),p.id)
+  order by p.nom_complet;
+end;
+$function$;
+
+create or replace function public.resolve_technicien_zone(p_plantation_id uuid)
+returns uuid language sql stable security definer set search_path='public'
+as $function$
+  select p.id
+  from public.profiles p
+  join public.zone_assignments za on za.user_id=p.user_id
+  where public.is_staff(auth.uid()) and p.actif=true
+    and (private.crm_user_has_role_permission(p.user_id,'rapports.view_technique')
+      or private.crm_user_has_role_permission(p.user_id,'rapports.manage_technique')
+      or private.crm_user_has_role_permission(p.user_id,'plantations.update'))
+    and (
+      (za.zone_type='sous_prefecture' and za.zone_id=(select sous_prefecture_id from public.plantations where id=p_plantation_id))
+      or (za.zone_type='departement' and za.zone_id=(select departement_id from public.plantations where id=p_plantation_id))
+      or (za.zone_type='region' and za.zone_id=(select region_id from public.plantations where id=p_plantation_id))
+      or (za.zone_type='district' and za.zone_id=(select district_id from public.plantations where id=p_plantation_id))
+    )
+  order by case za.zone_type when 'sous_prefecture' then 1 when 'departement' then 2 when 'region' then 3 when 'district' then 4 else 9 end,p.nom_complet
+  limit 1;
+$function$;
+
+create or replace function public.is_admin(_user_id uuid)
+returns boolean language sql stable security definer set search_path='public'
+as $function$
+  select _user_id is not null and (
+    private.crm_is_global_admin(_user_id)
+    or private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
+  );
+$function$;
+
+create or replace function private.is_admin(_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select _user_id is not null and (
+    private.crm_is_global_admin(_user_id)
+    or private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
+  );
+$function$;
+
+create or replace function public.convert_independent_service_quote_to_invoice(p_quote_id uuid)
+returns public.independent_service_invoices
+language plpgsql security definer set search_path='public','pg_temp'
+as $function$
+declare v_quote public.independent_service_proformas%rowtype; v_invoice public.independent_service_invoices%rowtype; v_number text;
+begin
+  if auth.uid() is null or not (
+    private.crm_is_global_admin(auth.uid())
+    or private.crm_user_has_role_permission(auth.uid(),'system.independent_service_write')
+  ) then
+    raise exception 'Accès non autorisé à la conversion en facture' using errcode='42501';
+  end if;
+  select * into v_quote from public.independent_service_proformas
+  where id=p_quote_id and archived_at is null for update;
+  if not found then raise exception 'Devis introuvable ou archivé'; end if;
+  if v_quote.status<>'acceptee' then raise exception 'Seul un devis accepté peut être converti en facture'; end if;
+  select * into v_invoice from public.independent_service_invoices
+  where proforma_id=p_quote_id and status<>'cancelled' limit 1;
+  if found then return v_invoice; end if;
+  v_number:='FAC-'||to_char(now(),'YYYYMMDD')||'-'||
+    upper(regexp_replace(coalesce(v_quote.reference,p_quote_id::text),'[^A-Za-z0-9]','','g'));
+  insert into public.independent_service_invoices
+    (proforma_id,invoice_number,status,currency,amount_due,amount_paid,created_by)
+  values(p_quote_id,left(v_number,60),'issued',coalesce(v_quote.currency,'XOF'),v_quote.total_amount,0,auth.uid())
+  returning * into v_invoice;
+  insert into public.independent_service_events(proforma_id,event_code,actor_type,actor_id,details)
+  values(p_quote_id,'issued','staff',auth.uid(),jsonb_build_object('invoice_id',v_invoice.id,'invoice_number',v_invoice.invoice_number));
+  return v_invoice;
+end;
+$function$;
+
+create or replace function public.prepare_independent_service_payment(p_invoice_id uuid,p_amount numeric,p_idempotency_key text)
+returns public.independent_service_payments
+language plpgsql security definer set search_path='public','pg_temp'
+as $function$
+declare v_uid uuid:=auth.uid(); v_invoice public.independent_service_invoices%rowtype; v_payment public.independent_service_payments%rowtype;
+begin
+  if v_uid is null or not (
+    private.crm_is_global_admin(v_uid)
+    or private.crm_user_has_role_permission(v_uid,'system.independent_service_write')
+    or private.crm_user_has_role_permission(v_uid,'finance.manage')
+  ) then raise exception 'Accès non autorisé au paiement de cette facture' using errcode='42501'; end if;
+  if p_amount is null or p_amount<=0 then raise exception 'Le montant du paiement doit être positif'; end if;
+  if p_idempotency_key is null or length(trim(p_idempotency_key))<12 or length(p_idempotency_key)>120 then raise exception 'Clé de paiement invalide'; end if;
+  select * into v_invoice from public.independent_service_invoices where id=p_invoice_id for update;
+  if not found then raise exception 'Facture introuvable'; end if;
+  if v_invoice.status in ('cancelled','paid') then raise exception 'Cette facture ne nécessite plus de paiement'; end if;
+  if p_amount>greatest(0,v_invoice.amount_due-v_invoice.amount_paid) then raise exception 'Le montant dépasse le reste à payer'; end if;
+  select * into v_payment from public.independent_service_payments where idempotency_key=trim(p_idempotency_key);
+  if found then
+    if v_payment.invoice_id<>p_invoice_id or v_payment.amount<>p_amount then raise exception 'Cette référence de paiement est déjà utilisée'; end if;
+    return v_payment;
+  end if;
+  insert into public.independent_service_payments(invoice_id,provider,idempotency_key,amount,currency,status,provider_payload)
+  values(p_invoice_id,'kkiapay',trim(p_idempotency_key),p_amount,v_invoice.currency,'pending',jsonb_build_object('initiated_by',v_uid,'initiated_at',now()))
+  returning * into v_payment;
+  return v_payment;
+end;
+$function$;
+
+create or replace function public.update_independent_service_quote(p_quote_id uuid,p_title text,p_observations text,p_items jsonb)
+returns public.independent_service_proformas
+language plpgsql security definer set search_path='public','pg_temp'
+as $function$
+declare
+  v_uid uuid:=auth.uid(); v_quote public.independent_service_proformas%rowtype;
+  v_total numeric(14,2); v_item_count integer;
+begin
+  if v_uid is null or not (
+    private.crm_is_global_admin(v_uid)
+    or private.crm_user_has_role_permission(v_uid,'system.independent_service_write')
+  ) then raise exception 'Accès non autorisé à la modification du devis' using errcode='42501'; end if;
+  if p_title is null or length(trim(p_title))=0 or length(p_title)>180 then raise exception 'Le titre du devis est obligatoire (180 caractères maximum)'; end if;
+  if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'Le devis doit contenir au moins une prestation'; end if;
+  select * into v_quote from public.independent_service_proformas where id=p_quote_id for update;
+  if not found then raise exception 'Devis introuvable'; end if;
+  if v_quote.status not in ('brouillon','emise','modification_demandee','refusee') then raise exception 'Ce devis ne peut plus être modifié dans son état actuel'; end if;
+  if exists(select 1 from public.independent_service_invoices where proforma_id=p_quote_id and status<>'cancelled') then raise exception 'Un devis converti en facture ne peut plus être modifié'; end if;
+  if exists(select 1 from jsonb_to_recordset(p_items) as x(designation text,quantity numeric,unit text,unit_price numeric,annexe_active boolean,annexe_qualite text,annexe_prix numeric)
+    where coalesce(trim(x.designation),'')='' or x.quantity is null or x.quantity<=0 or x.unit is null
+    or x.unit not in ('hectares','plantes','points','forfait') or x.unit_price is null or x.unit_price<0
+    or coalesce(x.annexe_active,false) and (coalesce(trim(x.annexe_qualite),'')='' or x.annexe_prix is null or x.annexe_prix<0))
+    then raise exception 'Une ou plusieurs lignes de prestations sont invalides'; end if;
+  select coalesce(sum(x.quantity*(x.unit_price+case when coalesce(x.annexe_active,false) then coalesce(x.annexe_prix,0) else 0 end)),0),count(*)
+  into v_total,v_item_count from jsonb_to_recordset(p_items) as x(designation text,quantity numeric,unit text,unit_price numeric,annexe_active boolean,annexe_prix numeric);
+  if v_item_count=0 then raise exception 'Le devis doit contenir au moins une prestation'; end if;
+  update public.independent_service_proformas set title=trim(p_title),observations=nullif(trim(coalesce(p_observations,'')),''),
+    subtotal=v_total,tax_amount=0,total_amount=v_total,updated_by=v_uid,updated_at=now()
+    where id=p_quote_id returning * into v_quote;
+  delete from public.independent_service_items where proforma_id=p_quote_id;
+  insert into public.independent_service_items(proforma_id,catalog_id,designation,quantity,unit,unit_price,amount,hectares,annexe_active,annexe_qualite,annexe_prix,sort_order)
+  select p_quote_id,nullif(x.catalog_id,'')::uuid,trim(x.designation),x.quantity,x.unit,x.unit_price,
+    x.quantity*(x.unit_price+case when coalesce(x.annexe_active,false) then coalesce(x.annexe_prix,0) else 0 end),
+    x.hectares,coalesce(x.annexe_active,false),case when coalesce(x.annexe_active,false) then nullif(trim(x.annexe_qualite),'') else null end,
+    case when coalesce(x.annexe_active,false) then coalesce(x.annexe_prix,0) else 0 end,x.sort_order
+  from jsonb_to_recordset(p_items) as x(catalog_id text,designation text,quantity numeric,unit text,unit_price numeric,hectares numeric,annexe_active boolean,annexe_qualite text,annexe_prix numeric,sort_order integer);
+  insert into public.independent_service_events(proforma_id,event_code,actor_type,actor_id,details)
+  values(p_quote_id,'reissued','staff',v_uid,jsonb_build_object('total_amount',v_total,'line_count',v_item_count,'title',trim(p_title)));
+  return v_quote;
+end;
+$function$;
+
+create or replace function public.review_proprietaire_validation(p_proprietaire_id uuid,p_action text,p_comment text default null)
+returns jsonb language plpgsql security definer set search_path='public','private'
+as $function$
+declare v_user uuid:=auth.uid(); v_owner public.proprietaires_terres%rowtype; v_parcelles integer:=0; v_conventions integer:=0;
+begin
+  if v_user is null or not (
+    private.has_role_permission('proprietaires.validate')
+    or private.crm_user_has_role_permission(v_user,'system.service_client')
+  ) then raise exception 'Vous n’êtes pas autorisé à valider les dossiers fonciers.' using errcode='42501'; end if;
+  if p_action not in ('valider','demander_modification') then raise exception 'Action de validation inconnue.'; end if;
+  if p_action='demander_modification' and nullif(trim(coalesce(p_comment,'')),'') is null then raise exception 'Indiquez les corrections à effectuer.'; end if;
+  select * into v_owner from public.proprietaires_terres where id=p_proprietaire_id for update;
+  if v_owner.id is null then raise exception 'Dossier propriétaire foncier introuvable.'; end if;
+  update public.proprietaires_terres
+  set validation_statut=case when p_action='valider' then 'valide' else 'modification_demandee' end,
+      statut=case when p_action='valider' then 'actif' else statut end,
+      validation_notes=case when p_action='valider' then null else trim(p_comment) end,
+      validated_by=case when p_action='valider' then v_user else null end,
+      validated_at=case when p_action='valider' then now() else null end,
+      updated_by=v_user,updated_at=now()
+  where id=p_proprietaire_id;
+  if p_action='valider' then
+    update public.parcelles set statut='validee',updated_at=now()
+    where proprietaire_id=p_proprietaire_id and statut in ('a_valider','en_attente_validation','en_attente');
+    get diagnostics v_parcelles=row_count;
+    update public.conventions_foncieres set statut='active',updated_at=now()
+    where proprietaire_id=p_proprietaire_id and statut in ('a_valider','en_attente_validation','en_attente','brouillon');
+    get diagnostics v_conventions=row_count;
+    update public.parcelles p set convention_id=c.id,updated_at=now()
+    from public.conventions_foncieres c
+    where c.proprietaire_id=p_proprietaire_id and c.parcelle_id=p.id
+      and p.proprietaire_id=p_proprietaire_id and p.convention_id is distinct from c.id;
+  end if;
+  return jsonb_build_object('proprietaire_id',p_proprietaire_id,
+    'validation_statut',case when p_action='valider' then 'valide' else 'modification_demandee' end,
+    'statut',case when p_action='valider' then 'actif' else v_owner.statut end,
+    'parcelles_traitees',v_parcelles,'conventions_traitees',v_conventions);
+end;
+$function$;
+
+create or replace function public.transfer_agricapital_plantation(p_plantation_id uuid,p_client_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $function$
+declare v_actor uuid:=auth.uid(); v_internal_client uuid; v_target public.clients%rowtype; v_plantation public.plantations%rowtype;
+begin
+  if v_actor is null then raise exception 'Authentification requise'; end if;
+  if private.crm_is_global_admin(v_actor) then raise exception 'Le transfert de plantation ne peut pas être déclenché depuis le compte PDG'; end if;
+  if not private.crm_user_has_role_permission(v_actor,'system.transfer_plantation') then
+    raise exception 'Permission insuffisante pour transférer une plantation';
+  end if;
+  select c.id into v_internal_client from public.clients c where c.is_internal=true limit 1;
+  if v_internal_client is null then raise exception 'Le bénéficiaire AgriCapital interne est introuvable'; end if;
+  select * into v_target from public.clients where id=p_client_id;
+  if not found then raise exception 'Client bénéficiaire introuvable'; end if;
+  if v_target.is_internal then raise exception 'Choisissez un client destinataire, pas le compte interne'; end if;
+  if not (upper(coalesce(v_target.famille_offre,''))='PALMINVEST'
+    or upper(coalesce(v_target.formule_code,'')) like '%PALMINVEST%'
+    or upper(coalesce(v_target.formule_nom,'')) like '%PALMINVEST%') then
+    raise exception 'Le transfert est réservé aux clients PalmInvest';
+  end if;
+  select * into v_plantation from public.plantations where id=p_plantation_id for update;
+  if not found then raise exception 'Plantation introuvable'; end if;
+  if v_plantation.client_id is distinct from v_internal_client then
+    raise exception 'Seules les plantations actuellement détenues par AgriCapital peuvent être transférées';
+  end if;
+  update public.plantations set client_id=p_client_id,updated_at=now() where id=p_plantation_id;
+  if v_plantation.lot_id is not null then
+    update public.lots_hectares set client_id=p_client_id,statut='attribue',date_attribution=coalesce(date_attribution,current_date)
+    where id=v_plantation.lot_id and (client_id is null or client_id=v_internal_client);
+  end if;
+  update public.beneficiaire_attributions set client_id=p_client_id,updated_at=now()
+  where plantation_id=p_plantation_id and client_id=v_internal_client;
+  update public.clients set nombre_plantations=(select count(*)::int from public.plantations where client_id=v_internal_client),
+    total_hectares=(select coalesce(sum(superficie_ha),0) from public.plantations where client_id=v_internal_client)
+  where id=v_internal_client;
+  update public.clients set nombre_plantations=(select count(*)::int from public.plantations where client_id=p_client_id),
+    total_hectares=(select coalesce(sum(superficie_ha),0) from public.plantations where client_id=p_client_id)
+  where id=p_client_id;
+  return jsonb_build_object('ok',true,'plantation_id',p_plantation_id,'client_id',p_client_id,
+    'ancienne_entite','AgriCapital','nouveau_beneficiaire',v_target.nom_complet);
+end;
+$function$;
+
 commit;
