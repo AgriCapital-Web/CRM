@@ -294,7 +294,7 @@ begin
       raise exception 'Région introuvable ou inactive.' using errcode='22023';
     elsif p_zone_type='departement' and not exists(select 1 from public.v_geo_departements d where d.id=p_zone_id and d.est_actif_effectif is true) then
       raise exception 'Département introuvable ou inactif.' using errcode='22023';
-    elsif p_zone_type='sous_prefecture' and not exists(select 1 from public.v_geo_sous_prefectures sp where sp.id=p_zone_id and sp.est_active_effective is true) then
+    elsif p_zone_type='sous_prefecture' and not exists(select 1 from public.v_geo_sous_prefectures sp where sp.id=p_zone_id and sp.est_active_effectif is true) then
       raise exception 'Sous-préfecture introuvable ou inactive.' using errcode='22023';
     elsif p_zone_type not in ('district','region','departement','sous_prefecture') then
       raise exception 'Type de zone invalide.' using errcode='22023';
@@ -585,5 +585,29 @@ as $function$
       )
     );
 $function$;
+
+
+insert into public.role_permissions(role_code,permission_code)
+select ar.code,'system.can_supervise_leads'
+from public.app_roles ar
+join public.app_permissions ap on ap.code='system.can_supervise_leads' and ap.actif is true
+where ar.code in ('responsable_operations','responsable_commercial','responsable_district','chef_equipe_commercial','manager_commercial_national','service_client','chef_equipe_service_client','pdg')
+and ar.actif is true
+on conflict (role_code,permission_code) do nothing;
+
+insert into public.role_permissions(role_code,permission_code)
+select ar.code,'system.role_technique'
+from public.app_roles ar
+join public.app_permissions ap on ap.code='system.role_technique' and ap.actif is true
+where ar.code in ('technicien','chef_equipe_technique')
+and ar.actif is true
+on conflict (role_code,permission_code) do nothing;
+
+insert into public.role_permissions(role_code,permission_code)
+select ar.code,'system.client_only'
+from public.app_roles ar
+join public.app_permissions ap on ap.code='system.client_only' and ap.actif is true
+where ar.code='user' and ar.actif is true
+on conflict (role_code,permission_code) do nothing;
 
 commit;
