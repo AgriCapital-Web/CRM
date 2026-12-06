@@ -136,6 +136,16 @@ where ar.code='user' and ar.actif is true
 on conflict (role_code,permission_code) do nothing;
 
 
+insert into public.role_permissions(role_code,permission_code)
+select mapping.role_code,ap.code
+from (values
+  ('responsable_technique_zone','system.technical_manager'),
+  ('superviseur_mobilisation_fonciere','foncier.recommend_mobilizer')
+) as mapping(role_code,permission_code)
+join public.app_roles ar on ar.code=mapping.role_code and ar.actif is true
+join public.app_permissions ap on ap.code=mapping.permission_code and ap.actif is true
+on conflict (role_code,permission_code) do nothing;
+
 -- Preserve every permission granted by secondary roles as a user-level allow
 -- before collapsing assignments to one role. Explicit deny overrides remain untouched.
 with ranked as (
@@ -417,6 +427,8 @@ as $function$
     when 'chef_equipe_service_client' then private.crm_user_has_role_permission(_user_id,'system.service_client')
     when 'technicien' then private.crm_user_has_role_permission(_user_id,'rapports.view_technique') or private.crm_user_has_role_permission(_user_id,'plantations.update')
     when 'chef_equipe_technique' then private.crm_user_has_role_permission(_user_id,'system.technical_manager') or private.crm_user_has_role_permission(_user_id,'rapports.manage_technique')
+    when 'responsable_technique_zone' then private.crm_user_has_role_permission(_user_id,'system.technical_manager')
+    when 'superviseur_mobilisation_fonciere' then private.crm_user_has_role_permission(_user_id,'foncier.recommend_mobilizer')
     when 'mobilisateur_foncier' then private.crm_user_has_role_permission(_user_id,'foncier.view') or private.crm_user_has_role_permission(_user_id,'proprietaires.create')
     when 'comptable' then private.crm_user_has_role_permission(_user_id,'finance.view') or private.crm_user_has_role_permission(_user_id,'finance.manage')
     when 'responsable_operations' then private.crm_user_has_role_permission(_user_id,'system.independent_service_operations')
