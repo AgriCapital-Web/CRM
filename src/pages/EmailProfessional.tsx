@@ -313,7 +313,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         if (result.error) console.warn("Annuaire de messagerie partiellement disponible", { code: result.error.code });
       }
     };
-    };
     void loadDirectory();
     return () => { active = false; };
   }, []);
