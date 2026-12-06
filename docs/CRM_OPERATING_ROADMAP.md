@@ -730,3 +730,15 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Migration appliquée sur Supabase : `20261204005925_public_signup_only_approved_job_positions.sql` (version distante `20261204005925`). La vue `v_public_signup_roles` conserve `security_invoker=true` et les 11 codes autorisés déjà en production ; le libellé `service_client` est harmonisé sur « Chargé Relation Client & Support ». Vérification avec le rôle PostgreSQL `anon` : 11 postes retournés, sans accès direct à `workspace_job_descriptions`. Aucun compte, profil, rôle ou fiche de poste n’est modifié.
 - Fichiers applicatifs : `src/pages/AgriCapitalConnect.tsx`, `src/pages/Workspace360.tsx`, `src/pages/WorkspaceOffice.tsx`, `src/components/workspace/UnifiedAgenda.tsx`, `src/pages/AccountRequest.tsx`.
 - Branche `fix/unified-calendar-workspace-tabs-20261204`, PR `#123` : fusionnée le 4 décembre 2026 (commit `7c77b21e59f34bffc7e4f190b6ca02df22299d76`). Contrôles TypeScript, tests, lint et build réussis. Déploiement Vercel de production `dpl_HDQQV6aWaf2HXfpAuZxey4sJqzzZ` : `READY`, domaines actifs `app.agricapital.ci` et `verify.agricapital.ci`.
+
+## Préparation de la version 2.0.8 — 6 décembre 2026
+
+- Mail Professionnel : téléversement séparé des pièces jointes dans un bucket Supabase privé afin de ne plus envoyer les fichiers dans le corps JSON des requêtes.
+- Mail Professionnel : stockage séparé des pièces jointes reçues et lecture IMAP allégée aux en-têtes dans les listes, pour réduire la taille des réponses et les délais.
+- Mail Professionnel : historique « Envoyés » et « Échecs », relance liée au message d'origine avec verrou empêchant deux relances simultanées.
+- Mail Professionnel : annuaire destinataires alimenté par les profils, collaborateurs, clients, leads, prospects et propriétaires fonciers ; nom affiché sous la forme dernier prénom + nom ; mention discrète « Domaine externe » hors domaine AgriCapital.
+- Mail Professionnel : navigation des dossiers à gauche, suppression de l'épinglage, titre sur une ligne et commandes compactes sur mobile.
+- Organigramme : génération à partir des rattachements publiés des fiches de poste ; affichage limité aux abréviations et au signe « ? » pour les postes vacants ; branches centrées et connecteurs sous les postes.
+- Version package, manifeste, service worker et cache PWA harmonisés en 2.0.8.
+- Migration à appliquer avant publication : `20261206180000_mail_professional_delivery_and_retry.sql`.
+- PR #132 ouverte ; contrôles CI en cours au moment de cette mise à jour. Aucune migration ni publication de production n'est encore déclarée comme terminée.
