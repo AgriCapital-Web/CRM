@@ -83,7 +83,7 @@ serve(async (req) => {
       const { data: rolesFound, error: rolesLookupError } = await admin.from("app_roles").select("code,actif").in("code", roleList);
       if (rolesLookupError) return json({ error: `Vérification des rôles impossible : ${rolesLookupError.message}`, step }, 400);
       const validRoles = new Set((rolesFound || []).filter((r: any) => r.actif === true).map((r: any) => String(r.code)));
-      if (roleList.some((r) => !validRoles.has(r))) return json({ error: "Un ou plusieurs rôles sont inconnus ou inactifs.", step }, 400);
+      if (roleList.some((r) => !validRoles.has(r))) return json({ error: "Le rôle sélectionné est inconnu ou inactif.", step }, 400);
       const roleChecks = await Promise.all(roleList.map((role) => admin.rpc("user_can_assign_app_role", {
         p_actor_user_id: caller.user.id,
         p_role_code: role,
