@@ -84,7 +84,7 @@
     "terser": "^5.44.1",
     "vaul": "^0.9.9",
     "zod": "^4.6.7",
-    "exceljs-community": "5.2.3"
+    "exceljs-community": "4.6.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
