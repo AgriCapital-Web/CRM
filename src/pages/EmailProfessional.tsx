@@ -283,8 +283,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   const openCompose = async (reply?: MailDetail, mode: "reply" | "all" | "forward" = "reply") => {
-    let refreshedPhoto = signaturePhotoUrl;
-    try { refreshedPhoto = await refreshSignaturePhotoUrl(); } catch { /* La signature conserve son image de repli si le stockage est indisponible. */ }
+    try { await refreshSignaturePhotoUrl(); } catch { /* L'envoi utilisera le CID et la photo récupérée côté serveur. */ }
     setDraftId(null); setScheduledId(null);
     const ownAddress = selectedMailbox?.email_address?.toLowerCase();
     setTo(reply && mode !== "forward" ? reply.from : "");
