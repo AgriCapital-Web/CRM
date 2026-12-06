@@ -113,6 +113,11 @@ const ensureBrandedSignature = (html: string, includePhoto: boolean) => {
 
 const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const { profile } = useAuth();
+  const { can } = usePermissions();
+  const canViewMail = can("mail_professionnel.view");
+  const canSendMail = can("mail_professionnel.send");
+  const canManageMailboxes = can("mail_professionnel.manage_mailboxes");
+  const canManageSignatures = can("mail_professionnel.manage_signatures");
   const editorRef = useRef<HTMLDivElement>(null);
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
   const [mailboxId, setMailboxId] = useState("");
@@ -462,7 +467,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <aside className="min-w-0">
           <Card className="min-w-0 lg:sticky lg:top-3">
             <CardContent className="flex min-w-0 gap-1 overflow-x-auto p-2 lg:flex-col">
-              <Button className="w-auto shrink-0 justify-start lg:w-full" title="Nouveau message" onClick={() => openCompose()}><PenSquare className="mr-2 h-4 w-4" />Nouveau message</Button>
+              <Button className="w-auto shrink-0 justify-start lg:w-full" title="Nouveau message" onClick={() => openCompose()} disabled={!canSendMail}><PenSquare className="mr-2 h-4 w-4" />Nouveau message</Button>
               <p className="hidden px-3 pt-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground lg:block">Boîte de réception</p>
               {orderedFolders.map((f) => <div key={f.path} className="flex shrink-0 items-center gap-0.5 lg:w-full">
                 <Button variant={folder === f.path && tab === "inbox" ? "secondary" : "ghost"} className="w-auto shrink-0 justify-start px-3 lg:w-full" title={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}><Inbox className="mr-2 h-4 w-4" /><span>{folderLabel(f)}</span>{Number(f.total || 0) > 0 && <Badge className="ml-auto" variant={Number(f.unread || 0) > 0 ? "default" : "outline"}>{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>}</Button>
