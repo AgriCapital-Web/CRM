@@ -94,7 +94,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
 
   useEffect(() => {
     if (!rolesDisponibles.length || !selectedRole) return;
-    if (!rolesDisponibles.some((role) => role.code === selectedRole && role.actif !== false)) setSelectedRole("");
+    if (!rolesDisponibles.some((role) => role.code === selectedRole)) setSelectedRole("");
   }, [rolesDisponibles, selectedRole]);
 
   // Les règles de couverture et les équipes compatibles viennent des référentiels SQL.
