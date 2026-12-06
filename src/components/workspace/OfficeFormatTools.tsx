@@ -3,6 +3,7 @@ import { FileUp, FileText, FileSpreadsheet, Presentation, File as FileIcon, Load
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import ExcelJS from "exceljs-community";
+import type { CellValue, Worksheet } from "exceljs-community";
 import JSZip from "jszip";
 import mammoth from "mammoth";
 import PptxGenJS from "pptxgenjs";
@@ -40,7 +41,7 @@ const readDocx = async (file: File) => {
   return result.value || "<p></p>";
 };
 const WORKBOOK_PREFIX = "__AGRICAPITAL_WORKBOOK_V1__\n";
-const cellToText = (value: ExcelJS.CellValue): string => {
+const cellToText = (value: CellValue): string => {
   if (value == null) return "";
   if (typeof value === "object") {
     if ("formula" in value) return "=" + value.formula;
@@ -52,7 +53,7 @@ const cellToText = (value: ExcelJS.CellValue): string => {
   }
   return String(value);
 };
-const sheetToRows = (sheet: ExcelJS.Worksheet): string[][] => {
+const sheetToRows = (sheet: Worksheet): string[][] => {
   const rows: string[][] = [];
   sheet.eachRow({ includeEmpty: true }, (row) => {
     const cells: string[] = [];
@@ -96,7 +97,7 @@ const parseSpreadsheetContent = (content: string): { name: string; rows: any[][]
   }
   return [{ name: "Données", rows: parseCsvRows(content) }];
 };
-const buildWorksheet = (sheet: ExcelJS.Worksheet, rows: any[][]) => {
+const buildWorksheet = (sheet: Worksheet, rows: any[][]) => {
   rows.forEach((row, rowIndex) => {
     sheet.addRow(row.map((value) => {
       // Never turn user-supplied text into live formulas; neutralize formula-leading strings.
