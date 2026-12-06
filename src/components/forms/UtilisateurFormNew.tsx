@@ -126,7 +126,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
       const { data, error } = await (supabase as any)
         .from("app_roles")
         .select("niveau_couverture")
-        .eq("code", effectivePrimaryRole)
+        .eq("code", effectiveRole)
         .eq("actif", true)
         .maybeSingle();
       if (!active) return;
@@ -134,7 +134,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
       setRoleCoverageLoading(false);
     })();
     return () => { active = false; };
-  }, [effectivePrimaryRole]);
+  }, [effectiveRole]);
 
   useEffect(() => {
     void fetchEquipes(departementSelectionne);
@@ -183,18 +183,18 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
       toast({ variant: "destructive", title: "Rôle requis", description: "Sélectionnez un rôle officiel." });
       return;
     }
-    if (effectivePrimaryRole && roleCoverageLoading) {
+    if (effectiveRole && roleCoverageLoading) {
       toast({ variant: "destructive", title: "Référentiel en chargement", description: "La couverture du rôle attribué est en cours de vérification. Réessayez dans un instant." });
       return;
     }
-    if (effectivePrimaryRole && roleCoverage === null) {
+    if (effectiveRole && roleCoverage === null) {
       toast({ variant: "destructive", title: "Couverture indisponible", description: "Impossible de vérifier le niveau de couverture du rôle dans le référentiel." });
       return;
     }
     const requiredGeo = needsCoverage ? requiredGeoLevel() : null;
     const existingGeoValue = requiredGeo ? (utilisateur?.[requiredGeo] || (requiredGeo === "departement_geo_id" ? utilisateur?.departement_geo_id : null)) : null;
     if (requiredGeo && !data[requiredGeo] && !existingGeoValue) {
-      toast({ variant: "destructive", title: "Couverture requise", description: "Sélectionnez la zone géographique exigée par le rôle principal." });
+      toast({ variant: "destructive", title: "Couverture requise", description: "Sélectionnez la zone géographique exigée par le rôle attribué." });
       return;
     }
     const normalizedNom = String(data.nom || "").trim().toLocaleUpperCase("fr-FR");
@@ -312,7 +312,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             }
           }
 
-          if (canAssignRoles && effectivePrimaryRole) {
+          if (canAssignRoles && effectiveRole) {
             await savePrimaryZoneAssignment(uid, data);
           }
 
@@ -643,7 +643,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           {needsCoverage && <div className="sm:col-span-2 space-y-2">
             <Label>Couverture géographique *</Label>
             <RoleGeographyFields
-              role={effectivePrimaryRole}
+              role={effectiveRole}
               required
               value={{ districtId: watch("district_id") || utilisateur?.district_id, regionId: watch("region_id") || utilisateur?.region_id, departementId: watch("departement_geo_id") || utilisateur?.departement_geo_id, sousPrefectureId: watch("sous_prefecture_id") || utilisateur?.sous_prefecture_id }}
               className="grid grid-cols-1 gap-3 sm:grid-cols-2"
