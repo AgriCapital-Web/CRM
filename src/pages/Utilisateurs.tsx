@@ -528,7 +528,7 @@ const Utilisateurs = () => {
               <Label htmlFor="user-single-role">Rôle attribué à ce collaborateur</Label>
               <select id="user-single-role" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={selectedRole} onChange={(event) => setSelectedRole(event.target.value)}>
                 <option value="">Sélectionner un rôle</option>
-                {appRoles.filter((role) => role.actif !== false).map((role) => <option key={role.code} value={role.code}>{role.nom}</option>)}
+                {appRoles.map((role) => <option key={role.code} value={role.code}>{role.nom}</option>)}
               </select>
               <p className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">Chaque utilisateur conserve un seul rôle. Les accès complémentaires se règlent dans « Permissions individuelles » et ne créent pas de rôle supplémentaire.</p>
             </div>
