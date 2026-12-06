@@ -61,7 +61,7 @@ const getMailbox = async (client: any, userId: string, mailboxId?: string) => {
 const makeImap = (mailbox: Mailbox, password: string, host = mailbox.imap_host || MAIL_HOST) => new ImapFlow({
   host, port: Number(mailbox.imap_port || 993), secure: true,
   auth: { user: mailbox.email_address, pass: password },
-  logger: false, connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 30000,
+  logger: false, connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000,
   tls: { rejectUnauthorized: true, servername: MAIL_TLS_SERVERNAME, minVersion: "TLSv1.2" },
 });
 const imapErrorText = (error: any) => {
@@ -94,7 +94,7 @@ const makeSmtp = (mailbox: Pick<Mailbox, "email_address" | "smtp_port" | "smtp_s
   nodemailer.createTransport({
     host: MAIL_CONNECT_HOST, port: mailbox.smtp_port, secure: mailbox.smtp_secure,
     requireTLS: mailbox.smtp_port === 587,
-    connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000,
+    connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000,
     auth: { user: mailbox.email_address, pass: password },
     tls: { rejectUnauthorized: true, servername: MAIL_TLS_SERVERNAME, minVersion: "TLSv1.2" },
   });
@@ -260,7 +260,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         // La connexion réussie est fermée ci-dessous, après le test SMTP.
       }
       await closeImap(imapConnection.imap);
-      const smtpAttempts = [smtpPort, smtpPort === 465 ? 587 : 465];
+      const smtpAttempts = [smtpPort];
       const smtpErrors: string[] = [];
       let verifiedSmtpPort = 0;
       stage = "smtp-authentication";
@@ -274,7 +274,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           smtpErrors.push(`${port}: ${String(e?.message || e).slice(0, 180)}`);
         } finally { transport.close(); }
       }
-      if (!verifiedSmtpPort) return res.status(400).json({ error: `Connexion SMTP impossible sur les deux ports sécurisés. ${smtpErrors.join(" | ")}` });
+      if (!verifiedSmtpPort) return res.status(400).json({ error: `Connexion SMTP impossible sur le port ${smtpPort}. Vérifiez le port choisi ou essayez l’autre port sécurisé. ${smtpErrors.join(" | ")}` });
       const { data: profile } = await client.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
       stage = "credential-encryption";
       const encrypted = encryptPassword(password);

@@ -730,3 +730,10 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Migration appliquée sur Supabase : `20261204005925_public_signup_only_approved_job_positions.sql` (version distante `20261204005925`). La vue `v_public_signup_roles` conserve `security_invoker=true` et les 11 codes autorisés déjà en production ; le libellé `service_client` est harmonisé sur « Chargé Relation Client & Support ». Vérification avec le rôle PostgreSQL `anon` : 11 postes retournés, sans accès direct à `workspace_job_descriptions`. Aucun compte, profil, rôle ou fiche de poste n’est modifié.
 - Fichiers applicatifs : `src/pages/AgriCapitalConnect.tsx`, `src/pages/Workspace360.tsx`, `src/pages/WorkspaceOffice.tsx`, `src/components/workspace/UnifiedAgenda.tsx`, `src/pages/AccountRequest.tsx`.
 - Branche `fix/unified-calendar-workspace-tabs-20261204`, PR `#123` : fusionnée le 4 décembre 2026 (commit `7c77b21e59f34bffc7e4f190b6ca02df22299d76`). Contrôles TypeScript, tests, lint et build réussis. Déploiement Vercel de production `dpl_HDQQV6aWaf2HXfpAuZxey4sJqzzZ` : `READY`, domaines actifs `app.agricapital.ci` et `verify.agricapital.ci`.
+
+
+## Session et pièces jointes Mail professionnel — préparation 2.0.9
+
+- L'appel API du Mail professionnel renouvelle maintenant la session Supabase une seule fois lorsqu'une requête retourne HTTP 401, puis rejoue exactement la même opération avec le nouveau jeton. Les erreurs 403 (permissions) ne déclenchent pas de renouvellement ; aucune déconnexion forcée n'est ajoutée.
+- La session générale du CRM reste persistée dans `localStorage` avec renouvellement automatique. Une session révoquée ou un jeton de renouvellement invalide nécessite toujours une nouvelle authentification ; aucune session sécurisée ne peut être perpétuelle après révocation serveur.
+- Les pièces jointes sont validées avant téléversement : la limite par fichier et la limite cumulée sont distinguées dans le message utilisateur. La limite technique reste 10 Mio par message tant que la capacité maximale réelle du serveur SMTP n'a pas été vérifiée ; aucune augmentation arbitraire n'est appliquée.
