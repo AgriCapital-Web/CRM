@@ -182,4 +182,197 @@ as $function$
     );
 $function$;
 
+
+-- The role-management RPC now accepts exactly one role and contains no primary-role concept.
+create or replace function public.admin_set_user_role_authorized(
+  p_user_id uuid, p_role_code text, p_actor_user_id uuid
+) returns void
+language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_current_role text;
+  v_allowed boolean;
+begin
+  if p_user_id is null or p_actor_user_id is null or nullif(trim(p_role_code),'') is null then
+    raise exception 'Utilisateur, rôle et acteur obligatoires.' using errcode='22023';
+  end if;
+  if not (
+    private.crm_is_global_admin(p_actor_user_id)
+    or private.crm_user_has_role_permission(p_actor_user_id,'roles.manage_permissions')
+  ) then
+    raise exception 'Permission insuffisante pour attribuer un rôle.' using errcode='42501';
+  end if;
+  select ar.code into v_current_role
+  from public.app_roles ar
+  where ar.code=trim(p_role_code) and ar.actif is true;
+  if v_current_role is null then raise exception 'Rôle inconnu ou inactif.' using errcode='22023'; end if;
+  select public.user_can_assign_app_role(p_actor_user_id, v_current_role) into v_allowed;
+  if not coalesce(v_allowed,false) then raise exception 'Ce rôle ne peut pas être attribué par cet utilisateur.' using errcode='42501'; end if;
+  if exists(select 1 from public.user_roles ur where ur.user_id=p_user_id and lower(trim(ur.role)) in ('pdg','dg','super_admin','admin','administrateur','president','président'))
+     and not private.crm_is_global_admin(p_actor_user_id) then
+    raise exception 'Seule la direction exécutive peut modifier ce compte.' using errcode='42501';
+  end if;
+  select ur.role into v_current_role from public.user_roles ur where ur.user_id=p_user_id limit 1;
+  if v_current_role is not null then
+    if lower(trim(v_current_role))='pdg' and trim(p_role_code)<>'pdg' then
+      raise exception 'Le compte PDG est protégé.' using errcode='42501';
+    end if;
+    update public.user_roles set role=trim(p_role_code) where user_id=p_user_id;
+  else
+    insert into public.user_roles(user_id,role) values(p_user_id,trim(p_role_code));
+  end if;
+end;
+$function$;
+
+-- Legacy RPC names remain as strict one-role adapters during client rollout.
+create or replace function public.admin_set_user_roles_with_primary(
+  p_user_id uuid, p_roles text[], p_primary_role text
+) returns void
+language plpgsql security definer set search_path = ''
+as $function$
+begin
+  if p_roles is null or cardinality(p_roles) <> 1 then
+    raise exception 'Un seul rôle peut être attribué à un utilisateur.' using errcode='22023';
+  end if;
+  perform public.admin_set_user_role_authorized(p_user_id,p_roles[1],auth.uid());
+end;
+$function$;
+
+create or replace function public.admin_set_user_roles_with_primary_authorized(
+  p_user_id uuid, p_roles text[], p_primary_role text, p_actor_user_id uuid
+) returns void
+language plpgsql security definer set search_path = ''
+as $function$
+begin
+  if p_roles is null or cardinality(p_roles) <> 1 then
+    raise exception 'Un seul rôle peut être attribué à un utilisateur.' using errcode='22023';
+  end if;
+  perform public.admin_set_user_role_authorized(p_user_id,p_roles[1],p_actor_user_id);
+end;
+$function$;
+
+-- Geographic coverage now follows the user's single assigned role.
+create or replace function private.set_user_primary_zone_assignment(
+  p_user_id uuid, p_zone_type text, p_zone_id uuid, p_actor_user_id uuid
+) returns void
+language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_coverage text;
+  v_district_id uuid := null;
+  v_region_id uuid := null;
+begin
+  if p_actor_user_id is null or p_user_id is null then
+    raise exception 'Utilisateur cible et acteur authentifié obligatoires.' using errcode='42501';
+  end if;
+  if not (
+    private.crm_is_global_admin(p_actor_user_id)
+    or private.crm_user_has_role_permission(p_actor_user_id,'parametres.manage_geo')
+    or private.crm_user_has_role_permission(p_actor_user_id,'utilisateurs.create')
+    or private.crm_user_has_role_permission(p_actor_user_id,'utilisateurs.update')
+  ) then
+    raise exception 'Permission insuffisante pour modifier la couverture géographique.' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.profiles p where p.user_id=p_user_id) then
+    raise exception 'Profil cible introuvable.' using errcode='P0002';
+  end if;
+  select ar.niveau_couverture into v_coverage
+  from public.user_roles ur join public.app_roles ar on ar.code=ur.role and ar.actif is true
+  where ur.user_id=p_user_id limit 1;
+  v_coverage:=coalesce(v_coverage,'global');
+  if v_coverage='global' then
+    if p_zone_type is not null or p_zone_id is not null then
+      raise exception 'Ce rôle possède une couverture globale et ne doit pas recevoir de zone locale.' using errcode='22023';
+    end if;
+  else
+    if p_zone_type is distinct from v_coverage or p_zone_id is null then
+      raise exception 'La zone doit correspondre au niveau de couverture du rôle (%).',v_coverage using errcode='22023';
+    end if;
+    if p_zone_type='district' and not exists(select 1 from public.v_geo_districts d where d.id=p_zone_id and d.est_actif_effectif is true) then
+      raise exception 'District introuvable ou inactif.' using errcode='22023';
+    elsif p_zone_type='region' and not exists(select 1 from public.v_geo_regions r where r.id=p_zone_id and r.est_active_effectif is true) then
+      raise exception 'Région introuvable ou inactive.' using errcode='22023';
+    elsif p_zone_type='departement' and not exists(select 1 from public.v_geo_departements d where d.id=p_zone_id and d.est_actif_effectif is true) then
+      raise exception 'Département introuvable ou inactif.' using errcode='22023';
+    elsif p_zone_type='sous_prefecture' and not exists(select 1 from public.v_geo_sous_prefectures sp where sp.id=p_zone_id and sp.est_active_effective is true) then
+      raise exception 'Sous-préfecture introuvable ou inactive.' using errcode='22023';
+    elsif p_zone_type not in ('district','region','departement','sous_prefecture') then
+      raise exception 'Type de zone invalide.' using errcode='22023';
+    end if;
+  end if;
+  if p_zone_type='district' then
+    v_district_id:=p_zone_id;
+  elsif p_zone_type='region' then
+    v_region_id:=p_zone_id;
+    select r.district_id into v_district_id from public.v_geo_regions r where r.id=p_zone_id;
+  elsif p_zone_type='departement' then
+    select d.region_id into v_region_id from public.v_geo_departements d where d.id=p_zone_id;
+    select r.district_id into v_district_id from public.v_geo_regions r where r.id=v_region_id;
+  elsif p_zone_type='sous_prefecture' then
+    select d.region_id into v_region_id from public.v_geo_sous_prefectures sp
+    join public.v_geo_departements d on d.id=sp.departement_id where sp.id=p_zone_id;
+    select r.district_id into v_district_id from public.v_geo_regions r where r.id=v_region_id;
+  end if;
+  delete from public.zone_assignments where user_id=p_user_id;
+  if p_zone_type is not null then
+    insert into public.zone_assignments(user_id,zone_type,zone_id,created_by)
+    values(p_user_id,p_zone_type,p_zone_id,p_actor_user_id);
+  end if;
+  perform set_config('app.internal_coverage_sync','true',true);
+  update public.profiles set district_id=v_district_id,region_id=v_region_id where user_id=p_user_id;
+  perform set_config('app.internal_coverage_sync','false',true);
+end;
+$function$;
+
+create or replace function public.admin_assign_requested_user_zone(
+  p_user_id uuid, p_role_code text, p_district_id uuid, p_region_id uuid,
+  p_departement_geo_id uuid, p_sous_prefecture_id uuid, p_actor_user_id uuid
+) returns void
+language plpgsql security definer set search_path = ''
+as $function$
+declare v_coverage text; v_zone_id uuid;
+begin
+  select ar.niveau_couverture into v_coverage from public.app_roles ar
+  where ar.code=p_role_code and ar.actif is true;
+  if v_coverage is null then raise exception 'Rôle attribué introuvable ou inactif.' using errcode='22023'; end if;
+  if not exists(select 1 from public.user_roles ur where ur.user_id=p_user_id and ur.role=p_role_code) then
+    raise exception 'Le rôle demandé ne correspond pas au rôle attribué.' using errcode='42501';
+  end if;
+  v_zone_id:=case v_coverage when 'district' then p_district_id when 'region' then p_region_id
+    when 'departement' then p_departement_geo_id when 'sous_prefecture' then p_sous_prefecture_id else null end;
+  perform private.set_user_primary_zone_assignment(p_user_id,case when v_coverage='global' then null else v_coverage end,v_zone_id,p_actor_user_id);
+end;
+$function$;
+
+create or replace function public.decision_center_normalize_target()
+returns trigger language plpgsql security definer set search_path = 'public','auth'
+as $function$
+declare target_profile public.profiles%rowtype; target_role text;
+begin
+  if new.target_user_id is null then
+    new.target_role_code:=null; new.department_scope:=null; new.region_scope_id:=null;
+    new.district_scope_id:=null; new.visibility_scope:='executive'; return new;
+  end if;
+  if new.target_user_id=new.created_by and not public.decision_center_is_pdg() then
+    raise exception 'Une proposition ciblant son propre auteur doit être créée par la direction exécutive.';
+  end if;
+  select * into target_profile from public.profiles where user_id=new.target_user_id limit 1;
+  if not found then raise exception 'La personne ciblée doit correspondre à un profil interne actif.'; end if;
+  select role into target_role from public.user_roles where user_id=new.target_user_id limit 1;
+  new.target_role_code:=target_role; new.department_scope:=target_profile.departement;
+  new.region_scope_id:=target_profile.region_id; new.district_scope_id:=target_profile.district_id;
+  if new.visibility_scope not in ('targeted','team','department','national') then new.visibility_scope:='executive'; end if;
+  return new;
+end;
+$function$;
+
+-- Assigning a job description must never create a second application role.
+create or replace function public.workspace_sync_job_assignment_role()
+returns trigger language plpgsql security definer set search_path = 'public','pg_temp'
+as $function$
+begin
+  return new;
+end;
+$function$;
+
 commit;
