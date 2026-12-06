@@ -23,7 +23,7 @@ const profileMailName = (person: any) => {
   const firstNames = String(person?.prenoms || "").trim().split(/\s+/).filter(Boolean);
   const fullParts = String(person?.nom_complet || "").trim().split(/\s+/).filter(Boolean);
   const lastFirstName = firstNames.at(-1) || fullParts.at(-2) || fullParts.at(-1) || "AgriCapital";
-  const surname = String(person?.nom || fullParts.at(-1) || "").trim().toLocaleUpperCase("fr-FR");
+  const surname = String(person?.nom || (fullParts.length > 1 ? fullParts.at(-1) : "") || "").trim().toLocaleUpperCase("fr-FR");
   return surname ? lastFirstName + " " + surname : String(person?.nom_complet || lastFirstName);
 };
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
