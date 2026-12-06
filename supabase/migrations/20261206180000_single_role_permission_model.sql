@@ -1159,4 +1159,88 @@ begin
 end;
 $portfolio_permission_migration$;
 
+
+create or replace function public.internal_create_meeting(
+  p_title text,p_description text,p_agenda text,p_starts_at timestamptz,p_ends_at timestamptz,
+  p_provider_room_id text,p_join_url text,p_participant_profile_ids uuid[]
+) returns table(id uuid,title text,description text,agenda text,starts_at timestamptz,ends_at timestamptz,status text,provider text,join_url text,created_by_profile_id uuid)
+language plpgsql security definer set search_path='public','pg_temp'
+as $function$
+declare v_profile_id uuid:=public.internal_current_profile_id(); v_meeting_id uuid; v_targets uuid[];
+begin
+  if v_profile_id is null or auth.uid() is null then raise exception 'Profil utilisateur actif introuvable.' using errcode='42501'; end if;
+  if not private.crm_user_has_role_permission(auth.uid(),'messagerie.create_meetings') then
+    raise exception 'Vous ne disposez pas de la permission de créer des réunions.' using errcode='42501';
+  end if;
+  if nullif(trim(p_title),'') is null then raise exception 'Le titre de la réunion est obligatoire.'; end if;
+  if p_starts_at is null or p_ends_at is null or p_ends_at<=p_starts_at then raise exception 'Les horaires de la réunion sont invalides.'; end if;
+  select array_agg(distinct target_id) into v_targets
+  from unnest(coalesce(p_participant_profile_ids,'{}'::uuid[])||array[v_profile_id]) as u(target_id);
+  if cardinality(coalesce(v_targets,'{}'::uuid[]))>1
+    and not private.crm_user_has_role_permission(auth.uid(),'messagerie.manage_participants') then
+    raise exception 'Vous ne disposez pas de la permission d''inviter des participants.' using errcode='42501';
+  end if;
+  if exists(select 1 from unnest(v_targets) as u(target_id)
+    where not exists(select 1 from public.profiles p where p.id=u.target_id and coalesce(p.actif,false)=true and p.user_id is not null)) then
+    raise exception 'Un participant sélectionné est inactif ou indisponible.';
+  end if;
+  insert into public.internal_meetings(title,description,agenda,starts_at,ends_at,provider,provider_room_id,join_url,created_by_profile_id)
+  values(trim(p_title),nullif(trim(p_description),''),nullif(trim(p_agenda),''),p_starts_at,p_ends_at,'external',nullif(p_provider_room_id,''),nullif(p_join_url,''),v_profile_id)
+  returning internal_meetings.id into v_meeting_id;
+  insert into public.internal_meeting_participants(meeting_id,profile_id,participant_role,response)
+  select v_meeting_id,u.target_id,case when u.target_id=v_profile_id then 'host' else 'participant' end,case when u.target_id=v_profile_id then 'accepted' else 'pending' end
+  from unnest(v_targets) as u(target_id);
+  return query select m.id,m.title,m.description,m.agenda,m.starts_at,m.ends_at,m.status,m.provider,m.join_url,m.created_by_profile_id
+    from public.internal_meetings m where m.id=v_meeting_id;
+end;
+$function$;
+
+create or replace function public.internal_update_meeting(
+  p_meeting_id uuid,p_title text,p_description text,p_agenda text,p_starts_at timestamptz,p_ends_at timestamptz
+) returns public.internal_meetings
+language plpgsql security definer set search_path='public','pg_temp'
+as $function$
+declare v_profile_id uuid:=public.internal_current_profile_id(); v_meeting public.internal_meetings%rowtype;
+begin
+  if auth.uid() is null or v_profile_id is null then raise exception 'Authentification requise.'; end if;
+  if nullif(trim(p_title),'') is null then raise exception 'Le titre de la réunion est obligatoire.'; end if;
+  if p_starts_at is null or p_ends_at is null or p_ends_at<=p_starts_at then raise exception 'Les horaires de la réunion sont invalides.'; end if;
+  select * into v_meeting from public.internal_meetings where id=p_meeting_id for update;
+  if not found then raise exception 'Réunion introuvable.'; end if;
+  if v_meeting.created_by_profile_id is distinct from v_profile_id
+    and not private.crm_user_has_role_permission(auth.uid(),'messagerie.manage_meetings') then
+    raise exception 'Seul le créateur ou un gestionnaire des réunions peut modifier cette réunion.' using errcode='42501';
+  end if;
+  if v_meeting.status='cancelled' then raise exception 'Une réunion annulée ne peut pas être modifiée.'; end if;
+  update public.internal_meetings set title=trim(p_title),description=nullif(trim(p_description),''),
+    agenda=nullif(trim(p_agenda),''),starts_at=p_starts_at,ends_at=p_ends_at,updated_at=now()
+  where id=p_meeting_id returning * into v_meeting;
+  return v_meeting;
+end;
+$function$;
+
+create or replace function public.workspace_create_external_meeting_invite(
+  p_meeting_id uuid,p_token_hash text,p_invitee_email text default null,p_invitee_name text default null,
+  p_expires_at timestamptz default (now()+interval '24 hours')
+) returns uuid
+language plpgsql security definer set search_path='public','pg_temp'
+as $function$
+declare v_id uuid; v_profile_id uuid:=public.internal_current_profile_id();
+begin
+  if auth.uid() is null or v_profile_id is null then raise exception 'Authentification requise.'; end if;
+  if not private.crm_user_has_role_permission(auth.uid(),'messagerie.manage_participants') then
+    raise exception 'Vous ne disposez pas de la permission d''inviter un participant externe.' using errcode='42501';
+  end if;
+  if length(coalesce(p_token_hash,''))<40 or length(p_token_hash)>128 then raise exception 'Jeton d''invitation invalide'; end if;
+  if p_expires_at<=now() or p_expires_at>now()+interval '30 days' then raise exception 'La validité du lien doit être comprise entre maintenant et 30 jours'; end if;
+  if not exists(select 1 from public.internal_meetings m where m.id=p_meeting_id
+    and (m.created_by_profile_id=v_profile_id or private.crm_user_has_role_permission(auth.uid(),'messagerie.manage_meetings'))) then
+    raise exception 'Réunion introuvable ou accès insuffisant'; end if;
+  insert into public.internal_external_meeting_invites(meeting_id,token_hash,invitee_email,invitee_name,expires_at,max_uses,created_by_profile_id)
+  values(p_meeting_id,p_token_hash,nullif(trim(p_invitee_email),''),nullif(trim(p_invitee_name),''),p_expires_at,20,v_profile_id)
+  returning id into v_id;
+  return v_id;
+end;
+$function$;
+
 commit;
