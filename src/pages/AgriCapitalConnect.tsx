@@ -44,16 +44,17 @@ export default function AgriCapitalConnect() {
   const { profile } = useAuth();
   const { can } = usePermissions();
   const canViewMessaging = can("messagerie.view");
+  const canViewMail = can("mail_professionnel.view");
   const canSendMessages = can("messagerie.send");
   const canCreateMeetings = can("messagerie.create_meetings");
   const canManageParticipants = can("messagerie.manage_participants");
   const canManageAllMeetings = can("messagerie.manage_meetings");
   const profileId = profile?.id as string | undefined;
   const initialModule = searchParams.get("module");
-  const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "mail" && !canViewMessaging ? null : initialModule === "workspace" ? "organisation" : initialModule;
-  const defaultModule = canViewMessaging ? "activities" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation";
+  const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "mail" && !canViewMail ? null : initialModule === "workspace" ? "organisation" : initialModule;
+  const defaultModule = canViewMessaging ? "activities" : canViewMail ? "mail" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation";
   const [tab, setTab] = useState(normalizedInitialModule || defaultModule);
-  useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "mail" && !canViewMessaging ? null : requested === "meetings" ? "activities" : requested === "workspace" ? "organisation" : requested; setTab(module || defaultModule); }, [searchParams, canViewMessaging, defaultModule]);
+  useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "mail" && !canViewMail ? null : requested === "meetings" ? "activities" : requested === "workspace" ? "organisation" : requested; setTab(module || defaultModule); }, [searchParams, canViewMessaging, canViewMail, defaultModule]);
   const changeTab = (value: string) => { setTab(value); setSearchParams({ module: value }); };
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -372,7 +373,7 @@ export default function AgriCapitalConnect() {
 
   };
 
-  if (!canViewMessaging && !can("finance.view") && !can("documents.view") && !can("decision_center.view")) {
+  if (!canViewMessaging && !canViewMail && !can("finance.view") && !can("documents.view") && !can("decision_center.view")) {
     return <ProtectedRoute><MainLayout><Card><CardContent className="p-6 text-center">Accès non autorisé.</CardContent></Card></MainLayout></ProtectedRoute>;
   }
 
@@ -390,12 +391,12 @@ export default function AgriCapitalConnect() {
                 <TabsTrigger value="organisation" aria-label="Organisation" title="Organisation" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Users className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Organisation</span></TabsTrigger>
                 <TabsTrigger value="rh" aria-label="Suivi RH" title="Suivi RH" className="h-10 min-w-10 shrink-0 gap-2 px-3"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Suivi RH</span></TabsTrigger>
               </>}
-              {canViewMessaging && <TabsTrigger value="mail" aria-label="Messagerie interne" title="Messagerie interne" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Mail className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Messagerie interne</span></TabsTrigger>}
+              {canViewMail && <TabsTrigger value="mail" aria-label="Mail professionnel" title="Mail professionnel" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Mail className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Mail professionnel</span></TabsTrigger>}
               {can("documents.view") && <TabsTrigger value="documents" aria-label="Documents et édition" title="Documents et édition" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Files className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Documents & édition</span></TabsTrigger>}
               {can("finance.view") && <TabsTrigger value="budgets" aria-label="Planification et budgets" title="Planification et budgets" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Files className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Planification & budgets</span></TabsTrigger>}
               {can("decision_center.view") && <TabsTrigger value="intelligence" aria-label="Centre de décision" title="Centre de décision" className="h-10 min-w-10 shrink-0 gap-2 px-3"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Centre de décision</span></TabsTrigger>}
             </TabsList>
-            {canViewMessaging && <TabsContent value="mail" className="mt-3 min-w-0"><EmailProfessional embedded /></TabsContent>}
+            {canViewMail && <TabsContent value="mail" className="mt-3 min-w-0"><EmailProfessional embedded /></TabsContent>}
 
             <TabsContent value="activities" className="mt-3 min-w-0 space-y-3">
 
