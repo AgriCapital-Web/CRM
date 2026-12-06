@@ -18,7 +18,7 @@ type Mailbox = {
   imap_host: string; imap_port: number; smtp_host: string; smtp_port: number; smtp_secure: boolean;
   password_ciphertext: string; password_iv: string; password_tag: string; signature_html: string;
 };
-type AttachmentInput = { filename: string; contentType?: string; contentBase64: string; cid?: string };
+type AttachmentInput = { filename: string; contentType?: string; contentBase64?: string; storagePath?: string; signedUrl?: string; size?: number; cid?: string };
 
 const sanitize = (html: string) => sanitizeMailHtml(html);
 const parseBody = (body: unknown): any => {
@@ -117,16 +117,34 @@ const getSenderName = async (client: any, userId: string) => {
   if (error) throw error;
   return senderNameFor(data);
 };
-const attachmentsForSend = (items: AttachmentInput[] = []) => {
+const prepareAttachments = async (client: any, userId: string, items: AttachmentInput[] = []) => {
   let total = 0;
-  return items.map((item) => {
-    const content = Buffer.from(item.contentBase64 || "", "base64");
+  const prepared: AttachmentInput[] = [];
+  for (const item of items) {
+    const filename = String(item.filename || "").replace(/[\\r\\n]/g, "").slice(0, 180);
+    if (!filename) throw new Error("Une pièce jointe n’a pas de nom de fichier valide.");
+    const contentType = String(item.contentType || "application/octet-stream").slice(0, 160);
+    if (item.storagePath) {
+      const path = String(item.storagePath);
+      if (!path.startsWith(`${userId}/`) || path.includes("..") || path.startsWith("/")) throw new Error("Une pièce jointe ne correspond pas à votre espace de stockage.");
+      const size = Number(item.size || 0);
+      if (!Number.isFinite(size) || size <= 0) throw new Error("Taille de pièce jointe invalide.");
+      total += size;
+      if (total > MAX_ATTACHMENT_BYTES) throw new Error("Les pièces jointes ne doivent pas dépasser 10 Mo au total.");
+      const { data, error } = await client.storage.from("mail-attachments").createSignedUrl(path, 31536000);
+      if (error || !data?.signedUrl) throw new Error("Une pièce jointe n’est plus accessible. Ajoutez-la de nouveau.");
+      prepared.push({ filename, contentType, size, storagePath: path, signedUrl: data.signedUrl });
+      continue;
+    }
+    const content = Buffer.from(String(item.contentBase64 || ""), "base64");
     total += content.length;
-    if (!item.filename || total > MAX_ATTACHMENT_BYTES) throw new Error("Les pièces jointes ne doivent pas dépasser 10 Mo au total.");
+    if (!content.length || total > MAX_ATTACHMENT_BYTES) throw new Error("Les pièces jointes ne doivent pas dépasser 10 Mo au total.");
     const cid = item.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(item.cid) ? item.cid : undefined;
-    return { filename: item.filename.replace(/[\r\n]/g, "").slice(0, 180), content, contentType: item.contentType || "application/octet-stream", ...(cid ? { cid, contentDisposition: "inline" } : {}) };
-  });
+    prepared.push({ filename, contentType, contentBase64: content.toString("base64"), size: content.length, ...(cid ? { cid } : {}) });
+  }
+  return prepared;
 };
+
 const profilePhotoPath = (value: string) => {
   const clean = value.split("?")[0];
   const marker = "/photos-profils/";
@@ -253,7 +271,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
       const payload = { owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: emails(body.to), cc_addresses: emails(body.cc), bcc_addresses: emails(body.bcc),
         subject: String(body.subject || "").slice(0, 500), html_body: sanitize(String(body.html || "")), text_body: String(body.text || "").slice(0, 100000),
-        attachments: Array.isArray(body.attachments) ? body.attachments : [], updated_at: new Date().toISOString() };
+        attachments: await prepareAttachments(client, user.id, Array.isArray(body.attachments) ? body.attachments : []), updated_at: new Date().toISOString() };
       const query = body.id ? client.from("mail_drafts").update(payload).eq("id", String(body.id)).eq("owner_user_id", user.id) : client.from("mail_drafts").insert(payload);
       const { data, error } = await query.select("id,subject,updated_at").single();
       if (error) throw error;
@@ -281,6 +299,41 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ messages: data || [] });
     }
 
+    if (action === "sent" || action === "failed") {
+      const status = action === "sent" ? "sent" : "failed";
+      const { data, error } = await client.from("mail_scheduled_messages")
+        .select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,send_at,status,sent_at,error_message,created_at,retry_of")
+        .eq("owner_user_id", user.id).eq("status", status)
+        .order(action === "sent" ? "sent_at" : "created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return res.status(200).json({ messages: data || [] });
+    }
+
+    if (action === "retry") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+      const { data: original, error: originalError } = await client.from("mail_scheduled_messages")
+        .select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,status")
+        .eq("id", String(body.id || "")).eq("owner_user_id", user.id).in("status", ["sent", "failed"]).maybeSingle();
+      if (originalError) throw originalError;
+      if (!original) return res.status(404).json({ error: "Ce message n’est plus disponible pour une relance." });
+      const { data: activeRetry, error: retryLookupError } = await client.from("mail_scheduled_messages")
+        .select("id").eq("retry_of", original.id).in("status", ["scheduled", "processing"]).maybeSingle();
+      if (retryLookupError) throw retryLookupError;
+      if (activeRetry) return res.status(409).json({ error: "Une relance de ce message est déjà en attente." });
+      const attachments = await prepareAttachments(client, user.id, Array.isArray(original.attachments) ? original.attachments : []);
+      const { data: retry, error } = await client.from("mail_scheduled_messages").insert({
+        owner_user_id: user.id, mailbox_id: original.mailbox_id, to_addresses: original.to_addresses,
+        cc_addresses: original.cc_addresses, bcc_addresses: original.bcc_addresses, subject: original.subject,
+        html_body: original.html_body, text_body: original.text_body, attachments,
+        send_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(), status: "scheduled", retry_of: original.id,
+      }).select("id,send_at,status").single();
+      if (error) {
+        if (error.code === "23505") return res.status(409).json({ error: "Une relance de ce message est déjà en attente." });
+        throw error;
+      }
+      return res.status(200).json({ scheduled: retry, queued: true, undoUntil: retry.send_at });
+    }
+
     if (action === "cancel-scheduled") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const { data, error } = await client.from("mail_scheduled_messages").update({ status: "cancelled", updated_at: new Date().toISOString() })
@@ -302,9 +355,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!row) return res.status(409).json({ error: "Ce message n’est plus modifiable : la fenêtre de cinq minutes est terminée." });
       const html = sanitize(String(body.html || ""));
       const resolved = await resolveSignaturePhoto(client, user.id, html);
-      const attachments = [...(Array.isArray(body.attachments) ? body.attachments : [])].filter((item: any) => item?.cid !== "agricapital-profile-photo") as AttachmentInput[];
-      if (resolved.attachment) attachments.push(resolved.attachment);
-      attachmentsForSend(attachments);
+      const attachments = await prepareAttachments(client, user.id, [
+        ...(Array.isArray(body.attachments) ? body.attachments : []).filter((item: any) => item?.cid !== "agricapital-profile-photo"),
+        ...(resolved.attachment ? [resolved.attachment] : []),
+      ]);
       const { error } = await client.from("mail_scheduled_messages").update({
         mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc, subject,
         html_body: sanitize(resolved.html), text_body: String(body.text || "").slice(0, 100000),
@@ -324,9 +378,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const html = sanitize(String(body.html || ""));
       const resolvedSignature = await resolveSignaturePhoto(client, user.id, html);
       const finalHtml = sanitize(resolvedSignature.html);
-      const attachmentInputs = [...(Array.isArray(body.attachments) ? body.attachments : [])].filter((item: any) => item?.cid !== "agricapital-profile-photo") as AttachmentInput[];
-      if (resolvedSignature.attachment) attachmentInputs.push(resolvedSignature.attachment);
-      attachmentsForSend(attachmentInputs);
+      const attachmentInputs = await prepareAttachments(client, user.id, [
+        ...(Array.isArray(body.attachments) ? body.attachments : []).filter((item: any) => item?.cid !== "agricapital-profile-photo"),
+        ...(resolvedSignature.attachment ? [resolvedSignature.attachment] : []),
+      ]);
       const textBody = String(body.text || "").slice(0, 100000);
       const sendAt = action === "send" ? new Date(Date.now() + 5 * 60 * 1000) : new Date(String(body.sendAt || ""));
       if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
@@ -404,14 +459,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const start = Math.max(1, messageCount - 39);
           const messages: any[] = [];
           if (messageCount > 0) {
-            for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, source: true })) {
+            for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true })) {
               if (!item) continue;
-              const parsed = item.source ? await simpleParser(item.source) : null;
-              const snippet = String(parsed?.text || "").replace(/\s+/g, " ").trim().slice(0, 220);
-              const rawDate = item.internalDate || item.envelope?.date || parsed?.date || new Date();
+              const snippet = String(item.envelope?.subject || "").trim().slice(0, 220);
+              const rawDate = item.internalDate || item.envelope?.date || new Date();
               const messageDate = rawDate instanceof Date ? rawDate : new Date(rawDate);
-              messages.push({ uid: item.uid, subject: item.envelope?.subject || parsed?.subject || "(Sans objet)",
-                from: addressText(parsed?.from) || addressText(item.envelope?.from), to: addressText(parsed?.to) || addressText(item.envelope?.to), cc: addressText(parsed?.cc) || addressText(item.envelope?.cc), date: messageDate.toISOString(),
+              messages.push({ uid: item.uid, subject: item.envelope?.subject || "(Sans objet)",
+                from: addressText(item.envelope?.from), to: addressText(item.envelope?.to), cc: addressText(item.envelope?.cc), date: messageDate.toISOString(),
                 snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []) });
             }
           }
@@ -425,10 +479,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (!item || !item.source) return res.status(404).json({ error: "Message introuvable." });
           const parsed = await simpleParser(item.source);
           await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
-          const parsedAttachments = (parsed.attachments || []).map((a: any) => ({
-            filename: a.filename || "piece-jointe", contentType: a.contentType || "application/octet-stream",
-            size: a.size || a.content?.length || 0, contentBase64: a.content && a.content.length <= 5 * 1024 * 1024 ? a.content.toString("base64") : null,
-          }));
+          const parsedAttachments = [];
+          for (const attachment of parsed.attachments || []) {
+            const filename = String(attachment.filename || "piece-jointe").replace(/[\\r\\n]/g, "").slice(0, 180);
+            const content = attachment.content;
+            let downloadUrl: string | null = null;
+            if (content?.length && content.length <= MAX_ATTACHMENT_BYTES) {
+              const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
+              const path = `${user.id}/${mailbox.id}/received/${uid}/${randomBytes(8).toString("hex")}-${safeName}`;
+              const { error: uploadError } = await client.storage.from("mail-attachments").upload(path, content, {
+                contentType: attachment.contentType || "application/octet-stream", upsert: false,
+              });
+              if (!uploadError) {
+                const { data: signed, error: signedError } = await client.storage.from("mail-attachments").createSignedUrl(path, 3600);
+                if (!signedError) downloadUrl = signed?.signedUrl || null;
+              }
+            }
+            parsedAttachments.push({
+              filename, contentType: attachment.contentType || "application/octet-stream",
+              size: attachment.size || content?.length || 0, contentBase64: null, downloadUrl,
+            });
+          }
           const html = sanitize(parsed.html || parsed.textAsHtml || `<pre>${String(parsed.text || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</pre>`);
           return res.status(200).json({ message: { uid, subject: parsed.subject || item.envelope?.subject || "(Sans objet)",
             from: addressText(parsed.from) || addressText(item.envelope?.from), to: addressText(parsed.to) || addressText(item.envelope?.to),
