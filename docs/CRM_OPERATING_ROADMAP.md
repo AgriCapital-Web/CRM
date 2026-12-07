@@ -1,9 +1,88 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 7 décembre 2026 — préparation 2.1.5**  
+**Dernière mise à jour : 7 décembre 2026 — préparation 2.1.6**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
+
+## Intervention du 7 décembre 2026 — reprise globale de Mon espace, finances, stabilité, appels et agenda (préparation 2.1.6)
+
+**État initial vérifié :** la branche `main` est au commit `621b92d531850b162802a4aeb73f67ad098367b8`, PR #146 est fusionnée et la production Vercel correspondante est `READY` en version 2.1.5. La PR #146 a introduit le budget personnel, les allocations et transferts, mais son état livré ne satisfait pas encore l'ensemble des exigences détaillées ci-dessous. La migration `20261207120000_finance_expense_approval_workflow.sql` et les migrations de budget personnel du 7 décembre existent déjà ; elles doivent être auditées avant toute nouvelle migration, sans doublon ni régression.
+
+**Règle d'exécution pour cette intervention :** conserver toutes les décisions antérieures encore valides ; travailler dans une seule branche de livraison ; actualiser la présente feuille de route avant l'implémentation ; ne pas lancer de déploiement intermédiaire ; regrouper les corrections et migrations dans un seul lot ; exécuter les tests, contrôles de sécurité/RLS et vérifications de données ; effectuer une seule fusion vers `main`, puis un seul déploiement de production ; ne déclarer terminé qu'après statut Vercel `READY` et vérification de la version réellement servie.
+
+### A. Mon espace — navigation et profil
+- [ ] Remplacer les onglets actuels par trois sous-pages distinctes : **Mon profil**, **Budget personnel** et **Ma carte professionnelle**.
+- [ ] Retirer entièrement l'affichage de la carte professionnelle de la page Mon profil. La sous-page Ma carte professionnelle affiche simultanément le recto et le verso de la carte, avec les actions autorisées de consultation/impression/téléchargement.
+- [ ] Maintenir les paramètres de sécurité et la modification du mot de passe exclusivement dans Mon profil ; aucune section Sécurité ou modification du mot de passe dans Budget personnel.
+- [ ] Corriger le responsive de tous les champs du profil : aucun chevauchement ni débordement ; pièces d'identité recto et verso sur une même ligne lorsque l'espace le permet, y compris sur mobile avec adaptation compacte.
+- [ ] Réorganiser la personne à contacter en cas d'urgence : sur ordinateur, nom/prénoms, téléphone 1 et téléversement de la photo sur une même ligne ; téléphone 2 et e-mail facultatif sur la ligne suivante. Sur mobile, deux champs par ligne lorsque la largeur le permet, avec tailles compactes et sans champs démesurément longs.
+- [ ] Vérifier l'enregistrement, le rechargement et l'affichage des photos, pièces recto/verso et coordonnées d'urgence.
+
+### B. Budget personnel — interface, indicateurs et tableaux
+- [ ] Renommer l'entrée « Mes dépenses » en **Mon budget** et conserver le libellé de sous-page **Budget personnel**.
+- [ ] Placer les actions principales en haut de page, jamais en pied de page. Le bouton de demande de dépense porte exactement le libellé **Soumettre une dépense**.
+- [ ] Refaire les indicateurs sur le modèle des composants modernes et responsifs du tableau de bord : cartes compactes, chiffres lisibles, graphiques utiles, barres de progression et jauges circulaires/anneaux. Sur ordinateur, une seule ligne d'indicateurs ; sur mobile, grille compacte de trois colonnes, adaptée à la hauteur disponible.
+- [ ] Corriger les sources de données et les calculs de chaque indicateur ; afficher les montants, cumuls, soldes et statuts issus des données réelles, sans valeurs simulées ni agrégations incohérentes.
+- [ ] Présenter exactement deux tableaux métier compacts : **Mes dépenses personnelles** (et non « Mes dépenses comptabilisées ») et le tableau des mouvements budgétaires (allocations/transferts). Ne pas remplacer le second tableau par une simple liste de cartes.
+- [ ] Limiter l'affichage initial à cinq lignes par tableau sur ordinateur comme sur mobile. Pas de défilement vertical de page imposé pour consulter la totalité des listes ; les autres lignes sont retrouvées par recherche et pagination/filtrage dans le tableau.
+- [ ] Ajouter à chaque tableau une recherche dynamique multicritère, insensible aux accents et adaptée aux champs disponibles (date/période, catégorie/type, description/motif, montant, statut, émetteur/bénéficiaire). Utiliser le composant partagé de tableau et ses fonctions natives de recherche, export et pagination.
+- [ ] Garder la page compacte : réduire espacements, hauteurs de cartes, marges et tableaux ; aucune carte d'indicateur étalée sur plusieurs rangées sur ordinateur.
+
+### C. Soumission d'une dépense — formulaire et workflow comptable
+- [ ] Supprimer le formulaire actuel de « nouvelle demande de dépense » de Mon budget.
+- [ ] Le bouton **Soumettre une dépense** ouvre le même composant et le même formulaire de sortie que celui utilisé dans **Finances et Comptabilité** : mêmes champs, catégories, listes déroulantes, cases à cocher, validations conditionnelles, pièces justificatives, comportements et règles de saisie. Ne pas recréer un formulaire parallèle.
+- [ ] Réutiliser le composant partagé de formulaire de sortie ; seule la destination du traitement diffère : depuis Budget personnel, la saisie crée une demande soumise au workflow, sans écriture directe dans les finances effectives.
+- [ ] Respecter le circuit de validation hiérarchique défini dans le CRM, puis la validation finale du comptable. Tant que toutes les validations requises ne sont pas obtenues, la dépense reste une demande/en attente et ne doit apparaître ni dans le livre comptable, ni dans le journal des dépenses, ni dans le journal financier effectif.
+- [ ] Après validation comptable uniquement, déclencher une seule comptabilisation atomique dans les écritures et journaux concernés, sans doublon, avec justificatif et lien de traçabilité.
+- [ ] Auditer les migrations et RPC existantes du workflow avant de les modifier ; préserver les permissions, contrôles de hiérarchie, RLS et triggers. Ajouter une migration uniquement si un manque de schéma ou de logique est démontré.
+
+### D. Transmettre un budget
+- [ ] Le formulaire **Transmettre un budget** permet de sélectionner un collaborateur dans une liste déroulante alimentée par les profils actifs et visibles selon les permissions.
+- [ ] Le champ bénéficiaire combine recherche textuelle et liste déroulante pour retrouver rapidement un collaborateur.
+- [ ] Ajouter un téléversement de justificatif au transfert budgétaire (fichier associé au mouvement, avec stockage privé et contrôle d'accès).
+- [ ] Ajouter le moyen de transfert obligatoire : **Espèces**, **Virement bancaire** ou **Mobile Money** ; conserver la référence de transaction lorsqu'elle est fournie.
+- [ ] Conserver montant, motif, période si applicable, identité de l'émetteur, bénéficiaire, justificatif, moyen de transfert, statut d'acceptation et historique.
+- [ ] Un transfert soumis ne devient pas automatiquement une dépense comptabilisée. Respecter l'acceptation explicite du bénéficiaire et les règles de rapprochement du budget ; aucun mouvement ne doit être comptabilisé deux fois.
+
+### E. Traçabilité et permissions
+- [ ] Retirer les blocs et widgets de traçabilité/historique global de toutes les pages métier et de tous les tableaux de bord où ils sont affichés transversalement.
+- [ ] Conserver la traçabilité détaillée uniquement dans **Paramètres → Traçabilité**, sous réserve de la permission `parametres.view_audit` et des permissions de détail déjà définies.
+- [ ] Corriger le chargement de l'historique, les erreurs « Traçabilité indisponible » et les accès RPC/RLS ; vérifier avec un compte autorisé et un compte non autorisé.
+- [ ] Ne pas exposer les détails sensibles dans les résumés globaux ; conserver les détails dans l'historique protégé et paginé.
+
+### F. Stabilité et chargement de toutes les pages
+- [ ] Auditer l'ensemble des routes et modules pour identifier les chargements infinis, requêtes bloquées, erreurs silencieuses, erreurs RLS, RPC manquantes, appels API défaillants et états de chargement jamais terminés.
+- [ ] Inclure explicitement **Système**, les modules API et AcreMap/AcreMapport (selon le libellé réel de l'interface), ainsi que les pages de Paramètres, finances, profil, agenda et espaces de travail.
+- [ ] Ajouter des états de chargement, d'erreur, de nouvelle tentative et d'absence de données cohérents ; terminer les états de chargement dans tous les chemins de succès et d'erreur.
+- [ ] Contrôler les appels réseau et journaux runtime de production, les RPC et fonctions Edge, les droits Data API, les permissions et les politiques RLS. Corriger la cause racine plutôt que masquer les erreurs.
+- [ ] Vérifier les parcours avec des profils et rôles différents, sans contourner RLS ni fabriquer de session.
+
+### G. AgriCapital 360 — appels entrants
+- [ ] Vérifier le signal d'appel entrant déjà introduit en 2.1.5 et rendre la sonnerie réellement audible sur l'appareil du destinataire, pas seulement une notification visuelle ou un changement d'état.
+- [ ] À réception d'un appel, afficher l'écran d'appel entrant avec les actions **Décrocher** et **Refuser** ; permettre au destinataire de décrocher normalement et rejoindre la même session WebRTC.
+- [ ] Vérifier les appels collaborateur-à-collaborateur, les appels initiés depuis les réunions et les appels clients concernés, selon les parcours effectivement pris en charge.
+- [ ] Gérer les autorisations audio, les politiques de lecture automatique des navigateurs, la PWA au premier plan/arrière-plan, le réveil de l'interface, les appels expirés/annulés et l'arrêt de la sonnerie après réponse/refus.
+- [ ] Effectuer des tests réels avec deux appareils distincts : sonnerie audible chez le destinataire, acceptation, refus, audio bidirectionnel et arrêt de sonnerie sur tous les appareils.
+
+### H. Agenda et pilotage — calendrier mobile
+- [ ] Maintenir une couleur distincte et cohérente pour chaque type : réunion, événement, disponibilité et tâche.
+- [ ] Faire apparaître ces couleurs sous forme de marqueurs visibles dans les cellules de chaque jour sur mobile, pas uniquement dans le détail ou la vue ordinateur.
+- [ ] Conserver une légende lisible et les mêmes couleurs dans les vues mensuelle, hebdomadaire et journalière.
+- [ ] Vérifier les événements de plusieurs types le même jour, les débordements, les filtres, les thèmes clair/sombre et les petits écrans.
+
+### I. Contrôles, migration et livraison groupée
+- [ ] Auditer avant modification les migrations déjà présentes le 7 décembre : `finance_expense_approval_workflow`, `finance_personal_budget_wallet`, `personal_budget_read_scope_and_balance`, `personal_budget_monthly_reporting`, `personal_budget_include_partial_expenses`, ainsi que les fonctions, tables, triggers, buckets et politiques associées.
+- [ ] Vérifier le schéma et les données réels du projet Supabase CRM `rfzfsmpsuempafhkqhra`, l'historique des migrations et les fonctions Edge concernées.
+- [ ] N'ajouter que les migrations indispensables, idempotentes et sécurisées ; appliquer les contrôles RLS, Data API grants, Storage policies et advisors.
+- [ ] Exécuter TypeScript, ESLint, tests, build, tests des workflows financiers, tests responsive et tests d'accès.
+- [ ] Une seule branche de livraison, un seul lot final par dépôt, une seule fusion vers `main` et un seul déploiement de production pour cette intervention. Aucun déploiement intermédiaire.
+- [ ] Vérifier le déploiement final `READY`, le commit de production, la version PWA, le cache/service worker, les domaines applicatifs et les parcours réels.
+- [ ] Mettre à jour cette feuille de route dans le même commit final avec les migrations réellement appliquées, le SHA, les contrôles DB, les résultats de tests et le statut Vercel.
+
+**Statut de cette intervention au moment de l'ouverture :** exigences consolidées et inscrites ; implémentation, migrations éventuelles, contrôles, fusion et déploiement restent à réaliser. Ne pas cocher une tâche sur la seule base d'une modification de code ou d'une ancienne annonce de livraison.
+
+---
 
 ## 0. Livraison 2.1.5 — déployée en production
 
