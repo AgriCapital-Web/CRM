@@ -167,6 +167,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [failedMessages, setFailedMessages] = useState<any[]>([]);
   const [sentDetail, setSentDetail] = useState<any | null>(null);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [composeMinimized, setComposeMinimized] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [to, setTo] = useState("");
   const [cc, setCc] = useState("");
@@ -373,7 +374,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       .replace(/src=(["'])[^"']*(?:\/photos-profils\/|photos-profils\/)[^"']*\1/gi, 'src="cid:agricapital-profile-photo"');
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p></p>${quote}${signature}`);
-    setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeOpen(true);
+    setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
   const editScheduled = (item: any) => {
     if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de modifier les messages."); return; }
@@ -382,7 +383,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setBcc((item.bcc_addresses || []).join(", ")); setSubject(item.subject || "");
     setBodyHtml(item.html_body || ""); setAttachments([]); setStoredAttachments(item.attachments || []); setSendAt("");
     if (item.mailbox_id) setMailboxId(item.mailbox_id);
-    setComposeOpen(true);
+    setComposeMinimized(false); setComposeOpen(true);
   };
 
   const saveDraft = async () => {
@@ -678,7 +679,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><Button type="submit" disabled={connecting} aria-label="Tester et ajouter">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et ajouter</span></Button></form>
       </DialogContent></Dialog>
 
-      <Dialog open={composeOpen} onOpenChange={setComposeOpen}><DialogContent className="max-h-[95dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>{scheduledId ? "Modifier un message en attente" : draftId ? "Modifier le brouillon" : "Nouveau message"}</DialogTitle></DialogHeader><div className="space-y-3">
+      {composeOpen && <div className="fixed bottom-0 right-6 z-[60] flex max-h-[92dvh] w-[560px] max-w-[95vw] flex-col overflow-hidden rounded-t-xl border bg-background shadow-2xl"><div className="flex items-center justify-between gap-2 border-b px-4 py-3"><p className="truncate text-sm font-semibold">{scheduledId ? "Modifier un message en attente" : draftId ? "Modifier le brouillon" : "Nouveau message"}</p><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 space-y-3 overflow-y-auto p-4">
         <RecipientField label="À" value={to} onChange={setTo} contacts={directory} placeholder="Nom ou adresse e-mail" />
         <RecipientField label="Cc" value={cc} onChange={setCc} contacts={directory} placeholder="Ajouter des destinataires en copie" />
         <RecipientField label="Cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Ajouter des destinataires masqués" />
@@ -700,7 +701,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         {storedAttachments.map((f: any, i: number) => <div key={"stored-" + i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.filename || "Pièce jointe"}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setStoredAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         {attachments.map((f, i) => <div key={i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.name}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" aria-label="Enregistrer le brouillon" onClick={() => void saveDraft()} disabled={savingDraft}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillon</span></Button><Button type="button" aria-label={scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer"} onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : sendAt ? <CalendarClock className="h-4 w-4 sm:mr-2" /> : <Send className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer · 5 min"}</span></Button></div></div>
-      </div></DialogContent></Dialog>
+      </div>}</div>}
     </>);
   if (!canViewMail) return embedded ? <Card><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card> : <MainLayout><Card className="m-6"><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card></MainLayout>;
   return embedded ? content : <MainLayout>{content}</MainLayout>;
