@@ -17,7 +17,9 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [status, setStatus] = useState("Connexion à la salle…");
-  const [remoteConnected, setRemoteConnected] = useState(false);\n  const [remoteMuted, setRemoteMuted] = useState(false);\n  const [remoteCameraOff, setRemoteCameraOff] = useState(false);
+  const [remoteConnected, setRemoteConnected] = useState(false);
+  const [remoteMuted, setRemoteMuted] = useState(false);
+  const [remoteCameraOff, setRemoteCameraOff] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
@@ -47,7 +49,10 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
     const handleSignal = async (signal: Signal) => {
       if (!alive || !signal?.from || signal.from === profileId || (signal.to && signal.to !== profileId)) return;
       try {
-        if (signal.kind === "hello") {
+        if (signal.kind === "media-state") {
+          setRemoteMuted(Boolean(signal.muted));
+          setRemoteCameraOff(Boolean(signal.cameraOff));
+        } else if (signal.kind === "hello") {
           if (profileId.localeCompare(signal.from) < 0) {
             const pc = makePeer(signal.from);
             const offer = await pc.createOffer();
@@ -127,13 +132,18 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
     };
   }, [roomId, profileId, retryKey]);
 
+  const broadcastMediaState = (nextMuted: boolean, nextCameraOff: boolean) => {
+    peers.current.forEach((_pc, remoteId) => channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, to: remoteId, kind: "media-state", muted: nextMuted, cameraOff: nextCameraOff } }));
+  };
   const toggleAudio = () => {
     const next = !muted; setMuted(next);
     streamRef.current?.getAudioTracks().forEach(t => { t.enabled = !next; });
+    broadcastMediaState(next, cameraOff);
   };
   const toggleVideo = () => {
     const next = !cameraOff; setCameraOff(next);
     streamRef.current?.getVideoTracks().forEach(t => { t.enabled = !next; });
+    broadcastMediaState(muted, next);
   };
   return <div className="space-y-3">
     <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-950">
