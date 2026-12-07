@@ -175,7 +175,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!cached || !cached.salt) return false;
       if (identifier) {
         const normalizedIdentifier = identifier.trim().toLowerCase();
-        const emailMatch = cached.email?.toLowerCase() === normalizedIdentifier;
+        const emailMatch = [cached.email, cached.profile?.email, cached.profile?.adresse_mail_secondaire]
+          .some((value) => typeof value === 'string' && value.trim().toLowerCase() === normalizedIdentifier);
         const usernameMatch = cached.profile?.username?.toLowerCase() === normalizedIdentifier;
         if (!emailMatch && !usernameMatch) return false;
       }
