@@ -114,7 +114,18 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const handleSignal = useCallback(async (signal: Signal) => {
     if (!signal || signal.from === profileId || (signal.to && signal.to !== profileId)) return;
     const remoteId = signal.from;
-    if (signal.kind === "ring") { setIncomingCall(true); return; }
+    if (signal.kind === "ring") {
+      setIncomingCall(true);
+      if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
+        void navigator.serviceWorker.ready.then((registration) => registration.showNotification("Appel entrant — AgriCapital", {
+          body: "Un invité souhaite démarrer un échange audio/vidéo.",
+          tag: "agricapital-incoming-call-" + meetingId,
+          requireInteraction: true,
+          data: { url: window.location.pathname },
+        })).catch(() => undefined);
+      }
+      return;
+    }
     if (signal.kind === "hello") {
       if (profileId.localeCompare(remoteId) < 0) {
         const pc = makePeer(remoteId);
@@ -197,13 +208,23 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     return () => { window.clearInterval(interval); void context?.close().catch(() => undefined); };
   }, [incomingCall]);
 
+  const closeIncomingCallNotification = () => {
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.ready.then(async (registration) => {
+        const notifications = await registration.getNotifications({ tag: "agricapital-incoming-call-" + meetingId });
+        notifications.forEach((notification) => notification.close());
+      }).catch(() => undefined);
+    }
+  };
   const acceptIncomingCall = () => {
     setIncomingCall(false);
+    closeIncomingCallNotification();
     sendSignal("accept");
     toast.success("Appel accepté. Connexion en cours…");
   };
   const rejectIncomingCall = () => {
     setIncomingCall(false);
+    closeIncomingCallNotification();
     sendSignal("reject");
     toast.info("Appel refusé.");
   };
