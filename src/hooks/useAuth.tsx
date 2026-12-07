@@ -209,29 +209,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: { message: 'Identifiants incorrects (mode hors ligne)' } };
       }
 
-      // Online: resolve username to email (edge function sécurisée uniquement)
-      if (!usernameOrEmail.includes('@')) {
-        let resolved: string | null = null;
-
-        try {
-          const { data: resolveData } = await supabase.functions.invoke('resolve-username', {
-            body: { username: usernameOrEmail, password, mode: 'login' },
-          });
-          resolved = ((resolveData as any)?.email as string) || null;
-        } catch {
-          resolved = null;
-        }
-
-        if (!resolved) {
-          toast({
-            variant: 'destructive',
-            title: 'Connexion impossible',
-            description: 'Identifiant ou mot de passe incorrect.',
-          });
-          return { error: { message: 'Identifiant ou mot de passe incorrect.' } };
-        }
-        email = resolved.trim().toLowerCase();
+      // Online: resolve username, professional email or secondary email server-side.
+      let resolved: string | null = null;
+      try {
+        const { data: resolveData } = await supabase.functions.invoke('resolve-username', {
+          body: { username: usernameOrEmail, password, mode: 'login' },
+        });
+        resolved = ((resolveData as any)?.email as string) || null;
+      } catch {
+        resolved = null;
       }
+
+      if (!resolved) {
+        toast({
+          variant: 'destructive',
+          title: 'Connexion impossible',
+          description: 'Identifiant ou mot de passe incorrect.',
+        });
+        return { error: { message: 'Identifiant ou mot de passe incorrect.' } };
+      }
+      email = resolved.trim().toLowerCase();
 
       const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
 
