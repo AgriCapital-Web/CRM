@@ -53,7 +53,9 @@ async function sendWebPush(contact: Contact, title: string, body: string, dedupe
         body,
         tag: dedupeKey,
         dedupe_key: dedupeKey,
-        url: isStaff ? "/dashboard" : "/",
+        // Prefer the event's deep link so a push opens the exact client,
+        // internal conversation or incoming-call screen instead of the dashboard.
+        url: typeof data.route === "string" && data.route.startsWith("/") ? data.route : (isStaff ? "/dashboard" : "/"),
         data,
       }), { TTL: 86400, urgency: "normal" });
       sent++;
