@@ -504,7 +504,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             }
           }
           await client.from("mailbox_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", mailbox.id);
-          return res.status(200).json({ messages: messages.reverse(), folder });
+          const orderedMessages = messages.reverse();
+          if (folder.toUpperCase() === "INBOX") {
+            const { error: notificationError } = await client.rpc("mailbox_record_incoming_notifications", {
+              p_mailbox_id: mailbox.id,
+              p_folder: "INBOX",
+              p_messages: orderedMessages.map((message) => ({
+                uid: message.uid, subject: message.subject, from: message.from,
+                snippet: message.snippet, date: message.date,
+              })),
+            });
+            if (notificationError) {
+              // L'affichage de la boîte ne doit pas être bloqué par une indisponibilité
+              // temporaire du registre de notifications.
+              console.warn("[api/mail] notification des nouveaux e-mails indisponible", notificationError.code || notificationError.message);
+            }
+          }
+          return res.status(200).json({ messages: orderedMessages, folder });
         }
         if (action === "read") {
           const uid = Number(req.query.uid);
