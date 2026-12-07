@@ -40,9 +40,9 @@ export default function ExpenseApprovals() {
     try {
       const [{ data: auth }, roleResult, requestResult, approvalResult] = await Promise.all([
         supabase.auth.getUser(),
-        supabase.from("user_roles").select("role").then((r: any) => r),
-        supabase.from("finance_expense_requests").select("*").order("created_at", { ascending: false }),
-        supabase.from("finance_expense_request_approvals").select("*").order("stage"),
+        (supabase as any).from("user_roles").select("user_id,role").then((r: any) => r),
+        (supabase as any).from("finance_expense_requests").select("*").order("created_at", { ascending: false }),
+        (supabase as any).from("finance_expense_request_approvals").select("*").order("stage"),
       ]);
       if (roleResult.error) throw roleResult.error;
       if (requestResult.error) throw requestResult.error;
@@ -83,7 +83,7 @@ export default function ExpenseApprovals() {
         if (!result?.path) throw new Error("Un justificatif n'a pas pu être téléversé.");
         uploaded.push(result.path);
       }
-      const { error } = await supabase.rpc("finance_submit_expense_request", {
+      const { error } = await (supabase as any).rpc("finance_submit_expense_request", {
         p_category: form.category.trim(), p_amount: Number(form.amount), p_expense_date: form.date,
         p_description: form.description.trim(), p_beneficiary: form.beneficiary.trim() || null,
         p_proof_paths: uploaded,
@@ -103,11 +103,11 @@ export default function ExpenseApprovals() {
     setSaving(true);
     try {
       if (ids.length > 1 && decision === "approve") {
-        const { error } = await supabase.rpc("finance_bulk_review_expense_requests", { p_request_ids: ids, p_decision: decision, p_comment: null });
+        const { error } = await (supabase as any).rpc("finance_bulk_review_expense_requests", { p_request_ids: ids, p_decision: decision, p_comment: null });
         if (error) throw error;
       } else {
         for (const id of ids) {
-          const { error } = await supabase.rpc("finance_review_expense_request", { p_request_id: id, p_decision: decision, p_comment: comment || null });
+          const { error } = await (supabase as any).rpc("finance_review_expense_request", { p_request_id: id, p_decision: decision, p_comment: comment || null });
           if (error) throw error;
         }
       }
