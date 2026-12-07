@@ -21,6 +21,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
   const [remoteMuted, setRemoteMuted] = useState(false);
   const [remoteCameraOff, setRemoteCameraOff] = useState(false);
   const [incomingCall, setIncomingCall] = useState(false);
+  const [callAccepted, setCallAccepted] = useState(false);
   const isGuestCaller = profileId.startsWith("guest-");
   const [retryKey, setRetryKey] = useState(0);
 
@@ -55,6 +56,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
           setIncomingCall(true);
           setStatus("Appel entrant d’un invité…");
         } else if (signal.kind === "accept" && isGuestCaller) {
+          setCallAccepted(true);
           setStatus("Appel accepté — activation du micro et de la caméra…");
           let acceptedStream: MediaStream;
           try { acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
@@ -66,10 +68,10 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
         } else if (signal.kind === "reject" && isGuestCaller) {
           setStatus("Votre appel a été refusé.");
           toast.error("L’appel n’a pas été accepté.");
-        } else if (signal.kind === "media-state") {
-          setRemoteMuted(Boolean(signal.muted));
-          setRemoteCameraOff(Boolean(signal.cameraOff));
-        } else if (signal.kind === "hello") {
+        } else if (signal.kind === "media" || signal.kind === "media-state") {
+          setRemoteMuted(Boolean(signal.state?.muted ?? signal.muted));
+          setRemoteCameraOff(Boolean(signal.state?.cameraOff ?? signal.cameraOff));
+        } else if (signal.kind === "hello" && (!isGuestCaller || callAccepted)) {
           if (profileId.localeCompare(signal.from) < 0) {
             const pc = makePeer(signal.from);
             const offer = await pc.createOffer();
@@ -116,7 +118,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
           streamRef.current = stream;
           if (localVideo.current) localVideo.current.srcObject = stream;
         }
-        const channel = supabase.channel("agricapital-call-" + roomId, { config: { broadcast: { self: false } } });
+        const channel = supabase.channel("agricapital-meeting:" + roomId, { config: { broadcast: { self: false } } });
         channelRef.current = channel;
         channel.on("broadcast", { event: "signal" }, ({ payload }: { payload: Signal }) => { void handleSignal(payload); });
         channel.subscribe(async (state: string) => {
@@ -186,7 +188,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
   };
 
   const broadcastMediaState = (nextMuted: boolean, nextCameraOff: boolean) => {
-    peers.current.forEach((_pc, remoteId) => channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, to: remoteId, kind: "media-state", muted: nextMuted, cameraOff: nextCameraOff } }));
+    peers.current.forEach((_pc, remoteId) => channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, to: remoteId, kind: "media", state: { muted: nextMuted, cameraOff: nextCameraOff } } }));
   };
   const toggleAudio = () => {
     const next = !muted; setMuted(next);
