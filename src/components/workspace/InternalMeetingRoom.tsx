@@ -200,7 +200,6 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const acceptIncomingCall = () => {
     setIncomingCall(false);
     sendSignal("accept");
-    sendSignal("hello");
     toast.success("Appel accepté. Connexion en cours…");
   };
   const rejectIncomingCall = () => {
