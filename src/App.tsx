@@ -133,7 +133,7 @@ const DomainRouter = () => {
       <Route path="/acquisitions/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><NouvelleAcquisition /></ProtectedRoute>} />
             <Route path="/beneficiaire-particulier/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><BeneficiaireParticulier /></ProtectedRoute>} />
             <Route path="/beneficiaire-particulier" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_BENEFICIAIRE}><BeneficiaireParticulier /></ProtectedRoute>} />
-      <Route path="/messagerie" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><Messagerie /></ProtectedRoute>} />
+      <Route path="/messagerie" element={<Messagerie />} />
       <Route path="/mail" element={<Navigate to="/connect?module=mail" replace />} />
       <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />
       <Route path="/connect" element={<ProtectedRoute><AgriCapitalConnect /></ProtectedRoute>} />
