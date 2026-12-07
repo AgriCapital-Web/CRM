@@ -301,7 +301,7 @@ const Profil = () => {
 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Pièce d'identité</CardTitle></CardHeader>
-            <CardContent className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+            <CardContent className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
               <div className="[&_button]:h-9 [&_button]:text-sm"><Label>Type de pièce</Label><PieceTypeSelect value={profile.type_piece_identite || ""} onChange={(v) => set("type_piece_identite", v)} /></div>
               <div><Label>Numéro de pièce</Label><Input className="h-9 text-sm" value={profile.numero_piece_identite || ""} onChange={(e) => set("numero_piece_identite", e.target.value)} /></div>
               <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2 sm:gap-3">
@@ -320,7 +320,7 @@ const Profil = () => {
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="h-5 w-5" />Personne à contacter en cas d'urgence</CardTitle></CardHeader>
             <CardContent className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-              <div className="flex min-w-0 items-center gap-3 sm:col-span-2">
+              <div className="col-span-2 flex min-w-0 items-center justify-center gap-3 sm:col-span-1">
                 <div className="relative shrink-0">
                   <button type="button" className="block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Ajouter ou modifier la photo du contact d'urgence" aria-label="Ajouter ou modifier la photo du contact d'urgence" onClick={() => document.getElementById("emergency-photo-picker")?.click()}>
                     <Avatar className="h-16 w-16"><AvatarImage src={urgPhotoUrl || ""} /><AvatarFallback className="bg-muted"><Camera className="h-5 w-5 text-emerald-800" /></AvatarFallback></Avatar>
@@ -329,7 +329,7 @@ const Profil = () => {
                   <input id="emergency-photo-picker" type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => { const file=e.currentTarget.files?.[0]; if(file) void upload("contact_urgence_photo_url","photos-profils",file); e.currentTarget.value=""; }} />
                 </div>
               </div>
-              <div className="min-w-0 w-full sm:col-span-2"><Label>Contact urgence — Nom et Prénoms</Label><Input className="h-9 text-sm" value={profile.contact_urgence_nom || ""} onChange={(e) => set("contact_urgence_nom", e.target.value)} /></div>
+              <div className="col-span-2 min-w-0 w-full sm:col-span-1"><Label>Contact urgence — Nom et Prénoms</Label><Input className="h-9 text-sm" value={profile.contact_urgence_nom || ""} onChange={(e) => set("contact_urgence_nom", e.target.value)} /></div>
               <div className="min-w-0 w-full">
               <CountryPhoneInput
                 label="Contact urgence — Téléphone 1"
@@ -348,7 +348,7 @@ const Profil = () => {
                 onChange={(v) => { set("contact_urgence_telephone2_indicatif", v.callingCode); set("contact_urgence_telephone2_local", v.localValue); set("contact_urgence_telephone2", v.internationalValue); }}
               />
               </div>
-              <div className="min-w-0 w-full sm:col-span-2"><Label>Contact urgence — Email (facultatif)</Label><Input className="h-9 text-sm" type="email" value={profile.contact_urgence_email || ""} onChange={(e) => set("contact_urgence_email", e.target.value)} /></div>
+              <div className="col-span-2 min-w-0 w-full sm:col-span-2"><Label>Contact urgence — Email (facultatif)</Label><Input className="h-9 text-sm" type="email" value={profile.contact_urgence_email || ""} onChange={(e) => set("contact_urgence_email", e.target.value)} /></div>
             </CardContent>
           </Card>
 
