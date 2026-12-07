@@ -108,12 +108,12 @@ const Login = () => {
           <form onSubmit={handleLogin} className="space-y-3 sm:space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username" className="text-foreground text-lg lg:text-xl font-semibold">
-                Nom d'utilisateur
+                Identifiant ou adresse e-mail
               </Label>
               <Input
                 id="username"
                 type="text"
-                placeholder="votre_nom_utilisateur"
+                placeholder="Identifiant, e-mail professionnel ou secondaire"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
