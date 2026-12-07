@@ -1,5 +1,37 @@
 # Journal des versions AgriCapital 360
 
+## 2.1.5 — 7 décembre 2026 · Préparation de livraison
+
+### Corrections et évolutions intégrées
+- Unification du canal WebRTC entre les réunions internes et les invités externes.
+- Ajout de la sonnerie d'appel entrant, de l'acceptation et du refus côté collaborateur.
+- Synchronisation des états micro/caméra entre l'invité et l'équipe interne.
+- Alerte navigateur à la réception d'un appel, lorsque les notifications sont autorisées.
+- Restauration automatique des abonnements Web Push après activation du service worker.
+- Intégration du traitement des notifications collaboratives dans le cron central exécuté chaque minute.
+- Correction du retour à la ligne des libellés de formulaires sur les petits écrans.
+- Actualisation du journal d'activité par RPC autorisé, sans lecture directe de la table protégée.
+
+### Base de données et services
+- Extension des déclencheurs de traçabilité aux opérations foncières, financières, décisionnelles et collaboratives : 76 tables disposent désormais d'un déclencheur d'audit.
+- Restriction de l'exécution RPC de `activity_journal_capture_audit` aux rôles serveur.
+- Déploiement de `notification-cron` version 86 ; le cron `agricapital-notification-automation` reste actif chaque minute.
+- Test direct du répartiteur Web Push collaboratif : HTTP 200, aucune notification en attente au moment du test.
+- Le journal contenait 741 entrées lors du dernier contrôle.
+
+### Qualité et limites de validation
+- TypeScript validé sur la préversion contrôlée.
+- Tests automatisés : 22 réussis sur 22, répartis sur 6 fichiers.
+- ESLint : 0 erreur et 3 013 avertissements dans le dépôt.
+- La compilation Vite de la préversion doit encore être confirmée avant fusion et publication.
+- Les appels entre deux appareils réels et les notifications sur application complètement fermée restent à tester sur des appareils autorisés.
+- 8 abonnements push actifs sur 21 enregistrés : chaque appareil doit autoriser les notifications pour recevoir les alertes hors application.
+- Le correctif responsive est intégré, mais un contrôle visuel individuel de chaque formulaire reste nécessaire.
+
+---
+
+# Journal des versions AgriCapital 360
+
 ## 2.1.4 — 7 décembre 2026
 
 ### Corrections livrées
