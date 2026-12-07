@@ -21,7 +21,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
   const [remoteMuted, setRemoteMuted] = useState(false);
   const [remoteCameraOff, setRemoteCameraOff] = useState(false);
   const [incomingCall, setIncomingCall] = useState(false);
-  const [callAccepted, setCallAccepted] = useState(false);
+  const callAcceptedRef = useRef(false);
   const isGuestCaller = profileId.startsWith("guest-");
   const [retryKey, setRetryKey] = useState(0);
 
@@ -56,7 +56,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
           setIncomingCall(true);
           setStatus("Appel entrant d’un invité…");
         } else if (signal.kind === "accept" && isGuestCaller) {
-          setCallAccepted(true);
+          callAcceptedRef.current = true;
           setStatus("Appel accepté — activation du micro et de la caméra…");
           let acceptedStream: MediaStream;
           try { acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
@@ -71,7 +71,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
         } else if (signal.kind === "media" || signal.kind === "media-state") {
           setRemoteMuted(Boolean(signal.state?.muted ?? signal.muted));
           setRemoteCameraOff(Boolean(signal.state?.cameraOff ?? signal.cameraOff));
-        } else if (signal.kind === "hello" && (!isGuestCaller || callAccepted)) {
+        } else if (signal.kind === "hello" && (!isGuestCaller || callAcceptedRef.current)) {
           if (profileId.localeCompare(signal.from) < 0) {
             const pc = makePeer(signal.from);
             const offer = await pc.createOffer();
