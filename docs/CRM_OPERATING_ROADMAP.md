@@ -842,3 +842,32 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - L'appel API du Mail professionnel renouvelle maintenant la session Supabase une seule fois lorsqu'une requête retourne HTTP 401, puis rejoue exactement la même opération avec le nouveau jeton. Les erreurs 403 (permissions) ne déclenchent pas de renouvellement ; aucune déconnexion forcée n'est ajoutée.
 - La session générale du CRM reste persistée dans `localStorage` avec renouvellement automatique. Une session révoquée ou un jeton de renouvellement invalide nécessite toujours une nouvelle authentification ; aucune session sécurisée ne peut être perpétuelle après révocation serveur.
 - Les pièces jointes sont validées avant téléversement : la limite par fichier et la limite cumulée sont distinguées dans le message utilisateur. La limite technique reste 10 Mio par message tant que la capacité maximale réelle du serveur SMTP n'a pas été vérifiée ; aucune augmentation arbitraire n'est appliquée.
+
+
+## Préparation 2.1.6 — reprise directe sur main — 7 décembre 2026
+
+### Corrections déjà intégrées dans main
+- `src/pages/Profil.tsx` : séparation de « Mon profil », « Mon budget » et « Ma carte professionnelle » ; déplacement des réglages de sécurité dans « Mon profil » ; affichage visible du recto et du verso de la carte ; disposition plus compacte des pièces d'identité et des coordonnées d'urgence.
+- `src/components/finance/PersonalBudget.tsx` : libellé « Mes dépenses personnelles », deux tableaux paginés par cinq lignes, recherche et filtres partagés, indicateurs de progression, sélection recherchable du bénéficiaire, justificatif et choix du mode de transfert.
+- `src/components/finance/ExpenseApprovals.tsx` : libellé de soumission harmonisé et protection des fenêtres de demande/validation contre la fermeture par clic extérieur ou Échap.
+- `src/components/layout/MainLayout.tsx` : retrait du widget « Activité récente » de l'ensemble des pages métier ; la consultation détaillée reste dans Paramètres > Traçabilité.
+- `src/components/workspace/UnifiedAgenda.tsx` : légende des types d'activités et marqueurs mensuels différenciés, y compris les rendez-vous.
+- `src/components/workspace/InternalCallRoom.tsx` : reprise de la sonnerie en premier plan, expiration après 45 secondes et prise en compte d'une annulation de l'appelant.
+- `src/App.tsx` : ajout de la frontière d'erreur globale avec possibilité de réessayer l'affichage.
+- `supabase/migrations/20261207210000_personal_budget_transfer_payment_details.sql` : ajout du mode de paiement, de la référence de transaction et du chemin du justificatif aux transferts de budget personnel.
+
+### Base de données
+- Migration `personal_budget_transfer_payment_details` appliquée avec succès sur le projet Supabase CRM.
+- Le projet Supabase est déclaré `ACTIVE_HEALTHY`, mais les appels SQL et la lecture de l'historique des migrations ont ensuite échoué à plusieurs reprises par expiration de connexion. Aucune autre migration n'est déclarée appliquée sur cette base.
+- Point métier restant à corriger avant publication : la validation finale d'une demande de dépense par le comptable doit créer, de façon atomique et unique, la sortie dans `finance_expenses` et l'écriture dans `finance_transactions`. La fonction actuelle de validation de demande ne réalise pas encore cette comptabilisation. Ne pas considérer ce circuit comme terminé avant migration et vérification SQL.
+
+### Contrôles et points encore ouverts
+- Le workflow historique de qualité a validé 22 tests et le build sur le commit contrôlé, mais ce résultat ne couvre pas les modifications 2.1.6 récentes. Les nouveaux commits réalisés via l'intégration GitHub n'ont pas déclenché de nouveau workflow push au moment de cette mise à jour.
+- Le dernier audit npm disponible relevait 4 vulnérabilités modérées liées à la chaîne `archiver` / `readdir-glob` / `minimatch`. Le correctif proposé par npm impliquait un changement majeur de `exceljs-community` ; ne pas l'appliquer sans vérifier la compatibilité et régénérer `package-lock.json`.
+- Restent à finaliser : réutilisation intégrale du formulaire de sortie de Finance dans le circuit de demande, comptabilisation après validation finale du comptable, diagnostic du RPC de traçabilité, audit des états de chargement/API/RLS sur tous les modules, vérification des appels sur deux appareils, contrôle AcreMap et des permissions du compte Super Admin, audit dépendances sans avis restant, version 2.1.6 et publication.
+- La création d'un sandbox Vercel a été refusée par une limite de quota Snapshot Storage. Cette limite ne bloque pas les commits GitHub ni les migrations Supabase ; elle ne doit pas être utilisée comme justification pour interrompre ces travaux. Le déploiement de production 2.1.6 n'a pas encore été lancé.
+
+### Règles de livraison confirmées
+- Travail direct sur `main), sans nouvelle branche et sans pull request.
+- Ne pas annoncer la version 2.1.6 comme livrée avant que les corrections, migrations, tests, audit de dépendances et déploiement aient été vérifiés.
+- Effectuer une seule publication de production après la finalisation du lot.
