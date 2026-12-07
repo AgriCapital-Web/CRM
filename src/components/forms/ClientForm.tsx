@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import FileUploadVisual from "@/components/ui/file-upload-visual";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import CountryNationalitySelect from "@/components/common/CountryNationalitySelect";
@@ -48,6 +49,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const { toast } = useToast();
   const [form, setForm] = useState<any>(() => ({ ...client }));
   const [loading, setLoading] = useState(false);
+  const [overpayment, setOverpayment] = useState<{ paid: number; total: number; credit: number; previousSurface: number } | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [pieceRectoFile, setPieceRectoFile] = useState<File | null>(null);
   const [pieceVersoFile, setPieceVersoFile] = useState<File | null>(null);
@@ -141,24 +143,43 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const selectedFormula = snapshotFormula.code || form.formule_code
     ? { ...formulaConfiguration, code: snapshotFormula.code || form.formule_code,
         nom: snapshotFormula.nom || form.formule_nom || formulaConfiguration.nom } : null;
-  const snapshotSurface = Math.max(Number(snapshotContract.superficie_ha ?? client?.total_hectares ?? client?.superficie_ha ?? form.total_hectares ?? form.superficie_ha ?? 0), 0);
+  const snapshotSurface = Math.max(Number(snapshotContract.superficie_ha ?? client?.total_hectares ?? client?.superficie_ha ?? 0), 0);
   const hectares = Math.max(Number(form.total_hectares ?? form.superficie_ha ?? snapshotSurface), 0);
-  // Les tarifs unitaires de l'instantané restent la référence ; seule la surface est modifiable.
-  const perHa = (amount: unknown) => snapshotSurface > 0 ? Number(amount || 0) / snapshotSurface : Number(amount || 0);
-  const scaledAmount = (amount: unknown) => Math.round(perHa(amount) * hectares * 100) / 100;
-  const recalculatedTotal = scaledAmount(snapshotContract.montant_total_contrat ?? form.montant_total_contrat);
-  const recalculatedInitial = scaledAmount(snapshotContract.paiement_initial_montant ?? form.paiement_initial_montant);
-  const recalculatedMonthly = scaledAmount(snapshotContract.mensualite_montant ?? form.mensualite_montant);
+  // Le prix unitaire est figé à partir du contrat initial, jamais du catalogue actuel.
+  const originalSurface = snapshotSurface > 0 ? snapshotSurface : Math.max(Number(client?.total_hectares ?? client?.superficie_ha ?? 0), 0);
+  const originalTotal = Number(snapshotContract.montant_total_contrat ?? client?.montant_total_contrat ?? form.montant_total_contrat ?? 0);
+  const originalInitial = Number(snapshotContract.paiement_initial_montant ?? client?.paiement_initial_montant ?? form.paiement_initial_montant ?? 0);
+  const originalMonthly = Number(snapshotContract.mensualite_montant ?? client?.mensualite_montant ?? form.mensualite_montant ?? 0);
+  const unitPrice = originalSurface > 0 ? originalTotal / originalSurface : 0;
+  const surfaceRatio = originalSurface > 0 ? hectares / originalSurface : 1;
+  const recalculatedTotal = Math.round(unitPrice * hectares);
+  const recalculatedInitial = Math.round(originalInitial * surfaceRatio);
+  const recalculatedMonthly = Math.round(originalMonthly * surfaceRatio);
   const formatContractAmount = (value: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value) + " FCFA";
 
   const isBeneficiary = form.type_client === "beneficiaire_particulier";
 
-  const onSubmit = async () => {
+  const onSubmit = async (confirmedOverpayment = false) => {
     if (!canEditClient) {
       toast({ variant: "destructive", title: "Accès refusé", description: "Votre compte ne dispose pas de la permission de modification de cette fiche." });
       return;
     }
     if (!user || !client?.id) return;
+    const previousSurface = Math.max(Number(client?.total_hectares ?? client?.superficie_ha ?? originalSurface), 0);
+    const surfaceChanged = !isBeneficiary && Boolean(offer) && hectares > 0 && Math.abs(hectares - previousSurface) > 0.0001;
+    if (surfaceChanged && !confirmedOverpayment) {
+      const { data: payments, error: paymentsError } = await (supabase as any)
+        .from("paiements").select("montant").eq("client_id", client.id).eq("statut", "valide");
+      if (paymentsError) {
+        toast({ variant: "destructive", title: "Vérification des versements impossible", description: "La modification est suspendue tant que le total des versements validés ne peut pas être vérifié." });
+        return;
+      }
+      const paid = (payments || []).reduce((sum: number, payment: any) => sum + Number(payment.montant || 0), 0);
+      if (paid > recalculatedTotal) {
+        setOverpayment({ paid, total: recalculatedTotal, credit: paid - recalculatedTotal, previousSurface });
+        return;
+      }
+    }
     setLoading(true);
     try {
       let photo_profil_url = form.photo_profil_url || null;
@@ -423,8 +444,30 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       </fieldset>
       <div className="flex justify-end gap-3 sticky bottom-0 bg-background py-2 border-t">
         <Button type="button" variant="secondary" onClick={() => { if (readOnly) { setForm({ ...(client || {}) }); setIsEditing(false); setPhotoFile(null); setPieceRectoFile(null); setPieceVersoFile(null); } else onCancel(); }}>{isEditing ? "Annuler" : "Retour"}</Button>
-        {isEditing && canEditClient && <Button type="button" onClick={onSubmit} disabled={loading}>{loading ? "Enregistrement..." : "Enregistrer les modifications"}</Button>}
+        {isEditing && canEditClient && <Button type="button" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Enregistrement..." : "Enregistrer les modifications"}</Button>}
       </div>
+      <Dialog open={!!overpayment} onOpenChange={() => undefined}>
+        <DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Avertissement de trop-perçu sur le contrat</DialogTitle>
+            <DialogDescription>
+              Le client a déjà versé {Number(overpayment?.paid || 0).toLocaleString("fr-FR")} FCFA, alors que le nouveau contrat recalculé pour cette superficie est de {Number(overpayment?.total || 0).toLocaleString("fr-FR")} FCFA.
+              Un excédent de {Number(overpayment?.credit || 0).toLocaleString("fr-FR")} FCFA sera constaté sur la fiche du client et enregistré comme avoir pour de futurs rachats de parcelles.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => {
+              const restored = Number(overpayment?.previousSurface || client?.total_hectares || client?.superficie_ha || originalSurface);
+              setField("total_hectares", restored);
+              setField("superficie_ha", restored);
+              setOverpayment(null);
+            }}>Annuler</Button>
+            <Button type="button" disabled={loading} onClick={() => { setOverpayment(null); void onSubmit(true); }}>
+              {loading ? "Enregistrement..." : "Continuer"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
