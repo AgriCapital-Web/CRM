@@ -1,9 +1,45 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 7 décembre 2026**  
+**Dernière mise à jour : 7 décembre 2026 — préparation 2.1.5**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
+
+## 0. Livraison 2.1.5 — préparation et contrôles
+
+### Modifications intégrées dans la branche de livraison
+- Réunification du canal WebRTC : les invités externes rejoignent désormais le même canal que les collaborateurs de la réunion.
+- Mise en place du signal d'appel entrant, de la sonnerie, de l'acceptation et du refus dans l'espace interne.
+- Synchronisation des états micro/caméra entre l'invité et les participants internes.
+- Alerte navigateur lors d'un appel entrant lorsque l'autorisation de notification est déjà accordée.
+- Restauration automatique des abonnements push existants après disponibilité du service worker.
+- Intégration du répartiteur `workspace-push-dispatch` dans le cron de notification central.
+- Correction CSS des libellés de formulaires : les mots doivent revenir à la ligne sans se casser caractère par caractère.
+- Le journal récent est actualisé via le RPC sécurisé plutôt que par un abonnement direct à la table inaccessible.
+- Version applicative préparée en 2.1.5 et cache PWA renouvelé.
+
+### Modifications appliquées sur Supabase production
+- Extension des déclencheurs d'audit : 76 tables publiques disposent d'un déclencheur de traçabilité.
+- Les détails bruts restent dans `admin_audit_logs`, tandis que le journal visible expose des libellés métier et des informations limitées.
+- L'exécution RPC de `activity_journal_capture_audit` est retirée aux rôles `anon` et `authenticated`.
+- La fonction Edge `notification-cron` est active en version 86.
+- Le cron `agricapital-notification-automation` est actif chaque minute.
+- Test du répartiteur collaboratif : réponse HTTP 200, file d'attente vide au moment du contrôle.
+- 741 entrées étaient présentes dans `activity_journal` au dernier contrôle.
+
+### Résultats de validation disponibles
+- TypeScript : validé sur la préversion contrôlée.
+- Tests : 22 réussis sur 22, sur 6 fichiers.
+- ESLint : 0 erreur et 3 013 avertissements dans le dépôt.
+- La compilation Vite et le déploiement de la révision finale doivent encore être confirmés avant fusion.
+
+### Tests réels restant nécessaires
+- [ ] Tester un appel invité vers collaborateur avec deux appareils et vérifier sonnerie, accepter, refuser, audio et vidéo.
+- [ ] Tester l'état micro/caméra dans les deux sens pendant un appel client.
+- [ ] Tester les notifications push sur un appareil abonné, puis navigateur fermé et PWA fermée.
+- [ ] Réactiver les abonnements push sur les appareils qui ne sont pas encore actifs : 8 abonnements actifs sur 21 enregistrés au dernier contrôle.
+- [ ] Parcourir visuellement chaque formulaire sur mobile, tablette et ordinateur ; la correction CSS générale ne remplace pas cet audit visuel.
+- [ ] Confirmer l'historique paginé avec un compte autorisé et vérifier les restrictions avec un compte non autorisé.
 
 ## 0. Livraison 2.1.4 — état au 7 décembre 2026
 
