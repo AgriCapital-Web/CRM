@@ -1,5 +1,32 @@
 # Journal des versions AgriCapital 360
 
+## 2.1.0 — 7 décembre 2026
+
+### Espaces de travail et organisation
+- Calendrier unifié pour les événements, tâches, réunions et disponibilités, avec actions conditionnées par les droits de l’utilisateur.
+- Organisation structurée autour des fiches de poste et de l’organigramme, avec rattachements hiérarchiques.
+- Accès aux postes publics limité aux fonctions explicitement autorisées.
+
+### Mail professionnel
+- Stockage séparé des pièces jointes, consultation des dossiers Envoyés et Échecs et relance contrôlée des messages.
+- Recherche de destinataires dans les contacts CRM et gestion des sessions lors des réponses d’authentification expirées.
+
+### Finance et suivi des opérations
+- Circuit hiérarchique de validation des demandes de dépenses, avec rejet motivé, correction et validation groupée.
+- Affectation automatique des paiements lorsqu’une seule acquisition active est éligible.
+- Suivi des indicateurs commerciaux, techniques et des rémunérations à partir des données CRM.
+
+### Sécurité et base de données
+- Migrations de rôles, permissions, calendrier, messagerie et workflow financier appliquées sur Supabase CRM.
+- Les écritures financières existantes et les historiques métier sont conservés.
+
+### Publication
+- Version applicative et manifeste PWA alignés sur 2.1.0.
+- Cache du service worker renouvelé pour forcer le chargement des ressources de cette version.
+- Validation TypeScript, lint, tests et build à effectuer avant fusion et déploiement.
+
+---
+
 ## 2.0.4 — 4 décembre 2026
 
 ### Paiements et acquisitions
