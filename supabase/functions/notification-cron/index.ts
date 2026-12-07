@@ -53,6 +53,26 @@ Deno.serve(async (req) => {
     const scheduled = await call({ mode: "run_automations" });
     const scheduledCampaigns = await call({ mode: "run_scheduled_campaigns" });
 
+    // Distribuer également les notifications de l'espace collaboratif.
+    // Le service utilise le même secret interne stocké dans Vault.
+    let workspacePush: Record<string, unknown> = { ok: false, skipped: "secret_indisponible" };
+    const { data: workspacePushSecret, error: workspacePushSecretError } = await admin.rpc("notification_get_internal_secret");
+    if (!workspacePushSecretError && workspacePushSecret) {
+      try {
+        const pushResponse = await fetch(url + "/functions/v1/workspace-push-dispatch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-agricapital-automation-secret": workspacePushSecret },
+          body: "{}",
+        });
+        const pushPayload = await pushResponse.json().catch(() => ({}));
+        workspacePush = { ...pushPayload, http_status: pushResponse.status };
+        if (!pushResponse.ok) console.error("[notification-cron] workspace push dispatch failed", pushResponse.status);
+      } catch (pushError) {
+        workspacePush = { ok: false, error: pushError instanceof Error ? pushError.message : String(pushError) };
+        console.error("[notification-cron] workspace push dispatch error", pushError);
+      }
+    }
+
     const { data: pendingAccounts, error: pendingAccountsError } = await admin.from("client_account_provision_outbox")
       .select("id,client_id,tentatives")
       .eq("statut", "en_attente")
@@ -153,7 +173,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, scheduled, scheduledCampaigns, accounts: accountResults, outbox: results }), { headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ ok: true, scheduled, scheduledCampaigns, workspacePush, accounts: accountResults, outbox: results }), { headers: { "Content-Type": "application/json" } });
   } catch (error) {
     console.error(error);
     return new Response(JSON.stringify({ ok: false, error: error instanceof Error ? error.message : String(error) }), { status: 500, headers: { "Content-Type": "application/json" } });
