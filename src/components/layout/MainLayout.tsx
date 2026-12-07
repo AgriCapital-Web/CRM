@@ -6,7 +6,6 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { NotificationCenter } from "@/components/common/NotificationCenter";
-import { ActivityJournal } from "@/components/common/ActivityJournal";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import AIAssistant from "@/components/ai/AIAssistant";
@@ -224,7 +223,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <Avatar className="h-9 w-9 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
           </div>
         </header>
-        <div className="min-w-0 w-full max-w-none mx-auto px-2 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-5">{children}<ActivityJournal /></div>
+        <div className="min-w-0 w-full max-w-none mx-auto px-2 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-5">{children}</div>
       </main>
 
 
