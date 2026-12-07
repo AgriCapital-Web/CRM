@@ -63,6 +63,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const [screenShareAllowed, setScreenShareAllowed] = useState(false);
   const [screenRequests, setScreenRequests] = useState<Record<string, boolean>>({});
   const [connected, setConnected] = useState(false);
+  const [incomingCall, setIncomingCall] = useState(false);
   const [ended, setEnded] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
 
@@ -113,6 +114,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const handleSignal = useCallback(async (signal: Signal) => {
     if (!signal || signal.from === profileId || (signal.to && signal.to !== profileId)) return;
     const remoteId = signal.from;
+    if (signal.kind === "ring") { setIncomingCall(true); return; }
     if (signal.kind === "hello") {
       if (profileId.localeCompare(remoteId) < 0) {
         const pc = makePeer(remoteId);
@@ -178,6 +180,36 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   }, [profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate]);
 
   useEffect(() => {
+    if (!incomingCall) return;
+    let context: AudioContext | null = null;
+    const beep = () => {
+      try {
+        context ||= new AudioContext();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.frequency.value = 880; gain.gain.value = 0.08;
+        oscillator.connect(gain); gain.connect(context.destination);
+        oscillator.start(); oscillator.stop(context.currentTime + 0.22);
+      } catch { /* La bannière d'appel reste disponible si l'audio est bloqué. */ }
+    };
+    beep();
+    const interval = window.setInterval(beep, 1400);
+    return () => { window.clearInterval(interval); void context?.close().catch(() => undefined); };
+  }, [incomingCall]);
+
+  const acceptIncomingCall = () => {
+    setIncomingCall(false);
+    sendSignal("accept");
+    sendSignal("hello");
+    toast.success("Appel accepté. Connexion en cours…");
+  };
+  const rejectIncomingCall = () => {
+    setIncomingCall(false);
+    sendSignal("reject");
+    toast.info("Appel refusé.");
+  };
+
+  useEffect(() => {
     let active = true;
     const start = async () => {
       try {
@@ -191,7 +223,9 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         localStreamRef.current = stream; setLocalStream(stream); setLocalPreviewStream(stream);
         setCameraOff(!stream.getVideoTracks().length); setMicMuted(!stream.getAudioTracks().length);
         const channel = supabase.channel(`agricapital-meeting:${meetingId}`, {
-          config: { private: true, broadcast: { self: false }, presence: { key: profileId } },
+          // L'invitation externe a déjà été validée par le jeton à usage limité.
+          // Le canal commun doit rester accessible à cet invité non authentifié.
+          config: { private: false, broadcast: { self: false }, presence: { key: profileId } },
         });
         channelRef.current = channel;
         channel.on("broadcast", { event: "signal" }, ({ payload }: any) => { void handleSignal(payload as Signal).catch((error) => console.error("Signal de réunion", error)); });
@@ -289,6 +323,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       <div className="min-w-0"><p className="truncate text-base font-semibold">{title}</p><p className="text-xs text-white/60">{connected ? "Salle connectée" : "Connexion en cours…"} · {participants.length} participant(s)</p></div>
       <div className="flex items-center gap-2"><Badge variant="outline" className="border-white/20 text-white">{canModerate ? "Organisateur / co-hôte" : "Participant"}</Badge><Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => setParticipantsOpen((v) => !v)}><Users className="mr-2 h-4 w-4" />Participants</Button></div>
     </header>
+    {incomingCall && <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"><div><p className="font-semibold text-white">Appel entrant d’un invité</p><p className="text-sm text-white/70">Un invité souhaite démarrer un échange audio/vidéo.</p></div><div className="flex gap-2"><Button type="button" onClick={acceptIncomingCall}>Accepter</Button><Button type="button" variant="destructive" onClick={rejectIncomingCall}>Refuser</Button></div></div>}
     {ended ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><PhoneOff className="h-12 w-12 text-rose-300" /><h2 className="text-xl font-semibold">La réunion est terminée</h2><Button onClick={onClose}>Fermer</Button></div> : <>
       <div className="grid flex-1 grid-cols-1 content-start gap-3 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
         <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localPreviewStream || localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /></div>
