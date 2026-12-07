@@ -39,7 +39,7 @@ serve(async (req) => {
       return code <= 0x1f || code === 0x7f;
     });
 
-    if (!username || username.length < 2 || username.length > 64 || containsControlCharacter) {
+    if (!username || username.length < 2 || username.length > 254 || containsControlCharacter) {
       return json({ error: "Identifiant invalide" }, 400);
     }
 
