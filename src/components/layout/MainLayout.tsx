@@ -56,7 +56,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: Sprout, label: "Plantations", path: "/plantations", permission: PERMISSIONS.VIEW_PLANTATIONS },
     { icon: Sprout, label: "Opérations techniques", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
     { icon: Wallet, label: can("finance.view") ? "Finance & Comptabilité" : "Paie & salaires", path: "/finance", permission: "finance.view" as any },
-    { icon: Receipt, label: "Mes demandes de dépenses", path: "/demandes-depenses", internalOnly: true },
+    
     { icon: CreditCard, label: "Paiements", path: "/paiements", permission: PERMISSIONS.VIEW_PAIEMENTS },
     { icon: Receipt, label: "Commissions", path: "/commissions", permission: PERMISSIONS.VIEW_COMMISSIONS },
     { icon: Wallet, label: "Portefeuilles", path: "/portefeuilles", permission: PERMISSIONS.VIEW_PORTEFEUILLES },
