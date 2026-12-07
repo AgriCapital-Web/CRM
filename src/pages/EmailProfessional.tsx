@@ -570,8 +570,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
         <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signaturePreviewHtml }} /></div></div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et connecter la boîte</span></Button>
-      </form></CardContent></Card> : <div className="flex min-h-[75vh] w-full min-w-0 flex-col gap-2 md:flex-row md:gap-3">
-        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-1 rounded-lg border bg-card p-2 md:w-48 md:max-w-48">
+      </form></CardContent></Card> : <div className={`grid min-h-[75vh] w-full min-w-0 grid-cols-1 gap-2 md:grid-cols-[220px_340px_minmax(0,1fr)] md:gap-3 ${messageDetail ? "hidden md:grid" : "grid"}`}>
+        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-1 rounded-lg border bg-card p-2 md:w-[220px] md:max-w-[220px]">
           <Button className="h-9 shrink-0 justify-center gap-2 px-2 md:justify-start md:px-3" title="Nouveau message" aria-label="Nouveau message" onClick={() => openCompose()}>
             <PenSquare className="h-4 w-4" /><span className="hidden md:inline">Nouveau message</span>
           </Button>
@@ -601,7 +601,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </nav>
         </aside>
 
-        <Card className="min-w-0 flex-1 overflow-hidden">
+        <Card className="min-w-0 w-full overflow-hidden md:w-[340px]">
           <CardHeader className="border-b p-3 sm:p-4">
             <div className="flex min-w-0 items-center justify-between gap-2">
               <CardTitle className="min-w-0 truncate text-base">
@@ -626,9 +626,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </CardContent>
         </Card>
       </div>}
-    </div>
 
-      {messageDetail && <div className="fixed inset-0 z-[55] flex flex-col overflow-y-auto border bg-background p-3 shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:w-[min(70vw,1100px)] md:border-l md:p-4">
+      {messageDetail && <div className="fixed inset-0 z-[55] flex flex-col overflow-y-auto border bg-background p-3 shadow-2xl md:relative md:inset-auto md:col-span-1 md:w-auto md:min-w-0 md:rounded-lg md:border md:p-4 md:shadow-none">
           {messageDetail && <>
             <div className="mb-2 flex justify-start md:hidden"><Button type="button" size="sm" variant="outline" onClick={() => setMessageDetail(null)}><MoveRight className="mr-2 h-4 w-4"/>Retour à la liste</Button></div><DialogHeader><DialogTitle className="break-words text-lg sm:text-xl">{messageDetail.subject || "(Sans objet)"}</DialogTitle></DialogHeader>
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
@@ -651,6 +650,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             {messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.downloadUrl || (a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""); return <div key={i} className="min-w-0 rounded-lg border p-2"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} download={a.filename} target="_blank" rel="noreferrer" className="text-primary"><Download className="h-4 w-4" /></a>}</div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="mt-2 max-h-48 max-w-full rounded object-contain" />}{src && a.contentType.startsWith("audio/") && <audio className="mt-2 w-full" controls src={src} />}{src && a.contentType.startsWith("video/") && <video className="mt-2 max-h-56 w-full rounded" controls src={src} />}{src && a.contentType === "application/pdf" && <iframe title={a.filename} src={src} className="mt-2 h-64 w-full rounded border" />}</div>; })}</div></div>}
           </>}
         </div>}
+    </div>
 
       <Dialog open={!!sentDetail} onOpenChange={(value) => { if (!value) setSentDetail(null); }}>
         <DialogContent className="flex max-h-[94dvh] w-[min(96vw,1100px)] max-w-5xl flex-col overflow-y-auto">
