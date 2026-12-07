@@ -628,10 +628,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       </div>}
     </div>
 
-      <Dialog open={!!messageDetail} onOpenChange={(value) => { if (!value) setMessageDetail(null); }}>
-        <DialogContent className="flex max-h-[94dvh] w-[min(96vw,1100px)] max-w-5xl flex-col overflow-y-auto">
+      {messageDetail && <div className="fixed inset-0 z-[55] flex flex-col overflow-y-auto border bg-background p-3 shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:w-[min(70vw,1100px)] md:border-l md:p-4">
           {messageDetail && <>
-            <DialogHeader><DialogTitle className="break-words text-lg sm:text-xl">{messageDetail.subject || "(Sans objet)"}</DialogTitle></DialogHeader>
+            <div className="mb-2 flex justify-start md:hidden"><Button type="button" size="sm" variant="outline" onClick={() => setMessageDetail(null)}><MoveRight className="mr-2 h-4 w-4"/>Retour à la liste</Button></div><DialogHeader><DialogTitle className="break-words text-lg sm:text-xl">{messageDetail.subject || "(Sans objet)"}</DialogTitle></DialogHeader>
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
               <div className="min-w-0 space-y-1 text-sm">
                 <p className="break-all"><strong>De :</strong> {messageDetail.from} {[messageDetail.from, messageDetail.to, messageDetail.cc].some(hasExternalAddress) && <Badge variant="outline" className="ml-1">Domaine externe</Badge>}</p>
@@ -651,8 +650,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <iframe title="Contenu du message" sandbox="" srcDoc={messageDetail.html} className="min-h-[45vh] w-full rounded-lg border bg-white" />
             {messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.downloadUrl || (a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""); return <div key={i} className="min-w-0 rounded-lg border p-2"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} download={a.filename} target="_blank" rel="noreferrer" className="text-primary"><Download className="h-4 w-4" /></a>}</div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="mt-2 max-h-48 max-w-full rounded object-contain" />}{src && a.contentType.startsWith("audio/") && <audio className="mt-2 w-full" controls src={src} />}{src && a.contentType.startsWith("video/") && <video className="mt-2 max-h-56 w-full rounded" controls src={src} />}{src && a.contentType === "application/pdf" && <iframe title={a.filename} src={src} className="mt-2 h-64 w-full rounded border" />}</div>; })}</div></div>}
           </>}
-        </DialogContent>
-      </Dialog>
+        </div>}
 
       <Dialog open={!!sentDetail} onOpenChange={(value) => { if (!value) setSentDetail(null); }}>
         <DialogContent className="flex max-h-[94dvh] w-[min(96vw,1100px)] max-w-5xl flex-col overflow-y-auto">
