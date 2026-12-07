@@ -39,7 +39,7 @@ export default function JournalAudit() {
       (!moduleFilter || log.module_label?.toLocaleLowerCase("fr").includes(moduleFilter.toLocaleLowerCase("fr"))) &&
       (!fromDate || date >= fromDate) && (!toDate || date <= toDate);
   }), [logs, search, actorFilter, moduleFilter, fromDate, toDate]);
-  const pageSize = 50;
+  const pageSize = 500;
 
   const load = useCallback(async () => {
     if (!autorise) { setLogs([]); setLoading(false); return; }
@@ -68,10 +68,10 @@ export default function JournalAudit() {
         <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Actualiser</Button>
       </div></CardHeader>
       <CardContent><div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Client, ID, numéro, nom, commercial, technicien…" className="lg:col-span-2" />
-        <Input value={actorFilter} onChange={e => setActorFilter(e.target.value)} placeholder="Personne / collaborateur" />
-        <Input value={moduleFilter} onChange={e => setModuleFilter(e.target.value)} placeholder="Espace / module" />
-        <div className="grid grid-cols-2 gap-2"><Input type="date" aria-label="Depuis le" value={fromDate} onChange={e => setFromDate(e.target.value)} /><Input type="date" aria-label="Jusqu’au" value={toDate} onChange={e => setToDate(e.target.value)} /></div>
+        <Input value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Client, ID, numéro, nom, commercial, technicien…" className="lg:col-span-2" />
+        <Input value={actorFilter} onChange={e => { setActorFilter(e.target.value); setPage(0); }} placeholder="Personne / collaborateur" />
+        <Input value={moduleFilter} onChange={e => { setModuleFilter(e.target.value); setPage(0); }} placeholder="Espace / module" />
+        <div className="grid grid-cols-2 gap-2"><Input type="date" aria-label="Depuis le" value={fromDate} onChange={e => { setFromDate(e.target.value); setPage(0); }} /><Input type="date" aria-label="Jusqu’au" value={toDate} onChange={e => { setToDate(e.target.value); setPage(0); }} /></div>
       </div><div className="overflow-x-auto rounded-lg border">
         <Table><TableHeader><TableRow><TableHead>Date et heure</TableHead><TableHead>Personne</TableHead><TableHead>Espace</TableHead><TableHead>Action réalisée</TableHead><TableHead className="text-right">Détail</TableHead></TableRow></TableHeader>
           <TableBody>{filteredLogs.map(log => <TableRow key={log.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setDetail(log)}>
