@@ -139,7 +139,13 @@
       "minimatch": "11.0.10",
       "tar": "8.1.0"
     },
-    "image-size": "2.0.3"
+    "image-size": "2.0.3",
+    "archiver": {
+      "readdir-glob": "4.0.0"
+    },
+    "readdir-glob": {
+      "minimatch": "11.0.10"
+    }
   },
   "allowScripts": {
     "@swc/core@1.16.22": true,
