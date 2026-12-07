@@ -328,6 +328,29 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!mailboxes.length) setSignatureHtml(generatedSignature);
   }, [generatedSignature, mailboxes.length]);
   useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
+
+  // Synchronisation légère de la boîte de réception lorsque l'utilisateur consulte
+  // le Mail professionnel. Le serveur compare les UID IMAP et crée une notification
+  // persistante uniquement pour les nouveaux messages, sans effacer le message ouvert.
+  useEffect(() => {
+    if (!mailboxId || tab !== "inbox" || folder.toUpperCase() !== "INBOX") return;
+    let active = true;
+    let running = false;
+    const pollInbox = async () => {
+      if (!active || running || document.visibilityState !== "visible") return;
+      running = true;
+      try {
+        const result = await api("list", undefined, { mailboxId, folder: "INBOX" });
+        if (active) setMessages(result.messages || []);
+      } catch (error) {
+        console.warn("[Mail professionnel] synchronisation périodique indisponible", error);
+      } finally {
+        running = false;
+      }
+    };
+    const interval = window.setInterval(() => { void pollInbox(); }, 60_000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [mailboxId, tab, folder, api]);
   useEffect(() => { if (selectedMailbox) setSignatureHtml(selectedMailbox.signature_html || ""); }, [selectedMailbox?.id]);
   useEffect(() => {
     if (settingsOpen && signatureEditorRef.current && signatureEditorRef.current.innerHTML !== signatureHtml) {
