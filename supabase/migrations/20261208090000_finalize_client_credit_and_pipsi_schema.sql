@@ -61,7 +61,7 @@ begin
     ) values (
       new.id, v_old_surface, v_new_surface,
       v_old_total, v_new_total, v_paid, v_paid - v_new_total,
-      jsonb_build_object('trigger','client_surface_update','previous_updated_at',old.updated_at),
+      jsonb_build_object('trigger','client_surface_update'),
       auth.uid()
     );
   end if;
