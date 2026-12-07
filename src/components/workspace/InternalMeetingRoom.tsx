@@ -188,7 +188,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         setForceCameraOff(false); toast.info("L'organisateur vous autorise à réactiver votre caméra.");
       }
     }
-  }, [profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate]);
+  }, [meetingId, profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate]);
 
   useEffect(() => {
     if (!incomingCall) return;
