@@ -76,7 +76,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     const remoteIds = new Set([...Object.keys(remoteStreams), ...Object.keys(remoteStates)]);
     const external = [...remoteIds]
       .filter((id) => id.startsWith("guest-") && !knownIds.has(id))
-      .map((profileId) => ({ profileId, name: "Invité externe", role: "guest" }));
+      .map((profileId) => ({ profileId, name: "Invité externe", role: "guest", avatarUrl: null }));
     return [...known, ...external];
   }, [participants, profileId, remoteStreams, remoteStates]);
   const visibleParticipants = useMemo(
