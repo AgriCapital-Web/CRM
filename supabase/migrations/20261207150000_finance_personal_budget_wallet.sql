@@ -157,7 +157,7 @@ grant execute on function public.finance_personal_budget_transfer(uuid,numeric,t
 grant execute on function public.finance_personal_budget_decide(uuid,text,text) to authenticated;
 
 create or replace function public.finance_personal_budget_admin_report(p_month date default date_trunc('month',current_date)::date)
-returns table(profile_id uuid,beneficiary text,position text,allocated numeric,transferred numeric,consumed numeric,justified numeric,unjustified numeric,remaining numeric)
+returns table(profile_id uuid,beneficiary text,job_title text,allocated numeric,transferred numeric,consumed numeric,justified numeric,unjustified numeric,remaining numeric)
 language plpgsql stable security definer set search_path=public,pg_temp as $$
 begin
  if auth.uid() is null or not public.finance_can_view() then raise exception 'Permission de consultation financière requise'; end if;
