@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
+import { AppErrorBoundary } from "@/components/common/AppErrorBoundary";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
 import RequiredPwaUpdate from "@/components/pwa/RequiredPwaUpdate";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -179,11 +180,13 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
-          {!IS_CARD_VERIFICATION_HOST && <InstallPrompt />}
-          {!IS_CARD_VERIFICATION_HOST && <RequiredPwaUpdate />}
-          <DomainRouter />
-        </BrowserRouter>
+        <AppErrorBoundary>
+          <BrowserRouter>
+            {!IS_CARD_VERIFICATION_HOST && <InstallPrompt />}
+            {!IS_CARD_VERIFICATION_HOST && <RequiredPwaUpdate />}
+            <DomainRouter />
+          </BrowserRouter>
+        </AppErrorBoundary>
       </TooltipProvider>
     </AuthProvider>
   </QueryClientProvider>
