@@ -1,7 +1,7 @@
 name: Security dependency remediation
 on:
   push:
-    branches: [main, "security/**"]
+    branches: [main, "security/**", "fix/security-dependency-vulnerabilities-20261207"]
   workflow_dispatch:
 permissions:
   contents: write
