@@ -1,5 +1,40 @@
 # Journal des versions AgriCapital 360
 
+## 2.1.4 — 7 décembre 2026
+
+### Corrections livrées
+- Restauration de la route `/messagerie` vers la messagerie client dédiée.
+- Ajout de catégories de dépenses pour l'achat et le renouvellement des noms de domaine, le loyer/bail et la mécanique/réparation des engins.
+- Simplification de l'en-tête du tableau de bord.
+- Affichage de l'état du micro et de la caméra du correspondant dans les appels internes.
+- Ajout d'un journal d'activité récent dans l'interface CRM et d'un historique détaillé protégé par les permissions.
+- Ajout des fonctions SQL de consultation du journal et d'une journalisation à partir des événements déjà inscrits dans `admin_audit_logs`.
+- Fréquence du traitement automatique des notifications réglée à une minute.
+- Version PWA, ressources et cache du service worker renouvelés.
+
+### Base de données
+- Migration `20261207100000_crm_activity_journal_readable_traceability.sql` : création du journal lisible, de ses fonctions de consultation et du déclencheur de reprise des événements d'audit.
+- Migration `20261207090000_notification_dispatch_every_minute.sql` : fréquence du traitement des notifications.
+- Vérification de production : ordonnanceur `agricapital-notification-automation` exécuté chaque minute.
+- Les abonnements push actifs restent dépendants de l'activation des notifications sur chaque appareil.
+
+### Contrôles
+- Contrôles GitHub Actions du commit de correction : qualité CRM, synchronisation et vérification des droits Data API validées avant le changement de version.
+- Les contrôles de la révision 2.1.4 doivent être validés avant fusion et publication.
+
+### Points encore à finaliser
+- Appels entrants avec sonnerie, acceptation et refus sur les espaces internes et clients.
+- État du micro et de la caméra dans les appels côté client.
+- Couverture exhaustive des événements métier par le journal et les notifications push.
+- Activation et vérification des abonnements push sur les appareils concernés.
+- Connexion par identifiant, adresse professionnelle principale ou adresse secondaire.
+- Audit responsive complet de tous les formulaires.
+- Configuration externe du transfert de `direction@agricapital.ci`, qui dépend de l'hébergeur de messagerie.
+
+---
+
+# Journal des versions AgriCapital 360
+
 ## 2.1.0 — 7 décembre 2026
 
 ### Espaces de travail et organisation

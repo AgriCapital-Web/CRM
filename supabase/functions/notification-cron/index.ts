@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     const { data: lock } = await admin.from("notification_cron_state")
       .update({ last_run_at: new Date().toISOString() })
       .eq("id", true)
-      .or("last_run_at.is.null,last_run_at.lt." + new Date(Date.now() - 4 * 60 * 1000).toISOString())
+      .or("last_run_at.is.null,last_run_at.lt." + new Date(Date.now() - 45 * 1000).toISOString())
       .select("id")
       .maybeSingle();
 

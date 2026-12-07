@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Video, VideoOff, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 
-type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
+type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean };
 
 export default function InternalCallRoom({ roomId, profileId, onClose }: { roomId: string; profileId: string; onClose: () => void }) {
   const localVideo = useRef<HTMLVideoElement>(null);
@@ -18,6 +18,8 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
   const [cameraOff, setCameraOff] = useState(false);
   const [status, setStatus] = useState("Connexion à la salle…");
   const [remoteConnected, setRemoteConnected] = useState(false);
+  const [remoteMuted, setRemoteMuted] = useState(false);
+  const [remoteCameraOff, setRemoteCameraOff] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
@@ -47,7 +49,10 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
     const handleSignal = async (signal: Signal) => {
       if (!alive || !signal?.from || signal.from === profileId || (signal.to && signal.to !== profileId)) return;
       try {
-        if (signal.kind === "hello") {
+        if (signal.kind === "media-state") {
+          setRemoteMuted(Boolean(signal.muted));
+          setRemoteCameraOff(Boolean(signal.cameraOff));
+        } else if (signal.kind === "hello") {
           if (profileId.localeCompare(signal.from) < 0) {
             const pc = makePeer(signal.from);
             const offer = await pc.createOffer();
@@ -127,13 +132,18 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
     };
   }, [roomId, profileId, retryKey]);
 
+  const broadcastMediaState = (nextMuted: boolean, nextCameraOff: boolean) => {
+    peers.current.forEach((_pc, remoteId) => channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, to: remoteId, kind: "media-state", muted: nextMuted, cameraOff: nextCameraOff } }));
+  };
   const toggleAudio = () => {
     const next = !muted; setMuted(next);
     streamRef.current?.getAudioTracks().forEach(t => { t.enabled = !next; });
+    broadcastMediaState(next, cameraOff);
   };
   const toggleVideo = () => {
     const next = !cameraOff; setCameraOff(next);
     streamRef.current?.getVideoTracks().forEach(t => { t.enabled = !next; });
+    broadcastMediaState(muted, next);
   };
   return <div className="space-y-3">
     <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-950">
@@ -144,7 +154,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
         <p className="px-2 py-1 text-[10px] text-white">Vous{cameraOff ? " · caméra désactivée" : ""}</p>
       </div>
     </div>
-    <p className="text-sm text-muted-foreground" role="status">{status}</p>
+    <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground" role="status"><span>{status}</span>{remoteConnected && <span className="inline-flex items-center gap-1">{remoteMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}{remoteMuted ? "Micro distant désactivé" : "Micro distant actif"}</span>}{remoteConnected && remoteCameraOff && <span className="inline-flex items-center gap-1"><VideoOff className="h-3.5 w-3.5" />Caméra distante désactivée</span>}</div>
     <div className="flex flex-wrap justify-center gap-2">
       <Button type="button" variant="outline" onClick={toggleAudio}>{muted ? <MicOff className="mr-2 h-4 w-4"/> : <Mic className="mr-2 h-4 w-4"/>}{muted ? "Activer le micro" : "Couper le micro"}</Button>
       <Button type="button" variant="outline" onClick={toggleVideo}>{cameraOff ? <VideoOff className="mr-2 h-4 w-4"/> : <Video className="mr-2 h-4 w-4"/>}{cameraOff ? "Activer la caméra" : "Couper la caméra"}</Button>

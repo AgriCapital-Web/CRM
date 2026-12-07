@@ -1,22 +1,88 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 4 décembre 2026**  
+**Dernière mise à jour : 7 décembre 2026**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
 
+## 0. Livraison 2.1.4 — état au 7 décembre 2026
 
-## 0. Livraison 2.0.4 en cours
+### Modifications intégrées dans la branche de livraison
+- La route `/messagerie` est restaurée vers la messagerie client dédiée ; elle ne redirige plus vers la messagerie interne.
+- Les catégories de dépenses couvrent notamment l'achat/renouvellement de noms de domaine, le loyer/bail et la mécanique/réparation des engins.
+- Le bandeau du tableau de bord a été simplifié.
+- Les appels internes diffusent l'état du micro et de la caméra ; l'interface peut afficher l'état distant.
+- Un composant d'activité récente présente les cinq dernières actions dans l'espace CRM.
+- La page de traçabilité utilise des libellés métier et un accès aux détails soumis à la permission `parametres.view_audit`.
+- La table `activity_journal`, ses fonctions de consultation et son déclencheur depuis `admin_audit_logs` sont ajoutés par la migration `20261207100000_crm_activity_journal_readable_traceability.sql`.
+- L'ordonnanceur `agricapital-notification-automation` est vérifié en production avec la fréquence `* * * * *`.
+- La version applicative, le manifeste PWA, les références d'assets et le cache du service worker sont préparés pour 2.1.4 (`agricapital-crm-v59`).
 
-- La migration `20261202160000_auto_allocate_single_acquisition_payments.sql` est intégrée à `main` et appliquée au projet Supabase CRM `rfzfsmpsuempafhkqhra`.
-- Vérification après application : fonction et déclencheur présents ; aucune affectation éligible non traitée.
-- La correction des inscriptions publiques par niveau de couverture et les droits fonciers manquants sont préparés dans la livraison 2.0.4.
-- Les restrictions de navigation foncière sont harmonisées pour les trois rôles fonciers, en conservant le cas des utilisateurs multi-rôles.
-- Les sources des 22 fonctions Edge actives et de leurs deux modules partagés sont réintégrées après comparaison avec les fonctions déployées.
-- Les erreurs de lint relevées dans deux fonctions restaurées ont été corrigées sans changer leur logique.
-- Audit npm : zéro vulnérabilité ; TypeScript, tests, lint et compilation de production validés.
-- La vérification complète du dépôt est relancée sur le commit final intégrant le lockfile régénéré.
-- La livraison applicative 2.0.4 doit encore passer l’audit npm, les tests, la compilation et le déploiement Vercel avant d’être déclarée terminée.
+### Vérifications et limites connues
+- Les workflows GitHub Actions de qualité CRM, synchronisation et contrôle des droits Data API ont réussi sur la révision `38615dbaadae33fc830a1ba8640e6df15e098c03`, avant les commits de version 2.1.4. Une nouvelle exécution est requise sur le commit final 2.1.4.
+- Le dernier déploiement de production confirmé avant cette livraison était 2.1.2. La version 2.1.4 ne doit être annoncée en production qu'après fusion, déploiement Vercel READY et contrôle du domaine `app.agricapital.ci`.
+- Les abonnements push constatés en base ne sont pas tous actifs. Les notifications hors application dépendent d'un abonnement actif par navigateur/appareil.
+- Le journal reprend les événements déjà enregistrés dans `admin_audit_logs`. Il ne couvre pas automatiquement chaque action de chaque module tant que les événements métier concernés ne sont pas raccordés à la journalisation centrale.
+- L'historique présenté par la page de traçabilité est limité à 200 entrées dans l'interface actuelle ; la pagination et les filtres avancés restent à terminer.
+
+### Travaux obligatoires encore ouverts
+- [ ] Appels entrants avec sonnerie, acceptation et refus pour les appels internes et les appels clients.
+- [ ] Synchronisation et affichage de l'état micro/caméra dans les appels côté client.
+- [ ] Couverture exhaustive des événements métier par les notifications internes et les notifications push, avec ciblage respectant les permissions.
+- [ ] Vérification de bout en bout des notifications lorsque le navigateur/PWA est fermé, sur les appareils réellement abonnés.
+- [ ] Connexion avec identifiant, adresse professionnelle principale et adresse secondaire, sans exposition des adresses privées ni énumération des comptes.
+- [ ] Audit responsive de tous les formulaires, notamment les libellés qui se cassent caractère par caractère et les champs sur petits écrans.
+- [ ] Extension du journal à tous les modules/actions, pagination de l'historique et détail métier lisible.
+- [ ] Configuration du transfert de `direction@agricapital.ci` vers les collaborateurs autorisés chez le fournisseur de messagerie.
+- [ ] Confirmer la présence des boîtes professionnelles individuelles et leur association aux profils concernés.
+- [ ] Relancer CI sur le commit final 2.1.4, fusionner les changements validés, déployer Vercel et vérifier la version réellement servie.
+
+## 0.1. Historique consolidé AgriCapital — jalons disponibles
+
+### Structuration de l'entreprise et offre agricole
+- Structuration d'AgriCapital SARL autour de la promotion agricole et des services intégrés.
+- Formalisation juridique et administrative de la société, des statuts, du RCCM et des documents de présentation.
+- Construction du positionnement de promotion agricole, avec une entrée prioritaire par la filière palmier à huile et une ambition de portefeuille d'actifs agricoles diversifiés.
+- Modèle foncier de type planter-partager : convention longue durée, propriétaire conservant son foncier, travaux portés par AgriCapital et partage de la production selon les conventions conclues.
+- Développement des offres TerraPalm, TerraPalm+ et des parcours PalmInvest, avec documentation des engagements, des étapes de mise en place et des droits de jouissance.
+- Structuration des supports de présentation institutionnelle, dossier stratégique, mémorandum d'information et communication multicanale.
+- Développement du réseau de partenaires juridiques, comptables, agronomiques, stratégiques et commerciaux.
+- Préparation de la mobilisation des partenaires financiers et des circuits de paiement, sans présenter les échanges bancaires exploratoires comme des financements obtenus.
+
+### Foncier, pépinières et déploiement
+- Identification de terres et structuration des conventions avec les propriétaires.
+- Développement de la pépinière de palmiers sélectionnés et planification du déploiement des plantations.
+- Organisation du suivi des superficies, parcelles, propriétaires, lots, plantations, interventions et bénéficiaires.
+- Définition d'un système de codification des sites, parcelles, hectares et souscriptions.
+- Travaux de cartographie, levés, morcellement et structuration des dossiers par sous-préfecture à poursuivre selon les accords et données terrain réels.
+
+### CRM et environnement numérique
+- Développement du CRM AgriCapital avec gestion des collaborateurs, rôles, permissions, équipes, géographie, clients, prospects, acquisitions, propriétaires fonciers, parcelles, plantations, interventions, finances, rémunérations, documents, support, messagerie, réunions, agenda et travail hors ligne.
+- Mise en place de Supabase pour la base de données, l'authentification, les fonctions Edge, le stockage et les politiques d'accès.
+- Mise en place de Vercel pour les déploiements de production et les domaines applicatifs.
+- Développement de la PWA, du service worker, de la synchronisation hors ligne et de la gestion des mises à jour de cache.
+- Mise en place du domaine public de vérification des cartes professionnelles et des parcours de QR codes.
+- Réintégration et vérification de fonctions Edge actives et de modules partagés dans le dépôt, avec historique de migrations et archivage des migrations historiques.
+- Mise en place des workflows de validation financière, d'affectation des paiements, de calcul des commissions et de suivi des opérations.
+- Structuration de la documentation opérationnelle dans Notion : tableau de bord de direction, administration, ressources humaines, accès et responsabilités, documents et procédures, clients, finances, tâches et suivi terrain.
+
+### Autres produits numériques et outils
+- Travaux sur MiProjet et son environnement de gestion, avec séparation des espaces et des droits.
+- Travaux sur Legal Form et ses parcours de services juridiques.
+- Travaux sur Scoly, plateforme de vente d'articles scolaires et de bureautique.
+- Travaux sur MaestraBook, application web progressive.
+- Travaux sur les intégrations no-code/low-code, les outils de gestion et les flux d'automatisation.
+
+### Communication et marque
+- Définition de l'identité AgriCapital, du logo, de la signature et des supports de présentation.
+- Développement des contenus institutionnels et commerciaux pour le site web et les réseaux sociaux.
+- Travail sur les messages autour de l'accès à une plantation, de la constitution d'un patrimoine agricole et de la préparation de la retraite.
+- Respecter la ligne de communication validée : présenter une offre agricole concrète et accessible, sans surpromesse ni confusion entre propriété foncière et droits contractuels.
+
+### Règle de consolidation
+- Les jalons ci-dessus sont une synthèse des éléments retrouvés dans le contexte projet et les documents accessibles ; ils ne constituent pas un registre exhaustif de tous les commits, conversations ou déploiements passés.
+- Pour chaque nouveau jalon technique, préciser le dépôt, le commit, la migration, les tests, le déploiement et la preuve de production.
+- Pour chaque jalon métier, distinguer clairement : idée, décision validée, préparation, exécution, preuve documentaire et mise en service.
 
 ## 1. Règles de travail et de décision
 

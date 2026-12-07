@@ -1,163 +1,80 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { History, RefreshCw, Search, ShieldAlert } from "lucide-react";
+import { History, RefreshCw, Info, ShieldAlert } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 
-type Row = Record<string, any>;
-
-const ACTION_LABELS: Record<string, string> = { insert: "Création", update: "Modification", delete: "Suppression" };
+type JournalRow = {
+  id: string; occurred_at: string; actor_label: string; module_label: string;
+  action_label: string; summary: string; detail?: { description?: string; cible?: string; statut?: string } | null;
+};
 
 export default function JournalAudit() {
   const { can } = usePermissions();
   const { toast } = useToast();
   const autorise = can(PERMISSIONS.VIEW_AUDIT);
-  const [logs, setLogs] = useState<Row[]>([]);
+  const [logs, setLogs] = useState<JournalRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [q, setQ] = useState("");
-  const [entite, setEntite] = useState("toutes");
-  const [action, setAction] = useState("toutes");
-  const [detail, setDetail] = useState<Row | null>(null);
+  const [detail, setDetail] = useState<JournalRow | null>(null);
 
-  const load = async () => {
-    if (!autorise) {
-      setLogs([]);
-      setLoading(false);
-      return;
-    }
+  const load = useCallback(async () => {
+    if (!autorise) { setLogs([]); setLoading(false); return; }
     setLoading(true);
-    try {
-      const { data, error } = await (supabase as any)
-        .from("admin_audit_logs")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(1000);
-      if (error) throw error;
-      setLogs((data || []) as Row[]);
-    } catch (error: any) {
+    const { data, error } = await (supabase as any).rpc("activity_journal_history", { p_limit: 200, p_offset: 0 });
+    if (error) {
       setLogs([]);
-      toast({ variant: "destructive", title: "Journal indisponible", description: error?.message || "Impossible de charger la traçabilité." });
-    } finally {
-      setLoading(false);
-    }
-  };
+      toast({ variant: "destructive", title: "Traçabilité indisponible", description: "Impossible de charger l'historique des actions." });
+    } else setLogs((data || []) as JournalRow[]);
+    setLoading(false);
+  }, [autorise, toast]);
 
-  useEffect(() => {
-    void load();
-  }, [autorise]);
+  useEffect(() => { void load(); }, [load]);
 
-  const entites = useMemo(
-    () => Array.from(new Set(logs.map((log) => String(log.entite || "")).filter(Boolean))).sort(),
-    [logs],
-  );
+  if (!autorise) return <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-center">
+    <ShieldAlert className="h-10 w-10 text-muted-foreground" />
+    <p className="font-medium">Accès restreint</p>
+    <p className="max-w-sm text-sm text-muted-foreground">L'historique détaillé est réservé aux personnes autorisées.</p>
+  </CardContent></Card>;
 
-  const visibles = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return logs.filter((log) => {
-      if (entite !== "toutes" && log.entite !== entite) return false;
-      if (action !== "toutes" && log.action !== action) return false;
-      return !needle || JSON.stringify(log).toLowerCase().includes(needle);
-    });
-  }, [logs, q, entite, action]);
-
-  if (!autorise) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-          <ShieldAlert className="h-10 w-10 text-muted-foreground" />
-          <p className="font-medium">Accès restreint</p>
-          <p className="max-w-sm text-sm text-muted-foreground">Le journal de traçabilité est réservé aux profils disposant de la permission « parametres.view_audit ».</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2"><History className="h-5 w-5" />Traçabilité des actions</CardTitle>
-              <CardDescription>Créations, modifications et suppressions journalisées dans le CRM.</CardDescription>
-            </div>
-            <Button variant="outline" onClick={() => void load()} disabled={loading}>
-              <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Actualiser
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap gap-3">
-            <div className="relative w-full max-w-sm">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input className="pl-9" placeholder="Rechercher une action, une fiche..." value={q} onChange={(e) => setQ(e.target.value)} />
-            </div>
-            <Select value={entite} onValueChange={setEntite}>
-              <SelectTrigger className="w-[220px]"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="toutes">Toutes les tables</SelectItem>
-                {entites.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={action} onValueChange={setAction}>
-              <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="toutes">Toutes les actions</SelectItem>
-                <SelectItem value="insert">Création</SelectItem>
-                <SelectItem value="update">Modification</SelectItem>
-                <SelectItem value="delete">Suppression</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="overflow-x-auto rounded-lg border">
-            <Table searchable={false}>
-              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Utilisateur</TableHead><TableHead>Action</TableHead><TableHead>Table</TableHead><TableHead>Fiche concernée</TableHead><TableHead /></TableRow></TableHeader>
-              <TableBody>
-                {visibles.map((log) => (
-                  <TableRow key={String(log.id)}>
-                    <TableCell className="whitespace-nowrap text-sm">{log.created_at ? format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: fr }) : "—"}</TableCell>
-                    <TableCell className="text-sm">{log.acteur_libelle || log.acteur_user_id || "Système"}</TableCell>
-                    <TableCell><Badge variant={log.action === "delete" ? "destructive" : log.action === "insert" ? "default" : "secondary"}>{ACTION_LABELS[log.action] || log.action || "—"}</Badge></TableCell>
-                    <TableCell className="text-sm">{log.entite || "—"}</TableCell>
-                    <TableCell className="max-w-[280px] truncate text-sm">{log.cible_libelle || log.entite_id || "—"}</TableCell>
-                    <TableCell className="text-right"><Button size="sm" variant="ghost" onClick={() => setDetail(log)}>Détails</Button></TableCell>
-                  </TableRow>
-                ))}
-                {!loading && visibles.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Aucune action enregistrée</TableCell></TableRow>}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Dialog open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>
-        <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
-          <DialogHeader><DialogTitle>Détail de l'action</DialogTitle></DialogHeader>
-          {detail && (
-            <div className="space-y-3 text-sm">
-              <p><b>Quand :</b> {detail.created_at ? format(new Date(detail.created_at), "dd MMMM yyyy à HH:mm:ss", { locale: fr }) : "—"}</p>
-              <p><b>Qui :</b> {detail.acteur_libelle || detail.acteur_user_id || "Système"}</p>
-              <p><b>Quoi :</b> {ACTION_LABELS[detail.action] || detail.action || "—"} sur {detail.entite || "—"} ({detail.entite_id || "—"})</p>
-              {detail.details && <p><b>Résumé :</b> {detail.details}</p>}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div><p className="mb-1 font-semibold">Avant</p><pre className="max-h-64 overflow-auto rounded bg-muted p-2 text-xs">{JSON.stringify(detail.ancienne_valeur ?? null, null, 2)}</pre></div>
-                <div><p className="mb-1 font-semibold">Après</p><pre className="max-h-64 overflow-auto rounded bg-muted p-2 text-xs">{JSON.stringify(detail.nouvelle_valeur ?? null, null, 2)}</pre></div>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+  return <div className="space-y-6">
+    <Card>
+      <CardHeader><div className="flex flex-wrap items-start justify-between gap-3">
+        <div><CardTitle className="flex items-center gap-2"><History className="h-5 w-5" />Traçabilité des actions</CardTitle>
+          <CardDescription>Historique des actions réalisées dans les espaces AgriCapital.</CardDescription></div>
+        <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Actualiser</Button>
+      </div></CardHeader>
+      <CardContent><div className="overflow-x-auto rounded-lg border">
+        <Table><TableHeader><TableRow><TableHead>Date et heure</TableHead><TableHead>Personne</TableHead><TableHead>Espace</TableHead><TableHead>Action réalisée</TableHead><TableHead className="text-right">Détail</TableHead></TableRow></TableHeader>
+          <TableBody>{logs.map(log => <TableRow key={log.id}>
+            <TableCell className="whitespace-nowrap text-sm">{format(new Date(log.occurred_at), "dd/MM/yyyy HH:mm", { locale: fr })}</TableCell>
+            <TableCell className="text-sm">{log.actor_label || "Utilisateur"}</TableCell>
+            <TableCell><Badge variant="outline">{log.module_label}</Badge></TableCell>
+            <TableCell className="min-w-[220px] text-sm">{log.summary || log.action_label}</TableCell>
+            <TableCell className="text-right"><Button size="icon" variant="ghost" aria-label="Afficher le détail" title="Afficher le détail" onClick={() => setDetail(log)}><Info className="h-4 w-4" /></Button></TableCell>
+          </TableRow>)}
+          {!loading && logs.length === 0 && <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">Aucune action enregistrée.</TableCell></TableRow>}</TableBody>
+        </Table>
+      </div></CardContent>
+    </Card>
+    <Dialog open={!!detail} onOpenChange={open => !open && setDetail(null)}>
+      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+        <DialogHeader><DialogTitle>Détail de l'action</DialogTitle></DialogHeader>
+        {detail && <div className="space-y-3 text-sm">
+          <p><b>Date :</b> {format(new Date(detail.occurred_at), "dd MMMM yyyy à HH:mm:ss", { locale: fr })}</p>
+          <p><b>Personne :</b> {detail.actor_label}</p><p><b>Espace :</b> {detail.module_label}</p>
+          <p><b>Action :</b> {detail.summary}</p>
+          {detail.detail?.description && <p><b>Précision :</b> {detail.detail.description}</p>}
+          {detail.detail?.statut && <p><b>État :</b> {detail.detail.statut}</p>}
+        </div>}
+      </DialogContent>
+    </Dialog>
+  </div>;
 }
