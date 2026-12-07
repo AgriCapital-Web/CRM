@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Video, VideoOff, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 
-type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean } };
+type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject" | "cancel"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean } };
 
 export default function InternalCallRoom({ roomId, profileId, onClose }: { roomId: string; profileId: string; onClose: () => void }) {
   const localVideo = useRef<HTMLVideoElement>(null);
@@ -56,6 +56,9 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
         if (signal.kind === "ring" && !isGuestCaller) {
           setIncomingCall(true);
           setStatus("Appel entrant d’un invité…");
+        } else if (signal.kind === "cancel" && !isGuestCaller) {
+          setIncomingCall(false);
+          setStatus("L’appelant a annulé l’appel.");
         } else if (signal.kind === "accept" && isGuestCaller) {
           callAcceptedRef.current = true;
           setStatus("Appel accepté — activation du micro et de la caméra…");
@@ -152,6 +155,9 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
       peers.current.forEach(pc => pc.close());
       peers.current.clear();
       pendingIce.current.clear();
+      if (channelRef.current && isGuestCaller && !callAcceptedRef.current) {
+        void channelRef.current.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "cancel" } });
+      }
       if (channelRef.current) void supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     };
@@ -172,8 +178,19 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
       } catch { /* La sonnerie reste visible si l’audio est bloqué. */ }
     };
     beep();
-    const interval = window.setInterval(beep, 1400);
-    return () => { window.clearInterval(interval); void context?.close().catch(() => undefined); };
+    if (context?.state === "suspended") void context.resume().catch(() => undefined);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        beep();
+        if (context?.state === "suspended") void context.resume().catch(() => undefined);
+      }
+    }, 1400);
+    const timeout = window.setTimeout(() => {
+      setIncomingCall(false);
+      setStatus("L’appel entrant a expiré sans réponse.");
+      void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "reject" } });
+    }, 45000);
+    return () => { window.clearInterval(interval); window.clearTimeout(timeout); void context?.close().catch(() => undefined); };
   }, [incomingCall]);
 
   const acceptIncoming = async () => {
