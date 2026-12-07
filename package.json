@@ -139,7 +139,9 @@
       "minimatch": "11.0.10",
       "tar": "8.1.0"
     },
-    "image-size": "2.0.3"
+    "image-size": "2.0.3",
+    "minimatch": "11.0.10",
+    "readdir-glob": "4.0.0"
   },
   "allowScripts": {
     "@swc/core@1.16.22": true,
