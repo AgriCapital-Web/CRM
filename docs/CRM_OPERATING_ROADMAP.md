@@ -25,7 +25,7 @@ Ce document consolide les décisions et règles AgriCapital présentes dans le c
 - La fonction Edge `notification-cron` est active en version 86.
 - Le cron `agricapital-notification-automation` est actif chaque minute.
 - Test du répartiteur collaboratif : réponse HTTP 200, file d'attente vide au moment du contrôle.
-- 741 entrées étaient présentes dans `activity_journal` au dernier contrôle.
+- 837 entrées étaient présentes dans `activity_journal` au dernier contrôle.
 
 ### Résultats de validation disponibles
 - TypeScript : validé sur la préversion contrôlée.
