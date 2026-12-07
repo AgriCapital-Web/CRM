@@ -18,6 +18,7 @@ export const usePushNotifications = () => {
   const [permission, setPermission] = useState<NotificationPermission>('default');
   const [isSupported, setIsSupported] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(false);
+  const [serviceWorkerReady, setServiceWorkerReady] = useState(false);
   const [isEnabling, setIsEnabling] = useState(false);
   const [pushConfig, setPushConfig] = useState<{ supported: boolean; public_key: string } | null>(null);
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
@@ -35,6 +36,7 @@ export const usePushNotifications = () => {
       // ce qui peut faire échouer PushManager.subscribe sur certains navigateurs.
       void navigator.serviceWorker.ready.then(async (registration) => {
         registrationRef.current = registration;
+        setServiceWorkerReady(Boolean(registration.active));
         setPushEnabled(Boolean(await registration.pushManager.getSubscription()) && Notification.permission === 'granted');
       }).catch(() => setPushEnabled(false));
 
@@ -109,10 +111,10 @@ export const usePushNotifications = () => {
   // If the OS permission was already granted, restore the server subscription automatically
   // after install/relaunch. Browsers still require explicit consent for a first-time permission.
   useEffect(() => {
-    if (!isSupported || permission !== "granted" || !pushConfig?.supported || pushEnabled || isEnabling || autoEnableAttempted.current) return;
+    if (!isSupported || !serviceWorkerReady || !registrationRef.current?.active || permission !== "granted" || !pushConfig?.supported || pushEnabled || isEnabling || autoEnableAttempted.current) return;
     autoEnableAttempted.current = true;
     void enablePush();
-  }, [isSupported, permission, pushConfig, pushEnabled, isEnabling, enablePush]);
+  }, [isSupported, serviceWorkerReady, permission, pushConfig, pushEnabled, isEnabling, enablePush]);
 
   const disablePush = useCallback(async () => {
     try { const registration = await navigator.serviceWorker.ready; const subscription = await registration.pushManager.getSubscription(); if (subscription) { await supabase.functions.invoke("push-subscriptions", { body: { action: "unsubscribe", endpoint: subscription.endpoint } }); await subscription.unsubscribe(); } setPushEnabled(false); toast({ title: "Notifications désactivées" }); return true; }
