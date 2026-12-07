@@ -1,7 +1,9 @@
 name: Security dependency remediation
 on:
   push:
-    branches: [main, "security/**", "fix/security-dependency-vulnerabilities-20261207"]
+    branches: [main, "security/**"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.head_ref || github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
@@ -56,5 +58,5 @@ jobs:
             echo "The lockfile is already current."
           else
             git commit -m "fix(deps): remediate npm advisories for v2.0.4"
-            git push origin "HEAD:${{ github.ref_name }}"
+            git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
           fi
