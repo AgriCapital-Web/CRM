@@ -5,10 +5,10 @@
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
 
-## 0. Livraison 2.1.5 — préparation et contrôles
+## 0. Livraison 2.1.5 — déployée en production
 
 ### Modifications intégrées dans la branche de livraison
-- Réunification du canal WebRTC : les invités externes rejoignent désormais le même canal que les collaborateurs de la réunion.
+- Réunification du canal WebRTC : les invités externes rejoignent désormais le même canal que les collaborateurs de la réunion et apparaissent dans la grille vidéo et la liste des participants.
 - Mise en place du signal d'appel entrant, de la sonnerie, de l'acceptation et du refus dans l'espace interne.
 - Synchronisation des états micro/caméra entre l'invité et les participants internes.
 - Alerte navigateur lors d'un appel entrant lorsque l'autorisation de notification est déjà accordée.
@@ -16,6 +16,7 @@ Ce document consolide les décisions et règles AgriCapital présentes dans le c
 - Intégration du répartiteur `workspace-push-dispatch` dans le cron de notification central.
 - Correction CSS des libellés de formulaires : les mots doivent revenir à la ligne sans se casser caractère par caractère.
 - Le journal récent est actualisé via le RPC sécurisé plutôt que par un abonnement direct à la table inaccessible.
+- Le résumé global est limité à l'action et au module ; les libellés sensibles ne sont visibles que dans l'historique détaillé autorisé.
 - Version applicative préparée en 2.1.5 et cache PWA renouvelé.
 
 ### Modifications appliquées sur Supabase production
@@ -27,11 +28,13 @@ Ce document consolide les décisions et règles AgriCapital présentes dans le c
 - Test du répartiteur collaboratif : réponse HTTP 200, file d'attente vide au moment du contrôle.
 - 837 entrées étaient présentes dans `activity_journal` au dernier contrôle.
 
-### Résultats de validation disponibles
-- TypeScript : validé sur la préversion contrôlée.
+### Résultats de validation et livraison
+- TypeScript : validé.
 - Tests : 22 réussis sur 22, sur 6 fichiers.
-- ESLint : 0 erreur et 3 013 avertissements dans le dépôt.
-- La compilation Vite et le déploiement de la révision finale doivent encore être confirmés avant fusion.
+- ESLint : 0 erreur et 3 011 avertissements dans le dépôt.
+- Vite : 3 989 modules transformés, build terminé.
+- Déploiement Vercel : READY, version 2.1.5, commit `e5b4773`.
+- Domaines associés : `app.agricapital.ci` et `verify.agricapital.ci`.
 
 ### Tests réels restant nécessaires
 - [ ] Tester un appel invité vers collaborateur avec deux appareils et vérifier sonnerie, accepter, refuser, audio et vidéo.
