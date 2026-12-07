@@ -23,7 +23,7 @@ Ce document consolide les décisions et règles AgriCapital présentes dans le c
 - Extension des déclencheurs d'audit : 76 tables publiques disposent d'un déclencheur de traçabilité.
 - Les détails bruts restent dans `admin_audit_logs`, tandis que le journal visible expose des libellés métier et des informations limitées.
 - L'exécution RPC de `activity_journal_capture_audit` est retirée aux rôles `anon` et `authenticated`.
-- La fonction Edge `notification-cron` est active en version 86.
+- La fonction Edge `notification-cron` est active en version 87.
 - Le cron `agricapital-notification-automation` est actif chaque minute.
 - Test du répartiteur collaboratif : réponse HTTP 200, file d'attente vide au moment du contrôle.
 - 837 entrées étaient présentes dans `activity_journal` au dernier contrôle.
