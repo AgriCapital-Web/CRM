@@ -79,14 +79,14 @@ function OrganizationCard({ code, member }: { code: string; member: Row }) {
       ? "♂"
       : null;
 
-  return <div title={String(member.employee_name || roleAbbreviation(code))} className="flex h-[54px] w-[88px] shrink-0 items-center justify-center rounded-md border bg-card px-1.5 py-1 shadow-sm">
+  return <div title={String(member.employee_name || roleAbbreviation(code))} className="flex h-[42px] w-[68px] shrink-0 items-center justify-center rounded-md border bg-card px-1 py-1 shadow-sm">
     <div className="flex min-w-0 items-center gap-1.5">
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
+      <div className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
         {photoUrl
           ? <img src={photoUrl} alt="" className="h-full w-full object-cover" />
           : genderSymbol
             ? <span className="text-base font-semibold text-muted-foreground" aria-label={gender}>{genderSymbol}</span>
-            : <UserRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+            : <UserRound className="h-3 w-3 text-muted-foreground" aria-hidden="true" />}
       </div>
       <span className="max-w-full truncate text-[11px] font-bold leading-3 sm:text-xs">{roleAbbreviation(code)}</span>
     </div>
@@ -94,7 +94,7 @@ function OrganizationCard({ code, member }: { code: string; member: Row }) {
 }
 
 function VacantCard({ code }: { code: string }) {
-  return <div title={`Poste vacant : ${roleAbbreviation(code)}`} className="flex h-[54px] w-[88px] shrink-0 items-center justify-center gap-1.5 rounded-md border border-dashed bg-muted/30 px-1.5 py-1">
+  return <div title={`Poste vacant : ${roleAbbreviation(code)}`} className="flex h-[42px] w-[68px] shrink-0 items-center justify-center gap-1 rounded-md border border-dashed bg-muted/30 px-1 py-1">
     <span className="truncate text-[11px] font-bold leading-3 text-muted-foreground sm:text-xs">{roleAbbreviation(code)}</span>
     <span className="text-lg font-semibold text-muted-foreground">?</span>
   </div>;
@@ -152,14 +152,14 @@ function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
     nextAncestors.add(code);
     const members = membersByRole.get(code) || [];
     const children = childrenOf(code);
-    return <div key={code} className="flex w-max min-w-[92px] flex-col items-center">
+    return <div key={code} className="flex w-max min-w-[72px] flex-col items-center">
       <div className="flex w-max items-center justify-center gap-1">
         {members.length ? members.map((member) => <OrganizationCard key={String(member.profile_id || member.id)} code={code} member={member} />) : <VacantCard code={code} />}
       </div>
       {children.length > 0 && <div className="flex w-max min-w-full flex-col items-center">
         <div className="h-4 w-px bg-border" />
         {children.length > 1 && <div className="h-px w-full bg-border" />}
-        <div className="flex w-max items-start justify-center gap-2 sm:gap-3">
+        <div className="flex w-max items-start justify-center gap-1.5 sm:gap-2">
           {children.map(child => <div key={child} className="flex w-max flex-col items-center">
             <div className="h-3 w-px bg-border" />
             {renderRole(child, nextAncestors)}
@@ -353,7 +353,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
   const {error}=await (supabase as any).from("workspace_notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("recipient_profile_id",profileId);
   if(error){toast.error(error.message);return;}await load();
  };
- const workspaceContent = <div className={`mx-auto w-full min-w-0 max-w-7xl space-y-4 overflow-x-hidden ${embedded?"p-0":"p-3 pt-16 sm:p-4 md:p-6 md:pt-6"}`}>
+ const workspaceContent = <div className={`mx-auto w-full min-w-0 ${embedded?"max-w-none":"max-w-7xl"} space-y-4 overflow-x-hidden ${embedded?"p-0":"p-3 pt-16 sm:p-4 md:p-6 md:pt-6"}`}>
   <div className="flex min-w-0 items-center gap-1.5">{tabs.map(t=><Button key={t.id} variant={tab===t.id?"default":"outline"} className="h-10 min-w-0 flex-1 justify-center gap-1.5 overflow-hidden px-2 text-[11px] sm:justify-start sm:px-3 sm:text-sm" title={t.label} onClick={()=>setTab(t.id)}><t.icon className="h-4 w-4 shrink-0"/><span className="min-w-0 truncate">{t.label}</span></Button>)}<Button size="icon" variant="outline" className="h-10 w-10 shrink-0" title="Actualiser" aria-label="Actualiser" onClick={()=>void load()} disabled={loading}><RefreshCw className={loading?"h-4 w-4 animate-spin":"h-4 w-4"}/></Button></div>
   {tab==="agenda"&&<div className="min-w-0 space-y-4"><div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]"><div className="min-w-0"><Dialog open={eventOpen} onOpenChange={value=>{setEventOpen(value);if(value&&!editingEventId)setEventParticipants([]);if(!value)setEditingEventId(null);}}><DialogTrigger asChild><Button className="w-full sm:w-auto"><Plus className="mr-2 h-4 w-4"/>Créer un événement ou une occupation</Button></DialogTrigger><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>{editingEventId?"Modifier l’événement":"Créer un événement ou une occupation"}</DialogTitle></DialogHeader><Card><CardContent className="space-y-3 pt-5"><div className="space-y-1"><Label>Titre</Label><Input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Visite terrain, absence, formation…"/></div><div className="space-y-1"><Label>Type</Label><Select value={eventType} onValueChange={setEventType}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{["occupation","appointment","field_visit","training","travel","leave","absence","meeting","other"].map(x=><SelectItem key={x} value={x}>{({occupation:"Occupation",appointment:"Rendez-vous",field_visit:"Visite terrain",training:"Formation",travel:"Déplacement",leave:"Congé",absence:"Absence",meeting:"Réunion",other:"Autre"} as any)[x]}</SelectItem>)}</SelectContent></Select></div><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Début</Label><Input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)}/></div><div className="space-y-1"><Label>Fin</Label><Input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)}/></div></div><div className="space-y-1"><Label>Description / lieu</Label><Textarea value={description} onChange={e=>setDescription(e.target.value)} rows={3}/></div>{!editingEventId&&<div className="space-y-1"><Label>Associer des collaborateurs</Label><div className="max-h-32 space-y-1 overflow-y-auto rounded-md border p-2">{collaborators.filter(person=>person.id!==profileId).map(person=><label key={person.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted/50"><input type="checkbox" checked={eventParticipants.includes(person.id)} onChange={e=>setEventParticipants(current=>e.target.checked?[...current,person.id]:current.filter(id=>id!==person.id))}/><span className="min-w-0 flex-1 truncate">{person.nom_complet}</span><span className="max-w-28 truncate text-xs text-muted-foreground">{person.poste||person.relation_rh||""}</span></label>)}</div><p className="text-xs text-muted-foreground">Les collaborateurs sélectionnés recevront une notification dans l'application, par e-mail et WhatsApp selon leurs coordonnées et préférences.</p></div>}<Button className="w-full sm:w-auto" onClick={()=>void saveEvent()}>{editingEventId?"Enregistrer les modifications":"Enregistrer dans l’agenda"}</Button></CardContent></Card></DialogContent></Dialog></div><Card className="min-w-0"><CardHeader><CardTitle>Événements accessibles</CardTitle></CardHeader><CardContent className="space-y-3">{events.filter(e=>e.status!=="cancelled").map(e=><div key={e.id} className="min-w-0 rounded-lg border p-3"><div className="flex min-w-0 items-start justify-between gap-2"><p className="min-w-0 break-words font-medium">{e.title}</p><Badge variant="outline">{e.event_type}</Badge></div><p className="mt-1 text-sm text-muted-foreground"><Clock className="mr-1 inline h-3.5 w-3.5"/>{fmt(e.starts_at)} → {fmt(e.ends_at)}</p>{e.description&&<p className="mt-2 whitespace-pre-wrap break-words text-sm">{e.description}</p>}{e.created_by_profile_id===profileId&&<div className="mt-2 flex justify-end"><Button size="sm" variant="outline" onClick={()=>editEvent(e)}><Pencil className="mr-1 h-3.5 w-3.5"/>Modifier</Button></div>}</div>)}{!events.some(e=>e.status!=="cancelled")&&<p className="text-sm text-muted-foreground">Aucun événement accessible pour le moment. Créez votre première occupation.</p>}</CardContent></Card></div></div>}
   {tab==="agenda"&&<Card className="min-w-0"><CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2"><CardTitle>Réunions</CardTitle>{canViewMessaging&&<Button size="sm" variant="outline" onClick={()=>window.location.assign("/connect?module=activities")}><Video className="mr-1 h-4 w-4"/>Gérer les réunions</Button>}</CardHeader><CardContent className="space-y-2">{meetings.filter(m=>m.status!=="cancelled").map(m=>{const joinUrl=m.join_url||(m.provider_room_id?"/reunion/"+m.provider_room_id:null);return <div key={m.id} className="flex min-w-0 flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0 flex-1"><p className="break-words font-medium">{m.title}</p><p className="text-sm text-muted-foreground">{fmt(m.starts_at)} → {fmt(m.ends_at)}</p>{m.agenda&&<p className="mt-1 break-words text-sm">{m.agenda}</p>}</div><div className="flex shrink-0 flex-wrap gap-2">{joinUrl&&new Date(m.ends_at)>new Date()&&<Button size="sm" onClick={()=>window.open(joinUrl,"_blank","noopener,noreferrer")}><Video className="mr-1 h-3.5 w-3.5"/>Rejoindre</Button>}{m.created_by_profile_id===profileId&&<Button size="sm" variant="outline" onClick={()=>editMeeting(m)}><Pencil className="mr-1 h-3.5 w-3.5"/>Modifier</Button>}</div></div>;})}{!meetings.some(m=>m.status!=="cancelled")&&<p className="text-sm text-muted-foreground">Aucune réunion accessible pour le moment.</p>}</CardContent></Card>}
