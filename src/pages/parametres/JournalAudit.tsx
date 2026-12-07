@@ -24,17 +24,19 @@ export default function JournalAudit() {
   const [logs, setLogs] = useState<JournalRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<JournalRow | null>(null);
+  const [page, setPage] = useState(0);
+  const pageSize = 50;
 
   const load = useCallback(async () => {
     if (!autorise) { setLogs([]); setLoading(false); return; }
     setLoading(true);
-    const { data, error } = await (supabase as any).rpc("activity_journal_history", { p_limit: 200, p_offset: 0 });
+    const { data, error } = await (supabase as any).rpc("activity_journal_history", { p_limit: pageSize, p_offset: page * pageSize });
     if (error) {
       setLogs([]);
       toast({ variant: "destructive", title: "Traçabilité indisponible", description: "Impossible de charger l'historique des actions." });
     } else setLogs((data || []) as JournalRow[]);
     setLoading(false);
-  }, [autorise, toast]);
+  }, [autorise, toast, page]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -62,7 +64,15 @@ export default function JournalAudit() {
           </TableRow>)}
           {!loading && logs.length === 0 && <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">Aucune action enregistrée.</TableCell></TableRow>}</TableBody>
         </Table>
-      </div></CardContent>
+      </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">Page {page + 1} · {logs.length} action(s) affichée(s)</p>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setPage(current => Math.max(0, current - 1))} disabled={loading || page === 0}>Précédent</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setPage(current => current + 1)} disabled={loading || logs.length < pageSize}>Suivant</Button>
+          </div>
+        </div>
+      </CardContent>
     </Card>
     <Dialog open={!!detail} onOpenChange={open => !open && setDetail(null)}>
       <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
