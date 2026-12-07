@@ -70,7 +70,6 @@ export default function AgriCapitalConnect() {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [meetingParticipants, setMeetingParticipants] = useState<Record<string, MeetingParticipant[]>>({});
   const [selected, setSelected] = useState<string>("");
-  const [existingDirectConversationId, setExistingDirectConversationId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
