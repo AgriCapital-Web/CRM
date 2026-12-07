@@ -337,7 +337,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     let active = true;
     let running = false;
     const pollInbox = async () => {
-      if (!active || running || document.visibilityState !== "visible") return;
+      if (!active || running) return;
       running = true;
       try {
         const result = await api("list", undefined, { mailboxId, folder: "INBOX" });
