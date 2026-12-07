@@ -35,7 +35,7 @@ export function ActivityJournal() {
           <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground"><Clock3 className="h-3 w-3" />{formatDistanceToNow(new Date(item.occurred_at), { addSuffix: true, locale: fr })}</span>
         </div>
       )}
-      <div className="pt-1"><Link to="/parametres?tab=journal" className="text-xs font-medium text-primary hover:underline">Consulter la traçabilité</Link></div>
+      <div className="pt-1"><Link to="/parametres?tab=audit" className="text-xs font-medium text-primary hover:underline">Consulter la traçabilité</Link></div>
     </CardContent>
   </Card>;
 }
