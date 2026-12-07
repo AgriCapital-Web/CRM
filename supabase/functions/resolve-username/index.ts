@@ -44,7 +44,7 @@ serve(async (req) => {
     }
 
     const admin = adminClient();
-    const { data: email, error } = await admin.rpc("resolve_username_email", { _username: username });
+    const { data: email, error } = await admin.rpc("resolve_login_email", { _identifier: username });
 
     if (mode === "recovery") {
       if (!error && email) {
