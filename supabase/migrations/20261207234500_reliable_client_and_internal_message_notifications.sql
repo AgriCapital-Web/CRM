@@ -40,7 +40,8 @@ begin
       v_title,
       case when v_is_call then 'Un collaborateur vous appelle.' else v_preview end,
       jsonb_build_object(
-        'route', '/connect',
+        'route', '/connect?module=messages&conversation=' || new.conversation_id::text ||
+          case when v_is_call then '&call_room_id=' || substring(new.body from 'AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)') else '' end,
         'module', 'messages',
         'conversation_id', new.conversation_id,
         'message_id', new.id,
