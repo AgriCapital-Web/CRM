@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Video, VideoOff, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 
-type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean };
+type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "ring" | "accept" | "reject"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean };
 
 export default function InternalCallRoom({ roomId, profileId, onClose }: { roomId: string; profileId: string; onClose: () => void }) {
   const localVideo = useRef<HTMLVideoElement>(null);
@@ -20,6 +20,8 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
   const [remoteConnected, setRemoteConnected] = useState(false);
   const [remoteMuted, setRemoteMuted] = useState(false);
   const [remoteCameraOff, setRemoteCameraOff] = useState(false);
+  const [incomingCall, setIncomingCall] = useState(false);
+  const isGuestCaller = profileId.startsWith("guest-");
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
@@ -49,7 +51,22 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
     const handleSignal = async (signal: Signal) => {
       if (!alive || !signal?.from || signal.from === profileId || (signal.to && signal.to !== profileId)) return;
       try {
-        if (signal.kind === "media-state") {
+        if (signal.kind === "ring" && !isGuestCaller) {
+          setIncomingCall(true);
+          setStatus("Appel entrant d’un invité…");
+        } else if (signal.kind === "accept" && isGuestCaller) {
+          setStatus("Appel accepté — activation du micro et de la caméra…");
+          let acceptedStream: MediaStream;
+          try { acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+          catch { acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); setCameraOff(true); }
+          if (!alive) { acceptedStream.getTracks().forEach(t => t.stop()); return; }
+          streamRef.current = acceptedStream;
+          if (localVideo.current) localVideo.current.srcObject = acceptedStream;
+          await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "hello" } });
+        } else if (signal.kind === "reject" && isGuestCaller) {
+          setStatus("Votre appel a été refusé.");
+          toast.error("L’appel n’a pas été accepté.");
+        } else if (signal.kind === "media-state") {
           setRemoteMuted(Boolean(signal.muted));
           setRemoteCameraOff(Boolean(signal.cameraOff));
         } else if (signal.kind === "hello") {
@@ -87,25 +104,30 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
       setReady(false);
       setRemoteConnected(false);
       try {
-        let stream: MediaStream;
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-        } catch {
-          // Si la caméra est bloquée mais que le micro est autorisé, poursuivre en audio seul.
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-          setCameraOff(true);
-          setStatus("Appel audio actif — caméra indisponible.");
+        if (!isGuestCaller) {
+          let stream: MediaStream;
+          try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+          catch {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            setCameraOff(true);
+            setStatus("Appel audio actif — caméra indisponible.");
+          }
+          if (!alive) { stream.getTracks().forEach(t => t.stop()); return; }
+          streamRef.current = stream;
+          if (localVideo.current) localVideo.current.srcObject = stream;
         }
-        if (!alive) { stream.getTracks().forEach(t => t.stop()); return; }
-        streamRef.current = stream;
-        if (localVideo.current) localVideo.current.srcObject = stream;
         const channel = supabase.channel("agricapital-call-" + roomId, { config: { broadcast: { self: false } } });
         channelRef.current = channel;
         channel.on("broadcast", { event: "signal" }, ({ payload }: { payload: Signal }) => { void handleSignal(payload); });
         channel.subscribe(async (state: string) => {
           if (state === "SUBSCRIBED" && alive) {
-            setReady(true); setStatus("Salle prête — en attente des autres participants…");
-            await channel.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "hello" } });
+            setReady(true);
+            if (isGuestCaller) {
+              setStatus("Appel envoyé — en attente de la réponse d’AgriCapital…");
+              await channel.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "ring" } });
+            } else {
+              setStatus("En attente d’un appel entrant…");
+            }
           }
         });
       } catch (e) {
@@ -132,6 +154,37 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
     };
   }, [roomId, profileId, retryKey]);
 
+  useEffect(() => {
+    if (!incomingCall) return;
+    let context: AudioContext | null = null;
+    const beep = () => {
+      try {
+        context ||= new AudioContext();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.frequency.value = 880;
+        gain.gain.value = 0.08;
+        oscillator.connect(gain); gain.connect(context.destination);
+        oscillator.start(); oscillator.stop(context.currentTime + 0.22);
+      } catch { /* La sonnerie reste visible si l’audio est bloqué. */ }
+    };
+    beep();
+    const interval = window.setInterval(beep, 1400);
+    return () => { window.clearInterval(interval); void context?.close().catch(() => undefined); };
+  }, [incomingCall]);
+
+  const acceptIncoming = async () => {
+    setIncomingCall(false);
+    await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "accept" } });
+    await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "hello" } });
+    setStatus("Appel accepté — connexion en cours…");
+  };
+  const rejectIncoming = async () => {
+    setIncomingCall(false);
+    await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "reject" } });
+    setStatus("Appel refusé.");
+  };
+
   const broadcastMediaState = (nextMuted: boolean, nextCameraOff: boolean) => {
     peers.current.forEach((_pc, remoteId) => channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, to: remoteId, kind: "media-state", muted: nextMuted, cameraOff: nextCameraOff } }));
   };
@@ -146,6 +199,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
     broadcastMediaState(muted, next);
   };
   return <div className="space-y-3">
+    {incomingCall && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4"><div><p className="font-semibold">Appel entrant</p><p className="text-sm text-muted-foreground">Un invité souhaite démarrer un appel audio/vidéo.</p></div><div className="flex gap-2"><Button type="button" onClick={() => void acceptIncoming()}>Accepter</Button><Button type="button" variant="destructive" onClick={() => void rejectIncoming()}>Refuser</Button></div></div>}
     <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-950">
       <video ref={remoteVideo} autoPlay playsInline className="h-full w-full object-contain" />
       {!remoteConnected && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-white"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10"><Video className="h-7 w-7"/></div><p className="text-sm font-medium">En attente du participant</p><p className="text-xs text-white/70">{status}</p></div>}
