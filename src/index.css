@@ -2307,3 +2307,31 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
 .recharts-responsive-container, .recharts-wrapper { min-width:0 !important; max-width:100% !important; }
 .recharts-responsive-container { overflow:hidden; }
 .recharts-surface { max-width:100%; }
+
+
+/* Formulaires : conserver les mots entiers dans les libellés, même dans les grilles étroites. */
+@layer components {
+  form label,
+  form [data-slot="form-label"],
+  [data-radix-dialog-content] label,
+  [data-radix-sheet-content] label {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: auto;
+  }
+
+  form [data-slot="form-item"],
+  form .space-y-2,
+  form .form-item {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  form label > *,
+  form [data-slot="form-label"] > * {
+    min-width: 0;
+  }
+}
