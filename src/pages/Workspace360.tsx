@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { CalendarDays, CheckSquare, BriefcaseBusiness, Network, Bell, RefreshCw, Plus, Clock, Users, Pencil, Video } from "lucide-react";
+import { CalendarDays, CheckSquare, BriefcaseBusiness, Network, Bell, RefreshCw, Plus, Clock, Users, Pencil, Video, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 type Tab = "agenda" | "tasks" | "projects" | "job" | "org" | "notifications";
@@ -70,15 +70,33 @@ const ROLE_ORDER = Object.keys(ROLE_ABBREVIATIONS);
 const normalizeRoleCode = (value: unknown) => String(value || "").trim().toLowerCase().replace(/\\s+/g, "_");
 const roleAbbreviation = (code: string) => ROLE_ABBREVIATIONS[code] || code.split("_").map(part => part[0] || "").join("").toUpperCase().slice(0, 5);
 
-function OrganizationCard({ code }: { code: string }) {
-  return <div className="flex h-[46px] w-[76px] shrink-0 items-center justify-center rounded-md border bg-card px-1 py-1 shadow-sm">
-    <span className="max-w-full truncate text-[11px] font-bold leading-3 sm:text-xs">{roleAbbreviation(code)}</span>
+function OrganizationCard({ code, member }: { code: string; member: Row }) {
+  const photoUrl = useSignedUrl("photos-profils", member.employee_photo_url || member.photo_url || null);
+  const gender = String(member.employee_gender || member.genre || "").trim().toLowerCase();
+  const genderSymbol = /^(f|femme|féminin|feminin|female)$/.test(gender)
+    ? "♀"
+    : /^(m|homme|masculin|male)$/.test(gender)
+      ? "♂"
+      : null;
+
+  return <div title={String(member.employee_name || roleAbbreviation(code))} className="flex h-[54px] w-[88px] shrink-0 items-center justify-center rounded-md border bg-card px-1.5 py-1 shadow-sm">
+    <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
+        {photoUrl
+          ? <img src={photoUrl} alt="" className="h-full w-full object-cover" />
+          : genderSymbol
+            ? <span className="text-base font-semibold text-muted-foreground" aria-label={gender}>{genderSymbol}</span>
+            : <UserRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+      </div>
+      <span className="max-w-full truncate text-[11px] font-bold leading-3 sm:text-xs">{roleAbbreviation(code)}</span>
+    </div>
   </div>;
 }
 
-function VacantCard() {
-  return <div className="flex h-[66px] w-[76px] shrink-0 items-center justify-center rounded-md border border-dashed bg-muted/30">
-    <span className="text-xl font-semibold text-muted-foreground">?</span>
+function VacantCard({ code }: { code: string }) {
+  return <div title={`Poste vacant : ${roleAbbreviation(code)}`} className="flex h-[54px] w-[88px] shrink-0 items-center justify-center gap-1.5 rounded-md border border-dashed bg-muted/30 px-1.5 py-1">
+    <span className="truncate text-[11px] font-bold leading-3 text-muted-foreground sm:text-xs">{roleAbbreviation(code)}</span>
+    <span className="text-lg font-semibold text-muted-foreground">?</span>
   </div>;
 }
 
@@ -136,7 +154,7 @@ function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
     const children = childrenOf(code);
     return <div key={code} className="flex w-max min-w-[92px] flex-col items-center">
       <div className="flex w-max items-center justify-center gap-1">
-        {members.length ? <OrganizationCard code={code} /> : <VacantCard />}
+        {members.length ? members.map((member) => <OrganizationCard key={String(member.profile_id || member.id)} code={code} member={member} />) : <VacantCard code={code} />}
       </div>
       {children.length > 0 && <div className="flex w-max min-w-full flex-col items-center">
         <div className="h-4 w-px bg-border" />

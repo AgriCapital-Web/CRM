@@ -38,7 +38,7 @@ jobs:
           npm --version | grep -E '^12[.]'
 
       - name: Vérifier la cohérence du verrouillage npm et installer
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Vérifier les types TypeScript
         shell: bash

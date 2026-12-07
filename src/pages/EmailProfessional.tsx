@@ -71,8 +71,11 @@ function RecipientField({ label, value, onChange, contacts, placeholder }: { lab
 }
 
 const uploadFilesToStorage = async (files: File[], mailboxId: string): Promise<FilePayload[]> => {
+  const maxBytes = 10 * 1024 * 1024;
+  const oversized = files.find((file) => file.size > maxBytes);
+  if (oversized) throw new Error(`Le fichier « ${oversized.name} » dépasse la limite de 10 Mo par fichier.`);
   const total = files.reduce((sum, file) => sum + file.size, 0);
-  if (total > 10 * 1024 * 1024) throw new Error("Les pièces jointes ne doivent pas dépasser 10 Mo au total.");
+  if (total > maxBytes) throw new Error("La taille cumulée de toutes les pièces jointes ne doit pas dépasser 10 Mo.");
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Votre session a expiré. Reconnectez-vous.");
   const uploaded: FilePayload[] = [];
@@ -219,16 +222,28 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, [refreshSignaturePhotoUrl]);
 
   const api = useCallback(async (action: string, body?: any, params: Record<string, string> = {}) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) throw new Error("Votre session a expiré. Reconnectez-vous.");
+    const { data: { session: initialSession }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!initialSession?.access_token) throw new Error("Votre session n'est plus valide. Reconnectez-vous.");
+
     const url = new URL("/api/mail", window.location.origin);
     url.searchParams.set("action", action);
     Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
-    const response = await fetch(url.toString(), {
+    const request = (accessToken: string) => fetch(url.toString(), {
       method: body === undefined ? "GET" : "POST",
-      headers: { Authorization: `Bearer ${session.access_token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      headers: { Authorization: `Bearer ${accessToken}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+
+    let response = await request(initialSession.access_token);
+    if (response.status === 401) {
+      const { data: { session: refreshedSession }, error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError || !refreshedSession?.access_token) {
+        throw new Error("La session du Mail professionnel n'a pas pu être renouvelée. Reconnectez-vous pour continuer.");
+      }
+      response = await request(refreshedSession.access_token);
+    }
+
     const raw = await response.text();
     let result: any = {};
     try { result = raw ? JSON.parse(raw) : {}; } catch {
