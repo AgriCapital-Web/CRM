@@ -14,6 +14,7 @@ declare
   v_preview text;
   v_type text;
   v_title text;
+  v_notification_id uuid;
 begin
   if new.message_type = 'system' then
     return new;
@@ -51,7 +52,14 @@ begin
       false,
       'internal-message:' || new.id::text || ':' || v_member.user_id::text
     )
-    on conflict (dedupe_key) do nothing;
+    on conflict (dedupe_key) do nothing
+    returning id into v_notification_id;
+
+    if v_notification_id is not null then
+      insert into public.notification_event_outbox(event_code, context)
+      values ('notification_push', jsonb_build_object('notification_id', v_notification_id));
+    end if;
+    v_notification_id := null;
   end loop;
 
   return new;
@@ -71,6 +79,52 @@ drop trigger if exists trg_notify_portail_message on public.portail_messages;
 create trigger trg_notify_portail_message
 after insert on public.portail_messages
 for each row execute function public.notify_portail_message();
+
+
+-- Enqueue Web Push for the notifications created by the existing client-portal
+-- trigger. This keeps its audience and in-app behavior unchanged.
+create or replace function public.enqueue_portal_message_push()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_row record;
+begin
+  if new.auteur_type = 'client' then
+    for v_row in
+      select n.id
+      from public.notifications n
+      where n.type = 'message_portail'
+        and n.data->>'message_id' = new.id::text
+    loop
+      insert into public.notification_event_outbox(event_code, context)
+      values ('notification_push', jsonb_build_object('notification_id', v_row.id));
+    end loop;
+  else
+    for v_row in
+      select pn.id, pn.client_id
+      from public.portail_notifications pn
+      where pn.message_id = new.id
+    loop
+      insert into public.notification_event_outbox(event_code, context)
+      values ('portail_notification_push', jsonb_build_object(
+        'portal_notification_id', v_row.id,
+        'client_id', v_row.client_id
+      ));
+    end loop;
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.enqueue_portal_message_push() from public;
+
+drop trigger if exists trg_queue_portal_message_push on public.portail_messages;
+create trigger trg_queue_portal_message_push
+after insert on public.portail_messages
+for each row execute function public.enqueue_portal_message_push();
 
 -- Index de lecture des notifications non lues et des messages récents.
 create index if not exists notifications_user_unread_created_idx
