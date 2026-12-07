@@ -91,6 +91,14 @@ export const useNotifications = () => {
           const newNotification = payload.new as Notification;
           if (seenIds.current.has(newNotification.id)) return;
           seenIds.current.add(newNotification.id);
+          if (String(newNotification.type || "").toLowerCase() === "internal_call_incoming") {
+            const data = newNotification.data || {};
+            if (data.call_room_id) {
+              window.dispatchEvent(new CustomEvent("agricapital:incoming-call", {
+                detail: { roomId: data.call_room_id, conversationId: data.conversation_id },
+              }));
+            }
+          }
           setNotifications(prev => [newNotification, ...prev.filter(n => n.id !== newNotification.id)]);
           setUnreadCount(prev => prev + (newNotification.read ? 0 : 1));
           
@@ -177,6 +185,14 @@ export const useNotifications = () => {
     const routeIsMessaging = String(route || "").toLowerCase().includes("messagerie");
     const isMessageNotification = type.includes("message") || routeIsMessaging ||
       data.source === "portail_messages" || title.includes("message") || message.includes("message");
+    const conversationId = data.conversation_id || data.conversationId;
+    const callRoomId = data.call_room_id || data.callRoomId;
+    if (conversationId) {
+      const params = new URLSearchParams({ module: "messages", conversation: String(conversationId) });
+      if (callRoomId) params.set("call_room_id", String(callRoomId));
+      navigate(`/connect?${params.toString()}`);
+      return;
+    }
     if (isMessageNotification && clientId) {
       navigate(`/messagerie?client=${encodeURIComponent(String(clientId))}`);
       return;
