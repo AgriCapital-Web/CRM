@@ -194,6 +194,7 @@ export default function AgriCapitalConnect() {
         void loadConversations();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "internal_conversations" }, () => void loadConversations())
+      .on("postgres_changes", { event: "*", schema: "public", table: "internal_conversation_members", filter: `profile_id=eq.${profileId}` }, () => void loadConversations())
       .on("postgres_changes", { event: "*", schema: "public", table: "internal_meetings" }, () => void loadMeetings())
       .subscribe();
     return () => { alive = false; void supabase.removeChannel(channel); };
