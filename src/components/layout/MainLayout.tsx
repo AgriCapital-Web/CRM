@@ -181,7 +181,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
           </Button>
         </div>
-        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version 2.0.8</p>
+        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version 2.1.3</p>
       </div>
     </div>
   );
@@ -205,7 +205,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
       </Sheet>
 
       <main className="min-w-0 flex-1 overflow-x-hidden pt-14 md:ml-64 md:pt-0 bg-muted/20">
-        <header className="sticky top-0 z-30 hidden h-16 items-center gap-4 border-b bg-background/80 px-6 backdrop-blur-xl shadow-sm md:flex">
+        <header className="sticky top-0 z-30 hidden h-16 items-center gap-3 border-b bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
           <div className="ml-auto flex min-w-0 items-center gap-3">
             <NotificationCenter />
             <NetworkIndicator />
@@ -223,7 +223,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <Avatar className="h-9 w-9 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
           </div>
         </header>
-        <div className="min-w-0 w-full max-w-[1680px] mx-auto p-3 sm:p-6 lg:p-8">{children}</div>
+        <div className="min-w-0 w-full max-w-none mx-auto px-2 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-5">{children}</div>
       </main>
 
 
