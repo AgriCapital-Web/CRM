@@ -2,3 +2,6 @@ project_id = "rfzfsmpsuempafhkqhra"
 
 [functions.reset-client-access-code]
 verify_jwt = false
+
+[functions.bceao-pipsi-gateway]
+verify_jwt = false
