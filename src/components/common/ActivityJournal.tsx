@@ -20,10 +20,10 @@ export function ActivityJournal() {
   useEffect(() => {
     void load();
     if (profile?.type_compte !== "interne") return;
-    const channel = supabase.channel("crm-activity-journal")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "activity_journal" }, () => { void load(); })
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    // La table reste volontairement inaccessible en lecture directe (RLS).
+    // Le RPC autorisé fournit les cinq dernières actions sans exposer les détails sensibles.
+    const interval = window.setInterval(() => { void load(); }, 15000);
+    return () => { window.clearInterval(interval); };
   }, [load, profile?.type_compte]);
   if (profile?.type_compte !== "interne") return null;
   return <Card className="mt-5">
