@@ -84,16 +84,31 @@ export default function ExpenseApprovals() {
         if (!result?.path) throw new Error("Un justificatif n'a pas pu être téléversé.");
         uploaded.push(result.path);
       }
-      const { error } = await (supabase as any).rpc("finance_submit_expense_request", {
+      const requestArgs = {
         p_category: form.category.trim(), p_amount: Number(form.amount), p_expense_date: form.date,
         p_description: form.description.trim(), p_beneficiary: form.beneficiary.trim() || null,
-        p_proof_paths: uploaded,
-        p_request_id: null,
-        p_payment_method: form.paymentMethod,
-        p_reference: form.reference.trim() || null,
+        p_proof_paths: uploaded, p_request_id: null,
+        p_payment_method: form.paymentMethod, p_reference: form.reference.trim() || null,
+      };
+      let submission = await (supabase as any).rpc("finance_submit_expense_request", requestArgs);
+      let legacySchema = false;
+      if (submission.error && (submission.error.code === "PGRST202" || /function .*finance_submit_expense_request.*not found|schema cache/i.test(submission.error.message || ""))) {
+        // Compatibilité transitoire tant que les migrations SQL ne sont pas encore appliquées.
+        const legacy = await (supabase as any).rpc("finance_submit_expense_request", {
+          p_category: requestArgs.p_category, p_amount: requestArgs.p_amount, p_expense_date: requestArgs.p_expense_date,
+          p_description: requestArgs.p_description, p_beneficiary: requestArgs.p_beneficiary,
+          p_proof_paths: requestArgs.p_proof_paths, p_request_id: requestArgs.p_request_id,
+        });
+        submission = legacy;
+        legacySchema = !legacy.error;
+      }
+      if (submission.error) throw submission.error;
+      toast({
+        title: "Demande transmise",
+        description: legacySchema
+          ? "La demande est transmise. Les nouvelles données de règlement et la comptabilisation finale seront activées après synchronisation de la base."
+          : "La validation hiérarchique a commencé.",
       });
-      if (error) throw error;
-      toast({ title: "Demande transmise", description: "La validation hiérarchique a commencé." });
       setForm({ category: "", amount: "", date: new Date().toISOString().slice(0, 10), description: "", beneficiary: "", paymentMethod: "especes", reference: "" });
       setProofs([]); setOpen(false); await load();
     } catch (error: any) {
