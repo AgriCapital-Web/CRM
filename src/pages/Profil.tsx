@@ -275,17 +275,16 @@ const Profil = () => {
             <CardContent className="space-y-4">
               {cardLoading ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement de votre carte…</div>
               : myCard ? <>
-                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
                   <div className="min-w-0">
                     <p className="font-semibold">{myCard.nom_complet}</p>
                     <p className="text-sm text-muted-foreground">{myCard.poste || myCard.role_label || "Collaborateur AgriCapital"}</p>
                     <p className="mt-1 font-mono text-xs text-muted-foreground">Matricule : {myCard.matricule}</p>
                   </div>
-                  <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}>
-                    <div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}>
-                      <CarteRecto carte={myCard} />
-                    </div>
-                  </div>
+                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
+                  <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}><div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}><CarteRecto carte={myCard} /></div></div>
+                  <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}><div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}><CarteVerso carte={myCard} /></div></div>
+                </div>
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   <Button onClick={() => void exportStaffCard("download")} disabled={cardExporting} className="w-full sm:w-auto">
@@ -337,7 +336,7 @@ const Profil = () => {
             <CardContent className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
               <div className="[&_button]:h-9 [&_button]:text-sm"><Label>Type de pièce</Label><PieceTypeSelect value={profile.type_piece_identite || ""} onChange={(v) => set("type_piece_identite", v)} /></div>
               <div><Label>Numéro de pièce</Label><Input className="h-9 text-sm" value={profile.numero_piece_identite || ""} onChange={(e) => set("numero_piece_identite", e.target.value)} /></div>
-              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:col-span-2">
+              <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2 sm:gap-3">
                 <div className="min-w-0 rounded-md border p-2">
                   <Label className="mb-1 block text-xs">Recto</Label>
                   <FileField label="Recto" current={profile.piece_identite_recto_url} onPick={(f) => upload("piece_identite_recto_url", "pieces-identite", f)} bucket="pieces-identite" />
