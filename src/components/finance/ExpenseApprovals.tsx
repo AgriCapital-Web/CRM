@@ -136,7 +136,7 @@ export default function ExpenseApprovals() {
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h2 className="font-semibold">Demandes de dépenses</h2><p className="text-sm text-muted-foreground">Suivi des validations successives.</p></div>
-      <div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button><Button size="sm" onClick={() => setOpen(true)}><Plus className="mr-2 h-4 w-4"/>Nouvelle demande</Button></div>
+      <div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button><Button size="sm" onClick={() => setOpen(true)}><Plus className="mr-2 h-4 w-4"/>Soumettre une dépense</Button></div>
     </div>
     {canSeeQueue && selectedPending.length > 0 && <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3"><span className="text-sm">{selectedPending.length} demande(s) sélectionnée(s)</span><Button size="sm" onClick={() => void decide(selectedPending.map((r) => r.id), "approve")} disabled={saving}>Valider la sélection</Button></div>}
     {loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : visibleRows.length === 0 ? <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">Aucune demande de dépense.</CardContent></Card> : <div className="grid gap-3">
@@ -155,7 +155,7 @@ export default function ExpenseApprovals() {
         </Card>;
       })}
     </div>}
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>{rejectId?.startsWith("edit:") ? "Corriger la demande" : "Nouvelle demande de dépense"}</DialogTitle></DialogHeader><div className="grid gap-3">
+    <Dialog open={open} onOpenChange={(next) => { if (next) setOpen(true); }}><DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()} className="max-h-[90vh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>{rejectId?.startsWith("edit:") ? "Corriger la demande" : "Nouvelle demande de dépense"}</DialogTitle></DialogHeader><div className="grid gap-3">
       <div className="space-y-1"><Label>Catégorie</Label><Input value={form.category} onChange={(e) => setForm({...form,category:e.target.value})} /></div>
       <div className="grid grid-cols-2 gap-2"><div className="space-y-1"><Label>Montant (FCFA)</Label><Input type="number" min="1" value={form.amount} onChange={(e) => setForm({...form,amount:e.target.value})}/></div><div className="space-y-1"><Label>Date</Label><Input type="date" value={form.date} onChange={(e) => setForm({...form,date:e.target.value})}/></div></div>
       <div className="space-y-1"><Label>Bénéficiaire</Label><Input value={form.beneficiary} onChange={(e) => setForm({...form,beneficiary:e.target.value})}/></div>
@@ -163,6 +163,6 @@ export default function ExpenseApprovals() {
       {!rejectId?.startsWith("edit:") && <div className="space-y-1"><Label>Justificatifs (PDF ou images)</Label><Input type="file" multiple accept="image/*,.pdf" onChange={(e) => setProofs(Array.from(e.target.files || []).slice(0, 10))}/></div>}
       <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Annuler</Button><Button onClick={() => rejectId?.startsWith("edit:") ? void updateRejected(rows.find((r) => r.id === rejectId.slice(5))) : void submit()} disabled={saving}>{saving ? "Enregistrement…" : "Transmettre"}</Button></div>
     </div></DialogContent></Dialog>
-    <Dialog open={!!rejectId && !rejectId.startsWith("edit:")} onOpenChange={(v) => !v && setRejectId(null)}><DialogContent><DialogHeader><DialogTitle>Motif du rejet</DialogTitle></DialogHeader><Textarea value={rejectComment} onChange={(e) => setRejectComment(e.target.value)} placeholder="Expliquez le motif du rejet…"/><Button variant="destructive" disabled={saving || !rejectComment.trim()} onClick={() => rejectId && void decide([rejectId], "reject", rejectComment)}>Confirmer le rejet</Button></DialogContent></Dialog>
+    <Dialog open={!!rejectId && !rejectId.startsWith("edit:")} onOpenChange={(v) => { if (v) return; }}><DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()}><DialogHeader><DialogTitle>Motif du rejet</DialogTitle></DialogHeader><Textarea value={rejectComment} onChange={(e) => setRejectComment(e.target.value)} placeholder="Expliquez le motif du rejet…"/><Button variant="destructive" disabled={saving || !rejectComment.trim()} onClick={() => rejectId && void decide([rejectId], "reject", rejectComment)}>Confirmer le rejet</Button></DialogContent></Dialog>
   </section>;
 }
