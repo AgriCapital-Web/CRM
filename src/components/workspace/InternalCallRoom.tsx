@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Video, VideoOff, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 
-type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "ring" | "accept" | "reject"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean } };
+type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean } };
 
 export default function InternalCallRoom({ roomId, profileId, onClose }: { roomId: string; profileId: string; onClose: () => void }) {
   const localVideo = useRef<HTMLVideoElement>(null);
