@@ -70,7 +70,19 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const self = participants.find((p) => p.profileId === profileId);
   const canModerate = self?.role === "host" || self?.role === "moderator";
   const isHost = self?.role === "host";
-  const remoteParticipants = useMemo(() => participants.filter((p) => p.profileId !== profileId), [participants, profileId]);
+  const remoteParticipants = useMemo(() => {
+    const known = participants.filter((p) => p.profileId !== profileId);
+    const knownIds = new Set(known.map((p) => p.profileId));
+    const remoteIds = new Set([...Object.keys(remoteStreams), ...Object.keys(remoteStates)]);
+    const external = [...remoteIds]
+      .filter((id) => id.startsWith("guest-") && !knownIds.has(id))
+      .map((profileId) => ({ profileId, name: "Invité externe", role: "guest" }));
+    return [...known, ...external];
+  }, [participants, profileId, remoteStreams, remoteStates]);
+  const visibleParticipants = useMemo(
+    () => [...participants, ...remoteParticipants.filter((p) => p.role === "guest")],
+    [participants, remoteParticipants],
+  );
 
   const sendSignal = useCallback((kind: string, payload: Record<string, any> = {}, to?: string) => {
     if (!channelRef.current) return;
@@ -127,6 +139,9 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       return;
     }
     if (signal.kind === "hello") {
+      if (remoteId.startsWith("guest-")) {
+        setRemoteStates((current) => ({ ...current, [remoteId]: current[remoteId] || {} }));
+      }
       if (profileId.localeCompare(remoteId) < 0) {
         const pc = makePeer(remoteId);
         const offer = await pc.createOffer();
@@ -340,7 +355,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
 
   return <div className="flex min-h-[70vh] min-w-0 flex-col overflow-hidden rounded-2xl bg-slate-950 text-white">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-      <div className="min-w-0"><p className="truncate text-base font-semibold">{title}</p><p className="text-xs text-white/60">{connected ? "Salle connectée" : "Connexion en cours…"} · {participants.length} participant(s)</p></div>
+      <div className="min-w-0"><p className="truncate text-base font-semibold">{title}</p><p className="text-xs text-white/60">{connected ? "Salle connectée" : "Connexion en cours…"} · {visibleParticipants.length} participant(s)</p></div>
       <div className="flex items-center gap-2"><Badge variant="outline" className="border-white/20 text-white">{canModerate ? "Organisateur / co-hôte" : "Participant"}</Badge><Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => setParticipantsOpen((v) => !v)}><Users className="mr-2 h-4 w-4" />Participants</Button></div>
     </header>
     {incomingCall && <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"><div><p className="font-semibold text-white">Appel entrant d’un invité</p><p className="text-sm text-white/70">Un invité souhaite démarrer un échange audio/vidéo.</p></div><div className="flex gap-2"><Button type="button" onClick={acceptIncomingCall}>Accepter</Button><Button type="button" variant="destructive" onClick={rejectIncomingCall}>Refuser</Button></div></div>}
@@ -349,10 +364,10 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localPreviewStream || localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /></div>
         {remoteParticipants.map((p) => <div key={p.profileId} className="min-w-0 space-y-2">
           <VideoTile name={p.name} stream={remoteStreams[p.profileId] || null} avatarUrl={p.avatarUrl} state={remoteStates[p.profileId]} reaction={reactions[p.profileId]} />
-          {canModerate && <div className="flex flex-wrap gap-1">{screenRequests[p.profileId] && <Button size="sm" variant="default" className="text-xs" onClick={() => allowScreenShare(p.profileId)}>Autoriser le partage d’écran</Button>}<Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "mute")}><MicOff className="mr-1 h-3 w-3" />Couper micro</Button><Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "camera_off")}><VideoOff className="mr-1 h-3 w-3" />Couper caméra</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_unmute")}>Autoriser micro</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_camera")}>Autoriser caméra</Button></div>}
+          {canModerate && p.role !== "guest" && <div className="flex flex-wrap gap-1">{screenRequests[p.profileId] && <Button size="sm" variant="default" className="text-xs" onClick={() => allowScreenShare(p.profileId)}>Autoriser le partage d’écran</Button>}<Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "mute")}><MicOff className="mr-1 h-3 w-3" />Couper micro</Button><Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "camera_off")}><VideoOff className="mr-1 h-3 w-3" />Couper caméra</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_unmute")}>Autoriser micro</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_camera")}>Autoriser caméra</Button></div>}
         </div>)}
       </div>
-      {participantsOpen && <div className="max-h-48 overflow-y-auto border-t border-white/10 bg-slate-900 p-3"><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" />Participants</div>{participants.map((p) => <div key={p.profileId} className="flex items-center justify-between gap-2 border-b border-white/5 py-2 text-sm"><span className="truncate">{p.name}{p.profileId === profileId ? " (vous)" : ""}</span><span className="shrink-0 text-xs text-white/50">{p.role === "host" ? "Organisateur" : p.role === "moderator" ? "Co-hôte" : "Participant"}</span></div>)}</div>}
+      {participantsOpen && <div className="max-h-48 overflow-y-auto border-t border-white/10 bg-slate-900 p-3"><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" />Participants</div>{visibleParticipants.map((p) => <div key={p.profileId} className="flex items-center justify-between gap-2 border-b border-white/5 py-2 text-sm"><span className="truncate">{p.name}{p.profileId === profileId ? " (vous)" : ""}</span><span className="shrink-0 text-xs text-white/50">{p.role === "host" ? "Organisateur" : p.role === "moderator" ? "Co-hôte" : "Participant"}</span></div>)}</div>}
       <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-slate-900 p-3">
         <Button size="icon" variant={micMuted ? "destructive" : "secondary"} onClick={toggleMic} title={forceMuted ? "Micro bloqué par l'organisateur" : "Micro"}><>{micMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</></Button>
         <Button size="icon" variant={cameraOff ? "destructive" : "secondary"} onClick={toggleCamera} title={forceCameraOff ? "Caméra bloquée par l'organisateur" : "Caméra"}>{cameraOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}</Button>
