@@ -170,7 +170,7 @@ begin
 
   select coalesce(max((item->>'uid')::bigint), 0)
   into v_latest_uid
-  from jsonb_array_elements(coalesce(p_messages, '[]'::jsonb)) item
+  from jsonb_array_elements(coalesce(p_messages, '[]'::jsonb)) as entries(item)
   where coalesce(item->>'uid','') ~ '^[0-9]+
 create index if not exists notifications_user_unread_created_idx
   on public.notifications(user_id, created_at desc)
@@ -212,7 +212,7 @@ $$;
       left(coalesce(item->>'subject','(Sans objet)'), 240) as subject,
       left(coalesce(item->>'from','Expéditeur inconnu'), 240) as sender,
       left(coalesce(item->>'snippet',''), 240) as snippet
-    from jsonb_array_elements(coalesce(p_messages, '[]'::jsonb)) item
+    from jsonb_array_elements(coalesce(p_messages, '[]'::jsonb)) as entries(item)
     where coalesce(item->>'uid','') ~ '^[0-9]+
 create index if not exists notifications_user_unread_created_idx
   on public.notifications(user_id, created_at desc)
