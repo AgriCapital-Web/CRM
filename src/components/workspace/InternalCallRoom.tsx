@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject" | "cancel"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean } };
 
-export default function InternalCallRoom({ roomId, profileId, onClose }: { roomId: string; profileId: string; onClose: () => void }) {
+export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean }) {
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -20,7 +20,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
   const [remoteConnected, setRemoteConnected] = useState(false);
   const [remoteMuted, setRemoteMuted] = useState(false);
   const [remoteCameraOff, setRemoteCameraOff] = useState(false);
-  const [incomingCall, setIncomingCall] = useState(false);
+  const [incomingCall, setIncomingCall] = useState(incomingCallInitially);
   const callAcceptedRef = useRef(false);
   const isGuestCaller = profileId.startsWith("guest-");
   const [retryKey, setRetryKey] = useState(0);
@@ -28,6 +28,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
   useEffect(() => {
     let alive = true;
     if (isGuestCaller) callAcceptedRef.current = false;
+    if (incomingCallInitially) setIncomingCall(true);
     const send = (payload: Signal) => channelRef.current?.send({ type: "broadcast", event: "signal", payload });
     const makePeer = (remoteId: string) => {
       let pc = peers.current.get(remoteId);
@@ -110,7 +111,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
       setReady(false);
       setRemoteConnected(false);
       try {
-        if (!isGuestCaller) {
+        if (!isGuestCaller && !incomingCallInitially) {
           let stream: MediaStream;
           try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
           catch {
@@ -161,7 +162,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
       if (channelRef.current) void supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     };
-  }, [roomId, profileId, retryKey, isGuestCaller]);
+  }, [roomId, profileId, retryKey, isGuestCaller, incomingCallInitially]);
 
   useEffect(() => {
     if (!incomingCall) return;
@@ -194,10 +195,24 @@ export default function InternalCallRoom({ roomId, profileId, onClose }: { roomI
   }, [incomingCall]);
 
   const acceptIncoming = async () => {
-    setIncomingCall(false);
-    await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "accept" } });
-    await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "hello" } });
-    setStatus("Appel accepté — connexion en cours…");
+    try {
+      let stream: MediaStream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+      catch {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        setCameraOff(true);
+      }
+      streamRef.current = stream;
+      if (localVideo.current) localVideo.current.srcObject = stream;
+      callAcceptedRef.current = true;
+      setIncomingCall(false);
+      await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "accept" } });
+      await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "hello" } });
+      setStatus("Appel accepté — connexion en cours…");
+    } catch (error) {
+      console.error("Impossible d’activer le micro pour l’appel entrant", error);
+      toast.error("Impossible d’activer le micro. Vérifiez les autorisations du navigateur.");
+    }
   };
   const rejectIncoming = async () => {
     setIncomingCall(false);
