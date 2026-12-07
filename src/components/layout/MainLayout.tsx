@@ -171,7 +171,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         </div>
         <div className="space-y-0">
           <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
-            <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Profil</span>
+            <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Mon espace</span>
           </Button>
           {can("parametres.view") && (
             <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
@@ -182,7 +182,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
           </Button>
         </div>
-        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version 2.1.4</p>
+        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version 2.1.5</p>
       </div>
     </div>
   );
