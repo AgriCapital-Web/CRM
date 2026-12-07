@@ -128,7 +128,7 @@ export default function ExpenseApprovals() {
         p_proof_paths: row.proof_paths || [], p_request_id: row.id,
       });
       if (error) throw error;
-      toast({ title: "Demande corrigée et retransmise" }); setOpen(false); await load();
+      toast({ title: "Demande corrigée et retransmise" }); setOpen(false); setRejectId(null); setProofs([]); await load();
     } catch (error: any) { toast({ title: "Modification impossible", description: error?.message || "Réessayez.", variant: "destructive" }); }
     finally { setSaving(false); }
   };
