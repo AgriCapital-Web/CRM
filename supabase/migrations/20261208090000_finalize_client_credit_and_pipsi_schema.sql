@@ -64,6 +64,14 @@ begin
       jsonb_build_object('trigger','client_surface_update'),
       auth.uid()
     );
+    update public.clients
+      set metadata = coalesce(metadata,'{}'::jsonb) ||
+        jsonb_build_object('monnaie_client', jsonb_build_object(
+          'solde_disponible',
+          coalesce(nullif(metadata->'monnaie_client'->>'solde_disponible','')::numeric,0) + (v_paid-v_new_total),
+          'updated_at', now()
+        ))
+      where id = new.id;
   end if;
   return new;
 end;
