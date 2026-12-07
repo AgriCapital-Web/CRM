@@ -547,7 +547,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const content = (
     <>
-    <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-col gap-3 p-2 sm:p-4">
+    <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-3 px-1.5 py-2 sm:px-2.5 sm:py-3">
       <header className="flex min-w-0 flex-row items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <div className="rounded-lg bg-primary/10 p-2 text-primary"><Mail className="h-5 w-5" /></div>
