@@ -212,31 +212,11 @@ export default function AgriCapitalConnect() {
   const visibleConversations = useMemo(() => conversations.filter(c => conversationLabel(c).toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))), [conversations, search, conversationLabel]);
   const selectedConversation = conversations.find(c => c.id === selected);
 
+  // Une notification interne peut ouvrir directement une discussion existante.
   useEffect(() => {
-    let active = true;
-    const findExistingDirect = async () => {
-      setExistingDirectConversationId(null);
-      if (!profileId || newKind !== "direct" || newMembers.length !== 1 || !conversations.length) return;
-      const ids = conversations.map(c => c.id);
-      const { data, error } = await (supabase as any).from("internal_conversation_members")
-        .select("conversation_id,profile_id")
-        .in("conversation_id", ids);
-      if (error || !data) return;
-      const membersByConversation = new Map<string, string[]>();
-      for (const row of data as {conversation_id:string; profile_id:string}[]) {
-        const list = membersByConversation.get(row.conversation_id) || [];
-        list.push(row.profile_id);
-        membersByConversation.set(row.conversation_id, list);
-      }
-      const match = conversations.find(c => c.conversation_type === "direct" && (() => {
-        const members = membersByConversation.get(c.id) || [];
-        return members.length === 2 && members.includes(profileId) && members.includes(newMembers[0]);
-      })());
-      if (active) setExistingDirectConversationId(match?.id || null);
-    };
-    void findExistingDirect();
-    return () => { active = false; };
-  }, [profileId, newKind, newMembers, conversations]);
+    const conversationId = searchParams.get("conversation");
+    if (conversationId && conversationId !== selected) setSelected(conversationId);
+  }, [searchParams, selected]);
 
   const createConversation = async () => {
     if (!profileId || !canSendMessages) { toast.error("Vous ne disposez pas de la permission de créer une conversation."); return; }
@@ -245,12 +225,6 @@ export default function AgriCapitalConnect() {
     const teamMembers = staffTeams.filter(team => newTeams.includes(team.id)).flatMap(team => team.member_profile_ids || []);
     const targets = Array.from(new Set([profileId, ...newMembers, ...roleMembers, ...teamMembers]));
     if (newKind === "direct" && targets.length !== 2) { toast.error("Sélectionnez un autre utilisateur."); return; }
-    if (newKind === "direct" && existingDirectConversationId) {
-      setSelected(existingDirectConversationId);
-      setNewTitle(""); setNewMembers([]); setNewRoles([]); setCreateOpen(false);
-      toast.success("Conversation privée existante ouverte.");
-      return;
-    }
     if (newKind !== "direct" && targets.length < 2) { toast.error("Ajoutez au moins un autre utilisateur."); return; }
     const { data, error } = await (supabase as any).rpc("internal_create_conversation", {
       p_conversation_type: newKind,
@@ -259,9 +233,15 @@ export default function AgriCapitalConnect() {
     });
     const conv = Array.isArray(data) ? data[0] : data;
     if (error || !conv) { console.error(error); toast.error(error?.message || "Création impossible. Vérifiez les participants sélectionnés."); return; }
+    // La fonction SQL internal_create_conversation est la source de vérité :
+    // elle retrouve la conversation directe existante sous verrou transactionnel
+    // ou en crée une seule. Ne jamais déduire son existence de la liste chargée côté client.
+    await loadConversations();
     setConversations(current => [conv, ...current.filter(c => c.id !== conv.id)]);
-    setSelected(conv.id); setNewTitle(""); setNewMembers([]); setNewRoles([]);  setCreateOpen(false);
-    toast.success(newKind === "direct" ? "Conversation privée ouverte." : "Conversation créée.");
+    setSelected(conv.id);
+    setSearchParams({ module: "messages", conversation: conv.id });
+    setNewTitle(""); setNewMembers([]); setNewRoles([]); setNewTeams([]); setCreateOpen(false);
+    toast.success(newKind === "direct" ? "Conversation ouverte." : "Conversation créée.");
   };
 
   const sendMessage = async () => {
@@ -416,7 +396,7 @@ export default function AgriCapitalConnect() {
                   <div className="border-t p-3"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Collaborateurs — démarrer une discussion</p><div className="max-h-56 space-y-1 overflow-y-auto">{staff.filter(person => person.id !== profileId).map(person => <button key={person.id} type="button" onClick={() => { setNewKind("direct"); setNewMembers([person.id]); setNewRoles([]); setCreateOpen(true); }} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-muted"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{initials(person.nom_complet)}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm">{person.nom_complet}</span><span className="block truncate text-xs text-muted-foreground">{(person.role_names || []).join(", ") || person.poste || "Collaborateur"}</span></span><MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" /></button>)}</div></div>
                 </Card>
                 <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(""); }}><DialogContent className="flex h-[92dvh] w-[calc(100vw-1rem)] max-w-5xl flex-col overflow-hidden p-0 sm:h-[86dvh]"><Card className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-0 shadow-none">
-                  <CardHeader className="border-b p-3 sm:p-4"><div className="flex items-center justify-between gap-2"><div className="min-w-0"><CardTitle className="truncate text-base">{selectedConversation?.title || (selectedConversation?.conversation_type === "direct" ? "Conversation privée" : selectedConversation?.conversation_type === "group" ? "Groupe d'équipe" : "Canal interne")}</CardTitle></div><div className="flex shrink-0 gap-1"><Button variant="outline" size="sm" className="gap-1" onClick={() => void startVideoCall()} disabled={!selected || !canSendMessages}><Video className="h-4 w-4" /><span className="hidden sm:inline">Appel audio/vidéo</span><span className="sm:hidden">Appel</span></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => { setSelected(""); changeTab("activities"); }}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">Réunions</span></Button></div></div></CardHeader>
+                  <CardHeader className="border-b p-3 sm:p-4"><div className="flex items-center justify-between gap-2"><div className="min-w-0"><CardTitle className="truncate text-base">{conversationLabel(selectedConversation)}</CardTitle></div><div className="flex shrink-0 gap-1"><Button variant="outline" size="sm" className="gap-1" onClick={() => void startVideoCall()} disabled={!selected || !canSendMessages}><Video className="h-4 w-4" /><span className="hidden sm:inline">Appel audio/vidéo</span><span className="sm:hidden">Appel</span></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => { setSelected(""); changeTab("activities"); }}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">Réunions</span></Button></div></div></CardHeader>
                   <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4">
                     <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-3">{messages.map(m => <div key={m.id} className={`flex ${m.sender_profile_id === profileId ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] min-w-0 rounded-2xl px-3 py-2 ${m.sender_profile_id === profileId ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{m.sender_profile_id !== profileId && <p className="mb-1 text-[11px] font-semibold opacity-80">{staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"}</p>}<div className="whitespace-pre-wrap break-words text-sm">{(() => { const room = m.body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1]; return room ? <><span>Appel AgriCapital interne</span><Button type="button" size="sm" variant="secondary" className="mt-2 block" onClick={() => { setCallRoomId(room); setCallOpen(true); }}>Rejoindre l’appel audio/vidéo</Button></> : m.body.replace(/https:\/\/meet\.jit\.si\/[^\s]+/g, "Ancien lien d’appel externe."); })()}</div>{(messageAttachments[m.id] || []).map(a => <div key={a.id} className="mt-2 min-w-0 max-w-full">
   {!a.url ? <p className="text-xs">{a.file_name}</p> :
