@@ -16,7 +16,7 @@
 ### Base de données et services
 - Extension des déclencheurs de traçabilité aux opérations foncières, financières, décisionnelles et collaboratives : 76 tables disposent désormais d'un déclencheur d'audit.
 - Restriction de l'exécution RPC de `activity_journal_capture_audit` aux rôles serveur.
-- Déploiement de `notification-cron` version 86 ; le cron `agricapital-notification-automation` reste actif chaque minute.
+- Déploiement de `notification-cron` version 87 ; le cron `agricapital-notification-automation` reste actif chaque minute.
 - Test direct du répartiteur Web Push collaboratif : HTTP 200, aucune notification en attente au moment du test.
 - Le journal contenait 933 entrées lors du dernier contrôle.
 
