@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/components/ui/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Check, Clock3, Plus, Wallet, X } from "lucide-react";
+import ExpenseApprovals from "@/components/finance/ExpenseApprovals";
+
+type Props={mode:"personal"|"allocations";canManage?:boolean};
+type Profile={id:string;nom_complet:string|null;poste?:string|null;actif?:boolean};
+const money=(v:number)=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(Number(v||0));
+const monthNow=()=>new Date().toISOString().slice(0,7)+"-01";
+const statusLabel=(s:string)=>s==="accepted"?"Accepté":s==="rejected"?"Refusé":s==="cancelled"?"Annulé":"En attente";
+
+export default function PersonalBudget({mode,canManage=false}:Props){
+ const {user}=useAuth(); const {toast}=useToast();
+ const [profileId,setProfileId]=useState(""); const [profiles,setProfiles]=useState<Profile[]>([]);
+ const [summary,setSummary]=useState<any>({}); const [monthly,setMonthly]=useState<any[]>([]); const [adminAll,setAdminAll]=useState<any[]>([]); const [adminMonth,setAdminMonth]=useState<any[]>([]);
+ const [allocations,setAllocations]=useState<any[]>([]); const [transfers,setTransfers]=useState<any[]>([]); const [personalExpenses,setPersonalExpenses]=useState<any[]>([]);
+ const [month,setMonth]=useState(monthNow()); const [loading,setLoading]=useState(true);
+ const [dialog,setDialog]=useState<"allocation"|"transfer"|null>(null); const [saving,setSaving]=useState(false);
+ const [form,setForm]=useState({profileId:"",amount:"",start:monthNow(),end:"",reason:""});
+ const isAdmin=mode==="allocations"&&canManage;
+ const load=useCallback(async()=>{
+  if(!user?.id)return; setLoading(true);
+  try{
+   const own=await (supabase as any).from("profiles").select("id").eq("user_id",user.id).maybeSingle();
+   if(own.error)throw own.error; const ownId=own.data?.id||""; setProfileId(ownId);
+   if(isAdmin){
+    const [people,a,t,allReport,monthReport]=await Promise.all([
+     (supabase as any).from("profiles").select("id,nom_complet,poste,actif").eq("actif",true).order("nom_complet"),
+     (supabase as any).from("finance_personal_budget_allocations").select("*,beneficiary:profiles!finance_personal_budget_allocations_beneficiary_profile_id_fkey(nom_complet,poste)").order("created_at",{ascending:false}).limit(500),
+     (supabase as any).from("finance_personal_budget_transfers").select("*,sender:profiles!finance_personal_budget_transfers_sender_profile_id_fkey(nom_complet),recipient:profiles!finance_personal_budget_transfers_recipient_profile_id_fkey(nom_complet)").order("created_at",{ascending:false}).limit(500),
+     (supabase as any).rpc("finance_personal_budget_admin_report",{p_month:null}),
+     (supabase as any).rpc("finance_personal_budget_admin_report",{p_month:month})
+    ]);
+    if(people.error)throw people.error;if(a.error)throw a.error;if(t.error)throw t.error;if(allReport.error)throw allReport.error;if(monthReport.error)throw monthReport.error;
+    setProfiles(people.data||[]);setAllocations(a.data||[]);setTransfers(t.data||[]);setAdminAll(allReport.data||[]);setAdminMonth(monthReport.data||[]);
+   }else{
+    const [s,m,a,t,expenseRows]=await Promise.all([
+     (supabase as any).rpc("finance_personal_budget_summary",{p_month:month}),
+     (supabase as any).rpc("finance_personal_budget_monthly",{p_month:month}),
+     (supabase as any).from("finance_personal_budget_allocations").select("*").eq("beneficiary_profile_id",ownId).order("created_at",{ascending:false}).limit(100),
+     (supabase as any).from("finance_personal_budget_transfers").select("*,sender:profiles!finance_personal_budget_transfers_sender_profile_id_fkey(nom_complet),recipient:profiles!finance_personal_budget_transfers_recipient_profile_id_fkey(nom_complet)").or("sender_profile_id.eq."+ownId+",recipient_profile_id.eq."+ownId).order("created_at",{ascending:false}).limit(100),
+     (supabase as any).from("finance_expenses").select("id,expense_date,expense_category,description,total_amount,paid_amount,status,proof_name,proof_path").eq("profile_id",ownId).order("expense_date",{ascending:false}).limit(100)
+    ]);
+    if(s.error)throw s.error;if(m.error)throw m.error;if(a.error)throw a.error;if(t.error)throw t.error;if(expenseRows.error)throw expenseRows.error;
+    setSummary(s.data||{});setMonthly(m.data||[]);setAllocations(a.data||[]);setTransfers(t.data||[]);setPersonalExpenses(expenseRows.data||[]);
+    const {data:people}=await (supabase as any).from("profiles").select("id,nom_complet,poste").eq("actif",true).neq("id",ownId).order("nom_complet");setProfiles(people||[]);
+   }
+  }catch(e:any){toast({title:"Budget indisponible",description:e?.message||"Impossible de charger les données.",variant:"destructive"});}
+  finally{setLoading(false);}
+ },[user?.id,isAdmin,month,toast]);
+ useEffect(()=>{void load();},[load]);
+ const submit=async()=>{
+  if(!form.amount||Number(form.amount)<=0||!form.reason.trim()||(dialog==="allocation"&&!form.profileId)||(dialog==="transfer"&&!form.profileId)){toast({title:"Informations requises",description:"Bénéficiaire, montant positif et motif obligatoires.",variant:"destructive"});return;}
+  setSaving(true);
+  try{
+   const {error}=dialog==="allocation"
+    ? await (supabase as any).rpc("finance_personal_budget_allocate",{p_profile_id:form.profileId,p_amount:Number(form.amount),p_period_start:form.start,p_period_end:form.end||null,p_reason:form.reason.trim()})
+    : await (supabase as any).rpc("finance_personal_budget_transfer",{p_recipient_profile_id:form.profileId,p_amount:Number(form.amount),p_reason:form.reason.trim()});
+   if(error)throw error;toast({title:dialog==="allocation"?"Allocation transmise":"Transfert transmis",description:"Le bénéficiaire doit accepter le mouvement."});
+   setDialog(null);setForm({profileId:"",amount:"",start:monthNow(),end:"",reason:""});await load();
+  }catch(e:any){toast({title:"Opération impossible",description:e?.message||"Vérifiez les informations.",variant:"destructive"});}
+  finally{setSaving(false);}
+ };
+ const decide=async(id:string,type:"allocation"|"transfer",decision:"accepted"|"rejected")=>{
+  try{const {error}=await (supabase as any).rpc("finance_personal_budget_decide",{p_movement_id:id,p_movement_type:type,p_decision:decision});if(error)throw error;toast({title:decision==="accepted"?"Réception confirmée":"Mouvement refusé"});await load();}
+  catch(e:any){toast({title:"Action impossible",description:e?.message||"Réessayez.",variant:"destructive"});}
+ };
+ const cards=isAdmin?[]:[
+  {label:"Budget reçu",value:money(Number(summary.allocated_total||0)+Number(summary.received_total||0)),icon:ArrowDownLeft},
+  {label:"Disponible",value:money(summary.available),icon:Wallet},
+  {label:"Consommé",value:money(summary.spent_total),icon:ArrowUpRight},
+  {label:"Justifié",value:money(summary.justified_total),icon:Check},
+  {label:"Non justifié",value:money(summary.unjustified_total),icon:X},
+  {label:"Dépenses suivies",value:String(personalExpenses.length),icon:Clock3},
+  {label:"Justificatifs",value:String(personalExpenses.filter(e=>!!e.proof_path).length),icon:Check}
+ ];
+ const pending=[...allocations.filter(a=>a.status==="pending").map(a=>({...a,type:"allocation",from:a.allocated_by})),...transfers.filter(t=>t.status==="pending"&&t.recipient_profile_id===profileId).map(t=>({...t,type:"transfer"}))];
+ const table=(rows:any[])=><div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[900px] text-sm"><thead><tr className="border-b bg-muted/40 text-left"><th className="p-2">Bénéficiaire</th><th className="p-2 text-right">Alloué / reçu</th><th className="p-2 text-right">Transféré</th><th className="p-2 text-right">Consommé</th><th className="p-2 text-right">Justifié</th><th className="p-2 text-right">Non justifié</th><th className="p-2 text-right">Reste</th></tr></thead><tbody>{rows.map((r:any)=><tr key={r.profile_id} className="border-b last:border-0"><td className="p-2"><div className="font-medium">{r.beneficiary}</div><div className="text-xs text-muted-foreground">{r.job_title||"—"}</div></td><td className="p-2 text-right tabular-nums">{money(r.allocated)}</td><td className="p-2 text-right tabular-nums">{money(r.transferred)}</td><td className="p-2 text-right tabular-nums">{money(r.consumed)}</td><td className="p-2 text-right tabular-nums">{money(r.justified)}</td><td className="p-2 text-right tabular-nums">{money(r.unjustified)}</td><td className="p-2 text-right font-semibold tabular-nums">{money(r.remaining)}</td></tr>)}{!rows.length&&<tr><td colSpan={7} className="p-5 text-center text-muted-foreground">Aucune donnée pour cette période.</td></tr>}</tbody></table></div>;
+ return <div className="min-w-0 space-y-4">
+  <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">{isAdmin?"Allocations budgétaires":"Budget personnel"}</h2><p className="text-xs text-muted-foreground">{isAdmin?"Suivi des montants attribués et transférés.":"Vos allocations, transferts et dépenses comptabilisées."}</p></div>
+   <div className="flex items-center gap-2">{!isAdmin&&<Button size="sm" variant="outline" onClick={()=>setDialog("transfer")}><ArrowLeftRight className="mr-1 h-4 w-4"/>Transférer</Button>}{isAdmin&&<Button size="sm" onClick={()=>setDialog("allocation")}><Plus className="mr-1 h-4 w-4"/>Allouer</Button>}</div>
+  </div>
+  {!isAdmin&&<><div className="grid grid-cols-2 gap-2 lg:grid-cols-5">{cards.map(c=><Card key={c.label}><CardContent className="flex min-w-0 items-center gap-2 p-3"><c.icon className="h-4 w-4 shrink-0 text-primary"/><div className="min-w-0"><p className="truncate text-[11px] text-muted-foreground">{c.label}</p><p className="truncate text-sm font-semibold tabular-nums">{c.value}</p></div></CardContent></Card>)}</div>
+   <Card><CardHeader className="flex flex-row items-center justify-between space-y-0"><CardTitle className="text-sm">Suivi mensuel</CardTitle><Input type="month" className="h-8 w-36" value={month.slice(0,7)} onChange={e=>setMonth(e.target.value+"-01")}/></CardHeader><CardContent><div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-4"><div><p className="text-xs text-muted-foreground">Alloué</p><b>{money(monthly[0]?.allocated||0)}</b></div><div><p className="text-xs text-muted-foreground">Reçu</p><b>{money(monthly[0]?.received||0)}</b></div><div><p className="text-xs text-muted-foreground">Transféré</p><b>{money(monthly[0]?.transferred||0)}</b></div><div><p className="text-xs text-muted-foreground">Consommé</p><b>{money(monthly[0]?.spent||0)}</b></div><div><p className="text-xs text-muted-foreground">Justifié</p><b>{money(monthly[0]?.justified||0)}</b></div><div><p className="text-xs text-muted-foreground">Non justifié</p><b>{money(monthly[0]?.unjustified||0)}</b></div><div><p className="text-xs text-muted-foreground">Disponible</p><b>{money(monthly[0]?.available||0)}</b></div><div><p className="text-xs text-muted-foreground">En attente de réception</p><b>{money(summary.pending_received||0)}</b></div></div></CardContent></Card>
+   {pending.length>0&&<Card><CardHeader><CardTitle className="text-sm">À confirmer</CardTitle></CardHeader><CardContent className="space-y-2">{pending.map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"><div className="min-w-0"><p className="text-sm font-medium">{p.type==="allocation"?"Allocation budgétaire":"Transfert reçu"} · {money(p.amount)}</p><p className="text-xs text-muted-foreground">{p.reason}</p></div><div className="flex gap-1"><Button size="icon" variant="outline" title="Accepter" aria-label="Accepter" onClick={()=>void decide(p.id,p.type,"accepted")}><Check className="h-4 w-4"/></Button><Button size="icon" variant="ghost" title="Refuser" aria-label="Refuser" onClick={()=>void decide(p.id,p.type,"rejected")}><X className="h-4 w-4"/></Button></div></div>)}</CardContent></Card>}
+   <Card><CardHeader><CardTitle className="text-sm">Mes dépenses comptabilisées</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-sm"><thead><tr className="border-b text-left"><th className="p-2">Date</th><th className="p-2">Dépense</th><th className="p-2">Statut</th><th className="p-2 text-right">Montant</th></tr></thead><tbody>{personalExpenses.map(e=><tr key={e.id} className="border-b last:border-0"><td className="p-2 whitespace-nowrap">{new Date(e.expense_date).toLocaleDateString("fr-FR")}</td><td className="p-2"><div className="font-medium">{e.expense_category}</div><div className="text-xs text-muted-foreground">{e.description||"—"}</div></td><td className="p-2"><Badge variant="outline">{e.status}</Badge></td><td className="p-2 text-right tabular-nums">{money(Number(e.paid_amount||e.total_amount||0))}</td></tr>)}{!personalExpenses.length&&<tr><td colSpan={4} className="p-5 text-center text-muted-foreground">Aucune dépense comptabilisée.</td></tr>}</tbody></table></div></CardContent></Card>
+   <ExpenseApprovals />
+   <Card><CardHeader><CardTitle className="text-sm">Mouvements récents</CardTitle></CardHeader><CardContent className="space-y-2">{allocations.slice(0,8).map(a=><div key={a.id} className="flex items-center justify-between gap-2 border-b pb-2 text-sm"><span>Allocation · {a.reason}</span><span className="text-right">{money(a.amount)} <Badge variant="outline">{statusLabel(a.status)}</Badge></span></div>)}{transfers.slice(0,8).map(t=><div key={t.id} className="flex items-center justify-between gap-2 border-b pb-2 text-sm"><span>{t.sender_profile_id===profileId?"Transfert envoyé":"Transfert reçu"} · {t.reason}</span><span className="text-right">{money(t.amount)} <Badge variant="outline">{statusLabel(t.status)}</Badge></span></div>)}{!allocations.length&&!transfers.length&&<p className="text-sm text-muted-foreground">Aucun mouvement enregistré.</p>}</CardContent></Card>
+  </>}
+  {isAdmin&&<><div className="flex items-center gap-2"><Label className="text-xs">Mois</Label><Input type="month" className="h-8 w-36" value={month.slice(0,7)} onChange={e=>setMonth(e.target.value+"-01")}/></div><Card><CardHeader><CardTitle className="text-sm">Cumul depuis l'origine</CardTitle></CardHeader><CardContent>{table(adminAll)}</CardContent></Card><Card><CardHeader><CardTitle className="text-sm">Allocations et transferts du mois</CardTitle></CardHeader><CardContent>{table(adminMonth)}</CardContent></Card><Card><CardHeader><CardTitle className="text-sm">Allocations en attente d'acceptation</CardTitle></CardHeader><CardContent className="space-y-2">{allocations.filter(a=>a.status==="pending").map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 text-sm"><span>{a.beneficiary?.nom_complet||"Bénéficiaire"} · {a.reason}</span><span>{money(a.amount)} <Badge variant="outline">En attente</Badge></span></div>)}{!allocations.some(a=>a.status==="pending")&&<p className="text-sm text-muted-foreground">Aucune allocation en attente.</p>}</CardContent></Card></>}
+  <Dialog open={!!dialog} onOpenChange={o=>!o&&setDialog(null)}><DialogContent className="max-w-md"><DialogHeader><DialogTitle>{dialog==="allocation"?"Nouvelle allocation":"Transmettre un budget"}</DialogTitle></DialogHeader><div className="space-y-3"><div><Label>Bénéficiaire</Label><Select value={form.profileId} onValueChange={v=>setForm({...form,profileId:v})}><SelectTrigger><SelectValue placeholder="Sélectionner un utilisateur"/></SelectTrigger><SelectContent>{profiles.map(p=><SelectItem key={p.id} value={p.id}>{p.nom_complet||"Utilisateur"}{p.poste?" · "+p.poste:""}</SelectItem>)}</SelectContent></Select></div><div><Label>Montant (FCFA)</Label><Input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/></div>{dialog==="allocation"&&<div className="grid grid-cols-2 gap-2"><div><Label>Début</Label><Input type="date" value={form.start} onChange={e=>setForm({...form,start:e.target.value})}/></div><div><Label>Fin (facultatif)</Label><Input type="date" value={form.end} onChange={e=>setForm({...form,end:e.target.value})}/></div></div>}<div><Label>Motif</Label><Textarea value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})} rows={3}/></div><Button className="w-full" onClick={()=>void submit()} disabled={saving}>{saving?"Enregistrement…":dialog==="allocation"?"Transmettre l'allocation":"Transmettre le budget"}</Button></div></DialogContent></Dialog>
+  {loading&&<p className="text-xs text-muted-foreground">Actualisation…</p>}
+ </div>;
+}

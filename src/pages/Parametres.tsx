@@ -61,7 +61,7 @@ const Parametres = () => {
     { value: 'acremap', label: 'AcreMap API', mobileLabel: 'AcreMap', icon: Cable, permission: PERMISSIONS.MANAGE_SYSTEM, component: IntegrationAcreMap },
     { value: 'contacts', label: 'Importer contacts', mobileLabel: 'Contacts', icon: Contact, permission: PERMISSIONS.MANAGE_SYSTEM, component: ImportContacts },
     { value: 'offline', label: 'Hors ligne', icon: HardDrive, permission: PERMISSIONS.MANAGE_SYSTEM, component: SyncQueue },
-    { value: 'audit', label: 'Journal d’audit', mobileLabel: 'Audit', icon: History, permission: PERMISSIONS.VIEW_AUDIT, component: JournalAudit },
+    { value: 'audit', label: 'Traçabilité', mobileLabel: 'Traçabilité', icon: History, permission: PERMISSIONS.VIEW_AUDIT, component: JournalAudit },
   ];
 
   const visibleTabs = tabs.filter(tab => can(tab.permission));

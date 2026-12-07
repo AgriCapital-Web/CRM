@@ -13,11 +13,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CheckCircle2, Clock, Plus, RefreshCw, XCircle } from "lucide-react";
 
 const stages = [
-  { stage: 1, label: "CEC", role: "chef_equipe_commercial" },
-  { stage: 2, label: "RCZ", role: "responsable_commercial" },
-  { stage: 3, label: "RD", role: "responsable_district" },
-  { stage: 4, label: "RCN", role: "manager_commercial_national" },
-  { stage: 5, label: "Comptable", role: "comptable" },
+  { stage: 1, label: "Étape 1", role: "chef_equipe_commercial" },
+  { stage: 2, label: "Étape 2", role: "responsable_commercial" },
+  { stage: 3, label: "Étape 3", role: "responsable_district" },
+  { stage: 4, label: "Étape 4", role: "manager_commercial_national" },
+  { stage: 5, label: "Comptabilité", role: "comptable" },
 ];
 const money = (v: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XOF", maximumFractionDigits: 0 }).format(v);
 
@@ -135,7 +135,7 @@ export default function ExpenseApprovals() {
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h2 className="font-semibold">Demandes de dépenses</h2><p className="text-sm text-muted-foreground">Circuit : CEC → RCZ → RD → RCN → Comptable</p></div>
+      <div><h2 className="font-semibold">Demandes de dépenses</h2><p className="text-sm text-muted-foreground">Suivi des validations successives.</p></div>
       <div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button><Button size="sm" onClick={() => setOpen(true)}><Plus className="mr-2 h-4 w-4"/>Nouvelle demande</Button></div>
     </div>
     {canSeeQueue && selectedPending.length > 0 && <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3"><span className="text-sm">{selectedPending.length} demande(s) sélectionnée(s)</span><Button size="sm" onClick={() => void decide(selectedPending.map((r) => r.id), "approve")} disabled={saving}>Valider la sélection</Button></div>}
@@ -149,7 +149,7 @@ export default function ExpenseApprovals() {
             <div className="flex flex-wrap gap-1">{stages.map((s) => { const a = row.approvals?.find((x: any) => x.stage === s.stage); return <Badge key={s.stage} variant={a?.status === "approved" || a?.status === "auto_approved" ? "default" : a?.status === "rejected" ? "destructive" : "outline"}>{s.label} : {a?.status === "auto_approved" ? "auto" : a?.status === "approved" ? "validé" : a?.status === "rejected" ? "rejeté" : "attente"}</Badge>; })}</div>
             {row.rejection_comment && <p className="text-sm text-destructive">Motif : {row.rejection_comment}</p>}
             {Array.isArray(row.proof_paths) && row.proof_paths.length > 0 && <p className="text-xs text-muted-foreground">{row.proof_paths.length} justificatif(s) joint(s)</p>}
-            {canAct(row) && <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => void decide([row.id], "approve")} disabled={saving}><CheckCircle2 className="mr-1 h-4 w-4"/>Valider</Button><Button size="sm" variant="destructive" onClick={() => { setRejectId(row.id); setRejectComment(""); }} disabled={saving}><XCircle className="mr-1 h-4 w-4"/>Rejeter</Button></div>}
+            {canAct(row) && <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap"><Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" title="Valider" aria-label="Valider" onClick={() => void decide([row.id], "approve")} disabled={saving}><CheckCircle2 className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Valider</span></Button><Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" variant="destructive" title="Rejeter" aria-label="Rejeter" onClick={() => { setRejectId(row.id); setRejectComment(""); }} disabled={saving}><XCircle className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Rejeter</span></Button></div>}
             {row.status === "rejected" && row.requester_user_id === userId && <Button size="sm" variant="outline" onClick={() => { setForm({category:row.category,amount:String(row.amount),date:row.expense_date,description:row.description,beneficiary:row.beneficiary||""}); setRejectId("edit:"+row.id); setOpen(true); }}>Corriger et retransmettre</Button>}
           </CardContent>
         </Card>;

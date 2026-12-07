@@ -547,7 +547,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const content = (
     <>
-    <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-3 px-1.5 py-2 sm:px-2.5 sm:py-3">
+    <div className="flex w-full max-w-none min-w-0 flex-col gap-2 px-0 py-2 sm:gap-3 sm:py-3">
       <header className="flex min-w-0 flex-row items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <div className="rounded-lg bg-primary/10 p-2 text-primary"><Mail className="h-5 w-5" /></div>
@@ -569,8 +569,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
         <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signaturePreviewHtml }} /></div></div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et connecter la boîte</span></Button>
-      </form></CardContent></Card> : <div className="flex min-h-[75vh] min-w-0 flex-col gap-3 md:flex-row">
-        <aside className="flex min-w-0 shrink-0 flex-col gap-1 rounded-lg border bg-card p-2 md:w-52">
+      </form></CardContent></Card> : <div className="flex min-h-[75vh] w-full min-w-0 flex-col gap-2 md:flex-row md:gap-3">
+        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-1 rounded-lg border bg-card p-2 md:w-48 md:max-w-48">
           <Button className="h-9 shrink-0 justify-center gap-2 px-2 md:justify-start md:px-3" title="Nouveau message" aria-label="Nouveau message" onClick={() => openCompose()}>
             <PenSquare className="h-4 w-4" /><span className="hidden md:inline">Nouveau message</span>
           </Button>

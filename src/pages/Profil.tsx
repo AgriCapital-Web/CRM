@@ -22,6 +22,8 @@ import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { uploadFile } from "@/utils/storage";
 import PieceTypeSelect from "@/components/common/PieceTypeSelect";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
+import PersonalBudget from "@/components/finance/PersonalBudget";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const FileField = ({ label, onPick, current, bucket }: { label: string; onPick: (f: File) => Promise<void> | void; current?: string | null; bucket: string }) => {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -238,10 +240,15 @@ const Profil = () => {
       <MainLayout>
         <div className="mx-auto w-full max-w-5xl min-w-0 space-y-4 px-0 sm:space-y-5">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Mon profil</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">Mon espace</h1>
             
           </div>
-
+          <Tabs defaultValue="profil" className="space-y-4">
+            <TabsList className="grid h-10 w-full grid-cols-2 sm:w-[360px]">
+              <TabsTrigger value="profil">Mon profil</TabsTrigger>
+              <TabsTrigger value="depenses">Mes dépenses</TabsTrigger>
+            </TabsList>
+            <TabsContent value="profil" className="mt-0 space-y-4">
           <Card>
             <CardContent className="p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row items-center gap-5">
@@ -381,6 +388,10 @@ const Profil = () => {
           <div className="flex justify-stretch sm:justify-end">
             <Button className="w-full sm:w-auto" onClick={save} disabled={saving || !!uploading}><Save className="mr-2 h-4 w-4" />{saving ? "Enregistrement…" : "Enregistrer"}</Button>
           </div>
+
+          </TabsContent>
+            <TabsContent value="depenses" className="mt-0"><PersonalBudget mode="personal" /></TabsContent>
+          </Tabs>
 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5" />Sécurité</CardTitle></CardHeader>
