@@ -42,6 +42,7 @@ const KIND_STYLE: Record<Kind, string> = {
 };
 const KIND_DOT: Record<Kind, string> = { event: "bg-primary", meeting: "bg-accent", task: "bg-secondary-foreground/60", availability: "bg-muted-foreground", payment: "bg-destructive" };
 const KIND_LABEL: Record<Kind, string> = { event: "Événement", meeting: "Réunion", task: "Tâche", availability: "Disponibilité", payment: "Échéance de paiement" };
+const AGENDA_LEGEND = [{label:"Événement",color:"bg-primary"},{label:"Rendez-vous",color:"bg-cyan-500"},{label:"Réunion",color:"bg-accent"},{label:"Tâche",color:"bg-secondary-foreground/60"},{label:"Disponibilité",color:"bg-muted-foreground"},{label:"Échéance",color:"bg-destructive"}];
 const styleForItem = (item: Item) => item.kind === "event" && item.subtype === "appointment"
   ? "border-cyan-500 bg-cyan-500/10 text-foreground"
   : item.kind === "event" && item.subtype === "meeting" ? KIND_STYLE.meeting : KIND_STYLE[item.kind];
@@ -481,7 +482,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
               const d = new Date(month.getFullYear(), month.getMonth(), i+1); const list = itemsOn(d);
               return <button key={i} type="button" title={list.map(x => x.title).join(" · ")} onClick={() => { setCursor(d); setView("day"); }}
                 className={`relative flex h-7 items-center justify-center rounded-full hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground" : list.length ? "font-semibold text-primary" : ""}`}>
-                {i+1}{list.length > 0 && <span className="absolute bottom-0.5 flex gap-0.5">{[...new Set(list.map(x => x.kind))].slice(0,3).map(kd => <span key={kd} className={`h-1 w-1 rounded-full ${KIND_DOT[kd]}`} />)}</span>}
+                {i+1}{list.length > 0 && <span className="absolute bottom-0.5 flex gap-0.5">{[...new Map(list.map(item => [item.kind+":"+item.subtype,item])).values()].slice(0,4).map(item => <span key={item.kind+":"+item.subtype} className={`h-1 w-1 rounded-full ${dotForItem(item)}`} />)}</span>}
               </button>;
             })}
           </div>
@@ -491,8 +492,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   };
 
   return <div className="min-w-0 space-y-2">
-
-
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2 text-[11px] text-muted-foreground" aria-label="Légende de l’agenda">{AGENDA_LEGEND.map(item=><span key={item.label} className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${item.color}`} />{item.label}</span>)}</div>
     <div className="min-w-0 space-y-3">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 rounded-lg border bg-card p-1.5 sm:gap-2">
         <Button size="sm" className="h-8 px-2.5" onClick={() => openCreate("event")}><Plus className="mr-1.5 h-4 w-4" />Créer</Button><Button variant="outline" size="sm" className="h-8 px-2.5" onClick={() => setCursor(new Date())}>Aujourd’hui</Button>
