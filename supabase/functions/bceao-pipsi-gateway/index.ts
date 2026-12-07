@@ -77,8 +77,8 @@ Deno.serve(async (req) => {
   const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
   const { data: authData, error: authError } = await userClient.auth.getUser();
   if (authError || !authData.user) return json({ error: "Authentification requise." }, 401);
-  const { data: permissions, error: permissionError } = await userClient.rpc("crm_current_user_permissions");
-  if (permissionError || !Array.isArray(permissions) || !permissions.some((p: string) => ["finances.manage", "finances.validate", "finances.create"].includes(p))) {
+  const { data: canManageFinance, error: permissionError } = await userClient.rpc("finance_can_manage");
+  if (permissionError || canManageFinance !== true) {
     return json({ error: "Permission financière insuffisante." }, 403);
   }
 
