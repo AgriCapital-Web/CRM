@@ -140,7 +140,7 @@ const ensureBrandedSignature = (html: string, includePhoto: boolean) => {
 };
 
 const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const { can } = usePermissions();
   const canViewMail = can("mail_professionnel.view");
   const canSendMail = can("mail_professionnel.send");
@@ -260,18 +260,38 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     return result;
   }, []);
 
+  const mailboxPreferenceKey = user?.id ? `agricapital_mailbox_preference_${user.id}` : "";
+
   const loadStatus = useCallback(async () => {
     try {
       const result = await api("status");
       const list = (result.mailboxes || []) as Mailbox[];
       setMailboxes(list);
-      const chosen = list.find((m) => m.is_default) || list[0];
+
+      // La boîte est enregistrée durablement côté serveur. On restaure simplement
+      // le choix de l'utilisateur sur cet appareil, sans lui redemander ses identifiants.
+      let preferredId = "";
+      try {
+        preferredId = mailboxPreferenceKey
+          ? window.localStorage.getItem(mailboxPreferenceKey) || ""
+          : "";
+      } catch { /* Le stockage local peut être désactivé par le navigateur. */ }
+
+      const chosen = list.find((mailbox) => mailbox.id === preferredId)
+        || list.find((mailbox) => mailbox.is_default)
+        || list[0];
+
       if (chosen) {
         setMailboxId(chosen.id);
         setSignatureHtml(chosen.signature_html || "");
+        try {
+          if (mailboxPreferenceKey) window.localStorage.setItem(mailboxPreferenceKey, chosen.id);
+        } catch { /* La boîte reste enregistrée côté serveur. */ }
+      } else {
+        setMailboxId("");
       }
     } catch (error: any) { toast.error(error.message); }
-  }, [api]);
+  }, [api, mailboxPreferenceKey]);
 
   const loadFolders = useCallback(async () => {
     if (!mailboxId) return;
@@ -442,6 +462,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       setConnectionPassword("");
       setMailboxes((current) => [result.mailbox, ...current.filter((m) => m.id !== result.mailbox.id)]);
       setMailboxId(result.mailbox.id);
+      try {
+        if (mailboxPreferenceKey) window.localStorage.setItem(mailboxPreferenceKey, result.mailbox.id);
+      } catch { /* La connexion serveur reste persistante. */ }
       setSettingsOpen(false);
       toast.success("Votre boîte professionnelle est connectée.");
     } catch (error: any) { toast.error(error.message); }
