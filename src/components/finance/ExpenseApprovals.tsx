@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckCircle2, Clock, Plus, RefreshCw, XCircle } from "lucide-react";
 
 const stages = [
@@ -32,7 +33,7 @@ export default function ExpenseApprovals() {
   const [selected, setSelected] = useState<string[]>([]);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectComment, setRejectComment] = useState("");
-  const [form, setForm] = useState({ category: "", amount: "", date: new Date().toISOString().slice(0, 10), description: "", beneficiary: "" });
+  const [form, setForm] = useState({ category: "", amount: "", date: new Date().toISOString().slice(0, 10), description: "", beneficiary: "", paymentMethod: "especes", reference: "" });
   const [proofs, setProofs] = useState<File[]>([]);
 
   const load = useCallback(async () => {
@@ -88,10 +89,12 @@ export default function ExpenseApprovals() {
         p_description: form.description.trim(), p_beneficiary: form.beneficiary.trim() || null,
         p_proof_paths: uploaded,
         p_request_id: null,
+        p_payment_method: form.paymentMethod,
+        p_reference: form.reference.trim() || null,
       });
       if (error) throw error;
       toast({ title: "Demande transmise", description: "La validation hiérarchique a commencé." });
-      setForm({ category: "", amount: "", date: new Date().toISOString().slice(0, 10), description: "", beneficiary: "" });
+      setForm({ category: "", amount: "", date: new Date().toISOString().slice(0, 10), description: "", beneficiary: "", paymentMethod: "especes", reference: "" });
       setProofs([]); setOpen(false); await load();
     } catch (error: any) {
       if (uploaded.length) await supabase.storage.from("documents").remove(uploaded);
@@ -126,6 +129,8 @@ export default function ExpenseApprovals() {
         p_category: form.category.trim(), p_amount: Number(form.amount), p_expense_date: form.date,
         p_description: form.description.trim(), p_beneficiary: form.beneficiary.trim() || null,
         p_proof_paths: row.proof_paths || [], p_request_id: row.id,
+        p_payment_method: form.paymentMethod,
+        p_reference: form.reference.trim() || null,
       });
       if (error) throw error;
       toast({ title: "Demande corrigée et retransmise" }); setOpen(false); setRejectId(null); setProofs([]); await load();
@@ -150,7 +155,7 @@ export default function ExpenseApprovals() {
             {row.rejection_comment && <p className="text-sm text-destructive">Motif : {row.rejection_comment}</p>}
             {Array.isArray(row.proof_paths) && row.proof_paths.length > 0 && <p className="text-xs text-muted-foreground">{row.proof_paths.length} justificatif(s) joint(s)</p>}
             {canAct(row) && <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap"><Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" title="Valider" aria-label="Valider" onClick={() => void decide([row.id], "approve")} disabled={saving}><CheckCircle2 className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Valider</span></Button><Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" variant="destructive" title="Rejeter" aria-label="Rejeter" onClick={() => { setRejectId(row.id); setRejectComment(""); }} disabled={saving}><XCircle className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Rejeter</span></Button></div>}
-            {row.status === "rejected" && row.requester_user_id === userId && <Button size="sm" variant="outline" onClick={() => { setForm({category:row.category,amount:String(row.amount),date:row.expense_date,description:row.description,beneficiary:row.beneficiary||""}); setRejectId("edit:"+row.id); setOpen(true); }}>Corriger et retransmettre</Button>}
+            {row.status === "rejected" && row.requester_user_id === userId && <Button size="sm" variant="outline" onClick={() => { setForm({category:row.category,amount:String(row.amount),date:row.expense_date,description:row.description,beneficiary:row.beneficiary||"",paymentMethod:row.payment_method||"especes",reference:row.reference||""}); setRejectId("edit:"+row.id); setOpen(true); }}>Corriger et retransmettre</Button>}
           </CardContent>
         </Card>;
       })}
@@ -159,6 +164,10 @@ export default function ExpenseApprovals() {
       <div className="space-y-1"><Label>Catégorie</Label><Input value={form.category} onChange={(e) => setForm({...form,category:e.target.value})} /></div>
       <div className="grid grid-cols-2 gap-2"><div className="space-y-1"><Label>Montant (FCFA)</Label><Input type="number" min="1" value={form.amount} onChange={(e) => setForm({...form,amount:e.target.value})}/></div><div className="space-y-1"><Label>Date</Label><Input type="date" value={form.date} onChange={(e) => setForm({...form,date:e.target.value})}/></div></div>
       <div className="space-y-1"><Label>Bénéficiaire</Label><Input value={form.beneficiary} onChange={(e) => setForm({...form,beneficiary:e.target.value})}/></div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="space-y-1"><Label>Mode de règlement</Label><Select value={form.paymentMethod} onValueChange={(value) => setForm({...form,paymentMethod:value})}><SelectTrigger><SelectValue placeholder="Choisir un mode"/></SelectTrigger><SelectContent><SelectItem value="especes">Espèces</SelectItem><SelectItem value="mobile_money">Mobile money</SelectItem><SelectItem value="virement">Virement bancaire</SelectItem></SelectContent></Select></div>
+        <div className="space-y-1"><Label>Référence de transaction (facultatif)</Label><Input value={form.reference} onChange={(e) => setForm({...form,reference:e.target.value})} placeholder="Référence"/></div>
+      </div>
       <div className="space-y-1"><Label>Justification obligatoire</Label><Textarea rows={4} value={form.description} onChange={(e) => setForm({...form,description:e.target.value})}/></div>
       {!rejectId?.startsWith("edit:") && <div className="space-y-1"><Label>Justificatifs (PDF ou images)</Label><Input type="file" multiple accept="image/*,.pdf" onChange={(e) => setProofs(Array.from(e.target.files || []).slice(0, 10))}/></div>}
       <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Annuler</Button><Button onClick={() => rejectId?.startsWith("edit:") ? void updateRejected(rows.find((r) => r.id === rejectId.slice(5))) : void submit()} disabled={saving}>{saving ? "Enregistrement…" : "Transmettre"}</Button></div>
