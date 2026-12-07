@@ -28,25 +28,7 @@ function baseFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Respon
   const fn = typeof window !== "undefined" && window.fetch
     ? window.fetch.bind(window)
     : fetch;
-  const url = input instanceof Request ? input.url : String(input);
-  // A connected-looking but unusably slow mobile network must not leave every
-  // CRM screen spinning indefinitely. REST reads can fall back to IndexedDB;
-  // REST mutations are queued by installOfflineFetch after this timeout.
-  if (!isRestRequest(url) || typeof AbortController === "undefined") return fn(input, init);
-
-  const controller = new AbortController();
-  const sourceSignal = init?.signal || (input instanceof Request ? input.signal : undefined);
-  const abortFromSource = () => controller.abort(sourceSignal?.reason);
-  if (sourceSignal?.aborted) abortFromSource();
-  else sourceSignal?.addEventListener("abort", abortFromSource, { once: true });
-
-  const timeoutId = typeof window !== "undefined"
-    ? window.setTimeout(() => controller.abort(new DOMException("Délai réseau dépassé", "TimeoutError")), 20000)
-    : undefined;
-  return fn(input, { ...init, signal: controller.signal }).finally(() => {
-    if (timeoutId !== undefined && typeof window !== "undefined") window.clearTimeout(timeoutId);
-    sourceSignal?.removeEventListener("abort", abortFromSource);
-  });
+  return fn(input, init);
 }
 
 function isRestRequest(url: string): boolean {
@@ -546,19 +528,7 @@ export function installOfflineFetch(): typeof fetch {
       }
       try {
         const response = await baseFetch(request);
-        if (response.ok) {
-          const body = await response.clone().text();
-          if (new TextEncoder().encode(body).byteLength <= MAX_CACHE_BODY_BYTES) {
-            await cacheHttpResponse({
-              key,
-              status: response.status,
-              statusText: response.statusText,
-              headers: headersToRecord(response.headers),
-              body,
-              cachedAt: Date.now(),
-            });
-          }
-        } else if (response.status >= 500) {
+        if (response.status === 504) {
           const cached = await getCachedHttpResponse(key);
           if (cached) return responseFromCache(cached);
         }
@@ -579,26 +549,14 @@ export function installOfflineFetch(): typeof fetch {
         const cached = await getCachedHttpResponse(key);
         if (cached) return responseFromCache(cached);
       }
+      // En ligne, la lecture REST passe directement au réseau sans temporisation,
+      // clonage ni écriture IndexedDB. Le cache ne sert qu'en cas d'échec réel.
       try {
         const response = await baseFetch(request);
-
-        if (isCacheableResponse(response)) {
-          const body = await response.clone().text();
-          if (new TextEncoder().encode(body).byteLength <= MAX_CACHE_BODY_BYTES) {
-            await cacheHttpResponse({
-              key,
-              status: response.status,
-              statusText: response.statusText,
-              headers: headersToRecord(response.headers),
-              body,
-              cachedAt: Date.now(),
-            });
-          }
-        } else if (response.status >= 500) {
+        if (response.status === 504) {
           const cached = await getCachedHttpResponse(key);
           if (cached) return responseFromCache(cached);
         }
-
         return response;
       } catch (error) {
         const cached = await getCachedHttpResponse(key);
