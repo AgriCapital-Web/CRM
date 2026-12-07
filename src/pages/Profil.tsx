@@ -319,7 +319,7 @@ const Profil = () => {
 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="h-5 w-5" />Personne à contacter en cas d'urgence</CardTitle></CardHeader>
-            <CardContent className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+            <CardContent className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
               <div className="col-span-2 flex min-w-0 items-center justify-center gap-3 sm:col-span-1">
                 <div className="relative shrink-0">
                   <button type="button" className="block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Ajouter ou modifier la photo du contact d'urgence" aria-label="Ajouter ou modifier la photo du contact d'urgence" onClick={() => document.getElementById("emergency-photo-picker")?.click()}>
