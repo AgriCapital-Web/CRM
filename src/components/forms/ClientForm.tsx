@@ -143,10 +143,10 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const selectedFormula = snapshotFormula.code || form.formule_code
     ? { ...formulaConfiguration, code: snapshotFormula.code || form.formule_code,
         nom: snapshotFormula.nom || form.formule_nom || formulaConfiguration.nom } : null;
-  const snapshotSurface = Math.max(Number(snapshotContract.superficie_ha ?? client?.total_hectares ?? client?.superficie_ha ?? 0), 0);
+  const snapshotSurface = Math.max(Number(snapshotContract.superficie_ha ?? client?.superficie_ha ?? client?.total_hectares ?? 0), 0);
   const hectares = Math.max(Number(form.total_hectares ?? form.superficie_ha ?? snapshotSurface), 0);
   // Le prix unitaire est figé à partir du contrat initial, jamais du catalogue actuel.
-  const originalSurface = snapshotSurface > 0 ? snapshotSurface : Math.max(Number(client?.total_hectares ?? client?.superficie_ha ?? 0), 0);
+  const originalSurface = snapshotSurface > 0 ? snapshotSurface : Math.max(Number(client?.superficie_ha ?? client?.total_hectares ?? 0), 0);
   const originalTotal = Number(snapshotContract.montant_total_contrat ?? client?.montant_total_contrat ?? form.montant_total_contrat ?? 0);
   const originalInitial = Number(snapshotContract.paiement_initial_montant ?? client?.paiement_initial_montant ?? form.paiement_initial_montant ?? 0);
   const originalMonthly = Number(snapshotContract.mensualite_montant ?? client?.mensualite_montant ?? form.mensualite_montant ?? 0);
@@ -165,7 +165,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       return;
     }
     if (!user || !client?.id) return;
-    const previousSurface = Math.max(Number(client?.total_hectares ?? client?.superficie_ha ?? originalSurface), 0);
+    const previousSurface = Math.max(Number(client?.superficie_ha ?? client?.total_hectares ?? originalSurface), 0);
     const surfaceChanged = !isBeneficiary && Boolean(offer) && hectares > 0 && Math.abs(hectares - previousSurface) > 0.0001;
     if (surfaceChanged && !confirmedOverpayment) {
       const { data: payments, error: paymentsError } = await (supabase as any)
