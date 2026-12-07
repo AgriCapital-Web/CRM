@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -25,6 +26,19 @@ export default function JournalAudit() {
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<JournalRow | null>(null);
   const [page, setPage] = useState(0);
+  const [search, setSearch] = useState("");
+  const [actorFilter, setActorFilter] = useState("");
+  const [moduleFilter, setModuleFilter] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const filteredLogs = useMemo(() => logs.filter(log => {
+    const searchable = [log.id, log.actor_label, log.module_label, log.action_label, log.summary, JSON.stringify(log.detail || {})].join(" ").toLocaleLowerCase("fr");
+    const date = new Date(log.occurred_at).toISOString().slice(0, 10);
+    return (!search || searchable.includes(search.toLocaleLowerCase("fr"))) &&
+      (!actorFilter || log.actor_label?.toLocaleLowerCase("fr").includes(actorFilter.toLocaleLowerCase("fr"))) &&
+      (!moduleFilter || log.module_label?.toLocaleLowerCase("fr").includes(moduleFilter.toLocaleLowerCase("fr"))) &&
+      (!fromDate || date >= fromDate) && (!toDate || date <= toDate);
+  }), [logs, search, actorFilter, moduleFilter, fromDate, toDate]);
   const pageSize = 50;
 
   const load = useCallback(async () => {
@@ -53,20 +67,25 @@ export default function JournalAudit() {
           <CardDescription>Historique des actions réalisées dans les espaces AgriCapital.</CardDescription></div>
         <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Actualiser</Button>
       </div></CardHeader>
-      <CardContent><div className="overflow-x-auto rounded-lg border">
+      <CardContent><div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Client, ID, numéro, nom, commercial, technicien…" className="lg:col-span-2" />
+        <Input value={actorFilter} onChange={e => setActorFilter(e.target.value)} placeholder="Personne / collaborateur" />
+        <Input value={moduleFilter} onChange={e => setModuleFilter(e.target.value)} placeholder="Espace / module" />
+        <div className="grid grid-cols-2 gap-2"><Input type="date" aria-label="Depuis le" value={fromDate} onChange={e => setFromDate(e.target.value)} /><Input type="date" aria-label="Jusqu’au" value={toDate} onChange={e => setToDate(e.target.value)} /></div>
+      </div><div className="overflow-x-auto rounded-lg border">
         <Table><TableHeader><TableRow><TableHead>Date et heure</TableHead><TableHead>Personne</TableHead><TableHead>Espace</TableHead><TableHead>Action réalisée</TableHead><TableHead className="text-right">Détail</TableHead></TableRow></TableHeader>
-          <TableBody>{logs.map(log => <TableRow key={log.id}>
+          <TableBody>{filteredLogs.map(log => <TableRow key={log.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setDetail(log)}>
             <TableCell className="whitespace-nowrap text-sm">{format(new Date(log.occurred_at), "dd/MM/yyyy HH:mm", { locale: fr })}</TableCell>
             <TableCell className="text-sm">{log.actor_label || "Utilisateur"}</TableCell>
             <TableCell><Badge variant="outline">{log.module_label}</Badge></TableCell>
             <TableCell className="min-w-[220px] text-sm">{log.summary || log.action_label}</TableCell>
             <TableCell className="text-right"><Button size="icon" variant="ghost" aria-label="Afficher le détail" title="Afficher le détail" onClick={() => setDetail(log)}><Info className="h-4 w-4" /></Button></TableCell>
           </TableRow>)}
-          {!loading && logs.length === 0 && <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">Aucune action enregistrée.</TableCell></TableRow>}</TableBody>
+          {!loading && filteredLogs.length === 0 && <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">Aucune action enregistrée.</TableCell></TableRow>}</TableBody>
         </Table>
       </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">Page {page + 1} · {logs.length} action(s) affichée(s)</p>
+          <p className="text-sm text-muted-foreground">Page {page + 1} · {filteredLogs.length} action(s) correspondant aux filtres · {logs.length} chargée(s)</p>
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setPage(current => Math.max(0, current - 1))} disabled={loading || page === 0}>Précédent</Button>
             <Button type="button" variant="outline" size="sm" onClick={() => setPage(current => current + 1)} disabled={loading || logs.length < pageSize}>Suivant</Button>
