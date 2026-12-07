@@ -22,6 +22,7 @@ import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { uploadFile } from "@/utils/storage";
 import PieceTypeSelect from "@/components/common/PieceTypeSelect";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
+import PersonalBudget from "@/components/finance/PersonalBudget";
 
 const FileField = ({ label, onPick, current, bucket }: { label: string; onPick: (f: File) => Promise<void> | void; current?: string | null; bucket: string }) => {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -381,6 +382,8 @@ const Profil = () => {
           <div className="flex justify-stretch sm:justify-end">
             <Button className="w-full sm:w-auto" onClick={save} disabled={saving || !!uploading}><Save className="mr-2 h-4 w-4" />{saving ? "Enregistrement…" : "Enregistrer"}</Button>
           </div>
+
+          <PersonalBudget mode="personal" />
 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5" />Sécurité</CardTitle></CardHeader>
