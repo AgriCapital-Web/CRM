@@ -25,6 +25,7 @@ import Plantations from "./pages/Plantations";
 import PlantationDetail from "./pages/PlantationDetail";
 import GestionPaiements from "./pages/GestionPaiements";
 import Finance from "./pages/Finance";
+import ExpenseRequests from "./pages/ExpenseRequests";
 import Commissions from "./pages/Commissions";
 import Portefeuilles from "./pages/Portefeuilles";
 import NouvelleAcquisition from "./pages/NouvelleAcquisition";
@@ -150,6 +151,7 @@ const DomainRouter = () => {
             
       {/* Rapports */}
       <Route path="/finance" element={<ProtectedRoute requiredAnyPermission={["finance.view", "finance.payroll"]}><Finance /></ProtectedRoute>} />
+      <Route path="/demandes-depenses" element={<ProtectedRoute><ExpenseRequests /></ProtectedRoute>} />
       <Route path="/planification-budgetaire" element={<ProtectedRoute requiredPermission="finance.view"><Navigate to="/connect?module=budgets" replace /></ProtectedRoute>} />
       <Route path="/finance/historique" element={<ProtectedRoute requiredPermission="finance.manage"><Navigate to="/finance?tab=historique" replace /></ProtectedRoute>} />
       <Route path="/finance/analytique" element={<ProtectedRoute requiredPermission="finance.view"><Navigate to="/finance?tab=analytique" replace /></ProtectedRoute>} />

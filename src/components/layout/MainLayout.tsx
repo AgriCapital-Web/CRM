@@ -55,6 +55,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: Sprout, label: "Plantations", path: "/plantations", permission: PERMISSIONS.VIEW_PLANTATIONS },
     { icon: Sprout, label: "Opérations techniques", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
     { icon: Wallet, label: can("finance.view") ? "Finance & Comptabilité" : "Paie & salaires", path: "/finance", permission: "finance.view" as any },
+    { icon: Receipt, label: "Mes demandes de dépenses", path: "/demandes-depenses", internalOnly: true },
     { icon: CreditCard, label: "Paiements", path: "/paiements", permission: PERMISSIONS.VIEW_PAIEMENTS },
     { icon: Receipt, label: "Commissions", path: "/commissions", permission: PERMISSIONS.VIEW_COMMISSIONS },
     { icon: Wallet, label: "Portefeuilles", path: "/portefeuilles", permission: PERMISSIONS.VIEW_PORTEFEUILLES },
@@ -68,12 +69,12 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     ? (profile?.type_compte === "interne" || can("messagerie.view") || can("finance.view") || can("documents.view") || can("decision_center.view"))
     : item.path === "/finance" ? (can("finance.view") || can("finance.payroll"))
     
-    : can(item.permission)));
+    : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : can(item.permission)));
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/connect"].includes(item.path)) },
     { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
     { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/plantations", "/terrain"].includes(item.path)) },
-    { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
+    { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/demandes-depenses", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
     { label: "ORGANISATION", items: visibleMenuItems.filter(item => ["/parametres?tab=equipes", "/support", "/synchronisation"].includes(item.path)) },
   ].filter(group => group.items.length > 0);
   const handleLogout = async () => { await signOut(); navigate("/"); };
