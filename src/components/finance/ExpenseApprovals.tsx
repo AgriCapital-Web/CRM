@@ -122,7 +122,7 @@ export default function ExpenseApprovals() {
     if (!form.category.trim() || Number(form.amount) <= 0 || !form.description.trim()) return;
     setSaving(true);
     try {
-      const { error } = await supabase.rpc("finance_submit_expense_request", {
+      const { error } = await (supabase as any).rpc("finance_submit_expense_request", {
         p_category: form.category.trim(), p_amount: Number(form.amount), p_expense_date: form.date,
         p_description: form.description.trim(), p_beneficiary: form.beneficiary.trim() || null,
         p_proof_paths: row.proof_paths || [], p_request_id: row.id,
