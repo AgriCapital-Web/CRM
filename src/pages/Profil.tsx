@@ -244,9 +244,10 @@ const Profil = () => {
             
           </div>
           <Tabs defaultValue="profil" className="space-y-4">
-            <TabsList className="grid h-10 w-full grid-cols-2 sm:w-[360px]">
+            <TabsList className="grid h-10 w-full grid-cols-3 sm:w-[520px]">
               <TabsTrigger value="profil">Mon profil</TabsTrigger>
-              <TabsTrigger value="depenses">Mes dépenses</TabsTrigger>
+              <TabsTrigger value="depenses">Mon budget</TabsTrigger>
+              <TabsTrigger value="carte">Ma carte professionnelle</TabsTrigger>
             </TabsList>
             <TabsContent value="profil" className="mt-0 space-y-4">
           <Card>
@@ -268,40 +269,7 @@ const Profil = () => {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><IdCard className="h-5 w-5 text-primary" />Ma carte professionnelle</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {cardLoading ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement de votre carte…</div>
-              : myCard ? <>
-                <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
-                  <div className="min-w-0">
-                    <p className="font-semibold">{myCard.nom_complet}</p>
-                    <p className="text-sm text-muted-foreground">{myCard.poste || myCard.role_label || "Collaborateur AgriCapital"}</p>
-                    <p className="mt-1 font-mono text-xs text-muted-foreground">Matricule : {myCard.matricule}</p>
-                  </div>
-                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
-                  <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}><div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}><CarteRecto carte={myCard} /></div></div>
-                  <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}><div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}><CarteVerso carte={myCard} /></div></div>
-                </div>
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                  <Button onClick={() => void exportStaffCard("download")} disabled={cardExporting} className="w-full sm:w-auto">
-                    {cardExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
-                    Télécharger le badge HD (PDF)
-                  </Button>
-                  <Button variant="outline" onClick={() => void exportStaffCard("print")} disabled={cardExporting} className="w-full sm:w-auto">
-                    <Printer className="mr-2 h-4 w-4" />Imprimer en haute résolution
-                  </Button>
-                </div>
-                <div aria-hidden="true" className="pointer-events-none fixed -left-[10000px] top-0" style={{width:540}}>
-                  <CarteRecto ref={cardFrontRef} carte={myCard} />
-                  <CarteVerso ref={cardBackRef} carte={myCard} />
-                </div>
-              </> : <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Aucune carte professionnelle associée.</div>}
-            </CardContent>
-          </Card>
+
 
           <Card>
             <CardHeader><CardTitle>Informations personnelles</CardTitle></CardHeader>
@@ -388,10 +356,6 @@ const Profil = () => {
             <Button className="w-full sm:w-auto" onClick={save} disabled={saving || !!uploading}><Save className="mr-2 h-4 w-4" />{saving ? "Enregistrement…" : "Enregistrer"}</Button>
           </div>
 
-          </TabsContent>
-            <TabsContent value="depenses" className="mt-0"><PersonalBudget mode="personal" /></TabsContent>
-          </Tabs>
-
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5" />Sécurité</CardTitle></CardHeader>
             <CardContent className="space-y-3">
@@ -400,6 +364,46 @@ const Profil = () => {
               <Button onClick={changePassword} disabled={passwordSaving || !newPassword}><KeyRound className="mr-2 h-4 w-4" />{passwordSaving ? "Modification…" : "Modifier le mot de passe"}</Button>
             </CardContent>
           </Card>
+          </TabsContent>
+            <TabsContent value="depenses" className="mt-0"><PersonalBudget mode="personal" /></TabsContent>
+          <TabsContent value="carte" className="mt-0 space-y-4">          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><IdCard className="h-5 w-5 text-primary" />Ma carte professionnelle</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {cardLoading ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement de votre carte…</div>
+              : myCard ? <>
+                <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{myCard.nom_complet}</p>
+                    <p className="text-sm text-muted-foreground">{myCard.poste || myCard.role_label || "Collaborateur AgriCapital"}</p>
+                    <p className="mt-1 font-mono text-xs text-muted-foreground">Matricule : {myCard.matricule}</p>
+                  </div>
+                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
+                  <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}><div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}><CarteRecto carte={myCard} /></div></div>
+                  <div className="mx-auto w-[280px] max-w-full overflow-hidden rounded-xl border bg-muted/20 p-1" style={{height: 445}}><div style={{width:540,height:856,transform:"scale(.51)",transformOrigin:"top left"}}><CarteVerso carte={myCard} /></div></div>
+                </div>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  <Button onClick={() => void exportStaffCard("download")} disabled={cardExporting} className="w-full sm:w-auto">
+                    {cardExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+                    Télécharger le badge HD (PDF)
+                  </Button>
+                  <Button variant="outline" onClick={() => void exportStaffCard("print")} disabled={cardExporting} className="w-full sm:w-auto">
+                    <Printer className="mr-2 h-4 w-4" />Imprimer en haute résolution
+                  </Button>
+                </div>
+                <div aria-hidden="true" className="pointer-events-none fixed -left-[10000px] top-0" style={{width:540}}>
+                  <CarteRecto ref={cardFrontRef} carte={myCard} />
+                  <CarteVerso ref={cardBackRef} carte={myCard} />
+                </div>
+              </> : <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Aucune carte professionnelle associée.</div>}
+            </CardContent>
+          </Card>
+          </TabsContent>
+          </Tabs>
+
+
         </div>
       </MainLayout>
     </ProtectedRoute>
