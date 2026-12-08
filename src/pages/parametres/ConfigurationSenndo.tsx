@@ -206,7 +206,7 @@ export default function ConfigurationSenndo() {
         <Card><CardHeader className="pb-2"><CardDescription>Appels vocaux</CardDescription><CardTitle className="flex items-center gap-2 text-base"><PhoneCall className="h-4 w-4" />Senndo Voice</CardTitle></CardHeader><CardContent><Badge variant="secondary">À configurer</Badge><p className="mt-2 text-xs text-muted-foreground">Le canal vocal nécessite une activation distincte.</p></CardContent></Card>
       </div>
 
-      <Dialog open={testDialogOpen} onOpenChange={setTestDialogOpen}><DialogTrigger asChild><Button variant="outline" className="my-2"><Send className="mr-2 h-4 w-4"/>Tester un envoi</Button></DialogTrigger><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><Card>
+      <Dialog open={testDialogOpen} onOpenChange={setTestDialogOpen}><DialogTrigger asChild><Button variant="outline" className="my-2"><Send className="mr-2 h-4 w-4"/>Tester un envoi</Button></DialogTrigger><DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:max-w-2xl sm:p-6"><Card>
         <CardHeader>
           <CardTitle>Tester les envois en conditions réelles</CardTitle>
           
