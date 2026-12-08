@@ -21,6 +21,7 @@ alter table public.finance_expense_requests
 
 drop function if exists public.finance_submit_expense_request(text,numeric,date,text,text,jsonb,uuid);
 drop function if exists public.finance_submit_expense_request(text,numeric,date,text,text,jsonb,uuid,text,text);
+drop function if exists public.finance_submit_expense_request(text,numeric,date,text,text,jsonb,uuid,text,text,numeric,numeric,boolean,boolean,jsonb,jsonb,uuid,uuid);
 drop function if exists public.finance_submit_expense_request(text,numeric,date,text,text,uuid,jsonb,uuid,text,text,numeric,numeric,boolean,boolean,jsonb,jsonb,uuid,uuid);
 
 create or replace function public.finance_submit_expense_request(
