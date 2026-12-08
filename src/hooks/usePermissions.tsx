@@ -12,7 +12,7 @@ type PermissionMatrixResult = {
 
 const effectivePermissionsKey = (userId: string) => `__effective_permissions__:${userId}`;
 
-function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T> {
+function withTimeout<T = any>(promise: PromiseLike<T> | any, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     Promise.resolve(promise),
