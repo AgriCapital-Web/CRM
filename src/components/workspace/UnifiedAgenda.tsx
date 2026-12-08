@@ -421,7 +421,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           {itemsOn(d).filter(i => i.all_day).map(i => <Chip key={i.id} it={i} compact />)}
         </div>)}
       </div>
-      <div ref={gridRef} className="max-h-[80dvh] overflow-y-hidden">
+      <div ref={gridRef} className="max-h-[70dvh] touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain sm:max-h-[80dvh]">
         <div className="relative grid" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0,1fr))` }}>
           <div>{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ height: hourPx }} className="pr-1 text-right text-[10px] text-muted-foreground">{h ? `${String(h).padStart(2,"0")}:00` : ""}</div>)}</div>
           {days.map(d => {
