@@ -604,7 +604,7 @@ const GestionPaiements = () => {
               <div className="space-y-4">
                 {/* Source - Débiteur */}
                 <div className="space-y-2">
-                  <Label>Numéro téléphone du débiteur (source)</Label>
+                  <Label>Téléphone du débiteur</Label>
                   <CountryPhoneInput
                     label=""
                     countryCode="+225"
@@ -624,7 +624,7 @@ const GestionPaiements = () => {
 
                 {/* Destination - Bénéficiaire */}
                 <div className="space-y-2">
-                  <Label>Numéro de compte du bénéficiaire (destination)</Label>
+                  <Label>Compte du bénéficiaire</Label>
                   <Input
                     type="text"
                     placeholder="Ex: AC-2025-000123 ou téléphone"
