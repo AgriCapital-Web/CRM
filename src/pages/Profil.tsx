@@ -254,10 +254,7 @@ const Profil = () => {
             <CardContent className="p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row items-center gap-5">
                 <div className="relative shrink-0">
-                  <button type="button" className="block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Cliquer pour ajouter ou modifier la photo" aria-label="Ajouter ou modifier la photo de profil" onClick={() => document.getElementById("profile-photo-picker")?.click()}>
-                    <GenderAvatar src={photoUrl} gender={profile.genre} alt="Photo de profil" className="h-24 w-24" />
-                  </button>
-                  <input id="profile-photo-picker" type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => { const file=e.currentTarget.files?.[0]; if(file) void upload("photo_url","photos-profils",file); e.currentTarget.value=""; }} />
+                  <GenderAvatar src={photoUrl} gender={profile.genre} alt="Photo de profil" className="h-24 w-24" />
                   {!photoUrl && <span className="pointer-events-none absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-700 bg-background text-emerald-800 shadow-sm"><Upload className="h-4 w-4" /></span>}
                 </div>
                 <div className="flex-1">
@@ -300,11 +297,15 @@ const Profil = () => {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Pièce d'identité</CardTitle></CardHeader>
-            <CardContent className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+            <CardHeader><CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Documents personnels</CardTitle></CardHeader>
+            <CardContent className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
               <div className="[&_button]:h-9 [&_button]:text-sm"><Label>Type de pièce</Label><PieceTypeSelect value={profile.type_piece_identite || ""} onChange={(v) => set("type_piece_identite", v)} /></div>
               <div><Label>Numéro de pièce</Label><Input className="h-9 text-sm" value={profile.numero_piece_identite || ""} onChange={(e) => set("numero_piece_identite", e.target.value)} /></div>
-              <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2 sm:gap-3">
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:col-span-3 sm:grid-cols-3 sm:gap-3">
+                <div className="min-w-0 rounded-md border p-2">
+                  <Label className="mb-1 block text-xs">Photo</Label>
+                  <FileField label="Photo" current={profile.photo_url} onPick={(f) => upload("photo_url", "photos-profils", f)} bucket="photos-profils" />
+                </div>
                 <div className="min-w-0 rounded-md border p-2">
                   <Label className="mb-1 block text-xs">Recto</Label>
                   <FileField label="Recto" current={profile.piece_identite_recto_url} onPick={(f) => upload("piece_identite_recto_url", "pieces-identite", f)} bucket="pieces-identite" />
