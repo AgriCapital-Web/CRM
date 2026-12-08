@@ -1,5 +1,22 @@
 # Journal des versions AgriCapital 360
 
+## 2.1.9 — 8 décembre 2026 · Refonte responsive des formulaires
+
+### Interface et formulaires
+- Harmonisation des libellés, tailles de texte, champs de saisie, sélecteurs et zones de texte.
+- Ajustement des dispositions du parcours client et des étapes d'acquisition sur les écrans étroits.
+- Amélioration des formulaires fonciers, agricoles, financiers, techniques et de prestations.
+- Harmonisation des fenêtres de création et de modification pour les utilisateurs, équipes, rôles, permissions et paramètres.
+- Correction d'une règle CSS globale qui pouvait imposer une grille automatique et déformer la disposition spécifique de certains formulaires.
+- Préservation des grilles métier existantes et de la navigation principale sur mobile.
+
+### Version et contrôles
+- Version applicative portée à 2.1.9 ; verrouillage npm synchronisé.
+- Contrôles TypeScript, lint, tests automatisés et compilation de production exécutés via GitHub Actions.
+- Contrôle responsive visuel à effectuer sur appareils réels pour les parcours nécessitant une authentification et des données métier.
+
+---
+
 ## 2.1.5 — 7 décembre 2026 · Livrée en production
 
 ### Corrections et évolutions intégrées
