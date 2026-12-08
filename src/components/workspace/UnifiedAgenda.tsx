@@ -63,14 +63,14 @@ const monthsInView = (v: ViewMode) => v === "quarter" ? 3 : v === "semester" ? 6
 const periodStartMonth = (d: Date, v: ViewMode) => v === "quarter" ? Math.floor(d.getMonth()/3)*3 : v === "semester" ? Math.floor(d.getMonth()/6)*6 : v === "year" ? 0 : d.getMonth();
 
 export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, onMeetingChanged, canManageAll = false }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void; onMeetingChanged?: () => Promise<void> | void; canManageAll?: boolean }) {
-  const [view, setView] = useState<ViewMode>(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "day" : "month");
+  const [view, setView] = useState<ViewMode>("month");
   const userSelectedView = useRef(false);
   const [cursor, setCursor] = useState(() => new Date());
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
     const syncDefaultView = () => {
-      if (!userSelectedView.current) setView(media.matches ? "day" : "month");
+      if (!userSelectedView.current) setView("month");
     };
     syncDefaultView();
     media.addEventListener("change", syncDefaultView);
@@ -475,9 +475,9 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           <button type="button" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
              className={`mb-0.5 flex h-6 w-6 items-center justify-center rounded-full text-[10px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
-          <div className="flex min-h-2 flex-wrap items-center justify-center gap-1 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i)).join(", ")}>
+          <div className="flex min-h-3 flex-wrap items-center justify-center gap-1.5 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i)).join(", ")}>
             {[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].slice(0, 5).map(item =>
-              <span key={item.kind + ":" + item.subtype} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />
+              <span key={item.kind + ":" + item.subtype} className={`h-2 w-2 shrink-0 rounded-full ring-1 ring-background ${dotForItem(item)}`} />
             )}
             {list.length > 5 && <span className="text-[8px] leading-none text-muted-foreground">+{list.length - 5}</span>}
           </div>
