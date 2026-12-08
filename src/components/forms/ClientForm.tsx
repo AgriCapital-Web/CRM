@@ -419,13 +419,13 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       </Card>
 
       <Card className="overflow-hidden">
-        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité, photo et contrat du client</CardTitle></CardHeader>
-        <CardContent className="grid min-w-0 grid-cols-2 gap-1.5 px-3 pb-3 pt-0 sm:grid-cols-4 sm:gap-2">
-          <div className="min-w-0"><Label className="text-xs">Pièce — recto</Label>{fileUpload("Pièce — recto","piece_recto",pieceRectoFile,form.fichier_piece_recto_url,pieceRectoPreview,setPieceRectoFile,setPieceRectoPreview,true)}</div>
-          <div className="min-w-0"><Label className="text-xs">Pièce — verso</Label>{fileUpload("Pièce — verso","piece_verso",pieceVersoFile,form.fichier_piece_verso_url,pieceVersoPreview,setPieceVersoFile,setPieceVersoPreview)}</div>
-          <div className="min-w-0"><Label className="text-xs">Photo de profil</Label>{fileUpload("Photo de profil","photo_profil",photoFile,form.photo_profil_url,photoPreview,setPhotoFile,setPhotoPreview)}</div>
+        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Documents du client</CardTitle></CardHeader>
+        <CardContent className="grid min-w-0 grid-cols-2 gap-2 px-3 pb-3 pt-0 sm:grid-cols-4 sm:gap-3">
+          <div className="min-w-0"><Label className="text-xs">Recto</Label>{fileUpload("Recto","piece_recto",pieceRectoFile,form.fichier_piece_recto_url,pieceRectoPreview,setPieceRectoFile,setPieceRectoPreview,true)}</div>
+          <div className="min-w-0"><Label className="text-xs">Verso</Label>{fileUpload("Verso","piece_verso",pieceVersoFile,form.fichier_piece_verso_url,pieceVersoPreview,setPieceVersoFile,setPieceVersoPreview)}</div>
+          <div className="min-w-0"><Label className="text-xs">Photo</Label>{fileUpload("Photo","photo_profil",photoFile,form.photo_profil_url,photoPreview,setPhotoFile,setPhotoPreview)}</div>
           <div className="min-w-0 space-y-1">
-            <Label className="text-xs">Contrat signé</Label>
+            <Label className="text-xs">Contrat</Label>
             {contractDocument && !contractFile && <p className="text-[11px] text-muted-foreground">Contrat déjà joint.</p>}
             <FileUploadVisual
               label="Contrat signé"
