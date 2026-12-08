@@ -68,10 +68,13 @@ function useEffectivePermissionSnapshot() {
     queryFn: () => fetchEffectivePermissions(user!.id),
     enabled: Boolean(user?.id),
     retry: 0,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
+    // Les autorisations ne changent pas à chaque focus de fenêtre. Éviter de
+    // relancer le RPC à chaque retour sur l’onglet réduit les pointes de charge.
+    // Le bouton Réessayer et les invalidations explicites restent disponibles.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   return {
@@ -108,10 +111,10 @@ export function useRolePermissionMatrix() {
       return matrix;
     },
     enabled: Boolean(user?.id),
-    staleTime: 60 * 1000,
+    staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   return {
