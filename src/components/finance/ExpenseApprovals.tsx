@@ -194,8 +194,8 @@ export default function ExpenseApprovals() {
     const feeApplied = form.paymentMethod !== "especes" && form.withFees;
     const grossAmount = feeApplied ? Math.round(ledgerAmount / 1.01) : ledgerAmount;
     const feeAmount = Math.max(0, ledgerAmount - grossAmount);
-    if (!form.category.trim() || !Number.isFinite(ledgerAmount) || ledgerAmount <= 0 || !form.description.trim()) {
-      toast({ title: "Informations requises", description: "Catégorie, montant positif et description obligatoires.", variant: "destructive" }); return;
+    if (!form.category.trim() || !Number.isFinite(ledgerAmount) || ledgerAmount <= 0) {
+      toast({ title: "Informations requises", description: "Catégorie et montant positif obligatoires.", variant: "destructive" }); return;
     }
     setSaving(true);
     const uploaded: string[] = [];
