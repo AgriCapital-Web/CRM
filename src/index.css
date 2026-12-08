@@ -2335,3 +2335,70 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
     min-width: 0;
   }
 }
+
+
+/* AgriCapital form system — shared defaults for all business forms. */
+@layer components {
+  form label,
+  form [data-slot="form-label"],
+  [data-radix-dialog-content] form label,
+  [data-radix-sheet-content] form label {
+    font-size: 13px;
+    line-height: 1.35;
+    font-weight: 600;
+    color: hsl(var(--foreground) / .88);
+  }
+
+  form .space-y-2,
+  form [data-slot="form-item"],
+  form .form-item {
+    row-gap: .375rem;
+  }
+
+  form input:not([type="checkbox"]):not([type="radio"]),
+  form select,
+  form [role="combobox"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  form textarea {
+    min-height: 6rem;
+    line-height: 1.45;
+  }
+
+  form .grid,
+  [data-radix-dialog-content] form .grid,
+  [data-radix-sheet-content] form .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    align-items: start;
+  }
+
+  form .grid > *,
+  form [class*="col-span-"] {
+    min-width: 0;
+  }
+
+  form [data-slot="form-message"],
+  form p.text-destructive {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  form .form-section,
+  form [data-form-section] {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid hsl(var(--border) / .75);
+    border-radius: .75rem;
+    background: hsl(var(--card));
+  }
+
+  @media (max-width: 640px) {
+    form label,
+    form [data-slot="form-label"] { font-size: 13px; }
+    form .form-section,
+    form [data-form-section] { padding: .75rem; border-radius: .625rem; }
+    form .grid { column-gap: .75rem; row-gap: .875rem; }
+  }
+}
