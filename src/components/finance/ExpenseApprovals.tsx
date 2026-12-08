@@ -61,14 +61,15 @@ export default function ExpenseApprovals() {
   const [rows, setRows] = useState<any[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
   const [userId, setUserId] = useState("");
-  const [profileName, setProfileName] = useState("");
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [userPickerOpen, setUserPickerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectComment, setRejectComment] = useState("");
-  const [form, setForm] = useState({ category: "AUTRE", amount: "", date: new Date().toISOString().slice(0, 10), description: "", beneficiary: "", paymentMethod: "mobile_money", reference: "", referenceAsFile: false, direct: false, withFees: false });
+  const [form, setForm] = useState({ category: "AUTRE", amount: "", date: new Date().toISOString().slice(0, 10), description: "", profileId: "", paymentMethod: "mobile_money", reference: "", referenceAsFile: false, direct: false, withFees: false });
   const [proofs, setProofs] = useState<File[]>([]);
   const proofPreview = useMemo(() => proofs[0] && (proofs[0].type.startsWith("image/") || proofs[0].type === "application/pdf") ? URL.createObjectURL(proofs[0]) : null, [proofs]);
   useEffect(() => () => { if (proofPreview) URL.revokeObjectURL(proofPreview); }, [proofPreview]);
@@ -79,14 +80,14 @@ export default function ExpenseApprovals() {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       const uid = auth.user?.id || "";
-      if (!uid) { setUserId(""); setRows([]); setRoles([]); setProfileName(""); return; }
+      if (!uid) { setUserId(""); setRows([]); setRoles([]); setProfiles([]); return; }
       setUserId(uid);
-      const [roleResult, ownProfile] = await Promise.all([
+      const [roleResult, peopleResult] = await Promise.all([
         (supabase as any).from("user_roles").select("role").eq("user_id", uid),
-        (supabase as any).from("profiles").select("nom_complet,email").eq("user_id", uid).maybeSingle(),
+        (supabase as any).from("profiles").select("id,nom_complet,poste,email").eq("actif", true).order("nom_complet"),
       ]);
       if (roleResult.error) throw roleResult.error;
-      setProfileName(ownProfile.data?.nom_complet || ownProfile.data?.email || auth.user?.email || "Compte connecté");
+      if (!peopleResult.error) setProfiles(peopleResult.data || []);
       const ownRoles = (roleResult.data || []).map((r: any) => r.role);
       setRoles(ownRoles);
       const canSeeQueue = ownRoles.some((role: string) => stages.some((stage) => stage.role === role) || ["pdg", "dg"].includes(role));
@@ -132,8 +133,8 @@ export default function ExpenseApprovals() {
     const feeApplied = form.paymentMethod !== "especes" && form.withFees;
     const grossAmount = feeApplied ? Math.round(ledgerAmount / 1.01) : ledgerAmount;
     const feeAmount = Math.max(0, ledgerAmount - grossAmount);
-    if (!form.category || !Number.isFinite(ledgerAmount) || ledgerAmount <= 0 || !form.description.trim()) {
-      toast({ title: "Informations requises", description: "Catégorie, montant positif et description obligatoires.", variant: "destructive" }); return;
+    if (!form.category || !Number.isFinite(ledgerAmount) || ledgerAmount <= 0) {
+      toast({ title: "Informations requises", description: "Catégorie et montant positif obligatoires.", variant: "destructive" }); return;
     }
     setSaving(true);
     const uploaded: string[] = [];
@@ -149,7 +150,8 @@ export default function ExpenseApprovals() {
       }
       const requestArgs = {
         p_category: form.category.trim(), p_amount: ledgerAmount, p_expense_date: form.date,
-        p_description: form.description.trim(), p_beneficiary: form.beneficiary.trim() || null,
+        p_description: form.description.trim() || null, p_beneficiary: profiles.find((p) => p.id === form.profileId)?.nom_complet || null,
+        p_profile_id: form.profileId || null,
         p_proof_paths: uploaded, p_request_id: null,
         p_payment_method: form.paymentMethod,
         p_reference: form.referenceAsFile ? null : form.reference.trim() || null,
@@ -160,7 +162,7 @@ export default function ExpenseApprovals() {
       const { error } = await (supabase as any).rpc("finance_submit_expense_request", requestArgs);
       if (error) throw error;
       toast({ title: "Demande transmise", description: "Le circuit de validation a commencé." });
-      setForm({ category: "AUTRE", amount: "", date: new Date().toISOString().slice(0, 10), description: "", beneficiary: "", paymentMethod: "mobile_money", reference: "", referenceAsFile: false, direct: false, withFees: false });
+      setForm({ category: "AUTRE", amount: "", date: new Date().toISOString().slice(0, 10), description: "", profileId: "", paymentMethod: "mobile_money", reference: "", referenceAsFile: false, direct: false, withFees: false });
       setProofs([]); setOpen(false); await load();
     } catch (error: any) {
       if (uploaded.length) await supabase.storage.from("documents").remove(uploaded);
@@ -209,7 +211,8 @@ export default function ExpenseApprovals() {
       }
       const { error } = await (supabase as any).rpc("finance_submit_expense_request", {
         p_category: form.category.trim(), p_amount: ledgerAmount, p_expense_date: form.date,
-        p_description: form.description.trim(), p_beneficiary: form.beneficiary.trim() || null,
+        p_description: form.description.trim() || null, p_beneficiary: profiles.find((p) => p.id === form.profileId)?.nom_complet || null,
+        p_profile_id: form.profileId || null,
         p_proof_paths: form.referenceAsFile ? (uploaded.length ? uploaded : (row.proof_paths || [])) : [],
         p_request_id: row.id, p_payment_method: form.paymentMethod,
         p_reference: form.referenceAsFile ? null : form.reference.trim() || null,
@@ -243,7 +246,7 @@ export default function ExpenseApprovals() {
             {row.rejection_comment && <p className="text-sm text-destructive">Motif : {row.rejection_comment}</p>}
             {Array.isArray(row.proof_paths) && row.proof_paths.length > 0 && <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">{row.proof_paths.length} justificatif(s)</span><Button type="button" size="sm" variant="outline" onClick={() => void openRequestProofs(row.proof_paths)}><Paperclip className="mr-1 h-3.5 w-3.5"/>Consulter</Button></div>}
             {canAct(row) && <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap"><Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" title="Valider" aria-label="Valider" onClick={() => void decide([row.id], "approve")} disabled={saving}><CheckCircle2 className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Valider</span></Button><Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" variant="destructive" title="Rejeter" aria-label="Rejeter" onClick={() => { setRejectId(row.id); setRejectComment(""); }} disabled={saving}><XCircle className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Rejeter</span></Button></div>}
-            {row.status === "rejected" && row.requester_user_id === userId && <Button size="sm" variant="outline" onClick={() => { setForm({category:row.category,amount:String(row.amount),date:row.expense_date,description:row.description,beneficiary:row.beneficiary||"",paymentMethod:row.payment_method||"mobile_money",reference:row.reference||"",referenceAsFile:!!(row.proof_paths||[]).length,direct:!!row.is_direct_cost,withFees:!!row.fee_applied}); setProofs([]); setRejectId("edit:"+row.id); setOpen(true); }}>Corriger et retransmettre</Button>}
+            {row.status === "rejected" && row.requester_user_id === userId && <Button size="sm" variant="outline" onClick={() => { setForm({category:row.category,amount:String(row.amount),date:row.expense_date,description:row.description||"",profileId:row.beneficiary_profile_id||"",paymentMethod:row.payment_method||"mobile_money",reference:row.reference||"",referenceAsFile:!!(row.proof_paths||[]).length,direct:!!row.is_direct_cost,withFees:!!row.fee_applied}); setProofs([]); setRejectId("edit:"+row.id); setOpen(true); }}>Corriger et retransmettre</Button>}
           </CardContent>
         </Card>;
       })}
@@ -255,8 +258,10 @@ export default function ExpenseApprovals() {
         <div className="space-y-1"><Label>Date de sortie</Label><Input type="date" value={form.date} onChange={(e) => setForm({...form,date:e.target.value})}/></div>
       </div>
       <div className="space-y-1"><Label>Moyen de paiement</Label><Select value={form.paymentMethod} onValueChange={(value) => setForm({...form,amount:form.paymentMethod!=="especes"&&form.withFees&&value==="especes"?changeDisplayedAmount(form.amount,false,"add"):form.amount,paymentMethod:value,withFees:value==="especes"?false:form.withFees})}><SelectTrigger><SelectValue placeholder="Choisir un mode"/></SelectTrigger><SelectContent><SelectItem value="especes">Espèces</SelectItem><SelectItem value="mobile_money">Mobile Money</SelectItem><SelectItem value="virement">Virement bancaire</SelectItem></SelectContent></Select></div>
-      <div className="space-y-1"><Label>Utilisateur</Label><Input value={profileName || "Compte connecté"} readOnly disabled/><p className="text-xs text-muted-foreground">Votre compte est automatiquement associé à la demande.</p></div>
-      <div className="space-y-1"><Label>Bénéficiaire</Label><Input value={form.beneficiary} onChange={(e) => setForm({...form,beneficiary:e.target.value})} placeholder="Nom du bénéficiaire"/></div>
+      <div className="space-y-1"><Label>Utilisateur</Label><Popover open={userPickerOpen} onOpenChange={setUserPickerOpen}>
+        <PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" aria-expanded={userPickerOpen} className="w-full justify-between font-normal"><span className="truncate">{profiles.find((p) => p.id === form.profileId)?.nom_complet || "Rechercher un utilisateur…"}</span><ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50"/></Button></PopoverTrigger>
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start"><Command><CommandInput placeholder="Rechercher par nom, poste ou e-mail…"/><CommandList><CommandEmpty>Aucun utilisateur trouvé.</CommandEmpty><CommandGroup>{profiles.map((p) => <CommandItem key={p.id} value={[p.nom_complet,p.poste,p.email].filter(Boolean).join(" ")} onSelect={() => {setForm({...form,profileId:p.id});setUserPickerOpen(false);}}><Check className={"mr-2 h-4 w-4 "+(form.profileId===p.id?"opacity-100":"opacity-0")}/><span className="min-w-0"><span className="block truncate">{p.nom_complet}</span><span className="block truncate text-xs text-muted-foreground">{[p.poste,p.email].filter(Boolean).join(" · ")||"Collaborateur"}</span></span></CommandItem>)}</CommandGroup></CommandList></Command></PopoverContent>
+      </Popover></div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border p-3">
         <label className="inline-flex cursor-pointer items-center gap-2 text-sm"><Checkbox checked={form.direct} onCheckedChange={(checked) => setForm({...form,direct:checked===true})}/>Coût direct</label>
         {form.paymentMethod!=="especes"&&<div className="inline-flex flex-wrap items-center gap-3" role="group" aria-label="Frais de transaction">
