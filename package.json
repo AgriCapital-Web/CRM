@@ -143,9 +143,8 @@
     "archiver": {
       "readdir-glob": "4.0.0"
     },
-    "readdir-glob": {
-      "minimatch": "11.0.10"
-    }
+    "readdir-glob": "4.0.0",
+    "minimatch": "11.0.10"
   },
   "allowScripts": {
     "@swc/core@1.16.22": true,
