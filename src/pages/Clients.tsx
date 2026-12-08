@@ -429,15 +429,15 @@ const Clients = () => {
                 <Link to="/nouvelle-acquisition?nouveau=1" className="min-w-0">
                   <Button className="h-auto min-h-10 w-full min-w-0 whitespace-normal px-2 text-xs sm:w-auto sm:whitespace-nowrap sm:px-4 sm:text-sm bg-primary hover:bg-primary-hover">
                     <FileText className="mr-1 h-4 w-4 shrink-0 sm:mr-2" />
-                    Nouveau Client
+                    Nouveau
                   </Button>
                 </Link>
               )}
               {can("acquisitions.validate") && (
-                <Link to="/acquisitions/validation" className="col-span-2 min-w-0 sm:col-span-1">
+                <Link to="/acquisitions/validation" className="min-w-0 sm:col-span-1">
                   <Button variant="outline" className="h-auto min-h-10 w-full min-w-0 justify-center whitespace-normal px-2 text-xs sm:w-auto sm:whitespace-nowrap sm:px-4 sm:text-sm">
                     <FileText className="mr-1 h-4 w-4 shrink-0 sm:mr-2" />
-                    Ventes à valider <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 tabular-nums">{stats.salesPendingValidation}</span>
+                    À valider <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 tabular-nums">{stats.salesPendingValidation}</span>
                   </Button>
                 </Link>
               )}
