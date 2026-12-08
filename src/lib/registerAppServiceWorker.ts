@@ -1,5 +1,6 @@
 const PREVIEW_HOSTS = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
-export const APP_BUILD_VERSION = "2.1.8";
+export const APP_BUILD_VERSION = "2.1.9";
+const WORKER_RELOAD_KEY = "agricapital:worker-reload-version";
 const ACCEPTED_VERSION_KEY = "agricapital-crm-update-accepted";
 
 function registrationAllowed() {
@@ -40,10 +41,11 @@ export async function registerAppServiceWorker() {
       scope: "/", updateViaCache: "none",
     });
 
-    let reloading = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (reloading) return;
-      reloading = true;
+      try {
+        if (sessionStorage.getItem(WORKER_RELOAD_KEY) === APP_BUILD_VERSION) return;
+        sessionStorage.setItem(WORKER_RELOAD_KEY, APP_BUILD_VERSION);
+      } catch { /* La session peut être indisponible en navigation privée. */ }
       window.location.reload();
     });
 
@@ -64,14 +66,20 @@ export async function registerAppServiceWorker() {
     });
     notifyWaiting();
 
-    const check = () => registration.update().then(notifyWaiting).catch(() => undefined);
+    let updateCheck: Promise<void> | null = null;
+    let lastCheckAt = 0;
+    const check = () => {
+      if (updateCheck || Date.now() - lastCheckAt < 5 * 60 * 1000) return updateCheck || Promise.resolve();
+      lastCheckAt = Date.now();
+      updateCheck = registration.update().then(notifyWaiting).catch(() => undefined).finally(() => { updateCheck = null; });
+      return updateCheck;
+    };
     void check();
     window.addEventListener("online", () => void check());
-    window.addEventListener("pageshow", () => void check());
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") void check();
     });
-    window.setInterval(() => void check(), 15 * 60 * 1000);
+    window.setInterval(() => void check(), 30 * 60 * 1000);
   } catch {
     // Les erreurs temporaires de service worker ne bloquent pas le CRM.
   }
