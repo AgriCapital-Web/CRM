@@ -212,7 +212,7 @@ export default function GestionRemuneration() {
             </CardContent></Card>
           </TabsContent>
         </Tabs>
-        <Dialog open={editOpen} onOpenChange={setEditOpen}><DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-5xl"><div className="flex justify-end"><Button onClick={() => void save()} disabled={saving || loading}><Save className="mr-2 h-4 w-4" />{saving?"Enregistrement…":"Enregistrer les paramètres"}</Button></div><Tabs defaultValue="commercial" className="space-y-4">
+        <Dialog open={editOpen} onOpenChange={setEditOpen}><DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:max-w-5xl sm:p-6"><div className="flex justify-end"><Button onClick={() => void save()} disabled={saving || loading}><Save className="mr-2 h-4 w-4" />{saving?"Enregistrement…":"Enregistrer les paramètres"}</Button></div><Tabs defaultValue="commercial" className="space-y-4">
       <TabsList className="grid h-auto w-full grid-cols-3">
         <TabsTrigger value="commercial" className="gap-2 py-2"><Users className="h-4 w-4" /><span>Commercial</span></TabsTrigger>
         <TabsTrigger value="technique" className="gap-2 py-2"><Wrench className="h-4 w-4" /><span>Technique</span></TabsTrigger>
