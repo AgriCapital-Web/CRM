@@ -216,18 +216,41 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         return { error: { message: 'Identifiants incorrects (mode hors ligne)' } };
       }
 
-      // Online: resolve username, professional email or secondary email server-side.
-      const resolution = await resolveLogin(usernameOrEmail, password, (body, signal) =>
-        supabase.functions.invoke('resolve-username', { body, signal })
-      );
-      if (resolution.error || !resolution.email) return { error: resolution.error };
-      email = resolution.email;
+      // Un e-mail de connexion est envoyé directement à Supabase Auth.
+      // L'Edge Function de résolution n'est nécessaire que pour les identifiants
+      // courts ; son indisponibilité ne doit jamais bloquer une connexion par e-mail.
+      const isEmailAddress = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      if (!isEmailAddress) {
+        const resolution = await resolveLogin(usernameOrEmail, password, (body, signal) =>
+          supabase.functions.invoke('resolve-username', { body, signal })
+        );
+        if (resolution.error || !resolution.email) return { error: resolution.error };
+        email = resolution.email;
+      }
 
-      const { data: authData, error } = await withTimeout(
+      let { data: authData, error } = await withTimeout(
         supabase.auth.signInWithPassword({ email, password }),
         15000,
         'Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.'
       );
+
+      // Un e-mail secondaire/professionnel peut être un alias du compte Auth.
+      // Si l'adresse directe n'est pas reconnue, on tente alors la résolution serveur.
+      if (error && isEmailAddress && /invalid login credentials/i.test(error.message || '')) {
+        const resolution = await resolveLogin(usernameOrEmail, password, (body, signal) =>
+          supabase.functions.invoke('resolve-username', { body, signal })
+        );
+        if (!resolution.error && resolution.email && resolution.email !== email) {
+          email = resolution.email;
+          const retry = await withTimeout(
+            supabase.auth.signInWithPassword({ email, password }),
+            15000,
+            'Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.'
+          );
+          authData = retry.data;
+          error = retry.error;
+        }
+      }
 
       if (error) {
         // Fallback to offline auth if network error
