@@ -24,7 +24,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T> {
  */
 async function fetchEffectivePermissions(userId: string): Promise<PermissionMatrixResult> {
   try {
-    const { data, error } = await withTimeout(
+    const { data, error } = await withTimeout<any>(
       (supabase as any).rpc("crm_current_user_permissions"),
       10000
     );
