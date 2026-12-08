@@ -127,7 +127,7 @@ export function useRolePermissionMatrix() {
 /** Permissions effectives et capacités calculées côté base de données. */
 export function usePermissions() {
   const { user, userRoles } = useAuth();
-  const { matrix, loading, fromDatabase, reload } = useEffectivePermissionSnapshot();
+  const { matrix, loading, error, isError, fromDatabase, reload } = useEffectivePermissionSnapshot();
   // Le PDG et le DG ne doivent jamais basculer sur l'espace client,
   // même si une permission client_only résiduelle est renvoyée par la base.
   const isGlobalExecutive = userRoles.some((role) => ["pdg", "dg"].includes(String(role).trim().toLowerCase()));
@@ -181,6 +181,8 @@ export function usePermissions() {
     permissions,
     capabilities,
     loading,
+    error,
+    isError,
     fromDatabase,
     reload,
   };
