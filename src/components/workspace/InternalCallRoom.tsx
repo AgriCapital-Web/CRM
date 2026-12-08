@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Video, VideoOff, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 
-type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject" | "cancel"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean } };
+type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject" | "cancel"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean }; video?: boolean };
 
-export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean }) {
+export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false, callType = "audio" }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean; callType?: "audio" | "video" }) {
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -64,7 +64,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
           callAcceptedRef.current = true;
           setStatus("Appel accepté — activation du micro et de la caméra…");
           let acceptedStream: MediaStream;
-          try { acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+          try { acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === "video" }); }
           catch { acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); setCameraOff(true); }
           if (!alive) { acceptedStream.getTracks().forEach(t => t.stop()); return; }
           streamRef.current = acceptedStream;
@@ -113,7 +113,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       try {
         if (!isGuestCaller && !incomingCallInitially) {
           let stream: MediaStream;
-          try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+          try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === "video" }); }
           catch {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
             setCameraOff(true);
@@ -162,7 +162,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       if (channelRef.current) void supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     };
-  }, [roomId, profileId, retryKey, isGuestCaller, incomingCallInitially]);
+  }, [roomId, profileId, retryKey, isGuestCaller, incomingCallInitially, callType]);
 
   useEffect(() => {
     if (!incomingCall) return;
@@ -172,7 +172,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
         context ||= new AudioContext();
         const oscillator = context.createOscillator();
         const gain = context.createGain();
-        oscillator.frequency.value = 880;
+        oscillator.frequency.value = Math.floor(Date.now() / 500) % 2 === 0 ? 440 : 480;
         gain.gain.value = 0.08;
         oscillator.connect(gain); gain.connect(context.destination);
         oscillator.start(); oscillator.stop(context.currentTime + 0.22);
@@ -185,7 +185,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
         beep();
         if (context?.state === "suspended") void context.resume().catch(() => undefined);
       }
-    }, 1400);
+    }, 500);
     const timeout = window.setTimeout(() => {
       setIncomingCall(false);
       setStatus("L’appel entrant a expiré sans réponse.");
@@ -197,7 +197,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
   const acceptIncoming = async () => {
     try {
       let stream: MediaStream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === "video" }); }
       catch {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         setCameraOff(true);
@@ -206,7 +206,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       if (localVideo.current) localVideo.current.srcObject = stream;
       callAcceptedRef.current = true;
       setIncomingCall(false);
-      await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "accept" } });
+      await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "accept", video: callType === "video" } });
       await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "hello" } });
       setStatus("Appel accepté — connexion en cours…");
     } catch (error) {
@@ -228,25 +228,38 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     streamRef.current?.getAudioTracks().forEach(t => { t.enabled = !next; });
     broadcastMediaState(next, cameraOff);
   };
-  const toggleVideo = () => {
+  const toggleVideo = async () => {
+    const existing = streamRef.current?.getVideoTracks() || [];
+    if (cameraOff && existing.length === 0) {
+      try {
+        const cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const track = cameraStream.getVideoTracks()[0];
+        if (!streamRef.current) streamRef.current = new MediaStream();
+        streamRef.current.addTrack(track);
+        peers.current.forEach(pc => pc.addTrack(track, streamRef.current!));
+        if (localVideo.current) localVideo.current.srcObject = streamRef.current;
+        setCameraOff(false); broadcastMediaState(muted, false);
+      } catch (error) { console.error(error); toast.error("Caméra indisponible. Vérifiez les autorisations du navigateur."); }
+      return;
+    }
     const next = !cameraOff; setCameraOff(next);
-    streamRef.current?.getVideoTracks().forEach(t => { t.enabled = !next; });
+    existing.forEach(t => { t.enabled = !next; });
     broadcastMediaState(muted, next);
   };
   return <div className="space-y-3">
-    {incomingCall && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4"><div><p className="font-semibold">Appel entrant</p><p className="text-sm text-muted-foreground">Un invité souhaite démarrer un appel audio/vidéo.</p></div><div className="flex gap-2"><Button type="button" onClick={() => void acceptIncoming()}>Accepter</Button><Button type="button" variant="destructive" onClick={() => void rejectIncoming()}>Refuser</Button></div></div>}
-    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-950">
+    {incomingCall && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4"><div><p className="font-semibold">Appel entrant</p><p className="text-sm text-muted-foreground">Un invité souhaite démarrer un appel audio/vidéo.</p></div><div className="flex flex-wrap gap-2"><Button type="button" onClick={() => void acceptIncoming()}>Décrocher en {callType === "video" ? "vidéo" : "audio"}</Button><Button type="button" variant="destructive" onClick={() => void rejectIncoming()}>Refuser</Button></div></div>}
+    {callType === "audio" ? <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-xl bg-slate-900 p-8 text-white"><div className="flex h-28 w-28 items-center justify-center rounded-full bg-white/10"><Mic className="h-12 w-12" /></div><div className="flex items-center gap-1" aria-label="Appel audio en cours">{[0,1,2,3,4,5,6,7,8].map(n => <span key={n} className="h-3 w-1 animate-pulse rounded-full bg-emerald-400" style={{ animationDelay: `${n * 90}ms` }} />)}</div><p className="text-sm text-white/80">{status}</p></div> : <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-950">
       <video ref={remoteVideo} autoPlay playsInline className="h-full w-full object-contain" />
       {!remoteConnected && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-white"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10"><Video className="h-7 w-7"/></div><p className="text-sm font-medium">En attente du participant</p><p className="text-xs text-white/70">{status}</p></div>}
       <div className="absolute right-3 top-3 w-[clamp(5rem,22%,12rem)] overflow-hidden rounded-lg border border-white/30 bg-black shadow-lg">
         <video ref={localVideo} autoPlay playsInline muted className="aspect-video w-full object-cover" />
         <p className="px-2 py-1 text-[10px] text-white">Vous{cameraOff ? " · caméra désactivée" : ""}</p>
       </div>
-    </div>
+    </div>}
     <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground" role="status"><span>{status}</span>{remoteConnected && <span className="inline-flex items-center gap-1">{remoteMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}{remoteMuted ? "Micro distant désactivé" : "Micro distant actif"}</span>}{remoteConnected && remoteCameraOff && <span className="inline-flex items-center gap-1"><VideoOff className="h-3.5 w-3.5" />Caméra distante désactivée</span>}</div>
     <div className="flex flex-wrap justify-center gap-2">
       <Button type="button" variant="outline" onClick={toggleAudio}>{muted ? <MicOff className="mr-2 h-4 w-4"/> : <Mic className="mr-2 h-4 w-4"/>}{muted ? "Activer le micro" : "Couper le micro"}</Button>
-      <Button type="button" variant="outline" onClick={toggleVideo}>{cameraOff ? <VideoOff className="mr-2 h-4 w-4"/> : <Video className="mr-2 h-4 w-4"/>}{cameraOff ? "Activer la caméra" : "Couper la caméra"}</Button>
+      {callType === "video" && <Button type="button" variant="outline" onClick={toggleVideo}>{cameraOff ? <VideoOff className="mr-2 h-4 w-4"/> : <Video className="mr-2 h-4 w-4"/>}{cameraOff ? "Activer la caméra" : "Couper la caméra"}</Button>}
       {!ready && <Button type="button" variant="outline" onClick={() => setRetryKey(v => v + 1)}>Réessayer</Button>}
       <Button type="button" variant="destructive" onClick={onClose}><PhoneOff className="mr-2 h-4 w-4"/>Quitter l’appel</Button>
     </div>

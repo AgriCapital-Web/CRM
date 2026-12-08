@@ -687,7 +687,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
       {messageDetail && <div className="fixed inset-0 z-[55] flex flex-col overflow-y-auto border bg-background p-3 shadow-2xl md:relative md:inset-auto md:col-span-1 md:w-auto md:min-w-0 md:rounded-lg md:border md:p-4 md:shadow-none">
           {messageDetail && <>
-            <div className="mb-2 flex justify-start md:hidden"><Button type="button" size="sm" variant="outline" onClick={() => setMessageDetail(null)}><MoveRight className="mr-2 h-4 w-4"/>Retour à la liste</Button></div><DialogHeader><DialogTitle className="break-words text-lg sm:text-xl">{messageDetail.subject || "(Sans objet)"}</DialogTitle></DialogHeader>
+            <div className="mb-2 flex justify-start md:hidden"><Button type="button" size="sm" variant="outline" onClick={() => setMessageDetail(null)}><MoveRight className="mr-2 h-4 w-4"/>Retour à la liste</Button></div><div className="space-y-1"><h2 className="text-lg sm:text-xl font-bold break-words">{messageDetail.subject || "(Sans objet)"}</h2></div>
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
               <div className="min-w-0 space-y-1 text-sm">
                 <p className="break-all"><strong>De :</strong> {messageDetail.from} {[messageDetail.from, messageDetail.to, messageDetail.cc].some(hasExternalAddress) && <Badge variant="outline" className="ml-1">Domaine externe</Badge>}</p>

@@ -5,6 +5,37 @@
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
 
+## 0.0. Livraison 2.1.8 — travaux complémentaires appliqués, publication non confirmée
+
+**État au 8 décembre 2026 — branche `feat/calls-mobile-data-integrity`.**
+
+### Appels audio/vidéo et notifications Push
+- Deux actions distinctes sont disponibles dans l'en-tête d'une conversation : appel audio et appel vidéo.
+- Le type d'appel est inscrit dans le message d'invitation, transmis à l'écran d'appel et conservé dans le lien d'ouverture depuis une notification.
+- Le signalement WebRTC entre collaborateurs s'appuie sur le canal Realtime de la salle ; l'appel audio ne demande que le microphone, l'appel vidéo demande microphone et caméra.
+- Le bouton d'activation Push crée l'abonnement navigateur à partir de la clé VAPID publique et l'enregistre via la fonction Edge `push-subscriptions`, après authentification de l'utilisateur.
+- Le déclencheur `notify_internal_message` émet une notification pour chaque autre participant actif et ajoute l'événement à la file de diffusion. Le lien d'appel comprend maintenant `call_room_id` et `call_type`.
+- Le Service Worker affiche les appels entrants avec notification persistante et vibration lorsque le navigateur le permet.
+- Contrôles de production : clés VAPID publique et privée configurées ; fonctions Edge `push-subscriptions`, `notification-dispatch` et `notification-cron` actives ; ordonnanceur de notifications actif chaque minute. 8 abonnements Push actifs sur 21 enregistrements au dernier contrôle. Le répartiteur Web Push de l'espace de travail est également actif avec un cron toutes les cinq minutes.
+
+### Dashboard et pagination
+- Création de `public.crm_dashboard_kpis()`, fonction SQL agrégée en `SECURITY INVOKER`, exécutable uniquement par `authenticated`. Les indicateurs principaux (clients, prospects, encaissements, retards, hectares, plantations, propriétaires, parcelles et services indépendants) sont calculés côté PostgreSQL.
+- Le Dashboard appelle ce RPC et utilise ses indicateurs agrégés, tout en conservant les jeux de données nécessaires aux graphiques et classements.
+- Les requêtes de données du Dashboard sont maintenant parcourues par lots de 1 000 lignes avec `range` côté serveur, au lieu de dépendre d'une réponse PostgREST non paginée.
+- Le RPC a été exécuté avec un contexte utilisateur de test ; il a renvoyé les agrégats attendus sans erreur SQL.
+
+### Migrations associées
+- `20261208130000_internal_call_push_type_and_delivery.sql`
+- `20261208130100_create_crm_dashboard_kpis_rpc.sql`
+
+### Vérifications encore requises avant publication
+- [ ] CI sur le dernier commit de cette série : TypeScript, tests et build de production.
+- [ ] Test réel entre deux comptes collaborateurs : appel audio, appel vidéo, acceptation, refus, micro/caméra et fermeture.
+- [ ] Test réel de réception Push sur un appareil nouvellement abonné, puis navigateur/PWA en arrière-plan et fermé. Les abonnements déjà actifs restent limités à 8/21.
+- [ ] Vérifier les chiffres du RPC avec un compte de chaque profil de permissions et comparer les KPI à la page actuelle.
+- [ ] La pagination par lots protège les lectures PostgREST contre les limites de page ; elle ne remplace pas encore une pagination interactive par pages sur chaque tableau métier.
+- [ ] Fusionner en un seul commit de livraison, déployer Vercel et contrôler la version réellement servie sur `app.agricapital.ci`.
+
 ## 0. Livraison 2.1.5 — déployée en production
 
 ### Modifications intégrées dans la branche de livraison
@@ -901,3 +932,63 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - `src/components/workspace/UnifiedAgenda.tsx` : la vue mensuelle mobile affiche des marqueurs colorés par catégorie sur chaque jour ; les libellés détaillés restent visibles sur écran plus large. La fenêtre de lecture est désormais limitée à la période affichée avec une marge d'un mois, au lieu de charger systématiquement trois années.
 - `src/App.tsx` : chargement différé des pages métier par route afin de réduire le JavaScript initial téléchargé et exécuté au premier affichage.
 - À vérifier après livraison : tests réels d'envoi/réception e-mail, rendu agenda sur téléphone, mesures de temps de chargement sur plusieurs pages et absence de nouvelles erreurs 520/525 côté Supabase.
+
+
+## Préparation 2.1.8 — état technique au 8 décembre 2026
+
+### Modifications réalisées sur `feat/calls-mobile-data-integrity`
+- Commit applicatif le plus récent avant cette mise à jour documentaire : `370208c377c0747930e4104445535ac6380d7f47`.
+- `src/pages/EmailProfessional.tsx` : titre du volet de lecture corrigé conformément au balisage HTML demandé ; aucun composant Radix Dialog n'est utilisé hors de son contexte.
+- `src/lib/offlineHttp.ts` : les requêtes Supabase REST passent directement par le réseau lorsque `navigator.onLine === true`. L'interception locale et la file d'attente ne sont actives qu'en mode hors ligne.
+- `src/components/workspace/UnifiedAgenda.tsx` : vue Jour par défaut sur smartphone ; le choix manuel d'une vue est conservé ; la vue Semaine dispose d'un défilement horizontal et de colonnes d'au moins 120 px, avec colonne horaire fixe.
+- `api/mail.ts` : contrôle d'accès étendu au compte Super Admin `innocentkoffi1@gmail.com` et aux utilisateurs disposant d'une boîte dont ils sont propriétaires. Le chiffrement AES-256-GCM et le renouvellement de session existants sont conservés.
+- La messagerie interne disposait déjà d'une disposition desktop/mobile en deux volets et d'une sonnerie au premier plan ; ces éléments ne constituent pas encore la séparation complète des appels audio/vidéo ni les notifications Web Push en arrière-plan.
+
+### Base Supabase — vérifications effectuées
+- Migration appliquée : `20261208074956_finalize_finance_expense_request_accounting_2_1_8`.
+- Colonnes `accounting_expense_id` et `accounting_transaction_id` ajoutées à `finance_expense_requests`.
+- Index d'idempotence `finance_transactions_expense_request_source_uidx` créé.
+- `finance_review_expense_request` crée désormais, au palier 5, l'écriture de sortie et la dépense comptable dans la même transaction, puis enregistre leurs identifiants sur la demande.
+- Contrôle SQL après migration : les deux colonnes, l'index et la fonction mise à jour sont présents.
+- Le déclencheur `trg_record_client_contract_surface_credit` existait déjà et sa fonction crédite le solde client ; aucun doublon n'a été créé.
+
+### Vérifications et publication
+- Tests demandés (`bun x vitest run --maxWorkers=2`) : non exécutés dans cet environnement, Bun n'étant pas disponible.
+- Build (`bun run build`) : non exécuté.
+- Aucun workflow GitHub Actions n'a été déclenché pour le commit contrôlé ; aucun déploiement Preview n'a été trouvé pour la branche au contrôle Vercel.
+- Déploiement de production : non effectué. La version 2.1.8 ne doit pas être considérée comme publiée.
+
+### Travaux restant à terminer avant livraison 2.1.8
+- Séparation complète des appels audio et vidéo, écran d'appel entrant, sonnerie 440/480 Hz et intégration Web Push avec Service Worker et abonnements push.
+- Finitions ergonomiques de la messagerie (présence, aperçus, non-lus, accusés de lecture et actions d'appel séparées).
+- Audit complet des trois colonnes et de la rédaction dockée du Mail professionnel, ainsi que validation des permissions sur les comptes réels concernés.
+- Création et intégration du RPC `crm_dashboard_kpis()`, cache React Query et pagination des listes détaillées.
+- Contrôle de la normalisation des noms/prénoms sur tous les formulaires.
+- Exécution des tests, du build et revue des avis Supabase ; puis fusion et déploiement après validation.
+
+
+## Compléments de réalisation — préparation version 2.1.8
+
+- Version applicative déclarée : `2.1.8` dans `package.json` et `src/lib/registerAppServiceWorker.ts`.
+- `src/App.tsx` : durée de fraîcheur par défaut React Query portée à cinq minutes.
+- `src/components/workspace/InternalCallRoom.tsx` : ajout de `callType: "audio" | "video"`; capture audio seule en mode audio, capture audio/vidéo en mode vidéo, commandes caméra masquées en audio, présentation audio dédiée et tonalités de sonnerie 440/480 Hz.
+- `src/pages/AgriCapitalConnect.tsx` : transmission du type d'appel depuis le paramètre `call_type` ou l'événement `agricapital:incoming-call`.
+- `public/sw.js` : réception des événements Push et affichage de notifications d'appel persistantes avec vibration ; le clic ouvre directement `/connect` avec l'identifiant de salle et le type d'appel.
+- `src/pages/EmailProfessional.tsx` : la grille 3 colonnes (220px / 340px / flexible), le volet de rédaction minimisable et le renouvellement transparent de session sont déjà présents ; le chiffrement AES-256-GCM est implémenté côté API.
+- `src/lib/utils.ts` et `src/main.tsx` : normalisation globale des champs nom/prénom déjà installée à la capture sur les formulaires.
+- Workflow `.github/workflows/crm-quality.yml` ajouté pour exécuter Bun, Vitest et le build sur les pushes de la branche de travail et de main.
+
+### Dernier contrôle CI connu
+- Run GitHub Actions : `48085184835`.
+- Installation Bun et dépendances : réussies.
+- `bun x vitest run --maxWorkers=2` : terminé avec succès.
+- `bun run build` : en cours lors de la dernière vérification ; résultat final non encore confirmé.
+
+### Points encore bloquants pour une livraison complète
+- Le flux Web Push n'a pas encore de mécanisme applicatif d'abonnement/enregistrement des terminaux ni de service serveur configuré avec des clés VAPID pour émettre les push. Le Service Worker sait afficher et ouvrir une notification si un push lui est transmis, mais cela ne réveille pas encore l'appareil à lui seul.
+- Les boutons distincts d'appel vocal et d'appel vidéo depuis les conversations et la signalisation interne complète des appels collaborateur-à-collaborateur restent à intégrer. Le composant d'appel accepte maintenant un type audio/vidéo explicite.
+- Le RPC `crm_dashboard_kpis()` n'est pas encore créé ni branché au Dashboard. Le chargement massif des tables dans `Dashboard.tsx` reste en place ; le cache React Query global est réglé à cinq minutes mais ne remplace pas ce chargement.
+- Les listes détaillées du Dashboard n'ont pas encore été converties en pagination serveur.
+- La migration de comptabilisation des notes de frais a été appliquée à la base et est versionnée dans `supabase/migrations/20261208074956_finalize_finance_expense_request_accounting_2_1_8.sql`.
+
+**Publication :** aucune fusion sur `main` et aucun déploiement de production tant que le build et les éléments bloquants ci-dessus ne sont pas validés.

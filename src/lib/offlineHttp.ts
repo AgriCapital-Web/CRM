@@ -515,6 +515,10 @@ export function installOfflineFetch(): typeof fetch {
       return baseFetch(request);
     }
 
+    // En ligne, aucune interception IndexedDB ni mise en file locale :
+    // Supabase REST conserve son comportement réseau normal.
+    if (navigator.onLine) return baseFetch(request);
+
     const method = request.method.toUpperCase();
 
     const rpcName = getRpcName(request.url);
