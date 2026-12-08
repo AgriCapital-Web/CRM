@@ -934,3 +934,30 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Création et intégration du RPC `crm_dashboard_kpis()`, cache React Query et pagination des listes détaillées.
 - Contrôle de la normalisation des noms/prénoms sur tous les formulaires.
 - Exécution des tests, du build et revue des avis Supabase ; puis fusion et déploiement après validation.
+
+
+## Compléments de réalisation — préparation version 2.1.8
+
+- Version applicative déclarée : `2.1.8` dans `package.json` et `src/lib/registerAppServiceWorker.ts`.
+- `src/App.tsx` : durée de fraîcheur par défaut React Query portée à cinq minutes.
+- `src/components/workspace/InternalCallRoom.tsx` : ajout de `callType: "audio" | "video"`; capture audio seule en mode audio, capture audio/vidéo en mode vidéo, commandes caméra masquées en audio, présentation audio dédiée et tonalités de sonnerie 440/480 Hz.
+- `src/pages/AgriCapitalConnect.tsx` : transmission du type d'appel depuis le paramètre `call_type` ou l'événement `agricapital:incoming-call`.
+- `public/sw.js` : réception des événements Push et affichage de notifications d'appel persistantes avec vibration ; le clic ouvre directement `/connect` avec l'identifiant de salle et le type d'appel.
+- `src/pages/EmailProfessional.tsx` : la grille 3 colonnes (220px / 340px / flexible), le volet de rédaction minimisable et le renouvellement transparent de session sont déjà présents ; le chiffrement AES-256-GCM est implémenté côté API.
+- `src/lib/utils.ts` et `src/main.tsx` : normalisation globale des champs nom/prénom déjà installée à la capture sur les formulaires.
+- Workflow `.github/workflows/crm-quality.yml` ajouté pour exécuter Bun, Vitest et le build sur les pushes de la branche de travail et de main.
+
+### Dernier contrôle CI connu
+- Run GitHub Actions : `48085184835`.
+- Installation Bun et dépendances : réussies.
+- `bun x vitest run --maxWorkers=2` : terminé avec succès.
+- `bun run build` : en cours lors de la dernière vérification ; résultat final non encore confirmé.
+
+### Points encore bloquants pour une livraison complète
+- Le flux Web Push n'a pas encore de mécanisme applicatif d'abonnement/enregistrement des terminaux ni de service serveur configuré avec des clés VAPID pour émettre les push. Le Service Worker sait afficher et ouvrir une notification si un push lui est transmis, mais cela ne réveille pas encore l'appareil à lui seul.
+- Les boutons distincts d'appel vocal et d'appel vidéo depuis les conversations et la signalisation interne complète des appels collaborateur-à-collaborateur restent à intégrer. Le composant d'appel accepte maintenant un type audio/vidéo explicite.
+- Le RPC `crm_dashboard_kpis()` n'est pas encore créé ni branché au Dashboard. Le chargement massif des tables dans `Dashboard.tsx` reste en place ; le cache React Query global est réglé à cinq minutes mais ne remplace pas ce chargement.
+- Les listes détaillées du Dashboard n'ont pas encore été converties en pagination serveur.
+- La migration de comptabilisation des notes de frais a été appliquée à la base et est versionnée dans `supabase/migrations/20261208074956_finalize_finance_expense_request_accounting_2_1_8.sql`.
+
+**Publication :** aucune fusion sur `main` et aucun déploiement de production tant que le build et les éléments bloquants ci-dessus ne sont pas validés.
