@@ -3,7 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
 import { AppErrorBoundary } from "./components/common/AppErrorBoundary";
 import "./index.css";
-import { registerAppServiceWorker } from "./lib/registerAppServiceWorker";
+import { APP_BUILD_VERSION, registerAppServiceWorker } from "./lib/registerAppServiceWorker";
 import { toast as sonnerToast } from "sonner";
 import { toUserText } from "./lib/userMessage";
 import { installGlobalTextNormalization } from "./lib/utils";
@@ -17,20 +17,19 @@ installGlobalTextNormalization();
 
 // Une page restée ouverte pendant un déploiement peut encore demander un ancien
 // chunk Vite supprimé. Recharger une seule fois permet de récupérer le manifeste courant.
-const CHUNK_RELOAD_KEY = "agricapital:chunk-reload-at";
+const CHUNK_RELOAD_KEY = `agricapital:chunk-reload:${APP_BUILD_VERSION}`;
+let chunkReloadAttempted = false;
 window.addEventListener("vite:preloadError", (event) => {
   event.preventDefault();
+  if (chunkReloadAttempted) return;
+  chunkReloadAttempted = true;
   try {
-    const previousAttempt = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
-    if (!previousAttempt || Date.now() - previousAttempt > 30_000) {
-      sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
-      window.location.reload();
-      return;
-    }
-    sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === APP_BUILD_VERSION) return;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, APP_BUILD_VERSION);
   } catch {
-    window.location.reload();
+    // Le verrou en mémoire empêche aussi une boucle si le stockage est bloqué.
   }
+  window.location.reload();
 });
 
 if (window.location.hostname.toLowerCase() !== "verify.agricapital.ci") {
