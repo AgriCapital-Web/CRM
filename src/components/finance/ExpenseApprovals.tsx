@@ -100,6 +100,13 @@ export default function ExpenseApprovals() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const openRequestProofs = async (paths: string[] = []) => {
+    for (const path of paths) {
+      const { data, error } = await supabase.storage.from("documents").createSignedUrl(path, 3600);
+      if (!error && data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
   const canSeeQueue = roles.some((r) => stages.some((s) => s.role === r) || ["pdg", "dg"].includes(r));
   const visibleRows = rows.filter((r) => r.requester_user_id === userId || canSeeQueue);
   const pendingRows = visibleRows.filter((r) => r.status === "pending");
@@ -224,7 +231,7 @@ export default function ExpenseApprovals() {
           <CardContent className="space-y-3"><p className="whitespace-pre-wrap text-sm">{row.description}</p><div className="flex flex-wrap gap-1 text-xs text-muted-foreground"><Badge variant="outline">{row.payment_method || "—"}</Badge>{row.is_direct_cost && <Badge variant="outline">Coût direct</Badge>}{row.fee_applied && <Badge variant="outline">Frais inclus · {money(Number(row.fee_amount || 0))}</Badge>}{row.reference && <Badge variant="outline">Réf. {row.reference}</Badge>}</div>
             <div className="flex flex-wrap gap-1">{stages.map((s) => { const a = row.approvals?.find((x: any) => x.stage === s.stage); return <Badge key={s.stage} variant={a?.status === "approved" || a?.status === "auto_approved" ? "default" : a?.status === "rejected" ? "destructive" : "outline"}>{s.label} : {a?.status === "auto_approved" ? "auto" : a?.status === "approved" ? "validé" : a?.status === "rejected" ? "rejeté" : "attente"}</Badge>; })}</div>
             {row.rejection_comment && <p className="text-sm text-destructive">Motif : {row.rejection_comment}</p>}
-            {Array.isArray(row.proof_paths) && row.proof_paths.length > 0 && <p className="text-xs text-muted-foreground">{row.proof_paths.length} justificatif(s) joint(s)</p>}
+            {Array.isArray(row.proof_paths) && row.proof_paths.length > 0 && <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">{row.proof_paths.length} justificatif(s)</span><Button type="button" size="sm" variant="outline" onClick={() => void openRequestProofs(row.proof_paths)}><Paperclip className="mr-1 h-3.5 w-3.5"/>Consulter</Button></div>}
             {canAct(row) && <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap"><Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" title="Valider" aria-label="Valider" onClick={() => void decide([row.id], "approve")} disabled={saving}><CheckCircle2 className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Valider</span></Button><Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" variant="destructive" title="Rejeter" aria-label="Rejeter" onClick={() => { setRejectId(row.id); setRejectComment(""); }} disabled={saving}><XCircle className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Rejeter</span></Button></div>}
             {row.status === "rejected" && row.requester_user_id === userId && <Button size="sm" variant="outline" onClick={() => { setForm({category:row.category,amount:String(row.amount),date:row.expense_date,description:row.description,beneficiary:row.beneficiary||"",paymentMethod:row.payment_method||"mobile_money",reference:row.reference||"",referenceAsFile:!!(row.proof_paths||[]).length,direct:!!row.is_direct_cost,withFees:!!row.fee_applied}); setProofs([]); setRejectId("edit:"+row.id); setOpen(true); }}>Corriger et retransmettre</Button>}
           </CardContent>
