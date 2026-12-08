@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, CalendarDays, Check, Clock3, Files, Loader2, Mail, MessageCircle, Paperclip, Plus, Send, ShieldCheck, Users, Video, X } from "lucide-react";
+import { ArrowLeft, BellRing, CalendarDays, Check, Clock3, Files, Loader2, Mail, MessageCircle, Paperclip, Phone, Plus, Send, ShieldCheck, Users, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import InternalCallRoom from "@/components/workspace/InternalCallRoom";
 import PlanificationBudgetaire from "@/pages/PlanificationBudgetaire";
@@ -38,6 +38,7 @@ type MeetingParticipant = { profile_id: string; participant_role: string | null 
 
 const dateLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]).join("").toUpperCase();
+const decodeVapidKey = (value: string) => { const normalized = value.replace(/-/g, "+").replace(/_/g, "/"); const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4); return Uint8Array.from(atob(padded), character => character.charCodeAt(0)); };
 
 export default function AgriCapitalConnect() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -86,6 +87,7 @@ export default function AgriCapitalConnect() {
   const [callRoomId, setCallRoomId] = useState("");
   const [incomingCallMode, setIncomingCallMode] = useState(false);
   const [callType, setCallType] = useState<"audio" | "video">("audio");
+  const [pushEnabled, setPushEnabled] = useState(false);
   const [meetingTitle, setMeetingTitle] = useState("");
   const [meetingStart, setMeetingStart] = useState("");
   const [meetingEnd, setMeetingEnd] = useState("");
@@ -304,13 +306,40 @@ export default function AgriCapitalConnect() {
     } finally { setSending(false); }
   };
 
-  const startVideoCall = async () => {
+  const startCall = async (type: "audio" | "video") => {
     if (!canSendMessages) { toast.error("Vous ne disposez pas de la permission de lancer un appel interne."); return; }
     if (!profileId || !selected) { toast.error("Ouvrez une conversation avant de lancer un appel."); return; }
     const roomToken = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
-    const { error } = await (supabase as any).from("internal_messages").insert({ conversation_id: selected, sender_profile_id: profileId, body: `Appel AgriCapital interne — AGRICAPITAL_CALL_ROOM:${roomToken}` });
+    const { error } = await (supabase as any).from("internal_messages").insert({ conversation_id: selected, sender_profile_id: profileId, body: `Appel AgriCapital ${type === "video" ? "vidéo" : "audio"} — AGRICAPITAL_CALL_ROOM:${roomToken} AGRICAPITAL_CALL_TYPE:${type}` });
     if (error) { console.error(error); toast.error("L’invitation à l’appel n’a pas pu être envoyée."); return; }
-    setCallRoomId(roomToken); setCallOpen(true); await loadMessages(selected);
+    setCallType(type); setIncomingCallMode(false); setCallRoomId(roomToken); setCallOpen(true); await loadMessages(selected);
+  };
+
+  const enablePushNotifications = async () => {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        toast.error("Les notifications Push ne sont pas prises en charge par ce navigateur."); return;
+      }
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) { toast.error("Reconnectez-vous pour activer les notifications."); return; }
+      const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      if (permission !== "granted") { toast.warning("Autorisez les notifications dans les paramètres du navigateur."); return; }
+      const { data: config, error: configError } = await supabase.functions.invoke("push-subscriptions", { body: { action: "config" } });
+      if (configError || !config?.public_key) throw configError || new Error("La clé publique Web Push n’est pas configurée.");
+      const registration = await navigator.serviceWorker.ready;
+      const existing = await registration.pushManager.getSubscription();
+      const subscription = existing || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(config.public_key) });
+      const { error: saveError } = await supabase.functions.invoke("push-subscriptions", {
+        body: { action: "subscribe", subscription: subscription.toJSON() },
+        headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+      });
+      if (saveError) throw saveError;
+      setPushEnabled(true);
+      toast.success("Notifications Push activées sur cet appareil.");
+    } catch (error) {
+      console.error("Activation Web Push impossible", error);
+      toast.error(error instanceof Error ? error.message : "Impossible d’activer les notifications Push.");
+    }
   };
 
   const createMeeting = async () => {
@@ -423,9 +452,9 @@ export default function AgriCapitalConnect() {
                   <div className="hidden border-t p-3 md:block"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Collaborateurs — démarrer une discussion</p><div className="max-h-56 space-y-1 overflow-y-auto">{staff.filter(person => person.id !== profileId).map(person => <button key={person.id} type="button" onClick={() => { setNewKind("direct"); setNewMembers([person.id]); setNewRoles([]); setCreateOpen(true); }} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-muted"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{initials(person.nom_complet)}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm">{person.nom_complet}</span><span className="block truncate text-xs text-muted-foreground">{(person.role_names || []).join(", ") || person.poste || "Collaborateur"}</span></span><MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" /></button>)}</div></div>
                 </Card>
                 <Card className={`min-h-[min(72dvh,720px)] min-w-0 flex-col overflow-hidden border shadow-sm ${selected ? "flex" : "hidden lg:flex"}`}>
-                  <CardHeader className="shrink-0 border-b p-2.5 sm:p-3"><div className="flex min-w-0 items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 lg:hidden" onClick={() => setSelected("")} aria-label="Retour aux conversations"><ArrowLeft className="h-4 w-4" /></Button><div className="min-w-0"><CardTitle className="truncate text-sm sm:text-base">{selected ? conversationLabel(selectedConversation) : "Sélectionnez une conversation"}</CardTitle><p className="truncate text-[11px] text-muted-foreground">{selectedConversation?.conversation_type === "group" ? "Groupe" : selectedConversation?.conversation_type === "channel" ? "Canal" : selected ? "Discussion privée" : "Vos échanges internes"}</p></div></div><div className="flex shrink-0 gap-1"><Button variant="outline" size="sm" className="gap-1" onClick={() => void startVideoCall()} disabled={!selected || !canSendMessages}><Video className="h-4 w-4" /><span className="hidden sm:inline">Appel audio/vidéo</span><span className="sm:hidden">Appel</span></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => { setSelected(""); changeTab("activities"); }}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">Réunions</span></Button></div></div></CardHeader>
+                  <CardHeader className="shrink-0 border-b p-2.5 sm:p-3"><div className="flex min-w-0 items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 lg:hidden" onClick={() => setSelected("")} aria-label="Retour aux conversations"><ArrowLeft className="h-4 w-4" /></Button><div className="min-w-0"><CardTitle className="truncate text-sm sm:text-base">{selected ? conversationLabel(selectedConversation) : "Sélectionnez une conversation"}</CardTitle><p className="truncate text-[11px] text-muted-foreground">{selectedConversation?.conversation_type === "group" ? "Groupe" : selectedConversation?.conversation_type === "channel" ? "Canal" : selected ? "Discussion privée" : "Vos échanges internes"}</p></div></div><div className="flex shrink-0 gap-1"><Button variant="outline" size="sm" className="gap-1" onClick={() => void startCall("audio")} disabled={!selected || !canSendMessages}><Phone className="h-4 w-4" /><span className="hidden sm:inline">Audio</span></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => void startCall("video")} disabled={!selected || !canSendMessages}><Video className="h-4 w-4" /><span className="hidden sm:inline">Vidéo</span></Button><Button variant="ghost" size="icon" className="h-9 w-9" title={pushEnabled ? "Notifications activées sur cet appareil" : "Activer les notifications Push"} aria-label="Activer les notifications Push" onClick={() => void enablePushNotifications()}><BellRing className={`h-4 w-4 ${pushEnabled ? "text-emerald-600" : ""}`} /></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => { setSelected(""); changeTab("activities"); }}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">Réunions</span></Button></div></div></CardHeader>
                   <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-2.5 sm:p-3">
-                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 pb-3">{messages.map(m => <div key={m.id} className={`flex ${m.sender_profile_id === profileId ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] min-w-0 rounded-2xl px-3 py-2 ${m.sender_profile_id === profileId ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{m.sender_profile_id !== profileId && <p className="mb-1 text-[11px] font-semibold opacity-80">{staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"}</p>}<div className="whitespace-pre-wrap break-words text-sm">{(() => { const room = m.body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1]; return room ? <><span>Appel AgriCapital interne</span><Button type="button" size="sm" variant="secondary" className="mt-2 block" onClick={() => { setCallRoomId(room); setCallOpen(true); }}>Rejoindre l’appel audio/vidéo</Button></> : m.body.replace(/https:\/\/meet\.jit\.si\/[^\s]+/g, "Ancien lien d’appel externe."); })()}</div>{(messageAttachments[m.id] || []).map(a => <div key={a.id} className="mt-2 min-w-0 max-w-full">
+                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 pb-3">{messages.map(m => <div key={m.id} className={`flex ${m.sender_profile_id === profileId ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] min-w-0 rounded-2xl px-3 py-2 ${m.sender_profile_id === profileId ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{m.sender_profile_id !== profileId && <p className="mb-1 text-[11px] font-semibold opacity-80">{staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"}</p>}<div className="whitespace-pre-wrap break-words text-sm">{(() => { const room = m.body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1]; const type = m.body.match(/AGRICAPITAL_CALL_TYPE:(audio|video)/)?.[1] === "video" ? "video" : "audio"; return room ? <><span>Appel AgriCapital {type === "video" ? "vidéo" : "audio"}</span><Button type="button" size="sm" variant="secondary" className="mt-2 block" onClick={() => { setCallType(type); setIncomingCallMode(true); setCallRoomId(room); setCallOpen(true); }}>Rejoindre l’appel {type === "video" ? "vidéo" : "audio"}</Button></> : m.body.replace(/https:\/\/meet\.jit\.si\/[^\s]+/g, "Ancien lien d’appel externe."); })()}</div>{(messageAttachments[m.id] || []).map(a => <div key={a.id} className="mt-2 min-w-0 max-w-full">
   {!a.url ? <p className="text-xs">{a.file_name}</p> :
     a.mime_type?.startsWith("image/") ? <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.file_name} loading="lazy" className="max-h-48 max-w-full rounded-lg object-contain" /></a> :
     a.mime_type?.startsWith("video/") ? <video src={a.url} controls playsInline className="max-h-56 w-full max-w-sm rounded-lg" /> :
