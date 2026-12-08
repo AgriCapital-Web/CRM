@@ -77,6 +77,8 @@ function useEffectivePermissionSnapshot() {
   return {
     matrix: query.data?.matrix || {},
     loading: Boolean(user?.id) && query.isPending,
+    error: query.error,
+    isError: query.isError,
     fromDatabase: query.data?.fromDatabase || false,
     reload: async () => {
       if (user?.id) await query.refetch();
