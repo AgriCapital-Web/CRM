@@ -14,7 +14,7 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute = ({ children, requiredPermission, requiredPermissionCode, requiredAnyPermission }: ProtectedRouteProps) => {
   const { user, profile, loading } = useAuth();
-  const { can, loading: permissionsLoading } = usePermissions();
+  const { can, loading: permissionsLoading, isError: permissionsError, reload: reloadPermissions } = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -40,6 +40,19 @@ const ProtectedRoute = ({ children, requiredPermission, requiredPermissionCode, 
   if (profile?.password_change_required === true && location.pathname !== '/change-password-required') return null;
   if (permissionsLoading) {
     return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" /></div>;
+  }
+  if (permissionsError) {
+    return (
+      <div className="flex min-h-[55vh] items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="space-y-3 p-6 text-center">
+            <h1 className="text-lg font-semibold">Service temporairement indisponible</h1>
+            <p className="text-sm text-muted-foreground">La connexion est établie, mais le serveur ne répond pas encore pour vérifier vos autorisations. Vos accès ne sont pas modifiés. Réessayez dans quelques instants.</p>
+            <Button onClick={() => { void reloadPermissions(); }}>Réessayer</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
   const accessDenied = Boolean(
     (requiredAnyPermission?.length ? !requiredAnyPermission.some(permission => can(permission)) : requiredPermissionCode ? !can(requiredPermissionCode) : requiredPermission && !can(requiredPermission))
