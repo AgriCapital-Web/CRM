@@ -33,7 +33,7 @@ export default function PersonalBudget({mode,canManage=false}:Props){
  const [proofFile,setProofFile]=useState<File|null>(null); const [beneficiaryPickerOpen,setBeneficiaryPickerOpen]=useState(false);
  const isAdmin=mode==="allocations"&&canManage;
  const load=useCallback(async()=>{
-  if(!user?.id)return; setLoading(true);
+  if(!user?.id){setLoading(false);return;} setLoading(true);
   try{
    const own=await (supabase as any).from("profiles").select("id").eq("user_id",user.id).maybeSingle();
    if(own.error)throw own.error; const ownId=own.data?.id||""; setProfileId(ownId);
