@@ -12,13 +12,12 @@ type PermissionMatrixResult = {
 
 const effectivePermissionsKey = (userId: string) => `__effective_permissions__:${userId}`;
 
-function withTimeout<T = any>(promise: PromiseLike<T> | any, ms: number): Promise<T> {
+function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Le chargement des autorisations a expiré.")), ms);
-    Promise.resolve(promise).then(resolve, reject).finally(() => clearTimeout(timer));
+    Promise.resolve(promise).then((value) => resolve(value), (error) => reject(error)).finally(() => clearTimeout(timer));
   });
-}
-/**
+}/**
  * The database returns the effective permission set for the signed-in user.
  * The client does not combine role names, hard-coded exceptions, or a local
  * role-to-permission matrix to decide which actions are available.
