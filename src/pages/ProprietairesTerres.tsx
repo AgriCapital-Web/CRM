@@ -662,7 +662,7 @@ const ProprietairesTerres = () => {
                 <DialogHeader>
                   <DialogTitle>Convention de mise en valeur agricole — Identification du propriétaire</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="min-w-0 space-y-5">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
