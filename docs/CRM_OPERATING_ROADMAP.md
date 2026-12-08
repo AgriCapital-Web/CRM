@@ -901,3 +901,36 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - `src/components/workspace/UnifiedAgenda.tsx` : la vue mensuelle mobile affiche des marqueurs colorés par catégorie sur chaque jour ; les libellés détaillés restent visibles sur écran plus large. La fenêtre de lecture est désormais limitée à la période affichée avec une marge d'un mois, au lieu de charger systématiquement trois années.
 - `src/App.tsx` : chargement différé des pages métier par route afin de réduire le JavaScript initial téléchargé et exécuté au premier affichage.
 - À vérifier après livraison : tests réels d'envoi/réception e-mail, rendu agenda sur téléphone, mesures de temps de chargement sur plusieurs pages et absence de nouvelles erreurs 520/525 côté Supabase.
+
+
+## Préparation 2.1.8 — état technique au 8 décembre 2026
+
+### Modifications réalisées sur `feat/calls-mobile-data-integrity`
+- Commit applicatif le plus récent avant cette mise à jour documentaire : `370208c377c0747930e4104445535ac6380d7f47`.
+- `src/pages/EmailProfessional.tsx` : titre du volet de lecture corrigé conformément au balisage HTML demandé ; aucun composant Radix Dialog n'est utilisé hors de son contexte.
+- `src/lib/offlineHttp.ts` : les requêtes Supabase REST passent directement par le réseau lorsque `navigator.onLine === true`. L'interception locale et la file d'attente ne sont actives qu'en mode hors ligne.
+- `src/components/workspace/UnifiedAgenda.tsx` : vue Jour par défaut sur smartphone ; le choix manuel d'une vue est conservé ; la vue Semaine dispose d'un défilement horizontal et de colonnes d'au moins 120 px, avec colonne horaire fixe.
+- `api/mail.ts` : contrôle d'accès étendu au compte Super Admin `innocentkoffi1@gmail.com` et aux utilisateurs disposant d'une boîte dont ils sont propriétaires. Le chiffrement AES-256-GCM et le renouvellement de session existants sont conservés.
+- La messagerie interne disposait déjà d'une disposition desktop/mobile en deux volets et d'une sonnerie au premier plan ; ces éléments ne constituent pas encore la séparation complète des appels audio/vidéo ni les notifications Web Push en arrière-plan.
+
+### Base Supabase — vérifications effectuées
+- Migration appliquée : `20261208074956_finalize_finance_expense_request_accounting_2_1_8`.
+- Colonnes `accounting_expense_id` et `accounting_transaction_id` ajoutées à `finance_expense_requests`.
+- Index d'idempotence `finance_transactions_expense_request_source_uidx` créé.
+- `finance_review_expense_request` crée désormais, au palier 5, l'écriture de sortie et la dépense comptable dans la même transaction, puis enregistre leurs identifiants sur la demande.
+- Contrôle SQL après migration : les deux colonnes, l'index et la fonction mise à jour sont présents.
+- Le déclencheur `trg_record_client_contract_surface_credit` existait déjà et sa fonction crédite le solde client ; aucun doublon n'a été créé.
+
+### Vérifications et publication
+- Tests demandés (`bun x vitest run --maxWorkers=2`) : non exécutés dans cet environnement, Bun n'étant pas disponible.
+- Build (`bun run build`) : non exécuté.
+- Aucun workflow GitHub Actions n'a été déclenché pour le commit contrôlé ; aucun déploiement Preview n'a été trouvé pour la branche au contrôle Vercel.
+- Déploiement de production : non effectué. La version 2.1.8 ne doit pas être considérée comme publiée.
+
+### Travaux restant à terminer avant livraison 2.1.8
+- Séparation complète des appels audio et vidéo, écran d'appel entrant, sonnerie 440/480 Hz et intégration Web Push avec Service Worker et abonnements push.
+- Finitions ergonomiques de la messagerie (présence, aperçus, non-lus, accusés de lecture et actions d'appel séparées).
+- Audit complet des trois colonnes et de la rédaction dockée du Mail professionnel, ainsi que validation des permissions sur les comptes réels concernés.
+- Création et intégration du RPC `crm_dashboard_kpis()`, cache React Query et pagination des listes détaillées.
+- Contrôle de la normalisation des noms/prénoms sur tous les formulaires.
+- Exécution des tests, du build et revue des avis Supabase ; puis fusion et déploiement après validation.
