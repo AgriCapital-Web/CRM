@@ -34,59 +34,64 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
   const { toast } = useToast();
 
   const loadProfileAndRoles = useCallback(async (userId: string) => {
-    try {
-      const cached = await getCachedAuth();
-      let profileData: any = null;
-      let roles: string[] = [];
+    // Le profil, les rôles et le cache sont chargés en parallèle : une requête
+    // lente ne doit plus bloquer toute l'hydratation après une connexion valide.
+    const cachedPromise = withTimeout(
+      getCachedAuth(),
+      2500,
+      'Cache local indisponible'
+    ).catch(() => null);
 
-      try {
-        const result = await withTimeout<any>((supabase as any)
+    const profilePromise = withTimeout<any>(
+      (supabase as any)
+        .from('profiles')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle(),
+      6000,
+      'Le chargement du profil prend trop de temps.'
+    ).then((result) => result.data || null).catch(() => null);
+
+    const rolesPromise = withTimeout<any>(
+      (supabase as any)
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .limit(1),
+      6000,
+      'Le chargement des autorisations prend trop de temps.'
+    ).then((result) => (result.data || []).map((row: any) => row.role).filter(Boolean).slice(0, 1))
+      .catch(() => []);
+
+    const [cached, primaryProfile, fetchedRoles] = await Promise.all([
+      cachedPromise,
+      profilePromise,
+      rolesPromise,
+    ]);
+
+    let profileData = primaryProfile;
+    let roles = fetchedRoles;
+
+    // Ancien schéma : certaines installations liaient encore profiles.id à auth.users.id.
+    if (!profileData) {
+      profileData = await withTimeout<any>(
+        (supabase as any)
           .from('profiles')
           .select('*')
-          .eq('user_id', userId)
-          .maybeSingle(), 9000, 'Le chargement du profil prend trop de temps.');
-        profileData = result.data || null;
-
-        if (!profileData) {
-          const fallback = await withTimeout<any>((supabase as any)
-            .from('profiles')
-            .select('*')
-            .eq('id', userId)
-            .maybeSingle(), 9000, 'Le chargement du profil prend trop de temps.');
-          profileData = fallback.data || null;
-        }
-      } catch {
-        profileData = null;
-      }
-
-      try {
-        const { data: rolesData } = await withTimeout<any>((supabase as any)
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', userId), 9000, 'Le chargement des autorisations prend trop de temps.');
-        roles = (rolesData || []).map((r: any) => r.role).filter(Boolean).slice(0, 1);
-      } catch {
-        roles = [];
-      }
-
-      // Après une coupure réseau, le dernier profil/rôle authentifié reste utilisable.
-      if (!profileData && cached?.profile?.user_id === userId) profileData = cached.profile;
-      if (!roles.length && cached?.profile?.user_id === userId) roles = cached.roles || [];
-
-      setProfile(profileData || null);
-      setUserRoles(roles);
-    } catch (error) {
-      console.error('Error fetching user data:', error);
-      try {
-        const cached = await getCachedAuth();
-        if (cached?.profile?.user_id === userId) {
-          setProfile(cached.profile);
-          setUserRoles((cached.roles || []).slice(0, 1));
-        }
-      } catch {
-        // local cache unavailable
-      }
+          .eq('id', userId)
+          .maybeSingle(),
+        2500,
+        'Le profil secondaire prend trop de temps.'
+      ).then((result) => result.data || null).catch(() => null);
     }
+
+    // Le cache est réservé au même utilisateur et sert de secours lorsque
+    // PostgreSQL/PostgREST est momentanément indisponible.
+    if (!profileData && cached?.profile?.user_id === userId) profileData = cached.profile;
+    if (!roles.length && cached?.profile?.user_id === userId) roles = (cached.roles || []).slice(0, 1);
+
+    setProfile(profileData || null);
+    setUserRoles(roles);
   }, []);
 
   useEffect(() => {
