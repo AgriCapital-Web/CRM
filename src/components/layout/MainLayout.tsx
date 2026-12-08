@@ -48,14 +48,14 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   useGlobalRealtime();
 
   const menuItems = [
-    { icon: LayoutDashboard, label: "Tableau de bord", path: "/dashboard", permission: PERMISSIONS.VIEW_DASHBOARD },
-    { icon: Users, label: "Leads et prospects", path: "/leads", permission: PERMISSIONS.VIEW_LEADS },
+    { icon: LayoutDashboard, label: "Tableau", path: "/dashboard", permission: PERMISSIONS.VIEW_DASHBOARD },
+    { icon: Users, label: "Leads", path: "/leads", permission: PERMISSIONS.VIEW_LEADS },
     { icon: Users, label: "Acquisition", path: "/acquisitions", permission: PERMISSIONS.VIEW_CLIENTS },
-    { icon: LandPlot, label: "Convention foncière", path: "/proprietaires-terres", permission: PERMISSIONS.VIEW_PROPRIETAIRES },
+    { icon: LandPlot, label: "Foncier", path: "/proprietaires-terres", permission: PERMISSIONS.VIEW_PROPRIETAIRES },
     { icon: LandPlot, label: "Parcelles", path: "/parcelles", permission: PERMISSIONS.VIEW_PARCELLES },
     { icon: Sprout, label: "Plantations", path: "/plantations", permission: PERMISSIONS.VIEW_PLANTATIONS },
-    { icon: Sprout, label: "Opérations techniques", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
-    { icon: Wallet, label: can("finance.view") ? "Finance & Comptabilité" : "Paie & salaires", path: "/finance", permission: "finance.view" as any },
+    { icon: Sprout, label: "Terrain", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
+    { icon: Wallet, label: can("finance.view") ? "Finance" : "Paie", path: "/finance", permission: "finance.view" as any },
     
     { icon: CreditCard, label: "Paiements", path: "/paiements", permission: PERMISSIONS.VIEW_PAIEMENTS },
     { icon: Receipt, label: "Commissions", path: "/commissions", permission: PERMISSIONS.VIEW_COMMISSIONS },
@@ -63,7 +63,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: Users, label: "Équipes", path: "/parametres?tab=equipes", permission: PERMISSIONS.VIEW_PARAMETRES },
     { icon: Ticket, label: "Support", path: "/support", permission: PERMISSIONS.VIEW_TICKETS },
     { icon: Layers, label: "AgriCapital 360", path: "/connect" },
-    { icon: CloudUpload, label: "Synchronisation", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
+    { icon: CloudUpload, label: "Sync", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
   ];
 
   const visibleMenuItems = menuItems.filter(item => (item.label === "AgriCapital 360"
@@ -137,7 +137,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         )}
         {navigationGroups.map((group) => (
           <div key={group.label} className="mb-1">
-            <p className="px-2 pb-0 pt-2 text-[9px] font-bold tracking-[0.16em] text-[#E89C31]/90">{group.label}</p>
+            <p className="px-2 pb-0 pt-2 text-[9px] font-bold tracking-[0.16em] text-[#E89C31]/90 max-md:hidden">{group.label}</p>
             {group.items.map((item) => {
               const active = location.pathname === item.path.split("?")[0];
               return (
@@ -146,9 +146,9 @@ const MainLayout = ({ children }: MainLayoutProps) => {
                     "h-8 w-full min-w-0 justify-start gap-2 rounded-md px-2 mb-0 text-primary-foreground/75 hover:bg-[#E89C31]/15 hover:text-white transition-colors",
                     active && "bg-[#E89C31] text-[#123B2A] font-semibold shadow-sm hover:bg-[#E89C31] hover:text-[#123B2A]"
                   )} title={item.label}>
-                    <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-8 w-full min-w-0 items-center gap-2" aria-label={item.label}>
+                    <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-8 w-full min-w-0 items-center gap-2 max-md:justify-center" aria-label={item.label}>
                       <item.icon className="h-[18px] w-[18px] flex-shrink-0" />
-                      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium">{item.label}</span>
+                      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium max-md:hidden">{item.label}</span>
                     </Link>
                   </Button>
                 </div>
@@ -171,15 +171,15 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         </div>
         <div className="space-y-0">
           <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
-            <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Mon espace</span>
+            <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium max-md:hidden">Profil</span>
           </Button>
           {can("parametres.view") && (
             <Button variant="ghost" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
-              <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Paramètres</span>
+              <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium max-md:hidden">Réglages</span>
             </Button>
           )}
-          <Button variant="ghost" className="!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground" onClick={handleLogout}>
-            <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
+          <Button variant="ghost" title="Réglages" className="!h-8 w-full justify-start gap-2 rounded-md px-2 max-md:justify-center text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground" onClick={handleLogout}>
+            <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium max-md:hidden">Quitter</span>
           </Button>
         </div>
         <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version {APP_BUILD_VERSION}</p>
