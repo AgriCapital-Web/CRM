@@ -20,6 +20,9 @@ type Props={mode:"personal"|"allocations";canManage?:boolean};
 type Profile={id:string;nom_complet:string|null;poste?:string|null;actif?:boolean};
 const money=(v:number)=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(Number(v||0));
 const monthNow=()=>new Date().toISOString().slice(0,7)+"-01";
+function withTimeout<T>(promise: PromiseLike<T>, ms = 10000): Promise<T> {
+ return new Promise<T>((resolve,reject)=>{const timer=window.setTimeout(()=>reject(new Error("Le chargement du budget a expiré.")),ms);Promise.resolve(promise).then(resolve,reject).finally(()=>window.clearTimeout(timer));});
+}
 const statusLabel=(s:string)=>s==="accepted"?"Accepté":s==="rejected"?"Refusé":s==="cancelled"?"Annulé":"En attente";
 
 export default function PersonalBudget({mode,canManage=false}:Props){
@@ -35,29 +38,29 @@ export default function PersonalBudget({mode,canManage=false}:Props){
  const load=useCallback(async()=>{
   if(!user?.id){setLoading(false);return;} setLoading(true);
   try{
-   const own=await (supabase as any).from("profiles").select("id").eq("user_id",user.id).maybeSingle();
+   const own=await withTimeout<any>((supabase as any).from("profiles").select("id").eq("user_id",user.id).maybeSingle(),9000);
    if(own.error)throw own.error; const ownId=own.data?.id||""; setProfileId(ownId);
    if(isAdmin){
-    const [people,a,t,allReport,monthReport]=await Promise.all([
+    const [people,a,t,allReport,monthReport]=await withTimeout<any>(Promise.all([
      (supabase as any).from("profiles").select("id,nom_complet,poste,actif").eq("actif",true).order("nom_complet"),
      (supabase as any).from("finance_personal_budget_allocations").select("*,beneficiary:profiles!finance_personal_budget_allocations_beneficiary_profile_id_fkey(nom_complet,poste)").order("created_at",{ascending:false}).limit(500),
      (supabase as any).from("finance_personal_budget_transfers").select("*,sender:profiles!finance_personal_budget_transfers_sender_profile_id_fkey(nom_complet),recipient:profiles!finance_personal_budget_transfers_recipient_profile_id_fkey(nom_complet)").order("created_at",{ascending:false}).limit(500),
      (supabase as any).rpc("finance_personal_budget_admin_report",{p_month:null}),
      (supabase as any).rpc("finance_personal_budget_admin_report",{p_month:month})
-    ]);
+    ]),12000);
     if(people.error)throw people.error;if(a.error)throw a.error;if(t.error)throw t.error;if(allReport.error)throw allReport.error;if(monthReport.error)throw monthReport.error;
     setProfiles(people.data||[]);setAllocations(a.data||[]);setTransfers(t.data||[]);setAdminAll(allReport.data||[]);setAdminMonth(monthReport.data||[]);
    }else{
-    const [s,m,a,t,expenseRows]=await Promise.all([
+    const [s,m,a,t,expenseRows]=await withTimeout<any>(Promise.all([
      (supabase as any).rpc("finance_personal_budget_summary",{p_month:month}),
      (supabase as any).rpc("finance_personal_budget_monthly",{p_month:month}),
      (supabase as any).from("finance_personal_budget_allocations").select("*").eq("beneficiary_profile_id",ownId).order("created_at",{ascending:false}).limit(100),
      (supabase as any).from("finance_personal_budget_transfers").select("*,sender:profiles!finance_personal_budget_transfers_sender_profile_id_fkey(nom_complet),recipient:profiles!finance_personal_budget_transfers_recipient_profile_id_fkey(nom_complet)").or("sender_profile_id.eq."+ownId+",recipient_profile_id.eq."+ownId).order("created_at",{ascending:false}).limit(100),
      (supabase as any).from("finance_expenses").select("id,expense_date,expense_category,description,total_amount,paid_amount,status,proof_name,proof_path").eq("profile_id",ownId).order("expense_date",{ascending:false}).limit(100)
-    ]);
+    ]),12000);
     if(s.error)throw s.error;if(m.error)throw m.error;if(a.error)throw a.error;if(t.error)throw t.error;if(expenseRows.error)throw expenseRows.error;
     setSummary(s.data||{});setMonthly(m.data||[]);setAllocations(a.data||[]);setTransfers(t.data||[]);setPersonalExpenses(expenseRows.data||[]);
-    const {data:people}=await (supabase as any).from("profiles").select("id,nom_complet,poste").eq("actif",true).neq("id",ownId).order("nom_complet");setProfiles(people||[]);
+    const {data:people}=await withTimeout<any>((supabase as any).from("profiles").select("id,nom_complet,poste").eq("actif",true).neq("id",ownId).order("nom_complet"),9000);setProfiles(people||[]);
    }
   }catch(e:any){toast({title:"Budget indisponible",description:e?.message||"Impossible de charger les données.",variant:"destructive"});}
   finally{setLoading(false);}
