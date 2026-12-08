@@ -85,6 +85,7 @@ export default function AgriCapitalConnect() {
   const [callOpen, setCallOpen] = useState(false);
   const [callRoomId, setCallRoomId] = useState("");
   const [incomingCallMode, setIncomingCallMode] = useState(false);
+  const [callType, setCallType] = useState<"audio" | "video">("audio");
   const [meetingTitle, setMeetingTitle] = useState("");
   const [meetingStart, setMeetingStart] = useState("");
   const [meetingEnd, setMeetingEnd] = useState("");
@@ -215,20 +216,23 @@ export default function AgriCapitalConnect() {
 
   useEffect(() => {
     const openIncomingCall = (event: Event) => {
-      const detail = (event as CustomEvent<{ roomId?: string; conversationId?: string }>).detail || {};
+      const detail = (event as CustomEvent<{ roomId?: string; conversationId?: string; callType?: "audio" | "video" }>).detail || {};
       if (!detail.roomId) return;
       setTab("messages");
       if (detail.conversationId) setSelected(detail.conversationId);
       setCallRoomId(detail.roomId);
+      setCallType(detail.callType === "video" ? "video" : "audio");
       setIncomingCallMode(true);
       setCallOpen(true);
     };
     window.addEventListener("agricapital:incoming-call", openIncomingCall);
     const roomId = searchParams.get("call_room_id");
     const conversationId = searchParams.get("conversation");
+    const requestedCallType = searchParams.get("call_type");
     if (roomId) {
       if (conversationId) setSelected(conversationId);
       setCallRoomId(roomId);
+      setCallType(requestedCallType === "video" ? "video" : "audio");
       setIncomingCallMode(true);
       setCallOpen(true);
     }
@@ -442,7 +446,7 @@ export default function AgriCapitalConnect() {
             <TabsContent value="rh" className="mt-3 min-w-0 space-y-3"><TabInsights mode="rh" /><WorkspacePeople360 embedded /></TabsContent>
           </Tabs>
         </main>
-        <Dialog open={callOpen} onOpenChange={open => { setCallOpen(open); if (!open) { setCallRoomId(""); setIncomingCallMode(false); } }}><DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto overscroll-contain"><DialogHeader><DialogTitle>{incomingCallMode ? "Appel entrant — AgriCapital" : "Appel audio/vidéo AgriCapital"}</DialogTitle></DialogHeader>{callOpen && callRoomId && profileId && <InternalCallRoom roomId={callRoomId} profileId={profileId} incomingCallInitially={incomingCallMode} onClose={() => { setCallOpen(false); setCallRoomId(""); setIncomingCallMode(false); }} />}</DialogContent></Dialog>
+        <Dialog open={callOpen} onOpenChange={open => { setCallOpen(open); if (!open) { setCallRoomId(""); setIncomingCallMode(false); } }}><DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto overscroll-contain"><DialogHeader><DialogTitle>{incomingCallMode ? "Appel entrant — AgriCapital" : "Appel audio/vidéo AgriCapital"}</DialogTitle></DialogHeader>{callOpen && callRoomId && profileId && <InternalCallRoom roomId={callRoomId} profileId={profileId}  incomingCallInitially={incomingCallMode} callType={callType} onClose={() => { setCallOpen(false); setCallRoomId(""); setIncomingCallMode(false); }} />}</DialogContent></Dialog>
       </MainLayout>
     </ProtectedRoute>
   );
