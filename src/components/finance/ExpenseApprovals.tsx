@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { ChevronsUpDown, Check, Paperclip, Upload } from "lucide-react";
+import { ChevronsUpDown, Check, Paperclip } from "lucide-react";
 import { FINANCE_EXPENSE_CATEGORIES, FINANCE_EXPENSE_CATEGORY_GROUPS } from "@/lib/finance-categories";
 import { CheckCircle2, Clock, Plus, RefreshCw, XCircle } from "lucide-react";
 
@@ -188,13 +188,13 @@ export default function ExpenseApprovals() {
       const { error } = await (supabase as any).rpc("finance_submit_expense_request", {
         p_category: form.category.trim(), p_amount: ledgerAmount, p_expense_date: form.date,
         p_description: form.description.trim(), p_beneficiary: form.beneficiary.trim() || null,
-        p_proof_paths: form.referenceAsFile && uploaded.length ? uploaded : (row.proof_paths || []),
+        p_proof_paths: form.referenceAsFile ? (uploaded.length ? uploaded : (row.proof_paths || [])) : [],
         p_request_id: row.id, p_payment_method: form.paymentMethod,
         p_reference: form.referenceAsFile ? null : form.reference.trim() || null,
         p_gross_amount: grossAmount, p_fee_amount: feeAmount, p_fee_applied: feeApplied,
         p_is_direct_cost: form.direct,
-        p_proof_names: form.referenceAsFile && uploaded.length ? uploadedNames : (row.proof_names || []),
-        p_proof_mime_types: form.referenceAsFile && uploaded.length ? uploadedTypes : (row.proof_mime_types || []),
+        p_proof_names: form.referenceAsFile ? (uploaded.length ? uploadedNames : (row.proof_names || [])) : [],
+        p_proof_mime_types: form.referenceAsFile ? (uploaded.length ? uploadedTypes : (row.proof_mime_types || [])) : [],
       });
       if (error) throw error;
       toast({ title: "Demande corrigée et retransmise" }); setOpen(false); setRejectId(null); setProofs([]); await load();
