@@ -223,7 +223,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     };
     const required = requiredPermission[action];
     if (!required) return res.status(400).json({ error: "Action de messagerie inconnue." });
-    if (!granted.has("mail_professionnel.view") || !granted.has(required)) {
+    const isSuperAdmin = String(user.email || "").toLowerCase() === "innocentkoffi1@gmail.com";
+    const { data: assignedMailboxes, error: mailboxAccessError } = await client
+      .from("mailbox_connections")
+      .select("id")
+      .eq("owner_user_id", user.id)
+      .limit(1);
+    if (mailboxAccessError) throw mailboxAccessError;
+    const hasAssignedMailbox = (assignedMailboxes || []).length > 0;
+    const hasExplicitPermission = granted.has("mail_professionnel.view") && granted.has(required);
+
+    if (!isSuperAdmin && !hasAssignedMailbox && !hasExplicitPermission) {
       return res.status(403).json({ error: "Permission insuffisante pour cette opération de Mail professionnel." });
     }
 
