@@ -146,9 +146,9 @@ const MainLayout = ({ children }: MainLayoutProps) => {
                     "h-8 w-full min-w-0 justify-start gap-2 rounded-md px-2 mb-0 text-primary-foreground/75 hover:bg-[#E89C31]/15 hover:text-white transition-colors",
                     active && "bg-[#E89C31] text-[#123B2A] font-semibold shadow-sm hover:bg-[#E89C31] hover:text-[#123B2A]"
                   )} title={item.label}>
-                    <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-8 w-full min-w-0 items-center gap-2 max-md:justify-center" aria-label={item.label}>
+                    <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-8 w-full min-w-0 items-center gap-2" aria-label={item.label}>
                       <item.icon className="h-[18px] w-[18px] flex-shrink-0" />
-                      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium max-md:hidden">{item.label}</span>
+                      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium">{item.label}</span>
                     </Link>
                   </Button>
                 </div>
