@@ -46,10 +46,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           contentType: a.contentType || "application/octet-stream",
           ...(a.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(String(a.cid)) ? { cid: String(a.cid), contentDisposition: "inline" } : {}),
         }));
+        let sendTimer: ReturnType<typeof setTimeout> | undefined;
         try {
-          let sendTimer: ReturnType<typeof setTimeout> | undefined;
-          try {
-            await Promise.race([
+          await Promise.race([
               transport.sendMail({
                 from: { name: item.display_name || "AgriCapital", address: item.email_address },
                 to: item.to_addresses || [], cc: item.cc_addresses || [], bcc: item.bcc_addresses || [],
