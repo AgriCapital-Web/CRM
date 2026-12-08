@@ -20,13 +20,12 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function withTimeout<T = any>(promise: PromiseLike<T> | any, ms: number, message: string): Promise<T> {
+function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(message)), ms);
-    Promise.resolve(promise).then(resolve, reject).finally(() => clearTimeout(timer));
+    Promise.resolve(promise).then((value) => resolve(value), (error) => reject(error)).finally(() => clearTimeout(timer));
   });
-}
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+}export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any | null>(null);
