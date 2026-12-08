@@ -255,13 +255,13 @@ export default function ExpenseApprovals() {
         <div className="space-y-1"><Label>Date de sortie</Label><Input type="date" value={form.date} onChange={(e) => setForm({...form,date:e.target.value})}/></div>
       </div>
       <div className="space-y-1"><Label>Moyen de paiement</Label><Select value={form.paymentMethod} onValueChange={(value) => setForm({...form,amount:form.paymentMethod!=="especes"&&form.withFees&&value==="especes"?changeDisplayedAmount(form.amount,false,"add"):form.amount,paymentMethod:value,withFees:value==="especes"?false:form.withFees})}><SelectTrigger><SelectValue placeholder="Choisir un mode"/></SelectTrigger><SelectContent><SelectItem value="especes">Espèces</SelectItem><SelectItem value="mobile_money">Mobile Money</SelectItem><SelectItem value="virement">Virement bancaire</SelectItem></SelectContent></Select></div>
-      <div className="space-y-1"><Label>Utilisateur</Label><Input value={profileName || "Compte connecté"} readOnly disabled/><p className="text-xs text-muted-foreground">Compte à l’origine de la demande.</p></div>
+      <div className="space-y-1"><Label>Utilisateur</Label><Input value={profileName || "Compte connecté"} readOnly disabled/><p className="text-xs text-muted-foreground">Votre compte est automatiquement associé à la demande.</p></div>
       <div className="space-y-1"><Label>Bénéficiaire</Label><Input value={form.beneficiary} onChange={(e) => setForm({...form,beneficiary:e.target.value})} placeholder="Nom du bénéficiaire"/></div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border p-3">
         <label className="inline-flex cursor-pointer items-center gap-2 text-sm"><Checkbox checked={form.direct} onCheckedChange={(checked) => setForm({...form,direct:checked===true})}/>Coût direct</label>
-        {form.paymentMethod!=="especes"&&<div className="flex flex-wrap items-center gap-3 text-sm">
-          <label className="inline-flex cursor-pointer items-center gap-2"><Checkbox checked={form.withFees} onCheckedChange={(checked) => {const next=checked===true;setForm({...form,amount:changeDisplayedAmount(form.amount,next,"add"),withFees:next});}}/>Avec frais</label>
-          <label className="inline-flex cursor-pointer items-center gap-2"><Checkbox checked={!form.withFees} onCheckedChange={(checked) => {if(checked){setForm({...form,amount:changeDisplayedAmount(form.amount,false,"add"),withFees:false});}}}/>Sans frais</label>
+        {form.paymentMethod!=="especes"&&<div className="inline-flex flex-wrap items-center gap-3" role="group" aria-label="Frais de transaction">
+          <label className="inline-flex cursor-pointer items-center gap-2"><Checkbox checked={form.withFees} onCheckedChange={() => setForm({...form,amount:changeDisplayedAmount(form.amount,true,"add"),withFees:true})}/>Avec frais</label>
+          <label className="inline-flex cursor-pointer items-center gap-2"><Checkbox checked={!form.withFees} onCheckedChange={() => setForm({...form,amount:changeDisplayedAmount(form.amount,false,"add"),withFees:false})}/>Sans frais</label>
         </div>}
       </div>
       <div className="space-y-2 rounded-md border p-3">
@@ -276,7 +276,7 @@ export default function ExpenseApprovals() {
           {proofs[0]?.type==="application/pdf"&&proofPreview&&<iframe title="Aperçu PDF du justificatif" src={proofPreview} className="h-48 w-full rounded-md border"/>}
         </div>:<div className="space-y-1"><Label>Référence</Label><Input value={form.reference} onChange={(e) => setForm({...form,reference:e.target.value})} placeholder="Référence de transaction"/></div>}
       </div>
-      <div className="space-y-1"><Label>Description / justification</Label><Textarea rows={4} value={form.description} onChange={(e) => setForm({...form,description:e.target.value})}/></div>
+      <div className="space-y-1"><Label>Description</Label><Textarea rows={3} value={form.description} onChange={(e) => setForm({...form,description:e.target.value})}/></div>
       <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Annuler</Button><Button onClick={() => rejectId?.startsWith("edit:") ? void updateRejected(rows.find((r) => r.id === rejectId.slice(5))) : void submit()} disabled={saving}>{saving ? "Enregistrement…" : "Transmettre"}</Button></div>
     </div></DialogContent></Dialog>
     <Dialog open={!!rejectId && !rejectId.startsWith("edit:")} onOpenChange={(v) => { if (v) return; }}><DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()}><DialogHeader><DialogTitle>Motif du rejet</DialogTitle></DialogHeader><Textarea value={rejectComment} onChange={(e) => setRejectComment(e.target.value)} placeholder="Expliquez le motif du rejet…"/><Button variant="destructive" disabled={saving || !rejectComment.trim()} onClick={() => rejectId && void decide([rejectId], "reject", rejectComment)}>Confirmer le rejet</Button></DialogContent></Dialog>
