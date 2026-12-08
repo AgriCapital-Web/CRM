@@ -31,13 +31,22 @@ export class AppErrorBoundary extends React.Component<Props, State> {
           <p className="mt-2 text-sm text-muted-foreground">
             La page n'a pas pu être affichée correctement. Réessayez l’affichage. Vos données restent conservées ; aucune actualisation complète ne sera lancée.
           </p>
-          <button
-            type="button"
-            onClick={this.handleRetry}
-            className="mt-5 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
-          >
-            Réessayer l’affichage
-          </button>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={this.handleRetry}
+              className="rounded-xl border px-5 py-2.5 text-sm font-semibold"
+            >
+              Réessayer
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+            >
+              Recharger l’application
+            </button>
+          </div>
           {this.state.message && (
             <div className="mt-4 text-left"><p className="text-xs font-semibold text-destructive">Diagnostic technique</p><pre role="alert" className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-xs">{this.state.message}</pre><button type="button" onClick={() => { void navigator.clipboard?.writeText(this.state.message || ""); }} className="mt-2 rounded border px-3 py-1 text-xs">Copier le diagnostic</button></div>
           )}
