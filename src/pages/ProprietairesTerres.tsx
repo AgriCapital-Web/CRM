@@ -783,7 +783,7 @@ const ProprietairesTerres = () => {
                             </div>
                           </div>
                           <div className="space-y-2">
-                            <Label>Nom & Prénom(s) du représentant *</Label>
+                            <Label>Nom et prénoms du représentant *</Label>
                             <Input value={formData.nom_representant} onChange={e => update('nom_representant', e.target.value)} required />
                           </div>
                         </>
@@ -794,7 +794,7 @@ const ProprietairesTerres = () => {
                         <h4 className="font-semibold mb-3">Contact & Pièce d'identité</h4>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                           <div className="space-y-2"><CountryPhoneInput label="Téléphone principal" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>updateFormPhone(v,"telephone")}/><label className="flex items-center gap-2 text-xs"><Checkbox checked={!!formData.telephone_principal_whatsapp} onCheckedChange={v=>{update("telephone_principal_whatsapp",v===true);if(v===true)update("telephone_secondaire_whatsapp",false);}}/>Ce numéro est associé à WhatsApp</label></div>
-                          <div className="space-y-2"><CountryPhoneInput label="Téléphone secondaire" countryCode={formData.telephone_secondaire_indicatif||undefined} localValue={formData.telephone_secondaire_local||formData.telephone_secondaire||""} onChange={v=>updateFormPhone(v,"telephone_secondaire")}/><label className="flex items-center gap-2 text-xs"><Checkbox checked={!!formData.telephone_secondaire_whatsapp} onCheckedChange={v=>{update("telephone_secondaire_whatsapp",v===true);if(v===true)update("telephone_principal_whatsapp",false);}}/>Dispose d'un compte WhatsApp !</label></div>
+                          <div className="space-y-2"><CountryPhoneInput label="Téléphone secondaire" countryCode={formData.telephone_secondaire_indicatif||undefined} localValue={formData.telephone_secondaire_local||formData.telephone_secondaire||""} onChange={v=>updateFormPhone(v,"telephone_secondaire")}/><label className="flex items-center gap-2 text-xs"><Checkbox checked={!!formData.telephone_secondaire_whatsapp} onCheckedChange={v=>{update("telephone_secondaire_whatsapp",v===true);if(v===true)update("telephone_principal_whatsapp",false);}}/>Ce numéro est associé à WhatsApp</label></div>
                           
                           <div className="space-y-2">
                             <Label>E-mail</Label>
