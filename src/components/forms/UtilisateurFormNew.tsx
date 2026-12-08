@@ -462,9 +462,9 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
     })} className={`user-form min-w-0 ${utilisateur ? "user-edit-compact" : "space-y-4 sm:space-y-6"}`}>
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg sm:text-xl leading-tight">Informations Personnelles</CardTitle>
+          <CardTitle className="text-lg sm:text-xl leading-tight">Informations personnelles</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+        <CardContent className="grid grid-cols-1 gap-4 min-w-0 sm:grid-cols-2">
           <div className="space-y-2">
             <Label>Nom *</Label>
             <Input {...register("nom", { required: true, onChange: e => setValue("nom", e.target.value.toLocaleUpperCase("fr-FR")) })} defaultValue={utilisateur?.nom || String(utilisateur?.nom_complet || "").trim().split(/\\s+/).slice(-1)[0] || ""} />
@@ -486,7 +486,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           </div>
 
           <div className="space-y-2">
-            <Label>Username *</Label>
+            <Label>Nom d’utilisateur *</Label>
             <Input {...register("username", { required: true })} />
             {errors.username?.message && <p className="text-sm text-destructive">{String(errors.username.message)}</p>}
           </div>
@@ -494,7 +494,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           {!utilisateur && <div className="sm:col-span-2 rounded-md border border-primary/20 bg-primary/5 p-3 text-sm"><span className="font-medium">Un mot de passe initial unique sera généré et affiché après la création.</span> Le changement sera obligatoire à la première connexion.</div>}
 
           <div className="space-y-2">
-            <Label>Email *</Label>
+            <Label>E-mail *</Label>
             <Input type="email" {...register("email", { required: true })} />
             {errors.email?.message && <p className="text-sm text-destructive">{String(errors.email.message)}</p>}
           </div>
@@ -503,16 +503,16 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             <Label>Numéro principal</Label>
             <CountryPhoneInput label="" countryCode={watch("telephone_indicatif")||undefined} localValue={watch("telephone_local") || (() => { const raw=String(watch("telephone") || ""); const cc=String(watch("telephone_indicatif") || ""); return raw.startsWith(cc) ? raw.slice(cc.length) : raw; })()} onChange={v=>{setValue("telephone_indicatif",v.callingCode);setValue("telephone_local",v.localValue);setValue("telephone",v.internationalValue)}}/>
             {errors.telephone?.message && <p className="text-sm text-destructive">{String(errors.telephone.message)}</p>}
-            <label className="flex items-center gap-2 text-xs"><Checkbox checked={primaryIsWhatsapp} onCheckedChange={v=>setPrimaryIsWhatsapp(v===true)} />Dispose d'un compte WhatsApp !</label>
+            <label className="flex items-center gap-2 text-xs"><Checkbox checked={primaryIsWhatsapp} onCheckedChange={v=>setPrimaryIsWhatsapp(v===true)} />Ce numéro est associé à WhatsApp</label>
           </div>
 
           <div className="space-y-2">
-            <Label>Numéro secondaire (facultatif)</Label>
+            <Label>Téléphone secondaire</Label>
             <CountryPhoneInput label="" countryCode={watch("telephone_secondaire_indicatif")||undefined} localValue={watch("telephone_secondaire_local") || String(watch("telephone_secondaire") || "").replace(/^\\+?\\d{1,4}/, "")} onChange={v=>{setValue("telephone_secondaire_indicatif",v.callingCode);setValue("telephone_secondaire_local",v.localValue);setValue("telephone_secondaire",v.internationalValue)}}/>
             <label className="flex items-center gap-2 text-xs"><Checkbox checked={secondaryIsWhatsapp} onCheckedChange={v=>setSecondaryIsWhatsapp(v===true)} />Dispose d'un compte WhatsApp !</label>
           </div>
 
-          {utilisateur && (<div className="col-span-2 min-w-0 flex items-center gap-3">
+          {utilisateur && (<div className="sm:col-span-2 min-w-0 flex items-center gap-3">
             <div className="shrink-0">
               <FileUploadVisual label="Photo de profil" field="photo" accept="image/*" compact currentPreview={photoPreview} onFileChange={(_,f,p)=>{setPhotoPreview(p);setPhotoFile(f)}} />
             </div>
@@ -636,7 +636,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             </Select>
           </div>}
           {utilisateur && relationRH === "Prestataire" && <div className="space-y-2">
-            <Label>Taux Commission (FCFA par ha)</Label>
+            <Label>Taux de commission (FCFA/ha)</Label>
             <Input type="number" step="1" {...register("taux_commission")} placeholder="Ex: 2500" />
           </div>}
           {needsCoverage && <div className="sm:col-span-2 space-y-2">
