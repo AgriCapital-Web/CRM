@@ -12,6 +12,14 @@ type PermissionMatrixResult = {
 
 const effectivePermissionsKey = (userId: string) => `__effective_permissions__:${userId}`;
 
+function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new Error("Le chargement des autorisations a expiré.")), ms); }),
+  ]).finally(() => { if (timer) clearTimeout(timer); });
+}
+
 /**
  * The database returns the effective permission set for the signed-in user.
  * The client does not combine role names, hard-coded exceptions, or a local
@@ -19,7 +27,10 @@ const effectivePermissionsKey = (userId: string) => `__effective_permissions__:$
  */
 async function fetchEffectivePermissions(userId: string): Promise<PermissionMatrixResult> {
   try {
-    const { data, error } = await (supabase as any).rpc("crm_current_user_permissions");
+    const { data, error } = await withTimeout(
+      (supabase as any).rpc("crm_current_user_permissions"),
+      10000
+    );
     if (error) throw error;
 
     const permissions = Array.isArray(data)
@@ -59,7 +70,7 @@ function useEffectivePermissionSnapshot() {
     queryKey: ["effective-permissions", user?.id || "anonymous"],
     queryFn: () => fetchEffectivePermissions(user!.id),
     enabled: Boolean(user?.id),
-    retry: 2,
+    retry: 0,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: true,
