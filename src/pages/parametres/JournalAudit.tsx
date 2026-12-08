@@ -94,7 +94,7 @@ export default function JournalAudit() {
       </CardContent>
     </Card>
     <Dialog open={!!detail} onOpenChange={open => !open && setDetail(null)}>
-      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] max-w-xl overflow-y-auto overscroll-contain p-3 sm:p-6">
         <DialogHeader><DialogTitle>Détail de l'action</DialogTitle></DialogHeader>
         {detail && <div className="space-y-3 text-sm">
           <p><b>Date :</b> {format(new Date(detail.occurred_at), "dd MMMM yyyy à HH:mm:ss", { locale: fr })}</p>
