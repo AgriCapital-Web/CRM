@@ -339,7 +339,7 @@ const Dashboard = () => {
           ? fetchAllDashboardPages((supabase as any).from("sous_prefectures").select("id,nom,departement_id"))
           : Promise.resolve({ data: [] }),
         canPlantations || canClients || canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("districts").select("id,nom,region_id"))
+          ? fetchAllDashboardPages((supabase as any).from("districts").select("id,nom"))
           : Promise.resolve({ data: [] }),
         canCommercialTeamPerformance || canTechnicalTeamPerformance
           ? fetchAllDashboardPages((supabase as any).from("zone_assignments").select("user_id,zone_type,zone_id,created_at"))
@@ -614,6 +614,7 @@ const Dashboard = () => {
       const portfolioTotal = commissions.filter((c: any) => c.statut !== "annule" && c.statut !== "payee").reduce((s: number, c: any) => s + Number(c.montant_commission || 0), 0);
 
       setStats({
+        ...(dashboardKpis || {}),
         clients: commercialClients.length,
         commercialClients: commercialClients.length,
         clientsActive: commercialClients.filter((c:any)=>(["actif","active"].includes(String(c.statut||"").toLowerCase()) || ["actif","active"].includes(String(c.statut_global||"").toLowerCase()))).length,
@@ -686,7 +687,6 @@ const Dashboard = () => {
         independentAcceptedProformas: acceptedIndependentProformas.length,
         independentServiceAreaHa,
         independentServicePipelineAmount,
-        ...(dashboardKpis || {}),
       });
 
       // IMPORTANT: "Clients récents" = ordre de création récent, pas numéro métier.
