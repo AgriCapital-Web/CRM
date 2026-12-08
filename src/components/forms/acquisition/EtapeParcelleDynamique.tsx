@@ -11,7 +11,7 @@ interface Props {
 export const EtapeParcelleDynamique = ({ formData, updateFormData }: Props) => (
   <Card>
     <CardHeader><CardTitle>Identification de la parcelle</CardTitle></CardHeader>
-    <CardContent className="space-y-4">
+    <CardContent className="space-y-5">
       <GeographieCascade
         districtId={formData.parcelle_district_id}
         regionId={formData.parcelle_region_id}
@@ -27,16 +27,16 @@ export const EtapeParcelleDynamique = ({ formData, updateFormData }: Props) => (
         })}
       />
       <div className="space-y-1">
-        <Label>Lieu-dit / précision de localisation</Label>
+        <Label>Lieu-dit ou précision</Label>
         <Input value={formData.parcelle_localisation || ""} onChange={(event) => updateFormData({ parcelle_localisation: event.target.value })} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <Label>Référence de la parcelle</Label>
           <Input value={formData.parcelle_reference || ""} onChange={(event) => updateFormData({ parcelle_reference: event.target.value })} />
         </div>
         <div className="space-y-1">
-          <Label>Coordonnées GPS</Label>
+          <Label>Coordonnées GPS (latitude, longitude)</Label>
           <Input value={formData.parcelle_coordonnees_gps || ""} onChange={(event) => updateFormData({ parcelle_coordonnees_gps: event.target.value })} placeholder="Latitude, longitude" />
         </div>
       </div>
