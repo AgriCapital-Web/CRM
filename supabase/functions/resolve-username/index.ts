@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { authFailure } from "./loginFailure.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,7 +30,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
 
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body) return json({ error: "Requête invalide" }, 400);
     const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
     const mode = body?.mode === "recovery" ? "recovery" : "login";
@@ -43,7 +45,8 @@ Deno.serve(async (req) => {
     }
 
     const admin = adminClient();
-    const { data: email, error } = await admin.rpc("resolve_login_email", { _identifier: username });
+    const { data: email, error } = await admin.rpc("resolve_login_email", { _identifier: username })
+      .abortSignal(AbortSignal.timeout(10_000));
 
     if (mode === "recovery") {
       if (!error && email) {
@@ -58,7 +61,12 @@ Deno.serve(async (req) => {
       return json({ sent: true });
     }
 
-    if (!password || error || !email) return json({ error: "Identifiant ou mot de passe incorrect." }, 401);
+    if (error) {
+      console.error("resolve-username: identifier lookup unavailable");
+      const failure = authFailure(503);
+      return json({ error: failure.error }, failure.status);
+    }
+    if (!password || !email) return json({ error: "Identifiant ou mot de passe incorrect." }, 401);
 
     const anon = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -69,13 +77,18 @@ Deno.serve(async (req) => {
       email: String(email),
       password,
     });
-    if (signInError || !signIn?.user) {
+    if (signInError) {
+      const failure = authFailure(signInError.status);
+      return json({ error: failure.error }, failure.status);
+    }
+    if (!signIn?.user) {
       return json({ error: "Identifiant ou mot de passe incorrect." }, 401);
     }
     await anon.auth.signOut().catch(() => {});
     return json({ email: String(email) });
-  } catch (error) {
-    console.error("resolve-username request failed:", error instanceof Error ? error.message : String(error));
-    return json({ error: "Requête invalide" }, 400);
+  } catch {
+    console.error("resolve-username: login service unavailable");
+    const failure = authFailure(503);
+    return json({ error: failure.error }, failure.status);
   }
 });

@@ -14,6 +14,7 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const { signIn } = useAuth();
   const navigate = useNavigate();
@@ -25,13 +26,14 @@ const Login = () => {
       return;
     }
     setIsLoading(true);
-    const { error } = await signIn(username.trim(), password);
-    if (error) {
-      setIsLoading(false);
-      return;
-    }
-    // Redirection selon rôle
+    setLoginError(null);
     try {
+      const { error } = await signIn(username.trim(), password);
+      if (error) {
+        setLoginError(error.message || 'Connexion impossible. Réessayez dans quelques instants.');
+        return;
+      }
+      // Redirection selon rôle
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         const { data: profile } = await (supabase as any)
@@ -53,9 +55,10 @@ const Login = () => {
         navigate("/dashboard");
       }
     } catch {
-      navigate("/dashboard");
+      setLoginError('Connexion temporairement indisponible. Réessayez dans quelques instants.');
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   return (
@@ -113,9 +116,11 @@ const Login = () => {
               <Input
                 id="username"
                 type="text"
+                uppercase={false}
                 placeholder="Identifiant, e-mail professionnel ou secondaire"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => { setUsername(e.target.value); setLoginError(null); }}
+                aria-describedby={loginError ? 'login-error' : undefined}
                 required
                 className="login-input h-[clamp(3rem,6.5vh,4.25rem)] min-w-0 text-base sm:text-lg lg:text-[clamp(1rem,1.2vw,1.25rem)]"
                 disabled={isLoading}
@@ -149,7 +154,9 @@ const Login = () => {
                   uppercase={false}
                   placeholder="••••••••"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => { setPassword(e.target.value); setLoginError(null); }}
+                  autoComplete="current-password"
+                  aria-describedby={loginError ? 'login-error' : undefined}
                   required
                   className="login-input h-[clamp(3rem,6.5vh,4.25rem)] min-w-0 pr-12 sm:pr-14 text-base sm:text-lg lg:text-[clamp(1rem,1.2vw,1.25rem)]"
                   disabled={isLoading}
@@ -169,6 +176,12 @@ const Login = () => {
                 </Button>
               </div>
             </div>
+
+            {loginError && (
+              <p id="login-error" role="alert" className="text-sm font-medium text-foreground">
+                {loginError}
+              </p>
+            )}
 
             <Button
               type="submit"

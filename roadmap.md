@@ -1,3 +1,6 @@
 - [ ] Renforcer la règle globale sans retour à la ligne pour les montants.
 - [ ] Corriger les erreurs qui bloquent la mise à jour de l’aperçu.
 - [ ] Vérifier l’aperçu et les montants sur écran étroit.
+- [x] Corriger le traitement du refus de connexion et vérifier un HTTP 401 réel dans l’aperçu.
+- [ ] Vérifier la connexion réussie avec les identifiants de l’utilisateur (non disponibles pour cette intervention).
+- [ ] Confirmer le déploiement final Vercel READY de ce correctif.

@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 7 décembre 2026 — préparation 2.1.5**  
+**Dernière mise à jour : 8 décembre 2026 — correctif de connexion, publication CRM non confirmée**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -871,3 +871,25 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Travail direct sur `main), sans nouvelle branche et sans pull request.
 - Ne pas annoncer la version 2.1.6 comme livrée avant que les corrections, migrations, tests, audit de dépendances et déploiement aient été vérifiés.
 - Effectuer une seule publication de production après la finalisation du lot.
+
+## Connexion par identifiant — 8 décembre 2026
+
+### Règle et diagnostic vérifiés
+- Un refus de connexion doit laisser le formulaire visible et utilisable ; une indisponibilité du service ne doit pas être présentée comme un mot de passe incorrect.
+- Parcours lus : `/` (`Index`), `/login` (`Login`), restauration de session et connexion en ligne/hors ligne (`useAuth`), récupération du mot de passe (`ForgotPassword`), fonction Edge `resolve-username`, définition live de `resolve_login_email` et migration des adresses professionnelles. Aucun autre appel de connexion par mot de passe n'a été trouvé dans le dépôt CRM ; aucun traitement planifié n'est impliqué dans cette connexion.
+- Le client ignorait l'erreur de l'appel Edge et assimilait toute absence de réponse à un mauvais mot de passe. La fonction Edge renvoyait aussi 401 sur erreur de lecture du RPC.
+- Le RPC live conserve sa recherche d'identifiant/adresses principale et secondaire, son filtre de profil actif et sa limitation des tentatives. Aucune permission, donnée de compte, limite de tentatives ni migration n'a été modifiée.
+
+### Correctifs et contrôles
+- `src/lib/resolveLogin.ts` distingue refus 400/401, limite 429 et service indisponible ; arrêt de l'attente après 15 secondes avec annulation de la requête.
+- `Login` présente le refus dans le formulaire, efface ce message après correction et libère toujours le bouton. `useAuth` ne lance pas l'authentification suivante si la résolution échoue ; son dernier repli hors ligne conserve le contrôle de l'identifiant saisi.
+- `resolve-username` conserve le refus générique sans divulgation d'adresse, renvoie 503 pour les erreurs du RPC/service et limite la lecture RPC à 10 secondes. La récupération du mot de passe conserve sa réponse non énumérante.
+- Tests ciblés : 17 réussis sur 3 fichiers (`resolve-login`, `login-server-failure`, `login-form`). Dernier contrôle automatique de compilation : build OK.
+- Navigateur réel : HTTP 401 reçu sur un identifiant de test inexistant ; formulaire toujours visible, bouton utilisable, aucune exception de page. Contrôle ultérieur : service sans réponse, attente interrompue, message d'indisponibilité ; 503 simulé également distingué. Aucun débordement horizontal à 390 × 844 et 1280 × 1800 ; captures vérifiées.
+- Fonction Edge déployée ; empreinte source finale `6bc241b1df74d1c5c58aa9bd321ef3003454e6c47496262c61be837e8562d584`. Cette empreinte n'est pas une preuve de connexion réussie.
+- La lecture initiale de la définition du RPC a réussi ; la lecture suivante des droits et limites actives a échoué car le pool de connexions Supabase était indisponible. Aucun déblocage de compte ni changement de mot de passe n'a été effectué.
+
+### Livraison et limites
+- Commit : présent correctif et documentation livrés ensemble, SHA consultable dans l'historique Git (pas de commit supplémentaire pour inscrire son propre SHA).
+- Connexion réussie de l'utilisateur non vérifiée : identifiants valides non disponibles pour cette intervention.
+- Publication Vercel CRM non effectuée ni confirmée READY : aucun accès de déploiement Vercel disponible dans cet environnement. Ne pas annoncer ce correctif frontal comme déployé sur `app.agricapital.ci`.

@@ -4,6 +4,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { useToast } from '@/hooks/use-toast';
 import { cacheAuthCredentials, getCachedAuth, hashPassword, generateAuthSalt } from '@/lib/offlineDb';
 import { getSafeErrorMessage } from '@/lib/safeError';
+import { resolveLogin } from '@/lib/resolveLogin';
 
 
 interface AuthContextType {
@@ -211,25 +212,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Online: resolve username, professional email or secondary email server-side.
-      let resolved: string | null = null;
-      try {
-        const { data: resolveData } = await supabase.functions.invoke('resolve-username', {
-          body: { username: usernameOrEmail, password, mode: 'login' },
-        });
-        resolved = ((resolveData as any)?.email as string) || null;
-      } catch {
-        resolved = null;
-      }
-
-      if (!resolved) {
-        toast({
-          variant: 'destructive',
-          title: 'Connexion impossible',
-          description: 'Identifiant ou mot de passe incorrect.',
-        });
-        return { error: { message: 'Identifiant ou mot de passe incorrect.' } };
-      }
-      email = resolved.trim().toLowerCase();
+      const resolution = await resolveLogin(usernameOrEmail, password, (body, signal) =>
+        supabase.functions.invoke('resolve-username', { body, signal })
+      );
+      if (resolution.error || !resolution.email) return { error: resolution.error };
+      email = resolution.email;
 
       const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
 
@@ -241,14 +228,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return { error: null };
           }
         }
-        toast({
-          variant: "destructive",
-          title: "Erreur de connexion",
-          description: /invalid login credentials/i.test(error.message || '')
-            ? 'Mot de passe incorrect. Utilisez « Mot de passe oublié ? » pour le réinitialiser.'
-            : getSafeErrorMessage(error, 'Identifiants incorrects'),
-        });
-        return { error };
+        return { error: { message: /invalid login credentials/i.test(error.message || '')
+          ? 'Identifiant ou mot de passe incorrect.'
+          : getSafeErrorMessage(error, 'Connexion temporairement indisponible. Réessayez dans quelques instants.') } };
       }
 
       // Cache credentials for offline use (sel aléatoire unique par appareil/utilisateur)
@@ -272,12 +254,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error('Sign in error:', error);
       // Last resort: try offline auth
       try {
-        if (await tryOfflineAuth()) {
+        if (await tryOfflineAuth(usernameOrEmail)) {
           toast({ title: "Connexion hors ligne", description: "Erreur réseau — mode hors ligne activé." });
           return { error: null };
         }
       } catch { /* best effort */ }
-      return { error };
+      return { error: { message: getSafeErrorMessage(error, 'Connexion temporairement indisponible. Réessayez dans quelques instants.') } };
     }
   };
 
