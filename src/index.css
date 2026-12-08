@@ -2402,3 +2402,50 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
     form .grid { column-gap: .75rem; row-gap: .875rem; }
   }
 }
+
+
+/* Responsive form controls across dialogs, wizards and inline editors. */
+@layer components {
+  form label,
+  form [data-slot="form-label"],
+  [data-radix-dialog-content] label,
+  [data-radix-sheet-content] label {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+    font-weight: 600;
+  }
+
+  form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  form select,
+  form [role="combobox"],
+  [data-radix-dialog-content] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  [data-radix-dialog-content] select,
+  [data-radix-dialog-content] [role="combobox"],
+  [data-radix-sheet-content] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  [data-radix-sheet-content] [role="combobox"] {
+    min-height: 40px !important;
+    height: 40px !important;
+    font-size: 14px;
+  }
+
+  form textarea,
+  [data-radix-dialog-content] textarea,
+  [data-radix-sheet-content] textarea {
+    min-height: 96px;
+    font-size: 14px;
+  }
+
+  @media (max-width: 640px) {
+    form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    form select,
+    form [role="combobox"],
+    [data-radix-dialog-content] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    [data-radix-dialog-content] [role="combobox"],
+    [data-radix-sheet-content] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    [data-radix-sheet-content] [role="combobox"] {
+      min-height: 44px !important;
+      height: 44px !important;
+      font-size: 16px !important;
+    }
+  }
+}
