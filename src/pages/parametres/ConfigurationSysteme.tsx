@@ -256,7 +256,7 @@ const ConfigurationSysteme = () => {
         </CardContent>
       </Card>
 
-      <Dialog open={editorOpen} onOpenChange={setEditorOpen}><DialogTrigger asChild><Button className="w-fit"><SlidersHorizontal className="mr-2 h-4 w-4"/>Modifier les réglages</Button></DialogTrigger><DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-6xl">
+      <Dialog open={editorOpen} onOpenChange={setEditorOpen}><DialogTrigger asChild><Button className="w-fit"><SlidersHorizontal className="mr-2 h-4 w-4"/>Modifier les réglages</Button></DialogTrigger><DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:max-w-6xl sm:p-6">
             
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher par nom, clé ou valeur…" aria-label="Rechercher un réglage" /></div>
