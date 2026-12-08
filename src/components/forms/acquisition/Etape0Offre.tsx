@@ -223,7 +223,7 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
   if (isLoading) return <div className="flex items-center justify-center p-8"><Loader2 className="h-8 w-8 animate-spin" /></div>;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5">
       {showCommercial && (
         <Card>
           <CardHeader className="pb-3">
@@ -292,7 +292,7 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
                   </button>
                   {selectedFamily && (
                     <div className="space-y-2 border-t p-3">
-                      <Label className="text-xs">Formule contractuelle *</Label>
+                      <Label>Formule contractuelle *</Label>
                       {(() => {
                         const formulaOptions = familyOffers.flatMap((item:any) =>
                           (Array.isArray(item.formules_configuration) ? item.formules_configuration : [])
@@ -370,7 +370,7 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
             <div className="p-4 bg-primary/10 rounded-lg space-y-3">
               <div className="flex justify-between text-sm"><span>Superficie:</span><span className="font-medium">{calculs.ha} ha</span></div>
               <div className="flex justify-between text-sm"><span>{"Paiement initial"}:</span><span className="font-bold text-primary">{formatMontant(calculs.totalPI)} F</span></div>
-              <div className="border-t pt-2 flex justify-between"><span className="font-semibold">Coût global contractuel:</span><span className="text-lg font-bold text-primary">{formatMontant(calculs.totalFinal)} F</span></div>
+              <div className="border-t pt-2 flex justify-between"><span className="font-semibold">Montant total contractuel:</span><span className="text-lg font-bold text-primary">{formatMontant(calculs.totalFinal)} F</span></div>
               {<div className="border-t pt-3 space-y-2">
                 <div className="flex justify-between text-sm"><span>Mensualité totale :</span><span className="font-semibold">{formatMontant(calculs.mensualiteTotale)} F/mois</span></div>
                 <div className="flex justify-between text-sm"><span>Durée de paiement :</span><span className="font-semibold">{calculs.duree} mois</span></div>

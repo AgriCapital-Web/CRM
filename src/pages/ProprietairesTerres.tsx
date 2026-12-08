@@ -646,7 +646,7 @@ const ProprietairesTerres = () => {
     <ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PROPRIETAIRES}>
       <MainLayout>
         {isFoncierRole && user?.id && <><FoncierLeadDialog open={foncierLeadOpen} onOpenChange={setFoncierLeadOpen} userId={user.id} onCreated={() => { void fetchData(); }} /><FoncierMobilizerReferralDialog open={mobilizerReferralOpen} onOpenChange={setMobilizerReferralOpen} userId={user.id} /></>}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-5">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold">Conventions foncières</h1>
@@ -658,11 +658,11 @@ const ProprietairesTerres = () => {
               {canCreateProprietaire && <DialogTrigger asChild>
                 <Button className="min-w-0 flex-1 px-1.5 text-[10px] leading-tight sm:flex-none sm:px-3 sm:text-sm" onClick={() => { resetForm(); setEditingOwner(null); setOwnerReadOnly(false); setActiveFormTab("identite"); }}><Plus className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" /><span className="truncate">Convention</span></Button>
               </DialogTrigger>}
-              <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="w-[calc(100vw-1rem)] max-w-4xl max-h-[90dvh] overflow-y-auto overscroll-contain">
                 <DialogHeader>
                   <DialogTitle>Convention de mise en valeur agricole — Identification du propriétaire</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="min-w-0 space-y-5">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
@@ -701,7 +701,7 @@ const ProprietairesTerres = () => {
 
                       {formData.type_proprietaire === 'personne_physique' && (
                         <>
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                             <div className="space-y-2">
                               <Label>Civilité *</Label>
                               <Select value={formData.civilite} onValueChange={v => update('civilite', v)}>
@@ -722,17 +722,17 @@ const ProprietairesTerres = () => {
                               <Input value={formData.prenoms} onChange={e => update('prenoms', e.target.value)} />
                             </div>
                           </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
-                              <Label>Nom & Prénom(s) du père</Label>
+                              <Label>Nom et prénoms du père</Label>
                               <Input value={formData.nom_pere} onChange={e => update('nom_pere', e.target.value)} />
                             </div>
                             <div className="space-y-2">
-                              <Label>Nom & Prénom(s) de la mère</Label>
+                              <Label>Nom et prénoms de la mère</Label>
                               <Input value={formData.nom_mere} onChange={e => update('nom_mere', e.target.value)} />
                             </div>
                           </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
                               <Label>Né(e) le</Label>
                               <Input type="date" value={formData.date_naissance} onChange={e => update('date_naissance', e.target.value)} />
@@ -747,7 +747,7 @@ const ProprietairesTerres = () => {
 
                       {formData.type_proprietaire === 'personne_morale' && (
                         <>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
                               <Label>Dénomination sociale *</Label>
                               <Input value={formData.denomination_sociale} onChange={e => update('denomination_sociale', e.target.value)} required />
@@ -757,9 +757,9 @@ const ProprietairesTerres = () => {
                               <Input value={formData.numero_enregistrement} onChange={e => update('numero_enregistrement', e.target.value)} />
                             </div>
                           </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
-                              <Label>Nom & Prénom(s) du représentant *</Label>
+                              <Label>Nom et prénoms du représentant *</Label>
                               <Input value={formData.nom_representant} onChange={e => update('nom_representant', e.target.value)} required />
                             </div>
                             <div className="space-y-2">
@@ -772,7 +772,7 @@ const ProprietairesTerres = () => {
 
                       {formData.type_proprietaire === 'famille_groupement' && (
                         <>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
                               <Label>Nom référentiel *</Label>
                               <Input value={formData.nom} onChange={e => update('nom', e.target.value)} required />
@@ -783,7 +783,7 @@ const ProprietairesTerres = () => {
                             </div>
                           </div>
                           <div className="space-y-2">
-                            <Label>Nom & Prénom(s) du représentant *</Label>
+                            <Label>Nom et prénoms du représentant *</Label>
                             <Input value={formData.nom_representant} onChange={e => update('nom_representant', e.target.value)} required />
                           </div>
                         </>
@@ -792,12 +792,12 @@ const ProprietairesTerres = () => {
                       {/* Common fields: contact + pièce d'identité */}
                       <div className="border-t pt-4">
                         <h4 className="font-semibold mb-3">Contact & Pièce d'identité</h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-2"><CountryPhoneInput label="Téléphone principal" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>updateFormPhone(v,"telephone")}/><label className="flex items-center gap-2 text-xs"><Checkbox checked={!!formData.telephone_principal_whatsapp} onCheckedChange={v=>{update("telephone_principal_whatsapp",v===true);if(v===true)update("telephone_secondaire_whatsapp",false);}}/>Dispose d'un compte WhatsApp !</label></div>
-                          <div className="space-y-2"><CountryPhoneInput label="Téléphone secondaire" countryCode={formData.telephone_secondaire_indicatif||undefined} localValue={formData.telephone_secondaire_local||formData.telephone_secondaire||""} onChange={v=>updateFormPhone(v,"telephone_secondaire")}/><label className="flex items-center gap-2 text-xs"><Checkbox checked={!!formData.telephone_secondaire_whatsapp} onCheckedChange={v=>{update("telephone_secondaire_whatsapp",v===true);if(v===true)update("telephone_principal_whatsapp",false);}}/>Dispose d'un compte WhatsApp !</label></div>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div className="space-y-2"><CountryPhoneInput label="Téléphone principal" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>updateFormPhone(v,"telephone")}/><label className="flex items-center gap-2 text-xs"><Checkbox checked={!!formData.telephone_principal_whatsapp} onCheckedChange={v=>{update("telephone_principal_whatsapp",v===true);if(v===true)update("telephone_secondaire_whatsapp",false);}}/>Ce numéro est associé à WhatsApp</label></div>
+                          <div className="space-y-2"><CountryPhoneInput label="Téléphone secondaire" countryCode={formData.telephone_secondaire_indicatif||undefined} localValue={formData.telephone_secondaire_local||formData.telephone_secondaire||""} onChange={v=>updateFormPhone(v,"telephone_secondaire")}/><label className="flex items-center gap-2 text-xs"><Checkbox checked={!!formData.telephone_secondaire_whatsapp} onCheckedChange={v=>{update("telephone_secondaire_whatsapp",v===true);if(v===true)update("telephone_principal_whatsapp",false);}}/>Ce numéro est associé à WhatsApp</label></div>
                           
                           <div className="space-y-2">
-                            <Label>Email</Label>
+                            <Label>E-mail</Label>
                             <Input type="email" value={formData.email} onChange={e => update('email', e.target.value)} />
                           </div>
                           <div className="space-y-2">
@@ -808,17 +808,17 @@ const ProprietairesTerres = () => {
                             <Input value={formData.lieu_residence} onChange={e => update('lieu_residence', e.target.value)} placeholder="Lieu de résidence" />
                           </div>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 mt-4">
                           <div className="space-y-2">
-                            <Label>Nature pièce d'identité</Label>
+                            <Label>Type de pièce d’identité</Label>
                             <PieceTypeSelect value={formData.type_piece} onChange={v=>update("type_piece",v)}/>
                           </div>
                           <div className="space-y-2">
-                            <Label>N° Pièce d'identité</Label>
+                            <Label>Numéro de pièce</Label>
                             <Input value={formData.numero_piece} onChange={e => update('numero_piece', e.target.value)} />
                           </div>
                           <div className="space-y-2">
-                            <Label>Date délivrance</Label>
+                            <Label>Date de délivrance</Label>
                             <Input type="date" value={formData.date_delivrance_piece} onChange={e => update('date_delivrance_piece', e.target.value)} />
                           </div>
                         </div>
@@ -833,7 +833,7 @@ const ProprietairesTerres = () => {
                     {/* TAB 3: PARCELLE */}
                     <TabsContent value="parcelle" className="space-y-4">
                       <h4 className="font-semibold">Description de la parcelle (Section II Convention)</h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
                           <Label>Type de convention *</Label>
                           <Select value={formData.type_convention} onValueChange={v => update('type_convention', v)}>
@@ -849,7 +849,7 @@ const ProprietairesTerres = () => {
                           <Input type="number" min="0.01" step="any" value={formData.surface_totale_declaree_ha} onChange={e => update('surface_totale_declaree_ha', e.target.value)} required />
                         </div>
                         {formData.type_convention !== "achat" && <div className="space-y-2">
-                          <Label>Superficie de la campagne de mise en valeur (ha) *</Label>
+                          <Label>Superficie à mettre en valeur (ha) *</Label>
                           <Input type="number" min="0.01" step="any" max={formData.surface_totale_declaree_ha || undefined} value={formData.surface_campagne_ha || ""} onChange={e => update('surface_campagne_ha', e.target.value)} required />
                           <p className="text-xs text-muted-foreground">La superficie de la campagne ne peut pas dépasser celle de la parcelle.</p>
                         </div>}
@@ -863,7 +863,7 @@ const ProprietairesTerres = () => {
                           <p className="text-xs text-muted-foreground">Calcul automatique selon la part contractuelle, fractions comprises.</p>
                         </div>
                         <div className="space-y-2">
-                          <Label>Date de signature convention</Label>
+                          <Label>Date de signature de la convention</Label>
                           <Input type="date" value={formData.date_signature_convention} onChange={e => update('date_signature_convention', e.target.value)} />
                         </div>
                         <div className="space-y-2">

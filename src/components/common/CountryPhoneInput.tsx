@@ -122,7 +122,7 @@ export const CountryPhoneInput = ({ label, countryCode, localValue = "", require
   };
 
   return <div className={`min-w-0 ${compact ? "space-y-1" : "space-y-2"}`}>
-    {label && <label className={`block font-medium leading-tight ${compact ? "whitespace-normal break-words text-xs" : "text-sm"}`}>{label}{required && " *"}</label>}
+    {label && <label className={`block font-medium leading-tight ${compact ? "whitespace-normal break-words text-[13px]" : "text-[13px]"}`}>{label}{required && " *"}</label>}
     <div className={`flex w-full min-w-0 items-stretch ${compact ? "gap-2" : "gap-2"}`}>
       <SearchableSelect
         value={selected.code}
@@ -132,13 +132,13 @@ export const CountryPhoneInput = ({ label, countryCode, localValue = "", require
         searchPlaceholder="Rechercher un pays..."
         emptyText="Aucun pays trouvé."
         disabled={disabled}
-        className="h-9 min-h-9 w-[112px] min-w-[112px] shrink-0 px-2"
+        className="h-10 min-h-10 w-[112px] min-w-[112px] shrink-0 px-2"
         triggerLabel={selected.callingCode}
         triggerFlagUrl={flagUrl(selected.code)}
         contentClassName="w-max min-w-[260px] max-w-[calc(100vw-24px)]"
       />
       <Input
-        className={`min-w-0 w-0 flex-1 h-9 min-h-9 ${compact ? "px-2 text-sm" : ""}`}
+        className={`min-w-0 w-0 flex-1 h-10 min-h-10 ${compact ? "px-2 text-sm" : ""}`}
         type="tel"
         inputMode="tel"
         autoComplete="tel-national"
