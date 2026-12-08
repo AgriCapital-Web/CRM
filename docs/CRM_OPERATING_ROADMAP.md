@@ -5,6 +5,37 @@
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
 
+## 0.0. Livraison 2.1.8 — travaux complémentaires appliqués, publication non confirmée
+
+**État au 8 décembre 2026 — branche `feat/calls-mobile-data-integrity`.**
+
+### Appels audio/vidéo et notifications Push
+- Deux actions distinctes sont disponibles dans l'en-tête d'une conversation : appel audio et appel vidéo.
+- Le type d'appel est inscrit dans le message d'invitation, transmis à l'écran d'appel et conservé dans le lien d'ouverture depuis une notification.
+- Le signalement WebRTC entre collaborateurs s'appuie sur le canal Realtime de la salle ; l'appel audio ne demande que le microphone, l'appel vidéo demande microphone et caméra.
+- Le bouton d'activation Push crée l'abonnement navigateur à partir de la clé VAPID publique et l'enregistre via la fonction Edge `push-subscriptions`, après authentification de l'utilisateur.
+- Le déclencheur `notify_internal_message` émet une notification pour chaque autre participant actif et ajoute l'événement à la file de diffusion. Le lien d'appel comprend maintenant `call_room_id` et `call_type`.
+- Le Service Worker affiche les appels entrants avec notification persistante et vibration lorsque le navigateur le permet.
+- Contrôles de production : clés VAPID publique et privée configurées ; fonctions Edge `push-subscriptions`, `notification-dispatch` et `notification-cron` actives ; ordonnanceur de notifications actif chaque minute. 8 abonnements Push actifs sur 21 enregistrements au dernier contrôle. Le répartiteur Web Push de l'espace de travail est également actif avec un cron toutes les cinq minutes.
+
+### Dashboard et pagination
+- Création de `public.crm_dashboard_kpis()`, fonction SQL agrégée en `SECURITY INVOKER`, exécutable uniquement par `authenticated`. Les indicateurs principaux (clients, prospects, encaissements, retards, hectares, plantations, propriétaires, parcelles et services indépendants) sont calculés côté PostgreSQL.
+- Le Dashboard appelle ce RPC et utilise ses indicateurs agrégés, tout en conservant les jeux de données nécessaires aux graphiques et classements.
+- Les requêtes de données du Dashboard sont maintenant parcourues par lots de 1 000 lignes avec `range` côté serveur, au lieu de dépendre d'une réponse PostgREST non paginée.
+- Le RPC a été exécuté avec un contexte utilisateur de test ; il a renvoyé les agrégats attendus sans erreur SQL.
+
+### Migrations associées
+- `20261208130000_internal_call_push_type_and_delivery.sql`
+- `20261208130100_create_crm_dashboard_kpis_rpc.sql`
+
+### Vérifications encore requises avant publication
+- [ ] CI sur le dernier commit de cette série : TypeScript, tests et build de production.
+- [ ] Test réel entre deux comptes collaborateurs : appel audio, appel vidéo, acceptation, refus, micro/caméra et fermeture.
+- [ ] Test réel de réception Push sur un appareil nouvellement abonné, puis navigateur/PWA en arrière-plan et fermé. Les abonnements déjà actifs restent limités à 8/21.
+- [ ] Vérifier les chiffres du RPC avec un compte de chaque profil de permissions et comparer les KPI à la page actuelle.
+- [ ] La pagination par lots protège les lectures PostgREST contre les limites de page ; elle ne remplace pas encore une pagination interactive par pages sur chaque tableau métier.
+- [ ] Fusionner en un seul commit de livraison, déployer Vercel et contrôler la version réellement servie sur `app.agricapital.ci`.
+
 ## 0. Livraison 2.1.5 — déployée en production
 
 ### Modifications intégrées dans la branche de livraison
