@@ -357,7 +357,7 @@ const Utilisateurs = () => {
               <span className="hidden sm:inline">Nouvel utilisateur</span>
             </Button>
           </DialogTrigger>
-          <DialogContent className="w-[calc(100vw-0.75rem)] max-w-5xl max-h-[96dvh] overflow-y-auto p-3 sm:p-4">
+          <DialogContent className="w-[calc(100vw-1rem)] max-w-5xl max-h-[92dvh] overflow-y-auto overscroll-contain p-3 sm:p-5">
             <DialogHeader>
               <DialogTitle>
                 {selectedUser ? "Modifier l'Utilisateur" : "Créer un Utilisateur"}
@@ -491,7 +491,7 @@ const Utilisateurs = () => {
       </Card>
 
       <Dialog open={!!viewUser} onOpenChange={(o) => !o && setViewUser(null)}>
-        <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6">
           <DialogHeader><DialogTitle>Fiche utilisateur — {displayStaffName(viewUser)}</DialogTitle></DialogHeader>
           {viewUser ? (
             <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-6">
@@ -513,7 +513,7 @@ const Utilisateurs = () => {
       </Dialog>
 
       <Dialog open={!!adminAction} onOpenChange={(o) => !o && setAdminAction(null)}>
-        <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6">
           <DialogHeader>
             <DialogTitle>
               {adminAction === "roles" && `Rôle de ${displayStaffName(adminTarget)}`}
