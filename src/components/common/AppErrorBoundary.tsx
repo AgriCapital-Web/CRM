@@ -15,6 +15,21 @@ export class AppErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: unknown, info: React.ErrorInfo) {
     console.error("[AgriCapital] Runtime render error", error, info);
+    const message = error instanceof Error ? error.message : String(error || "");
+    // Une ancienne version du service worker peut servir un chunk Vite d'un
+    // build précédent. Pour l'erreur d'export default, tenter une seule
+    // récupération par version, sans créer de boucle de rechargement.
+    if (/Cannot read properties of undefined.*default/i.test(message)) {
+      const key = "agricapital:runtime-default-recovery:2.1.11";
+      try {
+        if (sessionStorage.getItem(key) !== "1") {
+          sessionStorage.setItem(key, "1");
+          window.location.reload();
+        }
+      } catch {
+        // Le bouton de récupération reste disponible si le stockage est bloqué.
+      }
+    }
   }
 
   handleRetry = () => {
