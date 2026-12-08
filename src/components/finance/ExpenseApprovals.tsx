@@ -61,6 +61,7 @@ export default function ExpenseApprovals() {
   const [rows, setRows] = useState<any[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
   const [userId, setUserId] = useState("");
+  const [profileName, setProfileName] = useState("");
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -69,6 +70,8 @@ export default function ExpenseApprovals() {
   const [rejectComment, setRejectComment] = useState("");
   const [form, setForm] = useState({ category: "AUTRE", amount: "", date: new Date().toISOString().slice(0, 10), description: "", beneficiary: "", paymentMethod: "mobile_money", reference: "", referenceAsFile: false, direct: false, withFees: false });
   const [proofs, setProofs] = useState<File[]>([]);
+  const proofPreview = useMemo(() => proofs[0] && (proofs[0].type.startsWith("image/") || proofs[0].type === "application/pdf") ? URL.createObjectURL(proofs[0]) : null, [proofs]);
+  useEffect(() => () => { if (proofPreview) URL.revokeObjectURL(proofPreview); }, [proofPreview]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,6 +87,8 @@ export default function ExpenseApprovals() {
       if (approvalResult.error) throw approvalResult.error;
       const uid = auth.user?.id || "";
       setUserId(uid);
+      const { data: ownProfile } = await (supabase as any).from("profiles").select("nom_complet,email").eq("user_id", uid).maybeSingle();
+      setProfileName(ownProfile?.nom_complet || ownProfile?.email || auth.user?.email || "Compte connecté");
       const ownRoles = (roleResult.data || []).filter((r: any) => r.user_id === uid).map((r: any) => r.role);
       setRoles(ownRoles);
       const approvals = approvalResult.data || [];
@@ -233,7 +238,8 @@ export default function ExpenseApprovals() {
         <div className="space-y-1"><Label>Date de sortie</Label><Input type="date" value={form.date} onChange={(e) => setForm({...form,date:e.target.value})}/></div>
       </div>
       <div className="space-y-1"><Label>Moyen de paiement</Label><Select value={form.paymentMethod} onValueChange={(value) => setForm({...form,amount:form.paymentMethod!=="especes"&&form.withFees&&value==="especes"?changeDisplayedAmount(form.amount,false,"add"):form.amount,paymentMethod:value,withFees:value==="especes"?false:form.withFees})}><SelectTrigger><SelectValue placeholder="Choisir un mode"/></SelectTrigger><SelectContent><SelectItem value="especes">Espèces</SelectItem><SelectItem value="mobile_money">Mobile Money</SelectItem><SelectItem value="virement">Virement bancaire</SelectItem></SelectContent></Select></div>
-      <div className="space-y-1"><Label>Bénéficiaire / utilisateur concerné</Label><Input value={form.beneficiary} onChange={(e) => setForm({...form,beneficiary:e.target.value})} placeholder="Nom du bénéficiaire"/></div>
+      <div className="space-y-1"><Label>Utilisateur</Label><Input value={profileName || "Compte connecté"} readOnly disabled/><p className="text-xs text-muted-foreground">Compte à l’origine de la demande.</p></div>
+      <div className="space-y-1"><Label>Bénéficiaire</Label><Input value={form.beneficiary} onChange={(e) => setForm({...form,beneficiary:e.target.value})} placeholder="Nom du bénéficiaire"/></div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border p-3">
         <label className="inline-flex cursor-pointer items-center gap-2 text-sm"><Checkbox checked={form.direct} onCheckedChange={(checked) => setForm({...form,direct:checked===true})}/>Coût direct</label>
         {form.paymentMethod!=="especes"&&<div className="flex flex-wrap items-center gap-3 text-sm">
@@ -249,6 +255,8 @@ export default function ExpenseApprovals() {
           <p className="text-xs text-muted-foreground">Jusqu’à 25 fichiers. PDF, images et documents bureautiques.</p>
           {proofs.length>0&&<div className="space-y-1 text-xs text-muted-foreground">{proofs.map((file,index)=><div key={index} className="flex items-center gap-2"><Paperclip className="h-3.5 w-3.5"/><span className="truncate">{file.name}</span><span className="shrink-0">({Math.max(1,Math.round(file.size/1024))} Ko)</span></div>)}</div>}
           {proofs.length===0&&<p className="text-xs text-muted-foreground">Aucun fichier sélectionné.</p>}
+          {proofs[0]?.type.startsWith("image/")&&proofPreview&&<img src={proofPreview} alt="Aperçu du justificatif" className="max-h-48 rounded-md border object-contain"/>}
+          {proofs[0]?.type==="application/pdf"&&proofPreview&&<iframe title="Aperçu PDF du justificatif" src={proofPreview} className="h-48 w-full rounded-md border"/>}
         </div>:<div className="space-y-1"><Label>Référence</Label><Input value={form.reference} onChange={(e) => setForm({...form,reference:e.target.value})} placeholder="Référence de transaction"/></div>}
       </div>
       <div className="space-y-1"><Label>Description / justification</Label><Textarea rows={4} value={form.description} onChange={(e) => setForm({...form,description:e.target.value})}/></div>
