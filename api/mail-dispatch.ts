@@ -25,7 +25,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: "Accès refusé." });
   try {
     const client = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: due, error } = await client.rpc("mail_claim_due_scheduled_messages", { p_secret: secret });
+    const { data: due, error } = await client
+      .rpc("mail_claim_due_scheduled_messages", { p_secret: secret })
+      .abortSignal(12_000);
     if (error) throw error;
     let sent = 0, failed = 0;
     for (const item of (due || []) as any[]) {
@@ -45,17 +47,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ...(a.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(String(a.cid)) ? { cid: String(a.cid), contentDisposition: "inline" } : {}),
         }));
         try {
-          await transport.sendMail({
-            from: { name: item.display_name || "AgriCapital", address: item.email_address },
-            to: item.to_addresses || [], cc: item.cc_addresses || [], bcc: item.bcc_addresses || [],
-            subject: item.subject, html: safeHtml(item.html_body || ""), text: item.text_body || undefined,
-            attachments, messageId: `<${item.id}@agricapital.ci>`,
-          });
-        } finally { transport.close(); }
-        await client.rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "sent", p_error: null });
+          let sendTimer: ReturnType<typeof setTimeout> | undefined;
+          try {
+            await Promise.race([
+              transport.sendMail({
+                from: { name: item.display_name || "AgriCapital", address: item.email_address },
+                to: item.to_addresses || [], cc: item.cc_addresses || [], bcc: item.bcc_addresses || [],
+                subject: item.subject, html: safeHtml(item.html_body || ""), text: item.text_body || undefined,
+                attachments, messageId: `<${item.id}@agricapital.ci>`,
+              }),
+              new Promise<never>((_, reject) => {
+                sendTimer = setTimeout(() => reject(new Error("Délai SMTP dépassé après 25 secondes.")), 25_000);
+              }),
+            ]);
+          } finally {
+            if (sendTimer) clearTimeout(sendTimer);
+            transport.close();
+          }
+        const { error: finishError } = await client
+          .rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "sent", p_error: null })
+          .abortSignal(7_000);
+        if (finishError) throw finishError;
         sent++;
       } catch (e: any) {
-        await client.rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "failed", p_error: String(e?.message || e).slice(0, 1800) });
+        const { error: finishError } = await client
+          .rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "failed", p_error: String(e?.message || e).slice(0, 1800) })
+          .abortSignal(7_000);
+        if (finishError) console.error("[api/mail-dispatch] failed to record delivery result", finishError);
         failed++;
       }
     }
