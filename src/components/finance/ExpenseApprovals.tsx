@@ -25,6 +25,9 @@ const stages = [
   { stage: 5, label: "Comptabilité", role: "comptable" },
 ];
 const money = (v: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XOF", maximumFractionDigits: 0 }).format(v);
+function withTimeout<T>(promise: PromiseLike<T>, ms = 10000): Promise<T> {
+ return new Promise<T>((resolve,reject)=>{const timer=window.setTimeout(()=>reject(new Error("Le chargement des demandes a expiré.")),ms);Promise.resolve(promise).then(resolve,reject).finally(()=>window.clearTimeout(timer));});
+}
 const changeDisplayedAmount = (value: string, enabled: boolean, kind: "deduct" | "add") => {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount <= 0) return value;
@@ -77,15 +80,15 @@ export default function ExpenseApprovals() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: auth, error: authError } = await supabase.auth.getUser();
+      const { data: auth, error: authError } = await withTimeout<any>(supabase.auth.getUser(), 8000);
       if (authError) throw authError;
       const uid = auth.user?.id || "";
       if (!uid) { setUserId(""); setRows([]); setRoles([]); setProfiles([]); return; }
       setUserId(uid);
-      const [roleResult, peopleResult] = await Promise.all([
+      const [roleResult, peopleResult] = await withTimeout<any>(Promise.all([
         (supabase as any).from("user_roles").select("role").eq("user_id", uid),
         (supabase as any).from("profiles").select("id,nom_complet,poste,email").eq("actif", true).order("nom_complet"),
-      ]);
+      ]),10000);
       if (roleResult.error) throw roleResult.error;
       if (!peopleResult.error) setProfiles(peopleResult.data || []);
       const ownRoles = (roleResult.data || []).map((r: any) => r.role);
@@ -93,12 +96,12 @@ export default function ExpenseApprovals() {
       const canSeeQueue = ownRoles.some((role: string) => stages.some((stage) => stage.role === role) || ["pdg", "dg"].includes(role));
       let requestQuery = (supabase as any).from("finance_expense_requests").select("*").order("created_at", { ascending: false });
       if (!canSeeQueue) requestQuery = requestQuery.eq("requester_user_id", uid);
-      const requestResult = await requestQuery;
+      const requestResult = await withTimeout<any>(requestQuery, 10000);
       if (requestResult.error) throw requestResult.error;
       const requestIds = (requestResult.data || []).map((row: any) => row.id);
       let approvals: any[] = [];
       if (requestIds.length) {
-        const approvalResult = await (supabase as any).from("finance_expense_request_approvals").select("*").in("request_id", requestIds).order("stage");
+        const approvalResult = await withTimeout<any>((supabase as any).from("finance_expense_request_approvals").select("*").in("request_id", requestIds).order("stage"), 10000);
         if (approvalResult.error) throw approvalResult.error;
         approvals = approvalResult.data || [];
       }
