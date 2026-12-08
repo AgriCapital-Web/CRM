@@ -20,6 +20,14 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); }),
+  ]).finally(() => { if (timer) clearTimeout(timer); });
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -35,19 +43,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       let roles: string[] = [];
 
       try {
-        const result = await (supabase as any)
+        const result = await withTimeout((supabase as any)
           .from('profiles')
           .select('*')
           .eq('user_id', userId)
-          .maybeSingle();
+          .maybeSingle(), 9000, 'Le chargement du profil prend trop de temps.');
         profileData = result.data || null;
 
         if (!profileData) {
-          const fallback = await (supabase as any)
+          const fallback = await withTimeout((supabase as any)
             .from('profiles')
             .select('*')
             .eq('id', userId)
-            .maybeSingle();
+            .maybeSingle(), 9000, 'Le chargement du profil prend trop de temps.');
           profileData = fallback.data || null;
         }
       } catch {
@@ -55,10 +63,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const { data: rolesData } = await (supabase as any)
+        const { data: rolesData } = await withTimeout((supabase as any)
           .from('user_roles')
           .select('role')
-          .eq('user_id', userId);
+          .eq('user_id', userId), 9000, 'Le chargement des autorisations prend trop de temps.');
         roles = (rolesData || []).map((r: any) => r.role).filter(Boolean).slice(0, 1);
       } catch {
         roles = [];
@@ -218,7 +226,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (resolution.error || !resolution.email) return { error: resolution.error };
       email = resolution.email;
 
-      const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data: authData, error } = await withTimeout(
+        supabase.auth.signInWithPassword({ email, password }),
+        15000,
+        'Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.'
+      );
 
       if (error) {
         // Fallback to offline auth if network error
@@ -233,20 +245,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           : getSafeErrorMessage(error, 'Connexion temporairement indisponible. Réessayez dans quelques instants.') } };
       }
 
-      // Cache credentials for offline use (sel aléatoire unique par appareil/utilisateur)
-      try {
+      // Le cache hors ligne est préparé en arrière-plan : il ne doit jamais retarder
+      // la connexion ni maintenir le formulaire bloqué après une authentification réussie.
+      void (async () => {
         const userId = authData.user?.id;
-        const { data: prof } = await (supabase as any).from('profiles').select('*').eq('user_id', userId).maybeSingle();
-        const { data: roles } = await (supabase as any).from('user_roles').select('role').eq('user_id', userId).limit(1);
+        if (!userId) return;
+        const { data: prof } = await withTimeout(
+          (supabase as any).from('profiles').select('*').eq('user_id', userId).maybeSingle(),
+          8000,
+          'Cache profil indisponible'
+        );
+        const { data: roles } = await withTimeout(
+          (supabase as any).from('user_roles').select('role').eq('user_id', userId).limit(1),
+          8000,
+          'Cache rôles indisponible'
+        );
         const rolesList = (roles || []).map((r: any) => r.role).filter(Boolean).slice(0, 1);
         if (prof) {
           const salt = generateAuthSalt();
           const hashed = await hashPassword(password, salt);
           await cacheAuthCredentials(email, hashed, salt, prof, rolesList);
         }
-      } catch (cacheErr) {
-        console.warn('Failed to cache auth:', cacheErr);
-      }
+      })().catch((cacheErr) => console.warn('Failed to cache auth:', cacheErr));
 
       toast({ title: "Connexion réussie", description: "Bienvenue sur AgriCapital 360" });
       return { error: null };
