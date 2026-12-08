@@ -2367,12 +2367,7 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
     line-height: 1.45;
   }
 
-  form .grid,
-  [data-radix-dialog-content] form .grid,
-  [data-radix-sheet-content] form .grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    align-items: start;
-  }
+  form .grid > * { min-width: 0; }
 
   form .grid > *,
   form [class*="col-span-"] {
