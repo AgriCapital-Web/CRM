@@ -433,7 +433,7 @@ const Equipes = () => {
               Nouvelle Équipe
             </Button>
           </DialogTrigger>}
-          <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain sm:max-w-xl">
+          <DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:max-w-xl sm:p-6">
             <DialogHeader>
               <DialogTitle>{readOnlyForm ? "Consulter l’équipe" : selectedEquipe ? "Modifier l'équipe" : "Nouvelle équipe"}</DialogTitle>
             </DialogHeader>
@@ -555,7 +555,7 @@ const Equipes = () => {
 
       {/* Members Dialog */}
       <Dialog open={isMembersOpen} onOpenChange={setIsMembersOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto p-3 sm:max-w-lg sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {membersEquipe?.type_equipe === "technique" ? <Wrench className="h-4 w-4 sm:h-5 sm:w-5 text-teal-600" /> : <Briefcase className="h-4 w-4 sm:h-5 sm:w-5 text-green-600" />}
