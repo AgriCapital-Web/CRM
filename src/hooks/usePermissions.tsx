@@ -13,13 +13,11 @@ type PermissionMatrixResult = {
 const effectivePermissionsKey = (userId: string) => `__effective_permissions__:${userId}`;
 
 function withTimeout<T = any>(promise: PromiseLike<T> | any, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    Promise.resolve(promise),
-    new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new Error("Le chargement des autorisations a expiré.")), ms); }),
-  ]).finally(() => { if (timer) clearTimeout(timer); });
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Le chargement des autorisations a expiré.")), ms);
+    Promise.resolve(promise).then(resolve, reject).finally(() => clearTimeout(timer));
+  });
 }
-
 /**
  * The database returns the effective permission set for the signed-in user.
  * The client does not combine role names, hard-coded exceptions, or a local
