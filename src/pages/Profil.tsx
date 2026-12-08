@@ -254,8 +254,11 @@ const Profil = () => {
             <CardContent className="p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row items-center gap-5">
                 <div className="relative shrink-0">
-                  <GenderAvatar src={photoUrl} gender={profile.genre} alt="Photo de profil" className="h-24 w-24" />
-                  {!photoUrl && <span className="pointer-events-none absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-700 bg-background text-emerald-800 shadow-sm"><Upload className="h-4 w-4" /></span>}
+                  <button type="button" className="relative block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Ajouter ou modifier la photo de profil" aria-label="Ajouter ou modifier la photo de profil" onClick={() => document.getElementById("profile-photo-picker")?.click()}>
+                    <GenderAvatar src={photoUrl} gender={profile.genre} alt="Photo de profil" className="h-24 w-24" />
+                    <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-700 bg-background text-emerald-800 shadow-sm"><Camera className="h-4 w-4" /></span>
+                  </button>
+                  <input id="profile-photo-picker" type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => { const file=e.currentTarget.files?.[0]; if(file) void upload("photo_url","photos-profils",file); e.currentTarget.value=""; }} />
                 </div>
                 <div className="flex-1">
                   <h2 className="text-xl font-bold">{formatStructuredPersonName(profile.nom, profile.prenoms)}</h2>
@@ -291,37 +294,31 @@ const Profil = () => {
                 />
                 <label className="flex items-center gap-2 text-xs"><Checkbox checked={!!profile.telephone_secondaire_whatsapp} onCheckedChange={(v) => set("telephone_secondaire_whatsapp",v===true)} />Dispose d'un compte WhatsApp !</label>
               </div>
-              <div><Label>Ville</Label><Input className="h-9 text-sm" value={profile.ville || ""} onChange={(e) => set("ville", e.target.value)} /></div>
-              <div><Label>Quartier</Label><Input className="h-9 text-sm" value={profile.quartier || ""} onChange={(e) => set("quartier", e.target.value)} /></div>
+              <div className="col-span-1 grid min-w-0 grid-cols-2 gap-2">
+                <div className="min-w-0"><Label>Ville</Label><Input className="h-9 min-w-0 text-sm" value={profile.ville || ""} onChange={(e) => set("ville", e.target.value)} /></div>
+                <div className="min-w-0"><Label>Quartier</Label><Input className="h-9 min-w-0 text-sm" value={profile.quartier || ""} onChange={(e) => set("quartier", e.target.value)} /></div>
+              </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Documents personnels</CardTitle></CardHeader>
             <CardContent className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-              <div className="[&_button]:h-9 [&_button]:text-sm"><Label>Type de pièce</Label><PieceTypeSelect value={profile.type_piece_identite || ""} onChange={(v) => set("type_piece_identite", v)} /></div>
-              <div><Label>Numéro de pièce</Label><Input className="h-9 text-sm" value={profile.numero_piece_identite || ""} onChange={(e) => set("numero_piece_identite", e.target.value)} /></div>
-              <div className="grid min-w-0 grid-cols-1 gap-2 sm:col-span-3 sm:grid-cols-3 sm:gap-3">
-                <div className="min-w-0 rounded-md border p-2">
-                  <Label className="mb-1 block text-xs">Photo</Label>
-                  <FileField label="Photo" current={profile.photo_url} onPick={(f) => upload("photo_url", "photos-profils", f)} bucket="photos-profils" />
-                </div>
-                <div className="min-w-0 rounded-md border p-2">
-                  <Label className="mb-1 block text-xs">Recto</Label>
-                  <FileField label="Recto" current={profile.piece_identite_recto_url} onPick={(f) => upload("piece_identite_recto_url", "pieces-identite", f)} bucket="pieces-identite" />
-                </div>
-                <div className="min-w-0 rounded-md border p-2">
-                  <Label className="mb-1 block text-xs">Verso</Label>
-                  <FileField label="Verso" current={profile.piece_identite_verso_url} onPick={(f) => upload("piece_identite_verso_url", "pieces-identite", f)} bucket="pieces-identite" />
-                </div>
+              <div className="col-span-1 grid min-w-0 grid-cols-[0.8fr_1.2fr] gap-2 sm:col-span-2">
+                <div className="min-w-0 [&_button]:h-9 [&_button]:text-sm"><Label>Type de pièce</Label><PieceTypeSelect value={profile.type_piece_identite || ""} onChange={(v) => set("type_piece_identite", v)} /></div>
+                <div className="min-w-0"><Label>Numéro de pièce</Label><Input className="h-9 min-w-0 text-sm" value={profile.numero_piece_identite || ""} onChange={(e) => set("numero_piece_identite", e.target.value)} /></div>
+              </div>
+              <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-3 sm:gap-3">
+                <div className="min-w-0 rounded-md border p-2"><FileField label="Recto" current={profile.piece_identite_recto_url} onPick={(f) => upload("piece_identite_recto_url", "pieces-identite", f)} bucket="pieces-identite" /></div>
+                <div className="min-w-0 rounded-md border p-2"><FileField label="Verso" current={profile.piece_identite_verso_url} onPick={(f) => upload("piece_identite_verso_url", "pieces-identite", f)} bucket="pieces-identite" /></div>
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="h-5 w-5" />Personne à contacter en cas d'urgence</CardTitle></CardHeader>
-            <CardContent className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-              <div className="col-span-2 flex min-w-0 items-center justify-center gap-3 sm:col-span-1">
+            <CardContent className="grid min-w-0 grid-cols-[64px_minmax(0,1fr)] gap-3 sm:grid-cols-3 sm:gap-4">
+              <div className="col-span-1 flex min-w-0 items-center justify-center gap-3 sm:col-span-1">
                 <div className="relative shrink-0">
                   <button type="button" className="block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Ajouter ou modifier la photo du contact d'urgence" aria-label="Ajouter ou modifier la photo du contact d'urgence" onClick={() => document.getElementById("emergency-photo-picker")?.click()}>
                     <Avatar className="h-16 w-16"><AvatarImage src={urgPhotoUrl || ""} /><AvatarFallback className="bg-muted"><Camera className="h-5 w-5 text-emerald-800" /></AvatarFallback></Avatar>
@@ -330,26 +327,26 @@ const Profil = () => {
                   <input id="emergency-photo-picker" type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => { const file=e.currentTarget.files?.[0]; if(file) void upload("contact_urgence_photo_url","photos-profils",file); e.currentTarget.value=""; }} />
                 </div>
               </div>
-              <div className="col-span-2 min-w-0 w-full sm:col-span-1"><Label>Contact urgence — Nom et Prénoms</Label><Input className="h-9 text-sm" value={profile.contact_urgence_nom || ""} onChange={(e) => set("contact_urgence_nom", e.target.value)} /></div>
-              <div className="min-w-0 w-full">
+              <div className="col-span-1 min-w-0 w-full sm:col-span-1"><Label>Nom et prénom</Label><Input className="h-9 text-sm" value={profile.contact_urgence_nom || ""} onChange={(e) => set("contact_urgence_nom", e.target.value)} /></div>
+              <div className="col-span-2 min-w-0 w-full sm:col-span-1">
               <CountryPhoneInput
-                label="Contact urgence — Téléphone 1"
+                label="Téléphone 1"
                 compact
                 countryCode={profile.contact_urgence_telephone1_indicatif || undefined}
                 localValue={profile.contact_urgence_telephone1_local || profile.contact_urgence_telephone1 || ""}
                 onChange={(v) => { set("contact_urgence_telephone1_indicatif", v.callingCode); set("contact_urgence_telephone1_local", v.localValue); set("contact_urgence_telephone1", v.internationalValue); }}
               />
               </div>
-              <div className="min-w-0 w-full">
+              <div className="col-span-2 min-w-0 w-full sm:col-span-1">
               <CountryPhoneInput
-                label="Contact urgence — Téléphone 2"
+                label="Téléphone 2"
                 compact
                 countryCode={profile.contact_urgence_telephone2_indicatif || undefined}
                 localValue={profile.contact_urgence_telephone2_local || profile.contact_urgence_telephone2 || ""}
                 onChange={(v) => { set("contact_urgence_telephone2_indicatif", v.callingCode); set("contact_urgence_telephone2_local", v.localValue); set("contact_urgence_telephone2", v.internationalValue); }}
               />
               </div>
-              <div className="col-span-2 min-w-0 w-full sm:col-span-2"><Label>Contact urgence — Email (facultatif)</Label><Input className="h-9 text-sm" type="email" value={profile.contact_urgence_email || ""} onChange={(e) => set("contact_urgence_email", e.target.value)} /></div>
+              <div className="col-span-2 min-w-0 w-full sm:col-span-2"><Label>Email (facultatif)</Label><Input className="h-9 text-sm" type="email" value={profile.contact_urgence_email || ""} onChange={(e) => set("contact_urgence_email", e.target.value)} /></div>
             </CardContent>
           </Card>
 
