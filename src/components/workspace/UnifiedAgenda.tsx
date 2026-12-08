@@ -118,10 +118,17 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     };
   }, []);
 
+  // Charger uniquement la période utile et une marge pour les événements qui chevauchent
+  // les limites. L'ancienne fenêtre fixe de trois ans ramenait inutilement des milliers de lignes.
   const range = useMemo(() => {
-    const y = cursor.getFullYear();
-    return { from: new Date(y - 1, 0, 1), to: new Date(y + 2, 0, 1) };
-  }, [cursor.getFullYear()]); // eslint-disable-line react-hooks/exhaustive-deps
+    const year = cursor.getFullYear();
+    const firstMonth = periodStartMonth(cursor, view);
+    const visibleMonths = view === "year" ? 12 : view === "semester" ? 6 : view === "quarter" ? 3 : 1;
+    return {
+      from: new Date(year, firstMonth - 1, 1),
+      to: new Date(year, firstMonth + visibleMonths + 1, 1),
+    };
+  }, [cursor, view]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -455,9 +462,18 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
         return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
           className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-0.5 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
           <button type="button" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
-            className={`mb-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
-          <div className="space-y-px overflow-hidden">{list.slice(0, 2).map(i => <Chip key={i.id} it={i} compact />)}
-            {list.length > 2 && <button type="button" className="block max-w-full truncate text-[8px] font-medium leading-tight text-primary sm:text-[9px]" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}>+{list.length - 2} autres</button>}</div>
+            aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
+             className={`mb-0.5 flex h-6 w-6 items-center justify-center rounded-full text-[10px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
+          <div className="flex min-h-2 flex-wrap items-center justify-center gap-1 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i)).join(", ")}>
+            {[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].slice(0, 5).map(item =>
+              <span key={item.kind + ":" + item.subtype} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />
+            )}
+            {list.length > 5 && <span className="text-[8px] leading-none text-muted-foreground">+{list.length - 5}</span>}
+          </div>
+          <div className="hidden space-y-px overflow-hidden sm:block">
+            {list.slice(0, 2).map(i => <Chip key={i.id} it={i} compact />)}
+            {list.length > 2 && <button type="button" className="block max-w-full truncate text-[8px] font-medium leading-tight text-primary sm:text-[9px]" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}>+{list.length - 2} autres</button>}
+          </div>
         </div>;
       })}</div>
     </div>;

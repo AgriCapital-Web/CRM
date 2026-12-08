@@ -250,7 +250,19 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     let result: any = {};
     try { result = raw ? JSON.parse(raw) : {}; } catch {
       const trace = response.headers.get("x-vercel-id");
-      const detail = response.status === 413 ? "La requête est trop volumineuse. Les pièces jointes sont téléversées séparément." : `Le serveur de messagerie a renvoyé une réponse invalide (HTTP ${response.status}).`;
+      const contentType = response.headers.get("content-type") || "";
+      const lowerRaw = raw.toLowerCase();
+      const titleStart = lowerRaw.indexOf("<title");
+      const titleContentStart = titleStart >= 0 ? raw.indexOf(">", titleStart) + 1 : -1;
+      const titleEnd = titleContentStart > 0 ? lowerRaw.indexOf("</title>", titleContentStart) : -1;
+      const htmlTitle = titleEnd > titleContentStart ? raw.slice(titleContentStart, titleEnd).replace(/<[^>]*>/g, "").trim() : "";
+      const upstreamCode = raw.match(/5[0-9][0-9]/)?.[0];
+      const looksLikeHtml = contentType.toLowerCase().includes("text/html") || lowerRaw.trimStart().startsWith("<!doctype html") || lowerRaw.trimStart().startsWith("<html");
+      const detail = response.status === 413
+        ? "La requête est trop volumineuse. Les pièces jointes sont téléversées séparément."
+        : looksLikeHtml
+          ? `Le serveur de messagerie n’a pas renvoyé de données exploitables${upstreamCode ? ` (erreur du service amont ${upstreamCode})` : ""}${htmlTitle ? ` : ${htmlTitle.slice(0, 120)}` : ""}. Réessayez dans quelques instants.`
+          : `Le serveur de messagerie a renvoyé une réponse non JSON (HTTP ${response.status}).`;
       throw new Error(`${detail}${trace ? ` Référence : ${trace}.` : ""}`);
     }
     if (!response.ok) {

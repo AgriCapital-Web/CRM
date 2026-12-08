@@ -893,3 +893,11 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Commit : présent correctif et documentation livrés ensemble, SHA consultable dans l'historique Git (pas de commit supplémentaire pour inscrire son propre SHA).
 - Connexion réussie de l'utilisateur non vérifiée : identifiants valides non disponibles pour cette intervention.
 - Publication Vercel CRM non effectuée ni confirmée READY : aucun accès de déploiement Vercel disponible dans cet environnement. Ne pas annoncer ce correctif frontal comme déployé sur `app.agricapital.ci`.
+
+
+## Correctifs messagerie, agenda mobile et performances — 8 décembre 2026
+- Analyse des journaux Vercel : erreurs de timeout 60 s sur `/api/mail` et `/api/mail-dispatch`, erreurs PostgREST `PGRST002` et réponses Cloudflare 520/525 émises par l'hôte Supabase. Le projet Supabase est désormais `ACTIVE_HEALTHY` et une requête SQL de contrôle répond.
+- `src/pages/EmailProfessional.tsx` : les réponses HTML/non JSON du serveur sont distinguées des erreurs JSON applicatives ; le message utilisateur indique désormais le code amont éventuel et le titre de la page d'erreur au lieu de présenter toute réponse non JSON comme une simple réponse HTTP invalide.
+- `src/components/workspace/UnifiedAgenda.tsx` : la vue mensuelle mobile affiche des marqueurs colorés par catégorie sur chaque jour ; les libellés détaillés restent visibles sur écran plus large. La fenêtre de lecture est désormais limitée à la période affichée avec une marge d'un mois, au lieu de charger systématiquement trois années.
+- `src/App.tsx` : chargement différé des pages métier par route afin de réduire le JavaScript initial téléchargé et exécuté au premier affichage.
+- À vérifier après livraison : tests réels d'envoi/réception e-mail, rendu agenda sur téléphone, mesures de temps de chargement sur plusieurs pages et absence de nouvelles erreurs 520/525 côté Supabase.
