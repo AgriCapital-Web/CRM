@@ -33,10 +33,10 @@ const changeDisplayedAmount = (value: string, enabled: boolean, kind: "deduct" |
 };
 function ExpenseCategoryPicker({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
-  const groups = FINANCE_EXPENSE_CATEGORY_GROUPS.map((group) => ({
+  const groups: { label: string; categories: string[] }[] = FINANCE_EXPENSE_CATEGORY_GROUPS.map((group) => ({
     label: group.label, categories: [...group.categories],
   }));
-  const grouped = new Set(groups.flatMap((group) => group.categories));
+  const grouped = new Set<string>(groups.flatMap((group) => group.categories));
   const ungrouped = FINANCE_EXPENSE_CATEGORIES.filter((category) => !grouped.has(category));
   if (ungrouped.length) groups.push({ label: "Autres catégories", categories: ungrouped });
   return <Popover open={open} onOpenChange={setOpen}>
