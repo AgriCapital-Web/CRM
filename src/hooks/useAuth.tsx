@@ -40,7 +40,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       let roles: string[] = [];
 
       try {
-        const result = await withTimeout((supabase as any)
+        const result = await withTimeout<any>((supabase as any)
           .from('profiles')
           .select('*')
           .eq('user_id', userId)
@@ -48,7 +48,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         profileData = result.data || null;
 
         if (!profileData) {
-          const fallback = await withTimeout((supabase as any)
+          const fallback = await withTimeout<any>((supabase as any)
             .from('profiles')
             .select('*')
             .eq('id', userId)
@@ -60,7 +60,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       }
 
       try {
-        const { data: rolesData } = await withTimeout((supabase as any)
+        const { data: rolesData } = await withTimeout<any>((supabase as any)
           .from('user_roles')
           .select('role')
           .eq('user_id', userId), 9000, 'Le chargement des autorisations prend trop de temps.');
@@ -247,12 +247,12 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       void (async () => {
         const userId = authData.user?.id;
         if (!userId) return;
-        const { data: prof } = await withTimeout(
+        const { data: prof } = await withTimeout<any>(
           (supabase as any).from('profiles').select('*').eq('user_id', userId).maybeSingle(),
           8000,
           'Cache profil indisponible'
         );
-        const { data: roles } = await withTimeout(
+        const { data: roles } = await withTimeout<any>(
           (supabase as any).from('user_roles').select('role').eq('user_id', userId).limit(1),
           8000,
           'Cache rôles indisponible'
