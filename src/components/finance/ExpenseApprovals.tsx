@@ -76,23 +76,32 @@ export default function ExpenseApprovals() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [{ data: auth }, roleResult, requestResult, approvalResult] = await Promise.all([
-        supabase.auth.getUser(),
-        (supabase as any).from("user_roles").select("user_id,role").then((r: any) => r),
-        (supabase as any).from("finance_expense_requests").select("*").order("created_at", { ascending: false }),
-        (supabase as any).from("finance_expense_request_approvals").select("*").order("stage"),
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      const uid = auth.user?.id || "";
+      if (!uid) { setUserId(""); setRows([]); setRoles([]); setProfileName(""); return; }
+      setUserId(uid);
+      const [roleResult, ownProfile] = await Promise.all([
+        (supabase as any).from("user_roles").select("role").eq("user_id", uid),
+        (supabase as any).from("profiles").select("nom_complet,email").eq("user_id", uid).maybeSingle(),
       ]);
       if (roleResult.error) throw roleResult.error;
-      if (requestResult.error) throw requestResult.error;
-      if (approvalResult.error) throw approvalResult.error;
-      const uid = auth.user?.id || "";
-      setUserId(uid);
-      const { data: ownProfile } = await (supabase as any).from("profiles").select("nom_complet,email").eq("user_id", uid).maybeSingle();
-      setProfileName(ownProfile?.nom_complet || ownProfile?.email || auth.user?.email || "Compte connecté");
-      const ownRoles = (roleResult.data || []).filter((r: any) => r.user_id === uid).map((r: any) => r.role);
+      setProfileName(ownProfile.data?.nom_complet || ownProfile.data?.email || auth.user?.email || "Compte connecté");
+      const ownRoles = (roleResult.data || []).map((r: any) => r.role);
       setRoles(ownRoles);
-      const approvals = approvalResult.data || [];
-      setRows((requestResult.data || []).map((row: any) => ({ ...row, approvals: approvals.filter((a: any) => a.request_id === row.id) })));
+      const canSeeQueue = ownRoles.some((role: string) => stages.some((stage) => stage.role === role) || ["pdg", "dg"].includes(role));
+      let requestQuery = (supabase as any).from("finance_expense_requests").select("*").order("created_at", { ascending: false });
+      if (!canSeeQueue) requestQuery = requestQuery.eq("requester_user_id", uid);
+      const requestResult = await requestQuery;
+      if (requestResult.error) throw requestResult.error;
+      const requestIds = (requestResult.data || []).map((row: any) => row.id);
+      let approvals: any[] = [];
+      if (requestIds.length) {
+        const approvalResult = await (supabase as any).from("finance_expense_request_approvals").select("*").in("request_id", requestIds).order("stage");
+        if (approvalResult.error) throw approvalResult.error;
+        approvals = approvalResult.data || [];
+      }
+      setRows((requestResult.data || []).map((row: any) => ({ ...row, approvals: approvals.filter((approval: any) => approval.request_id === row.id) })));
     } catch (error: any) {
       toast({ title: "Chargement impossible", description: error?.message || "Réessayez.", variant: "destructive" });
     } finally { setLoading(false); }
@@ -146,6 +155,7 @@ export default function ExpenseApprovals() {
         p_reference: form.referenceAsFile ? null : form.reference.trim() || null,
         p_gross_amount: grossAmount, p_fee_amount: feeAmount, p_fee_applied: feeApplied,
         p_is_direct_cost: form.direct, p_proof_names: uploadedNames, p_proof_mime_types: uploadedTypes,
+        p_client_id: null, p_plantation_id: null,
       };
       const { error } = await (supabase as any).rpc("finance_submit_expense_request", requestArgs);
       if (error) throw error;
@@ -204,7 +214,7 @@ export default function ExpenseApprovals() {
         p_request_id: row.id, p_payment_method: form.paymentMethod,
         p_reference: form.referenceAsFile ? null : form.reference.trim() || null,
         p_gross_amount: grossAmount, p_fee_amount: feeAmount, p_fee_applied: feeApplied,
-        p_is_direct_cost: form.direct,
+        p_is_direct_cost: form.direct, p_client_id: null, p_plantation_id: null,
         p_proof_names: form.referenceAsFile ? (uploaded.length ? uploadedNames : (row.proof_names || [])) : [],
         p_proof_mime_types: form.referenceAsFile ? (uploaded.length ? uploadedTypes : (row.proof_mime_types || [])) : [],
       });
