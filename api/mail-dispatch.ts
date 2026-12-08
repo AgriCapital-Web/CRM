@@ -27,7 +27,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const client = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: due, error } = await client
       .rpc("mail_claim_due_scheduled_messages", { p_secret: secret })
-      .abortSignal(12_000);
+      .abortSignal(AbortSignal.timeout(12_000));
     if (error) throw error;
     let sent = 0, failed = 0;
     for (const item of (due || []) as any[]) {
@@ -65,13 +65,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           }
         const { error: finishError } = await client
           .rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "sent", p_error: null })
-          .abortSignal(7_000);
+          .abortSignal(AbortSignal.timeout(7_000));
         if (finishError) throw finishError;
         sent++;
       } catch (e: any) {
         const { error: finishError } = await client
           .rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "failed", p_error: String(e?.message || e).slice(0, 1800) })
-          .abortSignal(7_000);
+          .abortSignal(AbortSignal.timeout(7_000));
         if (finishError) console.error("[api/mail-dispatch] failed to record delivery result", finishError);
         failed++;
       }
