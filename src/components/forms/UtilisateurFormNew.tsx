@@ -486,7 +486,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           </div>
 
           <div className="space-y-2">
-            <Label>Username *</Label>
+            <Label>Identifiant *</Label>
             <Input {...register("username", { required: true })} />
             {errors.username?.message && <p className="text-sm text-destructive">{String(errors.username.message)}</p>}
           </div>
@@ -636,7 +636,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             </Select>
           </div>}
           {utilisateur && relationRH === "Prestataire" && <div className="space-y-2">
-            <Label>Taux Commission (FCFA par ha)</Label>
+            <Label>Taux de commission (FCFA/ha)</Label>
             <Input type="number" step="1" {...register("taux_commission")} placeholder="Ex: 2500" />
           </div>}
           {needsCoverage && <div className="sm:col-span-2 space-y-2">
