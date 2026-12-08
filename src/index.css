@@ -431,9 +431,8 @@ All colors MUST be HSL.
     overflow-wrap: anywhere;
   }
 
-  form .grid,
   [role="tabpanel"] .grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    min-width: 0;
   }
 
   form button,
@@ -540,10 +539,6 @@ All colors MUST be HSL.
   .page-header > *, .data-toolbar > *, .responsive-grid > * {
     min-width: 0;
     max-width: 100%;
-  }
-
-  form .grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   }
 
   input, select, textarea {
