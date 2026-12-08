@@ -63,8 +63,19 @@ const monthsInView = (v: ViewMode) => v === "quarter" ? 3 : v === "semester" ? 6
 const periodStartMonth = (d: Date, v: ViewMode) => v === "quarter" ? Math.floor(d.getMonth()/3)*3 : v === "semester" ? Math.floor(d.getMonth()/6)*6 : v === "year" ? 0 : d.getMonth();
 
 export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, onMeetingChanged, canManageAll = false }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void; onMeetingChanged?: () => Promise<void> | void; canManageAll?: boolean }) {
-  const [view, setView] = useState<ViewMode>("month");
+  const [view, setView] = useState<ViewMode>(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "day" : "month");
+  const userSelectedView = useRef(false);
   const [cursor, setCursor] = useState(() => new Date());
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const syncDefaultView = () => {
+      if (!userSelectedView.current) setView(media.matches ? "day" : "month");
+    };
+    syncDefaultView();
+    media.addEventListener("change", syncDefaultView);
+    return () => media.removeEventListener("change", syncDefaultView);
+  }, []);
   const [rows, setRows] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -406,24 +417,24 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
 
   const TimeGrid = ({ days }: { days: Date[] }) => {
     const now = new Date();
-    return <div className="w-full min-w-0 overflow-hidden rounded-lg border">
-      <div className="w-full min-w-0">
-      <div className="grid border-b bg-muted/40" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0,1fr))` }}>
+    return <div className="w-full min-w-0 overflow-x-auto rounded-lg border">
+      <div className="w-full min-w-0" style={{ minWidth: days.length > 1 ? `calc(2.25rem + ${days.length} * 120px)` : "100%" }}>
+      <div className="grid border-b bg-muted/40" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(120px,1fr))` }}>
         <div />
         {days.map(d => <button key={dayKey(d)} type="button" onClick={() => { setCursor(d); setView("day"); }} className="flex min-w-0 flex-col items-center py-1 hover:bg-muted">
           <span className="text-[11px] uppercase text-muted-foreground">{fr(d,{weekday:"short"})}</span>
           <span className={`mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${sameDay(d, now) ? "bg-primary text-primary-foreground" : ""}`}>{d.getDate()}</span>
         </button>)}
       </div>
-      <div className="grid border-b" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0,1fr))` }}>
+      <div className="grid border-b" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(120px,1fr))` }}>
         <div className="p-0.5 text-right text-[9px] text-muted-foreground">Journée</div>
         {days.map(d => <div key={dayKey(d)} className="min-h-7 space-y-0.5 border-l p-0.5 cursor-pointer hover:bg-muted/30" onClick={() => { setCursor(d); setView("day"); }}>
           {itemsOn(d).filter(i => i.all_day).map(i => <Chip key={i.id} it={i} compact />)}
         </div>)}
       </div>
       <div ref={gridRef} className="max-h-[70dvh] touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain sm:max-h-[80dvh]">
-        <div className="relative grid" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(0,1fr))` }}>
-          <div>{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ height: hourPx }} className="pr-1 text-right text-[10px] text-muted-foreground">{h ? `${String(h).padStart(2,"0")}:00` : ""}</div>)}</div>
+        <div className="relative grid" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(120px,1fr))` }}>
+          <div className="sticky left-0 z-10 bg-background">{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ height: hourPx }} className="pr-1 text-right text-[10px] text-muted-foreground">{h ? `${String(h).padStart(2,"0")}:00` : ""}</div>)}</div>
           {days.map(d => {
             const dayStart = startOfDay(d).getTime();
             const timed = itemsOn(d).filter(i => !i.all_day);
@@ -516,7 +527,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate(1)} aria-label="Période suivante"><ChevronRight className="h-5 w-5" /></Button>
         <h3 className="min-w-0 flex-1 truncate text-sm font-semibold capitalize sm:text-base">{label}</h3>
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => void load()} aria-label="Actualiser"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button>
-        <Select value={view} onValueChange={v => setView(v as ViewMode)}>
+        <Select value={view} onValueChange={v => { userSelectedView.current = true; setView(v as ViewMode); }}>
           <SelectTrigger className="h-8 w-[7.5rem] text-xs sm:w-36"><SelectValue /></SelectTrigger>
           <SelectContent>{VIEWS.map(v => <SelectItem key={v.id} value={v.id}>{v.label}</SelectItem>)}</SelectContent>
         </Select>
