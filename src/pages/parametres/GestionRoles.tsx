@@ -463,7 +463,7 @@ const GestionRoles = () => {
                   Assigner un rôle
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6 sm:max-w-xl">
                 <DialogHeader>
                   <DialogTitle>Assigner un rôle</DialogTitle>
                 </DialogHeader>
@@ -727,7 +727,7 @@ const GestionRoles = () => {
 
 
       <Dialog open={permissionDialogOpen} onOpenChange={setPermissionDialogOpen}>
-        <DialogContent>
+        <DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6 sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Créer une permission</DialogTitle>
             <DialogDescription>Ajoutez un code à la matrice, puis utilisez-le pour protéger l’action concernée.</DialogDescription>
@@ -747,7 +747,7 @@ const GestionRoles = () => {
 
       {/* Dialog CRUD rôle */}
       <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
-        <DialogContent>
+        <DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6 sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editingCode ? "Modifier le rôle" : "Nouveau rôle"}</DialogTitle>
             
@@ -827,7 +827,7 @@ const GestionRoles = () => {
       </Dialog>
 
       <Dialog open={!!userPermissionProfile} onOpenChange={(open) => !open && setUserPermissionProfile(null)}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-3xl max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6">
           <DialogHeader>
             <DialogTitle>Permissions individuelles — {userPermissionProfile?.nom_complet}</DialogTitle>
             <DialogDescription>Ajoutez des accès complémentaires à ce collaborateur sans lui attribuer un deuxième rôle. Les droits de son rôle restent inchangés.</DialogDescription>
