@@ -162,7 +162,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       if (channelRef.current) void supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     };
-  }, [roomId, profileId, retryKey, isGuestCaller, incomingCallInitially]);
+  }, [roomId, profileId, retryKey, isGuestCaller, incomingCallInitially, callType]);
 
   useEffect(() => {
     if (!incomingCall) return;
