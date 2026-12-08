@@ -27,7 +27,6 @@ const Plantations = lazy(() => import("./pages/Plantations"));
 const PlantationDetail = lazy(() => import("./pages/PlantationDetail"));
 const GestionPaiements = lazy(() => import("./pages/GestionPaiements"));
 const Finance = lazy(() => import("./pages/Finance"));
-const ExpenseRequests = lazy(() => import("./pages/ExpenseRequests"));
 const Commissions = lazy(() => import("./pages/Commissions"));
 const Portefeuilles = lazy(() => import("./pages/Portefeuilles"));
 const NouvelleAcquisition = lazy(() => import("./pages/NouvelleAcquisition"));
@@ -154,7 +153,6 @@ const DomainRouter = () => {
             
       {/* Rapports */}
       <Route path="/finance" element={<ProtectedRoute requiredAnyPermission={["finance.view", "finance.payroll"]}><Finance /></ProtectedRoute>} />
-      <Route path="/demandes-depenses" element={<ProtectedRoute><ExpenseRequests /></ProtectedRoute>} />
       <Route path="/planification-budgetaire" element={<ProtectedRoute requiredPermission="finance.view"><Navigate to="/connect?module=budgets" replace /></ProtectedRoute>} />
       <Route path="/finance/historique" element={<ProtectedRoute requiredPermission="finance.manage"><Navigate to="/finance?tab=historique" replace /></ProtectedRoute>} />
       <Route path="/finance/analytique" element={<ProtectedRoute requiredPermission="finance.view"><Navigate to="/finance?tab=analytique" replace /></ProtectedRoute>} />
