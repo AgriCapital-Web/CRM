@@ -105,6 +105,30 @@ const classifyMail = (item: MailItem): MailCategory => {
   if (/no.?reply|noreply|notification|alerte automatique|automated|robot@/.test(text)) return "notifications";
   return "primary";
 };
+// Mutualise le renouvellement : l'ouverture du Mail déclenche plusieurs requêtes
+// simultanées (statut, dossiers, boîte et files). Elles doivent partager un seul
+// refresh token pour éviter les tentatives concurrentes avec le même jeton.
+let mailSessionRefreshPromise: Promise<string> | null = null;
+const refreshMailAccessToken = async (): Promise<string> => {
+  if (!mailSessionRefreshPromise) {
+    mailSessionRefreshPromise = (async () => {
+      const { data: { session: currentSession }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (currentSession?.access_token && currentSession.access_token !== "") {
+        // Un autre appel a peut-être déjà renouvelé la session après notre 401.
+        const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser(currentSession.access_token);
+        if (!userError && currentUser) return currentSession.access_token;
+      }
+      const { data: { session: refreshedSession }, error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError || !refreshedSession?.access_token) {
+        throw new Error("Votre session de connexion a expiré ou n'est plus valide. Reconnectez-vous à AgriCapital 360, puis rouvrez le Mail professionnel.");
+      }
+      return refreshedSession.access_token;
+    })().finally(() => { mailSessionRefreshPromise = null; });
+  }
+  return mailSessionRefreshPromise;
+};
+
 const profilePhotoPath = (value: string) => {
   const clean = value.split("?")[0];
   const marker = "/photos-profils/";
@@ -239,11 +263,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
     let response = await request(initialSession.access_token);
     if (response.status === 401) {
-      const { data: { session: refreshedSession }, error: refreshError } = await supabase.auth.refreshSession();
-      if (refreshError || !refreshedSession?.access_token) {
-        throw new Error("La session du Mail professionnel n'a pas pu être renouvelée. Reconnectez-vous pour continuer.");
-      }
-      response = await request(refreshedSession.access_token);
+      const refreshedAccessToken = await refreshMailAccessToken();
+      response = await request(refreshedAccessToken);
     }
 
     const raw = await response.text();
