@@ -245,7 +245,7 @@ const GestionZones = () => {
                   Assigner une zone
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-h-[90dvh] overflow-y-auto">
+              <DialogContent className="max-h-[90dvh] overscroll-contain overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{editingAssignment ? "Modifier l'assignation" : "Assigner une zone"}</DialogTitle>
                 </DialogHeader>
