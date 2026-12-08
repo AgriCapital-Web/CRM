@@ -179,6 +179,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [folders, setFolders] = useState<any[]>([]);
   const [messages, setMessages] = useState<MailItem[]>([]);
   const [messageDetail, setMessageDetail] = useState<MailDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const openMessageRequestRef = useRef(0);
   const [selectedUid, setSelectedUid] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
@@ -423,13 +425,26 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, []);
 
   const openMessage = async (item: MailItem) => {
+    const requestId = ++openMessageRequestRef.current;
     setSelectedUid(item.uid);
+    // Afficher immédiatement l'en-tête du message, sans attendre la récupération IMAP du contenu.
+    setMessageDetail({ uid: item.uid, subject: item.subject || "", from: item.from || "", to: item.to || "", cc: item.cc || "", date: item.date || null, text: item.snippet || "", html: "", attachments: [] });
+    setDetailLoading(true);
     try {
       const result = await api("read", undefined, { mailboxId, folder, uid: String(item.uid) });
+      if (requestId !== openMessageRequestRef.current) return;
       setMessageDetail(result.message);
       setMessages((current) => current.map((m) => m.uid === item.uid ? { ...m, seen: true } : m));
       void loadFolders();
-    } catch (error: any) { toast.error(error.message); }
+    } catch (error: any) {
+      if (requestId === openMessageRequestRef.current) {
+        setMessageDetail(null);
+        setSelectedUid(null);
+        toast.error(error.message);
+      }
+    } finally {
+      if (requestId === openMessageRequestRef.current) setDetailLoading(false);
+    }
   };
 
   const openCompose = async (reply?: MailDetail, mode: "reply" | "all" | "forward" = "reply") => {
@@ -708,7 +723,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
       {messageDetail && <div className="fixed inset-0 z-[55] flex flex-col overflow-y-auto border bg-background p-3 shadow-2xl md:relative md:inset-auto md:col-span-1 md:w-auto md:min-w-0 md:rounded-lg md:border md:p-4 md:shadow-none">
           {messageDetail && <>
-            <div className="mb-2 flex justify-start md:hidden"><Button type="button" size="sm" variant="outline" onClick={() => setMessageDetail(null)}><MoveRight className="mr-2 h-4 w-4"/>Retour à la liste</Button></div><div className="space-y-1"><h2 className="text-lg sm:text-xl font-bold break-words">{messageDetail.subject || "(Sans objet)"}</h2></div>
+            <div className="mb-2 flex justify-start md:hidden"><Button type="button" size="sm" variant="outline" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="mr-2 h-4 w-4"/>Retour à la liste</Button></div><div className="space-y-1"><h2 className="text-lg sm:text-xl font-bold break-words">{messageDetail.subject || "(Sans objet)"}</h2></div>
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
               <div className="min-w-0 space-y-1 text-sm">
                 <p className="break-all"><strong>De :</strong> {messageDetail.from} {[messageDetail.from, messageDetail.to, messageDetail.cc].some(hasExternalAddress) && <Badge variant="outline" className="ml-1">Domaine externe</Badge>}</p>
@@ -725,7 +740,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
                 <Button size="sm" variant="destructive" aria-label="Supprimer" onClick={() => void deleteMessage()}><Trash2 className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Supprimer</span></Button>
               </div>
             </div>
-            <iframe title="Contenu du message" sandbox="" srcDoc={messageDetail.html} className="min-h-[45vh] w-full rounded-lg border bg-white" />
+            <div className="relative min-h-[45vh] w-full overflow-hidden rounded-lg border bg-white">
+              {detailLoading && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/95 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin text-primary" /><span>Chargement du message…</span></div>}
+              {!detailLoading && !messageDetail.html && <div className="p-4 text-sm text-muted-foreground">{messageDetail.text || "Ce message ne contient pas de contenu affichable."}</div>}
+              <iframe title="Contenu du message" sandbox="" srcDoc={messageDetail.html} className="min-h-[45vh] w-full bg-white" />
+            </div>
             {messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.downloadUrl || (a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""); return <div key={i} className="min-w-0 rounded-lg border p-2"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} download={a.filename} target="_blank" rel="noreferrer" className="text-primary"><Download className="h-4 w-4" /></a>}</div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="mt-2 max-h-48 max-w-full rounded object-contain" />}{src && a.contentType.startsWith("audio/") && <audio className="mt-2 w-full" controls src={src} />}{src && a.contentType.startsWith("video/") && <video className="mt-2 max-h-56 w-full rounded" controls src={src} />}{src && a.contentType === "application/pdf" && <iframe title={a.filename} src={src} className="mt-2 h-64 w-full rounded border" />}</div>; })}</div></div>}
           </>}
         </div>}
