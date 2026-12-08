@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import logoAgriCapital from "@/assets/logo-agricapital-v2.png";
 
@@ -33,27 +32,10 @@ const Login = () => {
         setLoginError(error.message || 'Connexion impossible. Réessayez dans quelques instants.');
         return;
       }
-      // Redirection selon rôle
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: profile } = await (supabase as any)
-          .from("profiles")
-          .select("password_change_required")
-          .or(`id.eq.${user.id},user_id.eq.${user.id}`)
-          .limit(1)
-          .maybeSingle();
-        if (profile?.password_change_required === true) {
-          navigate("/change-password-required", { replace: true });
-          return;
-        }
-        const { data: roles } = await (supabase as any)
-          .from("user_roles").select("role").eq("user_id", user.id);
-        const list = (roles || []).map((r: any) => r.role);
-        const isStaff = list.some((r: string) => r !== "user");
-        navigate(isStaff ? "/dashboard" : "/dashboard");
-      } else {
-        navigate("/dashboard");
-      }
+      // La session Supabase est déjà établie par signIn. Ne pas relancer ici
+      // des lectures réseau successives : ProtectedRoute gère les droits et
+      // l'éventuel changement obligatoire du mot de passe après hydratation.
+      navigate("/dashboard", { replace: true });
     } catch {
       setLoginError('Connexion temporairement indisponible. Réessayez dans quelques instants.');
     } finally {
