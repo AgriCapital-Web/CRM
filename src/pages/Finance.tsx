@@ -487,16 +487,38 @@ export default function Finance(){
     }finally{setSaving(false);}
   };
 
-  const deleteEntry=async(item:any)=>{if(!isPdg||!window.confirm("Supprimer définitivement cette entrée financière ?"))return;setSaving(true);const {error}=await (supabase as any).from("finance_transactions").delete().eq("id",item.id);if(error)toast({title:"Suppression impossible",description:error.message,variant:"destructive"});else toast({title:"Entrée supprimée"});await load();setSaving(false);};
-  const deleteAssociateMovement=async(item:any)=>{if(!isPdg||!window.confirm("Supprimer définitivement ce mouvement associé ?"))return;setSaving(true);try{const {error:movementError}=await (supabase as any).from("finance_associate_transactions").delete().eq("id",item.id);if(movementError)throw movementError;if(item.transaction_id){const {error:txError}=await (supabase as any).from("finance_transactions").delete().eq("id",item.transaction_id);if(txError)throw txError;}toast({title:"Mouvement associé supprimé"});await load();}catch(error:any){toast({title:"Suppression incomplète",description:error?.message||"Vérifiez le mouvement.",variant:"destructive"});await load();}finally{setSaving(false);}};
-  const deleteExpense=async(item:any)=>{if(!isPdg||!window.confirm("Supprimer définitivement cette sortie et ses écritures de paiement ?"))return;setSaving(true);try{const {data:payments,error:paymentsError}=await (supabase as any).from("finance_expense_payments").select("transaction_id").eq("expense_id",item.id);if(paymentsError)throw paymentsError;const relatedIds=Array.from(new Set([item.transaction_id,...(payments||[]).map((p:any)=>p.transaction_id)].filter(Boolean)));const {error:expenseError}=await (supabase as any).from("finance_expenses").delete().eq("id",item.id);if(expenseError)throw expenseError;for(const id of relatedIds){const {error:txError}=await (supabase as any).from("finance_transactions").delete().eq("id",id);if(txError)throw txError;}toast({title:"Sortie supprimée"});await load();}catch(error:any){toast({title:"Suppression incomplète",description:error?.message||"Vérifiez les écritures comptables.",variant:"destructive"});await load();}finally{setSaving(false);}};
+  const runFinanceDeletion=async(rpc:string,params:Record<string,unknown>,successTitle:string)=>{
+    setSaving(true);
+    try{
+      const {error}=await (supabase as any).rpc(rpc,params);
+      if(error)throw error;
+      toast({title:successTitle});
+      await load();
+    }catch(error:any){
+      toast({title:"Suppression impossible",description:error?.message||"Aucune modification n'a été appliquée.",variant:"destructive"});
+      await load();
+    }finally{setSaving(false);}
+  };
+
+  const deleteEntry=async(item:any)=>{
+    if(!isPdg||!window.confirm("Supprimer définitivement cette entrée financière ?"))return;
+    await runFinanceDeletion("finance_delete_manual_transaction",{p_transaction_id:item.id},"Entrée supprimée");
+  };
+
+  const deleteAssociateMovement=async(item:any)=>{
+    if(!isPdg||!window.confirm("Supprimer définitivement ce mouvement associé et son écriture liée ?"))return;
+    await runFinanceDeletion("finance_delete_associate_movement",{p_movement_id:item.id},"Mouvement associé supprimé");
+  };
+
+  const deleteExpense=async(item:any)=>{
+    if(!isPdg||!window.confirm("Supprimer définitivement cette sortie et ses écritures de paiement ?"))return;
+    await runFinanceDeletion("finance_delete_expense",{p_expense_id:item.id},"Sortie supprimée");
+  };
 
   const deletePlannedExpense=async(item:any)=>{
     if(!isPdg||item.status!=="unpaid"||Number(item.paid_amount||0)>0)return;
     if(!window.confirm("Supprimer cette dépense à payer ?"))return;
-    setSaving(true);const {error}=await (supabase as any).from("finance_expenses").delete().eq("id",item.id).is("transaction_id",null);
-    if(error)toast({title:"Suppression impossible",description:error.message,variant:"destructive"});else toast({title:"Dépense supprimée"});
-    await load();setSaving(false);
+    await runFinanceDeletion("finance_delete_planned_expense",{p_expense_id:item.id},"Dépense supprimée");
   };
 
   const manualEntryTypes=["financement","pret","don","vente","autre"];
