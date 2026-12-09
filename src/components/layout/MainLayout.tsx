@@ -50,9 +50,9 @@ const MainLayout = ({ children }: MainLayoutProps) => {
 
   const menuItems = [
     { icon: LayoutDashboard, label: "Tableau de bord", path: "/dashboard", permission: PERMISSIONS.VIEW_DASHBOARD },
-    { icon: Users, label: "Leads", path: "/leads", permission: PERMISSIONS.VIEW_LEADS },
+    { icon: Users, label: "Leads & prospect", path: "/leads", permission: PERMISSIONS.VIEW_LEADS },
     { icon: Users, label: "Acquisitions / Clients", path: "/acquisitions", permission: PERMISSIONS.VIEW_CLIENTS },
-    { icon: LandPlot, label: "Propriétaires fonciers", path: "/proprietaires-terres", permission: PERMISSIONS.VIEW_PROPRIETAIRES },
+    { icon: LandPlot, label: "Convention foncière", path: "/proprietaires-terres", permission: PERMISSIONS.VIEW_PROPRIETAIRES },
     { icon: LandPlot, label: "Parcelles", path: "/parcelles", permission: PERMISSIONS.VIEW_PARCELLES },
     { icon: Sprout, label: "Plantations", path: "/plantations", permission: PERMISSIONS.VIEW_PLANTATIONS },
     { icon: Sprout, label: "Opérations techniques", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
@@ -171,16 +171,16 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           </div>
         </div>
         <div className="space-y-0">
-          <Button variant="ghost" title="Profil" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 max-md:justify-center text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
-            <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium max-md:hidden">Profil</span>
+          <Button variant="ghost" title="Mon Espace" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 max-md:justify-center text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
+            <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium max-md:hidden">Mon Espace</span>
           </Button>
           {can("parametres.view") && (
-            <Button variant="ghost" title="Réglages" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 max-md:justify-center text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
-              <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium max-md:hidden">Réglages</span>
+            <Button variant="ghost" title="Paramètres" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 max-md:justify-center text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
+              <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium max-md:hidden">Paramètres</span>
             </Button>
           )}
-          <Button variant="ghost" title="Quitter" className="!h-8 w-full justify-start gap-2 rounded-md px-2 max-md:justify-center text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground" onClick={handleLogout}>
-            <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium max-md:hidden">Quitter</span>
+          <Button variant="ghost" title="Déconnexion" className="!h-8 w-full justify-start gap-2 rounded-md px-2 max-md:justify-center text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground" onClick={handleLogout}>
+            <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium max-md:hidden">Déconnexion</span>
           </Button>
         </div>
         <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version {APP_BUILD_VERSION}</p>
