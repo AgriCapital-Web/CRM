@@ -119,7 +119,8 @@ begin
   if not found then
     raise exception 'La dépense à payer est introuvable.' using errcode='P0002';
   end if;
-  if coalesce(v_status,'')<>'unpaid' or coalesce(v_paid,0)>0 or v_transaction_id is not null then
+  if coalesce(v_status,'')<>'unpaid' or coalesce(v_paid,0)>0 or v_transaction_id is not null
+     or exists(select 1 from public.finance_expense_payments where expense_id=p_expense_id) then
     raise exception 'Seule une dépense non réglée, sans paiement et sans écriture comptable peut être supprimée.' using errcode='22023';
   end if;
 
