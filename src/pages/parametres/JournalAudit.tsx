@@ -210,7 +210,7 @@ export default function JournalAudit() {
               <div><p className="mb-1 text-xs text-muted-foreground">{change.label} · Avant</p><p className="break-words">{valueLabel(change.before)}</p></div>
               <div><p className="mb-1 text-xs text-muted-foreground">{change.label} · Après</p><p className="break-words font-medium">{valueLabel(change.after)}</p></div>
             </div>)}
-          </section> : <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Le détail des anciennes et nouvelles valeurs n'était pas conservé pour cette action historique.</div>}
+          </section> : <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{selected.detail?.audit_log_id ? "La comparaison détaillée n’est pas activée pour cette catégorie de donnée." : "Les anciennes valeurs n’ont pas été conservées pour cette action historique."}</div>}
           {selected.detail?.table_name && <p className="text-xs text-muted-foreground">Élément concerné : {selected.detail.cible || selected.detail.record_id}</p>}
           {canRestoreSelected && <div className="border-t pt-4"><p className="mb-2 text-xs text-muted-foreground">La restauration crée une nouvelle entrée dans l'historique. Elle ne supprime aucune trace antérieure.</p><Button variant="outline" className="w-full sm:w-auto" onClick={() => setRestoreCandidate(selected)}><RotateCcw className="mr-2 h-4 w-4" />Restaurer cette version</Button></div>}
         </div>}
