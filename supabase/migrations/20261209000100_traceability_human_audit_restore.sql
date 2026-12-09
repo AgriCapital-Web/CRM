@@ -486,6 +486,7 @@ declare
   v_id text;
 begin
   if auth.uid() is null
+     or not private.crm_user_has_role_permission(auth.uid(),'parametres.view_audit')
      or not private.crm_user_has_role_permission(auth.uid(),'parametres.restore_audit') then
     raise exception 'Vous ne disposez pas du droit de restauration.' using errcode='42501';
   end if;
