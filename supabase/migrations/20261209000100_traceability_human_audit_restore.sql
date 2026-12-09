@@ -338,6 +338,8 @@ begin
 end;
 $function$;
 
+revoke execute on function public.sync_acquisition_changes_to_client() from public, anon, authenticated;
+revoke execute on function public.sync_client_changes_to_acquisitions() from public, anon, authenticated;
 revoke all on function public.activity_journal_recent(integer) from public, anon;
 revoke all on function public.activity_journal_history(integer,integer,text,text,text,date,date) from public, anon;
 revoke all on function public.activity_journal_restore(uuid) from public, anon;
