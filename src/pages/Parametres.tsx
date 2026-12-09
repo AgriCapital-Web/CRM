@@ -38,7 +38,7 @@ interface TabConfig {
 }
 
 const Parametres = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { can } = usePermissions();
   const defaultTab = searchParams.get('tab') || 'utilisateurs';
 
@@ -65,7 +65,7 @@ const Parametres = () => {
   ];
 
   const visibleTabs = tabs.filter(tab => can(tab.permission));
-  const activeDefault = visibleTabs.find(t => t.value === defaultTab) ? defaultTab : visibleTabs[0]?.value || 'utilisateurs';
+  const activeTab = visibleTabs.find(t => t.value === defaultTab) ? defaultTab : visibleTabs[0]?.value || 'utilisateurs';
 
   return (
     <ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PARAMETRES}>
@@ -75,7 +75,7 @@ const Parametres = () => {
             <h1 className="text-2xl sm:text-3xl font-bold">Paramètres</h1>
           </div>
 
-          <Tabs defaultValue={activeDefault} className="space-y-4">
+          <Tabs value={activeTab} onValueChange={value => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set("tab", value); return next; })} className="space-y-4">
             <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
               <TabsList className="inline-flex flex-nowrap gap-1 h-auto p-1 bg-muted/50 min-w-max">
                 {visibleTabs.map(tab => (

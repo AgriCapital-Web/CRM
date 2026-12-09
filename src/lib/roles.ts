@@ -173,6 +173,7 @@ export const PERMISSIONS = {
   MANAGE_ROLES: "roles.manage_permissions",
   MANAGE_SYSTEM: "parametres.manage_system",
   VIEW_AUDIT: "parametres.view_audit",
+  RESTORE_AUDIT: "parametres.restore_audit",
   VALIDATE_PAYMENTS: "paiements.validate",
   CREATE_ACQUISITION: "clients.create",
   CREATE_BENEFICIAIRE: "beneficiaires.create",
