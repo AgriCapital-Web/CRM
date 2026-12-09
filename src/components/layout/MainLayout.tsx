@@ -48,14 +48,14 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   useGlobalRealtime();
 
   const menuItems = [
-    { icon: LayoutDashboard, label: "Tableau", path: "/dashboard", permission: PERMISSIONS.VIEW_DASHBOARD },
+    { icon: LayoutDashboard, label: "Tableau de bord", path: "/dashboard", permission: PERMISSIONS.VIEW_DASHBOARD },
     { icon: Users, label: "Leads", path: "/leads", permission: PERMISSIONS.VIEW_LEADS },
-    { icon: Users, label: "Acquisition", path: "/acquisitions", permission: PERMISSIONS.VIEW_CLIENTS },
-    { icon: LandPlot, label: "Foncier", path: "/proprietaires-terres", permission: PERMISSIONS.VIEW_PROPRIETAIRES },
+    { icon: Users, label: "Acquisitions / Clients", path: "/acquisitions", permission: PERMISSIONS.VIEW_CLIENTS },
+    { icon: LandPlot, label: "Propriétaires fonciers", path: "/proprietaires-terres", permission: PERMISSIONS.VIEW_PROPRIETAIRES },
     { icon: LandPlot, label: "Parcelles", path: "/parcelles", permission: PERMISSIONS.VIEW_PARCELLES },
     { icon: Sprout, label: "Plantations", path: "/plantations", permission: PERMISSIONS.VIEW_PLANTATIONS },
-    { icon: Sprout, label: "Terrain", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
-    { icon: Wallet, label: can("finance.view") ? "Finance" : "Paie", path: "/finance", permission: "finance.view" as any },
+    { icon: Sprout, label: "Opérations techniques", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
+    { icon: Wallet, label: can("finance.view") ? "Finance & Comptabilité" : "Paie", path: "/finance", permission: "finance.view" as any },
     
     { icon: CreditCard, label: "Paiements", path: "/paiements", permission: PERMISSIONS.VIEW_PAIEMENTS },
     { icon: Receipt, label: "Commissions", path: "/commissions", permission: PERMISSIONS.VIEW_COMMISSIONS },
@@ -63,7 +63,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { icon: Users, label: "Équipes", path: "/parametres?tab=equipes", permission: PERMISSIONS.VIEW_PARAMETRES },
     { icon: Ticket, label: "Support", path: "/support", permission: PERMISSIONS.VIEW_TICKETS },
     { icon: Layers, label: "AgriCapital 360", path: "/connect" },
-    { icon: CloudUpload, label: "Sync", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
+    { icon: CloudUpload, label: "Synchronisation", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
   ];
 
   const visibleMenuItems = menuItems.filter(item => (item.label === "AgriCapital 360"
