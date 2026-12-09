@@ -119,7 +119,7 @@ begin
   if not found then
     raise exception 'La dépense à payer est introuvable.' using errcode='P0002';
   end if;
-  if v_status<>'unpaid' or coalesce(v_paid,0)>0 or v_transaction_id is not null then
+  if coalesce(v_status,'')<>'unpaid' or coalesce(v_paid,0)>0 or v_transaction_id is not null then
     raise exception 'Seule une dépense non réglée, sans paiement et sans écriture comptable peut être supprimée.' using errcode='22023';
   end if;
 
@@ -149,7 +149,7 @@ begin
   if not found then
     raise exception 'L’écriture financière est introuvable.' using errcode='P0002';
   end if;
-  if v_source_type not in ('financement','pret','don','vente','autre') then
+  if coalesce(v_source_type,'') not in ('financement','pret','don','vente','autre') then
     raise exception 'Cette écriture est gérée par un autre module et ne peut pas être supprimée ici.' using errcode='22023';
   end if;
 
