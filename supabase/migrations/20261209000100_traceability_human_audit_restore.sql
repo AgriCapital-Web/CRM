@@ -146,7 +146,7 @@ begin
          select 1 from pg_constraint pc
          join pg_attribute a on a.attrelid=pc.conrelid and a.attnum=any(pc.conkey)
          where pc.conrelid=to_regclass('public.' || quote_ident(v_table))
-           and pc.contype='p' and a.attname='id'
+           and pc.contype='p' and array_length(pc.conkey,1)=1 and a.attname='id'
        )
        and not exists (
          select 1 from pg_trigger t
