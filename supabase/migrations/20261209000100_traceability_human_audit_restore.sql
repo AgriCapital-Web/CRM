@@ -23,6 +23,14 @@ create index if not exists activity_journal_actor_occurred_idx
 create index if not exists activity_journal_module_occurred_idx
   on public.activity_journal (module_label, occurred_at desc);
 
+drop policy if exists activity_journal_audit_read on public.activity_journal;
+create policy activity_journal_audit_read
+  on public.activity_journal
+  for select
+  to authenticated
+  using ((select private.crm_has_role_permission('parametres.view_audit')));
+grant select on public.activity_journal to authenticated;
+
 create or replace function public.activity_journal_capture_audit()
 returns trigger
 language plpgsql
@@ -144,7 +152,12 @@ security definer
 set search_path = ''
 as $function$
   select j.id, j.occurred_at, j.actor_label, j.module_label, j.action_label,
-         j.action_label || ' — ' || j.module_label as summary, j.detail
+         j.action_label || ' — ' || j.module_label as summary,
+         jsonb_strip_nulls(jsonb_build_object(
+           'description', j.detail->>'description',
+           'cible', j.detail->>'cible',
+           'statut', j.detail->>'statut'
+         )) as detail
   from public.activity_journal j
   where j.actor_id is not null
     and auth.uid() is not null
@@ -181,7 +194,7 @@ returns table(
 )
 language plpgsql
 stable
-security definer
+security invoker
 set search_path = ''
 as $function$
 begin
