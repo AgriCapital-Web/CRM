@@ -395,50 +395,17 @@ const GestionPaiements = () => {
         throw new Error(`Le remboursement doit être positif et ne pas dépasser le montant payé disponible (${availableAmount.toLocaleString("fr-FR")} F).`);
       }
 
-      // Create refund record
-      const { data: refundRecord, error: refundError } = await supabase
-        .from('remboursements')
-        .insert({
-          paiement_id: refundPaiementId,
-          client_id: sourceClient.id,
-          montant: amount,
-          motif: refundNotes,
-          mode_remboursement: refundMode,
-          numero_compte: refundNumero,
-          statut: 'en_attente'
-        })
-        .select("id")
-        .single();
+      const { data: refundResult, error } = await (supabase as any).rpc("create_client_refund_request", {
+        p_client_id: sourceClient.id,
+        p_paiement_id: refundPaiementId,
+        p_montant: amount,
+        p_motif: refundNotes,
+        p_mode_remboursement: refundMode,
+        p_numero_compte: refundNumero,
+      });
 
-      if (refundError) throw refundError;
-      if (!refundRecord?.id) throw new Error("Le remboursement n’a pas été confirmé par la base de données.");
-
-      // Ne jamais confirmer le remboursement si le paiement source n'a pas été mis à jour.
-      const { data: updatedPayment, error: updatePaymentError } = await supabase
-        .from('paiements')
-        .update({
-          montant_paye: availableAmount - amount,
-          metadata: {
-            ...sourcePaiement.metadata,
-            remboursement: {
-              montant: amount,
-              date: new Date().toISOString(),
-              notes: refundNotes,
-              mode: refundMode
-            }
-          }
-        })
-        .eq('id', refundPaiementId)
-        .select("id")
-        .maybeSingle();
-
-      if (updatePaymentError || !updatedPayment) {
-        const { error: rollbackError } = await supabase.from('remboursements').delete().eq("id", refundRecord.id);
-        if (rollbackError) {
-          throw new Error(`Le paiement source n’a pas été mis à jour (${updatePaymentError?.message || "aucun enregistrement modifié"}). Le remboursement ${refundRecord.id} n’a pas pu être annulé automatiquement (${rollbackError.message}).`);
-        }
-        throw updatePaymentError || new Error("Le paiement source n’a pas été modifié ; le remboursement incomplet a été annulé.");
-      }
+      if (error) throw error;
+      if (!refundResult?.refund_id) throw new Error("La demande de remboursement n'a pas été confirmée par la base de données.");
 
       toast({
         title: "Remboursement enregistré",
