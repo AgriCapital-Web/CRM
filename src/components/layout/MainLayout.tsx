@@ -6,6 +6,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { NotificationCenter } from "@/components/common/NotificationCenter";
+import IncomingCallOverlay from "@/components/workspace/IncomingCallOverlay";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import AIAssistant from "@/components/ai/AIAssistant";
@@ -205,6 +206,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         <SheetContent side="left" className="z-[60] h-[100dvh] max-h-[100dvh] w-72 overflow-hidden p-0 pointer-events-auto"><SidebarContent /></SheetContent>
       </Sheet>
 
+      <IncomingCallOverlay />
       <main className="min-w-0 flex-1 overflow-x-hidden pt-14 md:ml-64 md:pt-0 bg-muted/20">
         <header className="sticky top-0 z-30 hidden h-16 items-center gap-3 border-b bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
           <div className="ml-auto flex min-w-0 items-center gap-3">

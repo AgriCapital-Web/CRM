@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, BellRing, CalendarDays, Check, Clock3, Files, Loader2, Mail, MessageCircle, Paperclip, Phone, Plus, Send, ShieldCheck, Users, Video, X } from "lucide-react";
 import { toast } from "sonner";
+import { formatWelcomeName } from "@/lib/utils";
 import InternalCallRoom from "@/components/workspace/InternalCallRoom";
 import PlanificationBudgetaire from "@/pages/PlanificationBudgetaire";
 import TabInsights from "@/components/workspace/TabInsights";
@@ -86,6 +87,8 @@ export default function AgriCapitalConnect() {
   const [callOpen, setCallOpen] = useState(false);
   const [callRoomId, setCallRoomId] = useState("");
   const [incomingCallMode, setIncomingCallMode] = useState(false);
+  const [callPeer, setCallPeer] = useState("");
+  const [callAutoAccept, setCallAutoAccept] = useState(false);
   const [callType, setCallType] = useState<"audio" | "video">("audio");
   const [pushEnabled, setPushEnabled] = useState(false);
   const [meetingTitle, setMeetingTitle] = useState("");
@@ -209,7 +212,8 @@ export default function AgriCapitalConnect() {
     if (!conversation) return "Conversation";
     if (conversation.conversation_type === "direct") {
       const otherId = (conversation.participant_profile_ids || []).find((id) => id !== profileId);
-      return staff.find((person) => person.id === otherId)?.nom_complet || conversation.title || "Conversation privée";
+      const other = staff.find((person) => person.id === otherId)?.nom_complet;
+      return other ? formatWelcomeName(other) : conversation.title || "Conversation privée";
     }
     return conversation.title || (conversation.conversation_type === "group" ? "Groupe d'équipe" : "Canal interne");
   }, [profileId, staff]);
@@ -218,16 +222,17 @@ export default function AgriCapitalConnect() {
 
   useEffect(() => {
     const openIncomingCall = (event: Event) => {
-      const detail = (event as CustomEvent<{ roomId?: string; conversationId?: string; callType?: "audio" | "video" }>).detail || {};
+      const detail = (event as CustomEvent<{ roomId?: string; conversationId?: string; callType?: "audio" | "video"; callerName?: string; accepted?: boolean }>).detail || {};
       if (!detail.roomId) return;
       setTab("messages");
       if (detail.conversationId) setSelected(detail.conversationId);
       setCallRoomId(detail.roomId);
       setCallType(detail.callType === "video" ? "video" : "audio");
       setIncomingCallMode(true);
+      setCallPeer(detail.callerName || "");
+      setCallAutoAccept(Boolean(detail.accepted));
       setCallOpen(true);
     };
-    window.addEventListener("agricapital:incoming-call", openIncomingCall);
     const roomId = searchParams.get("call_room_id");
     const conversationId = searchParams.get("conversation");
     const requestedCallType = searchParams.get("call_type");
@@ -236,9 +241,11 @@ export default function AgriCapitalConnect() {
       setCallRoomId(roomId);
       setCallType(requestedCallType === "video" ? "video" : "audio");
       setIncomingCallMode(true);
+      setCallPeer(searchParams.get("caller") || "");
+      setCallAutoAccept(searchParams.get("accepted") === "1");
       setCallOpen(true);
     }
-    return () => window.removeEventListener("agricapital:incoming-call", openIncomingCall);
+    void openIncomingCall;
   }, [searchParams]);
 
   // Une notification interne peut ouvrir directement une discussion existante.
@@ -312,7 +319,7 @@ export default function AgriCapitalConnect() {
     const roomToken = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
     const { error } = await (supabase as any).from("internal_messages").insert({ conversation_id: selected, sender_profile_id: profileId, body: `Appel AgriCapital ${type === "video" ? "vidéo" : "audio"} — AGRICAPITAL_CALL_ROOM:${roomToken} AGRICAPITAL_CALL_TYPE:${type}` });
     if (error) { console.error(error); toast.error("L’invitation à l’appel n’a pas pu être envoyée."); return; }
-    setCallType(type); setIncomingCallMode(false); setCallRoomId(roomToken); setCallOpen(true); await loadMessages(selected);
+    setCallType(type); setIncomingCallMode(false); setCallAutoAccept(false); setCallPeer(conversationLabel(selectedConversation)); setCallRoomId(roomToken); setCallOpen(true); await loadMessages(selected);
   };
 
   const enablePushNotifications = async () => {
@@ -441,7 +448,7 @@ export default function AgriCapitalConnect() {
   const active = meetingMembers.includes(s.id);
   return <button key={s.id} type="button" aria-pressed={active} onClick={() => setMeetingMembers(current => active ? current.filter(id => id !== s.id) : [...current, s.id])} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "bg-primary/10 text-foreground" : "hover:bg-muted/70"}`}><span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">{s.nom_complet.split(/\\s+/).map((part: string) => part[0]).slice(0,2).join("").toUpperCase()}{active && <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background"><Check className="h-3 w-3" /></span>}</span><span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.nom_complet}</span></button>;
 })}</div><div className="space-y-1"><Label>Co-hôtes de la réunion</Label><div className="max-h-32 space-y-1 overflow-y-auto rounded-lg border p-2">{staff.filter(s => s.id !== profileId).map(s => <label key={s.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"><input type="checkbox" checked={meetingCoHosts.includes(s.id)} disabled={!canManageParticipants} onChange={e => setMeetingCoHosts(current => e.target.checked ? [...current, s.id] : current.filter(id => id !== s.id))} /><span className="truncate">{s.nom_complet}</span></label>)}</div><p className="text-xs text-muted-foreground">Un co-hôte peut gérer les micros et les caméras des participants.</p></div></div><Button className="w-full" onClick={() => void createMeeting()} disabled={!canCreateMeetings}>Enregistrer la réunion</Button></div></DialogContent></Dialog></TabsContent>
-            <TabsContent value="messages" className="mt-3 min-w-0 space-y-3"><TabInsights mode="messages" />
+            <TabsContent value="messages" className="mt-3 min-w-0 space-y-3">
               <div className="grid min-w-0 gap-2 sm:gap-3 lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)]">
                 <Card className={selected ? "hidden min-w-0 lg:flex lg:flex-col" : "flex min-w-0 flex-col"}>
                   <CardHeader className="space-y-3 p-3 sm:p-4"><div className="flex items-center justify-between gap-2"><CardTitle className="text-sm font-semibold sm:text-base">Messages</CardTitle><Dialog open={createOpen} onOpenChange={setCreateOpen}><DialogTrigger asChild><Button size="icon" variant="outline" aria-label="Nouvelle conversation" disabled={!canSendMessages}><Plus className="h-4 w-4" /></Button></DialogTrigger><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Nouvelle conversation</DialogTitle></DialogHeader><div className="space-y-3"><div className="space-y-1"><Label>Type</Label><Select value={newKind} onValueChange={(v: any) => setNewKind(v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="direct">Privée</SelectItem><SelectItem value="group">Groupe</SelectItem><SelectItem value="channel">Canal d'équipe</SelectItem></SelectContent></Select></div>{newKind !== "direct" && <div className="space-y-1"><Label>Nom du groupe / canal</Label><Input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Ex. Direction, Terrain, Finance" /> </div>}{newKind !== "direct" && <div className="space-y-1"><Label>Inviter selon les rôles</Label><div className="grid min-w-0 grid-cols-2 gap-1.5 rounded-lg border p-2 sm:grid-cols-3">{staffRoles.map(role => <label key={role.code} className="flex min-w-0 items-start gap-2 rounded-md border px-2 py-1.5 text-xs leading-tight"><input type="checkbox" checked={newRoles.includes(role.code)} disabled={!canManageParticipants} onChange={e => setNewRoles(current => e.target.checked ? [...current, role.code] : current.filter(code => code !== role.code))} />{role.nom}</label>)}</div><Button type="button" size="sm" variant="outline" disabled={!canManageParticipants} onClick={() => setNewMembers(staff.filter(person => person.id !== profileId).map(person => person.id))}>Ajouter tous les collaborateurs actifs</Button><p className="text-xs text-muted-foreground">Tous les membres des rôles cochés seront inclus automatiquement.</p></div>}{newKind !== "direct" && <div className="space-y-1"><Label>Ajouter une équipe</Label><div className="max-h-32 space-y-1 overflow-y-auto rounded-lg border p-2">{staffTeams.map(team => <label key={team.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"><input type="checkbox" checked={newTeams.includes(team.id)} disabled={!canManageParticipants} onChange={e => setNewTeams(current => e.target.checked ? [...current, team.id] : current.filter(id => id !== team.id))} />{team.nom}<span className="ml-auto text-xs text-muted-foreground">{(team.member_profile_ids || []).length} membre(s)</span></label>)}</div></div>}<div className="space-y-2"><Label>Inviter des collaborateurs</Label><Input disabled={!canManageParticipants} value={newMemberSearch} onChange={e => setNewMemberSearch(e.target.value)} placeholder="Rechercher un collaborateur…" aria-label="Rechercher un collaborateur à ajouter" /><p className="text-xs text-muted-foreground">{newMembers.length} collaborateur(s) sélectionné(s)</p><div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border p-1.5">{staff.filter(s => s.id !== profileId && s.nom_complet.toLocaleLowerCase("fr-FR").includes(newMemberSearch.trim().toLocaleLowerCase("fr-FR"))).map(s => {
@@ -454,7 +461,7 @@ export default function AgriCapitalConnect() {
                 <Card className={`min-h-[min(72dvh,720px)] min-w-0 flex-col overflow-hidden border shadow-sm ${selected ? "flex" : "hidden lg:flex"}`}>
                   <CardHeader className="shrink-0 border-b p-2.5 sm:p-3"><div className="flex min-w-0 items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 lg:hidden" onClick={() => setSelected("")} aria-label="Retour aux conversations"><ArrowLeft className="h-4 w-4" /></Button><div className="min-w-0"><CardTitle className="truncate text-sm sm:text-base">{selected ? conversationLabel(selectedConversation) : "Sélectionnez une conversation"}</CardTitle><p className="truncate text-[11px] text-muted-foreground">{selectedConversation?.conversation_type === "group" ? "Groupe" : selectedConversation?.conversation_type === "channel" ? "Canal" : selected ? "Discussion privée" : "Vos échanges internes"}</p></div></div><div className="flex shrink-0 gap-1"><Button variant="outline" size="sm" className="gap-1" onClick={() => void startCall("audio")} disabled={!selected || !canSendMessages}><Phone className="h-4 w-4" /><span className="hidden sm:inline">Audio</span></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => void startCall("video")} disabled={!selected || !canSendMessages}><Video className="h-4 w-4" /><span className="hidden sm:inline">Vidéo</span></Button><Button variant="ghost" size="icon" className="h-9 w-9" title={pushEnabled ? "Notifications activées sur cet appareil" : "Activer les notifications Push"} aria-label="Activer les notifications Push" onClick={() => void enablePushNotifications()}><BellRing className={`h-4 w-4 ${pushEnabled ? "text-emerald-600" : ""}`} /></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => { setSelected(""); changeTab("activities"); }}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">Réunions</span></Button></div></div></CardHeader>
                   <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-2.5 sm:p-3">
-                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 pb-3">{messages.map(m => <div key={m.id} className={`flex ${m.sender_profile_id === profileId ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] min-w-0 rounded-2xl px-3 py-2 ${m.sender_profile_id === profileId ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{m.sender_profile_id !== profileId && <p className="mb-1 text-[11px] font-semibold opacity-80">{staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"}</p>}<div className="whitespace-pre-wrap break-words text-sm">{(() => { const room = m.body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1]; const type = m.body.match(/AGRICAPITAL_CALL_TYPE:(audio|video)/)?.[1] === "video" ? "video" : "audio"; return room ? <><span>Appel AgriCapital {type === "video" ? "vidéo" : "audio"}</span><Button type="button" size="sm" variant="secondary" className="mt-2 block" onClick={() => { setCallType(type); setIncomingCallMode(true); setCallRoomId(room); setCallOpen(true); }}>Rejoindre l’appel {type === "video" ? "vidéo" : "audio"}</Button></> : m.body.replace(/https:\/\/meet\.jit\.si\/[^\s]+/g, "Ancien lien d’appel externe."); })()}</div>{(messageAttachments[m.id] || []).map(a => <div key={a.id} className="mt-2 min-w-0 max-w-full">
+                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 pb-3">{messages.map(m => <div key={m.id} className={`flex ${m.sender_profile_id === profileId ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] min-w-0 rounded-2xl px-3 py-2 ${m.sender_profile_id === profileId ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{m.sender_profile_id !== profileId && <p className="mb-1 text-[11px] font-semibold opacity-80">{staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"}</p>}<div className="whitespace-pre-wrap break-words text-sm">{(() => { const room = m.body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1]; const type = m.body.match(/AGRICAPITAL_CALL_TYPE:(audio|video)/)?.[1] === "video" ? "video" : "audio"; const mine = m.sender_profile_id === profileId; const sender = formatWelcomeName(staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"); return room ? <span className="flex items-center gap-2">{type === "video" ? <Video className="h-4 w-4 shrink-0" /> : <Phone className="h-4 w-4 shrink-0" />}<span>{mine ? "Appel " + (type === "video" ? "vidéo" : "audio") + " sortant" : "Appel " + (type === "video" ? "vidéo" : "audio") + " de " + sender}</span>{!mine && Date.now() - new Date(m.created_at).getTime() < 120000 && <Button type="button" size="sm" variant="secondary" onClick={() => { setCallType(type); setIncomingCallMode(true); setCallPeer(sender); setCallAutoAccept(true); setCallRoomId(room); setCallOpen(true); }}>Rejoindre</Button>}</span> : m.body.replace(/https:\/\/meet\.jit\.si\/[^\s]+/g, "Ancien lien d’appel externe."); })()}</div>{(messageAttachments[m.id] || []).map(a => <div key={a.id} className="mt-2 min-w-0 max-w-full">
   {!a.url ? <p className="text-xs">{a.file_name}</p> :
     a.mime_type?.startsWith("image/") ? <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.file_name} loading="lazy" className="max-h-48 max-w-full rounded-lg object-contain" /></a> :
     a.mime_type?.startsWith("video/") ? <video src={a.url} controls playsInline className="max-h-56 w-full max-w-sm rounded-lg" /> :
@@ -475,7 +482,7 @@ export default function AgriCapitalConnect() {
             <TabsContent value="rh" className="mt-3 min-w-0 space-y-3"><TabInsights mode="rh" /><WorkspacePeople360 embedded /></TabsContent>
           </Tabs>
         </main>
-        <Dialog open={callOpen} onOpenChange={open => { setCallOpen(open); if (!open) { setCallRoomId(""); setIncomingCallMode(false); } }}><DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto overscroll-contain"><DialogHeader><DialogTitle>{incomingCallMode ? "Appel entrant — AgriCapital" : "Appel audio/vidéo AgriCapital"}</DialogTitle></DialogHeader>{callOpen && callRoomId && profileId && <InternalCallRoom roomId={callRoomId} profileId={profileId}  incomingCallInitially={incomingCallMode} callType={callType} onClose={() => { setCallOpen(false); setCallRoomId(""); setIncomingCallMode(false); }} />}</DialogContent></Dialog>
+        <Dialog open={callOpen} onOpenChange={open => { setCallOpen(open); if (!open) { setCallRoomId(""); setIncomingCallMode(false); } }}><DialogContent className="h-[100dvh] w-screen max-w-none overflow-y-auto overscroll-contain rounded-none p-3 sm:h-auto sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-lg sm:p-6"><DialogHeader><DialogTitle>{incomingCallMode ? "Appel de " + (callPeer || "collaborateur") : "Appel vers " + (callPeer || "collaborateur")}</DialogTitle></DialogHeader>{callOpen && callRoomId && profileId && <InternalCallRoom roomId={callRoomId} profileId={profileId} role={incomingCallMode ? "callee" : "caller"} peerName={callPeer} autoAccept={callAutoAccept} incomingCallInitially={incomingCallMode} callType={callType} onClose={() => { setCallOpen(false); setCallRoomId(""); setIncomingCallMode(false); }} />}</DialogContent></Dialog>
       </MainLayout>
     </ProtectedRoute>
   );

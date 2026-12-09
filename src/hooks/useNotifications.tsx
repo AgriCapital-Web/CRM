@@ -95,7 +95,7 @@ export const useNotifications = () => {
             const data = newNotification.data || {};
             if (data.call_room_id) {
               window.dispatchEvent(new CustomEvent("agricapital:incoming-call", {
-                detail: { roomId: data.call_room_id, conversationId: data.conversation_id },
+                detail: { roomId: data.call_room_id, conversationId: data.conversation_id, callType: data.call_type, callerName: data.caller_name },
               }));
             }
           }
