@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -1088,7 +1088,24 @@ const Dashboard = () => {
   }, [canClients, canLeads, canOwners, canParcelles, canPlantations, canPayments, canFinance, canTechnical, canTickets, canCommissions, canPortfolios, canCommercialTeamPerformance, canTechnicalTeamPerformance]);
 
   useEffect(() => { void fetchStats(false); }, [fetchStats]);
-  const refreshSilently = useCallback(() => { void fetchStats(true); }, [fetchStats]);
+  const lastRealtimeRefresh = useRef(0);
+  const realtimeRefreshTimer = useRef<number | null>(null);
+  const refreshSilently = useCallback(() => {
+    // Quinze abonnements Realtime alimentent ce tableau de bord.
+    // Regrouper les rafales d'événements évite de relancer 28 requêtes à chaque écriture.
+    if (realtimeRefreshTimer.current !== null) return;
+    const elapsed = Date.now() - lastRealtimeRefresh.current;
+    const delay = Math.max(1200, 15000 - elapsed);
+    realtimeRefreshTimer.current = window.setTimeout(() => {
+      realtimeRefreshTimer.current = null;
+      lastRealtimeRefresh.current = Date.now();
+      void fetchStats(true);
+    }, delay);
+  }, [fetchStats]);
+
+  useEffect(() => () => {
+    if (realtimeRefreshTimer.current !== null) window.clearTimeout(realtimeRefreshTimer.current);
+  }, []);
   useRealtime({ table: "clients", onChange: refreshSilently });
   useRealtime({ table: "plantations", onChange: refreshSilently });
   useRealtime({ table: "paiements", onChange: refreshSilently });
