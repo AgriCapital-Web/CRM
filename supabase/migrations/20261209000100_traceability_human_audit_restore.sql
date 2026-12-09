@@ -318,7 +318,7 @@ security definer
 set search_path = ''
 as $function$
   select j.id, j.occurred_at, j.actor_label, j.module_label, j.action_label,
-         j.action_label || ' — ' || j.module_label as summary,
+         j.summary as summary,
          jsonb_strip_nulls(jsonb_build_object(
            'description', j.detail->>'description',
            'cible', j.detail->>'cible',
