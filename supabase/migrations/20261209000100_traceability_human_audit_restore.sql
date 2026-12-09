@@ -47,6 +47,11 @@ create policy activity_journal_audit_read
   );
 grant select on public.activity_journal to authenticated;
 
+-- Les snapshots bruts contiennent des valeurs internes. L'interface consulte
+-- uniquement le journal métier filtré et expurgé.
+drop policy if exists admin_audit_logs_read_by_audit_permission on public.admin_audit_logs;
+revoke select on public.admin_audit_logs from authenticated, anon;
+
 create or replace function public.audit_row_change()
 returns trigger
 language plpgsql
