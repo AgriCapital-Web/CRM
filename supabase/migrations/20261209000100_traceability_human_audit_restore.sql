@@ -208,6 +208,13 @@ begin
 
   v_module := case
     when lower(coalesce(new.entite,'')) like '%client%' or lower(coalesce(new.entite,'')) like '%beneficiaire%' then 'Clients'
+    when lower(coalesce(new.entite,'')) like '%crm_party%' then 'Identités CRM'
+    when lower(coalesce(new.entite,'')) like '%decision_%' then 'Pilotage & décisions'
+    when lower(coalesce(new.entite,'')) like '%strategic_%' then 'Pilotage & stratégie'
+    when lower(coalesce(new.entite,'')) like '%independent_service%' then 'Prestations de services'
+    when lower(coalesce(new.entite,'')) like '%acremap%' then 'Foncier & géomatique'
+    when lower(coalesce(new.entite,'')) like '%district%' or lower(coalesce(new.entite,'')) like '%region%' or lower(coalesce(new.entite,'')) like '%departement%' or lower(coalesce(new.entite,'')) like '%sous_prefecture%' or lower(coalesce(new.entite,'')) like '%campement%' then 'Référentiel géographique'
+    when lower(coalesce(new.entite,'')) like '%referentiel%' or lower(coalesce(new.entite,'')) like '%configuration%' then 'Administration'
     when lower(coalesce(new.entite,'')) like '%lead%' or lower(coalesce(new.entite,'')) like '%prospect%' then 'Prospection'
     when lower(coalesce(new.entite,'')) like '%plantation%' or lower(coalesce(new.entite,'')) like '%intervention%' then 'Plantations & suivi technique'
     when lower(coalesce(new.entite,'')) like '%parcelle%' or lower(coalesce(new.entite,'')) like '%proprietaire%' or lower(coalesce(new.entite,'')) like '%convention%' then 'Foncier'
@@ -223,8 +230,11 @@ begin
     when lower(coalesce(new.action,'')) in ('update','edit') or lower(coalesce(new.action,'')) like '%modification%' then 'Modification'
     when lower(coalesce(new.action,'')) in ('delete','remove') or lower(coalesce(new.action,'')) like '%suppression%' then 'Suppression'
     when lower(coalesce(new.action,'')) in ('restore','restauration') or lower(coalesce(new.action,'')) like '%restaur%' then 'Restauration'
-    when lower(coalesce(new.action,'')) like '%validation%' or lower(coalesce(new.action,'')) like '%approbation%' then 'Validation'
-    when lower(coalesce(new.action,'')) like '%reject%' or lower(coalesce(new.action,'')) like '%rejet%' then 'Rejet'
+    when lower(coalesce(new.action,'')) in ('approve','approved','validate','validated') or lower(coalesce(new.action,'')) like '%validation%' or lower(coalesce(new.action,'')) like '%approbation%' then 'Validation'
+    when lower(coalesce(new.action,'')) in ('reject','rejected') or lower(coalesce(new.action,'')) like '%rejet%' then 'Rejet'
+    when lower(coalesce(new.action,'')) in ('assign','assigned') then 'Affectation'
+    when lower(coalesce(new.action,'')) in ('archive','archived') then 'Archivage'
+    when lower(coalesce(new.action,'')) in ('pay','paid','payment') then 'Paiement'
     else initcap(replace(coalesce(new.action,'Action réalisée'),'_',' '))
   end;
 
