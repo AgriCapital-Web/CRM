@@ -45,7 +45,7 @@ declare
     'fichier_piece_verso_url','photo_profil_url','numero_compte',
     'nom_titulaire_compte','bank_account','iban','bic','password',
     'password_hash','token','secret','metadata','offre_snapshot',
-    'paiement_personnalise','ip_address','user_agent'
+    'paiement_personnalise','ip_address','user_agent','district_id','region_id','departement_id','sous_prefecture_id'
   ];
 begin
   -- Les écritures sans identité utilisateur restent conservées dans admin_audit_logs,
@@ -230,7 +230,7 @@ declare
   v_allowed text[] := array[
     'civilite','prenoms','nom_complet','nom','date_naissance','lieu_naissance',
     'statut_marital','telephone','whatsapp','email','domicile','domicile_residence',
-    'district_id','region_id','departement_id','sous_prefecture_id','localite',
+    'localite',
     'nationalite','profession','nom_pere','nom_mere','contact_urgence_nom',
     'contact_urgence_telephone','telephone_indicatif','telephone_local',
     'whatsapp_indicatif','whatsapp_local','telephone_secondaire',
@@ -330,3 +330,5 @@ revoke all on function public.activity_journal_restore(uuid) from public, anon;
 grant execute on function public.activity_journal_recent(integer) to authenticated;
 grant execute on function public.activity_journal_history(integer,integer,text,text,text,date,date) to authenticated;
 grant execute on function public.activity_journal_restore(uuid) to authenticated;
+
+notify pgrst, 'reload schema';
