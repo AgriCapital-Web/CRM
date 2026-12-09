@@ -448,26 +448,17 @@ set search_path = ''
 as $function$
 declare
   v_audit public.admin_audit_logs%rowtype;
+  v_table text;
+  v_allowed text[];
   v_current jsonb;
-  v_after jsonb;
   v_before jsonb;
+  v_after jsonb;
+  v_new_record jsonb;
   v_actor_label text;
   v_key text;
   v_set_clause text;
   v_fields text[] := array[]::text[];
-  v_allowed text[] := array[
-    'civilite','prenoms','nom_complet','nom','date_naissance','lieu_naissance',
-    'statut_marital','telephone','whatsapp','email','domicile','domicile_residence',
-    'localite',
-    'nationalite','profession','nom_pere','nom_mere','contact_urgence_nom',
-    'contact_urgence_telephone','telephone_indicatif','telephone_local',
-    'whatsapp_indicatif','whatsapp_local','telephone_secondaire',
-    'telephone_secondaire_indicatif','telephone_secondaire_local',
-    'type_personne','denomination_sociale','nature_organisation_code',
-    'forme_juridique_code','numero_enregistrement','nombre_membres',
-    'responsable_legal_nom','responsable_legal_prenoms','responsable_legal_telephone'
-  ];
-  v_new_record jsonb;
+  v_id text;
 begin
   if auth.uid() is null
      or not private.crm_user_has_role_permission(auth.uid(),'parametres.restore_audit') then
@@ -479,24 +470,114 @@ begin
   join public.admin_audit_logs a on a.id::text = j.detail->>'audit_log_id'
   where j.id = p_journal_id
     and j.actor_id is not null
-    and j.detail->>'table_name' = 'clients'
     and j.action_label = 'Modification'
   limit 1;
 
-  if not found or v_audit.entite <> 'clients' or lower(coalesce(v_audit.action,'')) <> 'update' then
+  if not found or lower(coalesce(v_audit.action,'')) <> 'update' then
     raise exception 'Cette version ne peut pas être restaurée.' using errcode='22023';
   end if;
 
+  v_table := v_audit.entite;
+  v_id := v_audit.entite_id;
   v_before := coalesce(v_audit.ancienne_valeur, '{}'::jsonb);
   v_after := coalesce(v_audit.nouvelle_valeur, '{}'::jsonb);
 
-  select to_jsonb(c) into v_current
-  from public.clients c
-  where c.id::text = v_audit.entite_id
-  for update;
+  -- Liste blanche par entité : aucune donnée financière, pièce justificative,
+  -- relation contractuelle ou autorisation d'accès n'est restaurée ici.
+  case v_table
+    when 'clients' then
+      v_allowed := array[
+        'civilite','prenoms','nom_complet','nom','date_naissance','lieu_naissance',
+        'statut_marital','telephone','whatsapp','email','domicile','domicile_residence',
+        'localite','nationalite','profession','nom_pere','nom_mere',
+        'contact_urgence_nom','contact_urgence_telephone','telephone_indicatif',
+        'telephone_local','whatsapp_indicatif','whatsapp_local','telephone_secondaire',
+        'telephone_secondaire_indicatif','telephone_secondaire_local',
+        'type_personne','denomination_sociale','nature_organisation_code',
+        'forme_juridique_code','numero_enregistrement','nombre_membres',
+        'responsable_legal_nom','responsable_legal_prenoms','responsable_legal_telephone'
+      ];
+    when 'leads' then
+      v_allowed := array[
+        'civilite','nom','prenoms','nom_complet','telephone','whatsapp','email',
+        'region_residence','est_diaspora','pays_diaspora','dispose_terrain',
+        'superficie_disponible_ha','superficie_a_valoriser_ha','superficie_souhaitee_ha',
+        'delai_demarrage','date_contact_souhaitee','creneau_prefere','mode_contact_prefere',
+        'commentaire','statut','source','prochaine_relance_at','campement_quartier',
+        'type_lead','offre_code','formule_code','lieu_residence','localite',
+        'telephone_secondaire','telephone_principal_whatsapp','telephone_secondaire_whatsapp',
+        'telephone_secondaire_indicatif','telephone_secondaire_local','type_personne',
+        'denomination_sociale','nature_organisation_code','forme_juridique_code',
+        'numero_enregistrement','nombre_membres','responsable_legal_nom',
+        'responsable_legal_prenoms','responsable_legal_telephone'
+      ];
+    when 'prospects' then
+      v_allowed := array[
+        'nom','prenoms','civilite','telephone','whatsapp','email','region_residence',
+        'campement_quartier','type_lead','offre_code','formule_code','dispose_terrain',
+        'superficie_disponible_ha','superficie_a_valoriser_ha','superficie_souhaitee_ha',
+        'delai_demarrage','date_contact_souhaitee','creneau_prefere','mode_contact_prefere',
+        'statut','source','commentaire','lieu_residence','localite','telephone_secondaire',
+        'telephone_principal_whatsapp','telephone_secondaire_whatsapp',
+        'telephone_secondaire_indicatif','telephone_secondaire_local','nom_complet',
+        'type_personne','denomination_sociale','nature_organisation_code',
+        'forme_juridique_code','numero_enregistrement','nombre_membres',
+        'responsable_legal_nom','responsable_legal_prenoms','responsable_legal_telephone'
+      ];
+    when 'proprietaires_terres' then
+      v_allowed := array[
+        'civilite','nom','prenoms','nom_complet','date_naissance','lieu_naissance',
+        'telephone','whatsapp','email','village','type_proprietaire','nom_pere',
+        'nom_mere','denomination_sociale','numero_enregistrement','nombre_membres',
+        'nom_representant','statut_foncier','reference_cadastrale','limites_nord',
+        'limites_sud','limites_est','limites_ouest','servitudes','notes',
+        'co_titulaire_nom','co_titulaire_lien','co_titulaire_telephone',
+        'telephone_indicatif','telephone_local','whatsapp_indicatif','whatsapp_local',
+        'lieu_residence','type_personne','nature_organisation_code',
+        'forme_juridique_code','responsable_legal_nom','responsable_legal_prenoms',
+        'responsable_legal_telephone'
+      ];
+    when 'parcelles' then
+      v_allowed := array[
+        'nom','village','localisation_gps_lat','localisation_gps_lng',
+        'polygone_gps','statut','notes','code_parc','mode_surface','village_id'
+      ];
+    when 'plantations' then
+      v_allowed := array[
+        'nom','nom_plantation','densite_plants','date_plantation','date_activation',
+        'variete','age_plants','statut','statut_global','derniere_visite',
+        'prochaine_visite','notes','type_culture','densite_cible',
+        'nombre_plants_prevus','nombre_plants_mis_en_terre','nombre_plants_remplaces',
+        'taux_reussite','surface_reellement_plantee','village_nom','localite',
+        'latitude','longitude','altitude'
+      ];
+    when 'interventions_techniques' then
+      v_allowed := array[
+        'type_intervention','date_intervention','observations','recommandations',
+        'statut','nombre_plants_prevus','nombre_plants_realises',
+        'nombre_plants_remplaces','densite_plants','contenu_client',
+        'surface_reellement_plantee_ha'
+      ];
+    when 'rapports_visites_techniques' then
+      v_allowed := array[
+        'date_visite','type_visite','observations','recommandations','statut',
+        'client_visible','constat','travaux_realises','etat_plantation',
+        'prochaine_intervention','localisation_gps_lat','localisation_gps_lng',
+        'contenu_client'
+      ];
+    when 'lots_hectares' then
+      v_allowed := array[
+        'reference','numero_h','statut','date_attribution','notes',
+        'code_lot','part_type','type_morcellement'
+      ];
+    else
+      raise exception 'La restauration n’est pas activée pour ce type de donnée.' using errcode='22023';
+  end case;
 
+  execute format('select to_jsonb(t) from public.%I t where t.id::text = $1 for update', v_table)
+    into v_current using v_id;
   if v_current is null then
-    raise exception 'La fiche client concernée n’existe plus.' using errcode='P0002';
+    raise exception 'L’élément concerné n’existe plus.' using errcode='P0002';
   end if;
 
   foreach v_key in array v_allowed loop
@@ -504,7 +585,7 @@ begin
        and v_after ? v_key
        and v_before->v_key is distinct from v_after->v_key then
       if v_current->v_key is distinct from v_after->v_key then
-        raise exception 'La fiche a été modifiée depuis cette version. Rechargez l’historique avant de restaurer.' using errcode='40001';
+        raise exception 'Cet élément a été modifié depuis cette version. Actualisez l’historique avant de restaurer.' using errcode='40001';
       end if;
       v_fields := array_append(v_fields, v_key);
     end if;
@@ -514,18 +595,30 @@ begin
     raise exception 'Aucun champ autorisé à restaurer dans cette version.' using errcode='22023';
   end if;
 
-  select string_agg(format('%I = (jsonb_populate_record(NULL::public.clients, $1)).%I', f, f), ', ')
-    into v_set_clause
+  select string_agg(
+    format('%I = (jsonb_populate_record(NULL::public.%I, $1)).%I', f, v_table, f),
+    ', '
+  ) into v_set_clause
   from unnest(v_fields) as f;
 
-  execute format(
-    'update public.clients set %s, updated_by = $2, updated_at = now() where id::text = $3',
-    v_set_clause
-  ) using v_before, auth.uid(), v_audit.entite_id;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name=v_table and column_name='updated_by'
+  ) then
+    v_set_clause := v_set_clause || ', updated_by = $2';
+  end if;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name=v_table and column_name='updated_at'
+  ) then
+    v_set_clause := v_set_clause || ', updated_at = now()';
+  end if;
 
-  select to_jsonb(c) into v_new_record
-  from public.clients c
-  where c.id::text = v_audit.entite_id;
+  execute format('update public.%I set %s where id::text = $3', v_table, v_set_clause)
+    using v_before, auth.uid(), v_id;
+
+  execute format('select to_jsonb(t) from public.%I t where t.id::text = $1', v_table)
+    into v_new_record using v_id;
 
   select coalesce(nullif(p.nom_complet,''), 'Utilisateur') into v_actor_label
   from public.profiles p where p.user_id = auth.uid() limit 1;
@@ -534,19 +627,19 @@ begin
   insert into public.admin_audit_logs (
     acteur_user_id, acteur_libelle, action, entite, entite_id,
     ancienne_valeur, nouvelle_valeur, cible_libelle, details, source
-  )
-  values (
-    auth.uid(), v_actor_label, 'restore', 'clients', v_audit.entite_id,
+  ) values (
+    auth.uid(), v_actor_label, 'restore', v_table, v_id,
     v_current, v_new_record,
-    coalesce(nullif(v_new_record->>'nom_complet',''), nullif(v_new_record->>'nom',''), v_audit.entite_id),
-    'Restauration d’une version antérieure de la fiche client',
+    coalesce(nullif(v_new_record->>'nom_complet',''), nullif(v_new_record->>'nom',''), nullif(v_new_record->>'reference',''), v_id),
+    'Restauration d’une version antérieure',
     'app'
   );
 
   return jsonb_build_object(
     'success', true,
-    'message', 'La version antérieure de la fiche client a été restaurée.',
-    'record_id', v_audit.entite_id,
+    'message', 'La version antérieure a été restaurée.',
+    'entity', v_table,
+    'record_id', v_id,
     'restored_fields', to_jsonb(v_fields)
   );
 end;
