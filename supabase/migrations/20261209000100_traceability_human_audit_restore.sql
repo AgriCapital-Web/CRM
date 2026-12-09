@@ -121,9 +121,9 @@ do $audit_triggers$
 declare
   v_table text;
   v_tables text[] := array[
-    'profiles','role_permissions','user_permission_overrides',
+    'profiles','role_permissions','user_permission_overrides','activity_notes','acquisition_lots','acremap_lots','acremap_morcellements','acremap_partages','acremap_voies','beneficiaire_documents','independent_service_proformas',
     'finance_expense_requests','finance_expense_request_approvals','finance_payouts',
-    'finance_personal_budget_allocations','finance_personal_budget_transfers',
+    'finance_associates','finance_personal_budget_allocations','finance_personal_budget_transfers',
     'finance_transaction_budget_allocations','commission_payment_allocations',
     'portefeuilles','portefeuille_versements','portefeuille_versement_lignes',
     'portefeuille_versement_paiements','remboursements','transferts_paiements',
@@ -132,9 +132,9 @@ declare
     'independent_service_items','independent_service_payments',
     'client_contract_adjustment_credits','client_monnaie_mouvements',
     'crm_party_links','crm_party_relationships',
-    'workspace_document_versions','workspace_leave_requests','workspace_objectives',
+    'workspace_document_versions','workspace_leave_requests','workspace_objectives','workspace_reminders','workspace_reporting_lines','workspace_availability',
     'workspace_job_descriptions','strategic_plans','strategic_actions',
-    'decision_approvals','decision_proposal_versions','decision_scenarios',
+    'decision_approvals','decision_proposal_versions','decision_scenarios','decision_access_grants','decision_confidentiality_rules','decision_financing_sources','decision_center_settings',
     'department_budgets','grille_remuneration','configurations_systeme',
     'referentiels_systeme','districts','regions','departements','sous_prefectures',
     'campements','equipe_membres'
