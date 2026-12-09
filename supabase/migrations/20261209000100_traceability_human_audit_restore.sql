@@ -40,6 +40,129 @@ create policy activity_journal_audit_read
   );
 grant select on public.activity_journal to authenticated;
 
+create or replace function public.audit_row_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'public'
+as $function$
+declare
+  v_old jsonb;
+  v_new jsonb;
+  v_id text;
+  v_acteur uuid := auth.uid();
+  v_nom text;
+  v_libelle text;
+  v_row jsonb;
+begin
+  -- Une écriture sans identité authentifiée est une opération système :
+  -- elle ne doit pas être présentée comme une action métier d'un collaborateur.
+  if v_acteur is null then
+    if tg_op = 'DELETE' then return old; end if;
+    return new;
+  end if;
+
+  if tg_op = 'DELETE' then
+    v_row := to_jsonb(old);
+    select coalesce(jsonb_object_agg(key,value),'{}'::jsonb) into v_old
+    from jsonb_each(v_row)
+    where key not in ('created_by','updated_by','created_at','updated_at','password','password_hash','token','secret','ip_address','user_agent','numero_piece','type_piece','fichier_piece_url','fichier_piece_recto_url','fichier_piece_verso_url','photo_profil_url','numero_compte','nom_titulaire_compte','bank_account','iban','bic','metadata')
+      and key !~* '(password|secret|token|api.?key|private.?key|cipher|(^|_)iv($|_)|(^|_)tag($|_)|iban|account|piece|document|file|url|ip_address|user_agent)';
+    v_id := v_old->>'id';
+  elsif tg_op = 'INSERT' then
+    v_row := to_jsonb(new);
+    select coalesce(jsonb_object_agg(key,value),'{}'::jsonb) into v_new
+    from jsonb_each(v_row)
+    where key not in ('created_by','updated_by','created_at','updated_at','password','password_hash','token','secret','ip_address','user_agent','numero_piece','type_piece','fichier_piece_url','fichier_piece_recto_url','fichier_piece_verso_url','photo_profil_url','numero_compte','nom_titulaire_compte','bank_account','iban','bic','metadata')
+      and key !~* '(password|secret|token|api.?key|private.?key|cipher|(^|_)iv($|_)|(^|_)tag($|_)|iban|account|piece|document|file|url|ip_address|user_agent)';
+    v_id := v_new->>'id';
+  else
+    v_row := to_jsonb(old);
+    select coalesce(jsonb_object_agg(key,value),'{}'::jsonb) into v_old
+    from jsonb_each(v_row)
+    where key not in ('created_by','updated_by','created_at','updated_at','password','password_hash','token','secret','ip_address','user_agent','numero_piece','type_piece','fichier_piece_url','fichier_piece_recto_url','fichier_piece_verso_url','photo_profil_url','numero_compte','nom_titulaire_compte','bank_account','iban','bic','metadata')
+      and key !~* '(password|secret|token|api.?key|private.?key|cipher|(^|_)iv($|_)|(^|_)tag($|_)|iban|account|piece|document|file|url|ip_address|user_agent)';
+    v_row := to_jsonb(new);
+    select coalesce(jsonb_object_agg(key,value),'{}'::jsonb) into v_new
+    from jsonb_each(v_row)
+    where key not in ('created_by','updated_by','created_at','updated_at','password','password_hash','token','secret','ip_address','user_agent','numero_piece','type_piece','fichier_piece_url','fichier_piece_recto_url','fichier_piece_verso_url','photo_profil_url','numero_compte','nom_titulaire_compte','bank_account','iban','bic','metadata')
+      and key !~* '(password|secret|token|api.?key|private.?key|cipher|(^|_)iv($|_)|(^|_)tag($|_)|iban|account|piece|document|file|url|ip_address|user_agent)';
+    v_id := v_new->>'id';
+    if v_old = v_new then return new; end if;
+  end if;
+
+  select nom_complet into v_nom from public.profiles where user_id = v_acteur limit 1;
+  v_libelle := coalesce(
+    coalesce(v_new,v_old)->>'nom_complet',
+    coalesce(v_new,v_old)->>'nom',
+    coalesce(v_new,v_old)->>'numero_client',
+    coalesce(v_new,v_old)->>'reference',
+    v_id
+  );
+
+  insert into public.admin_audit_logs (
+    acteur_user_id, acteur_libelle, action, entite, entite_id,
+    ancienne_valeur, nouvelle_valeur, cible_libelle, details, source
+  ) values (
+    v_acteur, v_nom, lower(tg_op), tg_table_name, v_id,
+    v_old, v_new, v_libelle,
+    case tg_op when 'INSERT' then 'Création' when 'UPDATE' then 'Modification' else 'Suppression' end
+      || ' — ' || tg_table_name || ' ' || coalesce(v_libelle,''),
+    'trigger'
+  );
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$function$;
+
+-- Étendre la couverture aux tables métier qui n'avaient pas encore de journal d'audit.
+do $audit_triggers$
+declare
+  v_table text;
+  v_tables text[] := array[
+    'profiles','role_permissions','user_permission_overrides',
+    'finance_expense_requests','finance_expense_request_approvals','finance_payouts',
+    'finance_personal_budget_allocations','finance_personal_budget_transfers',
+    'finance_transaction_budget_allocations','commission_payment_allocations',
+    'portefeuilles','portefeuille_versements','portefeuille_versement_lignes',
+    'portefeuille_versement_paiements','remboursements','transferts_paiements',
+    'paiement_acquisition_allocations','paiements_pi_psi',
+    'independent_service_customers','independent_service_invoices',
+    'independent_service_items','independent_service_payments',
+    'client_contract_adjustment_credits','client_monnaie_mouvements',
+    'crm_party_links','crm_party_relationships',
+    'workspace_document_versions','workspace_leave_requests','workspace_objectives',
+    'workspace_job_descriptions','strategic_plans','strategic_actions',
+    'decision_approvals','decision_proposal_versions','decision_scenarios',
+    'department_budgets','grille_remuneration','configurations_systeme',
+    'referentiels_systeme','districts','regions','departements','sous_prefectures',
+    'campements','equipe_membres'
+  ];
+begin
+  foreach v_table in array v_tables loop
+    if to_regclass('public.' || quote_ident(v_table)) is not null
+       and exists (
+         select 1 from pg_constraint pc
+         join pg_attribute a on a.attrelid=pc.conrelid and a.attnum=any(pc.conkey)
+         where pc.conrelid=to_regclass('public.' || quote_ident(v_table))
+           and pc.contype='p' and a.attname='id'
+       )
+       and not exists (
+         select 1 from pg_trigger t
+         where t.tgrelid=to_regclass('public.' || quote_ident(v_table))
+           and t.tgname='trg_audit_' || v_table
+           and not t.tgisinternal
+       ) then
+      execute format(
+        'create trigger %I after insert or update or delete on public.%I for each row execute function public.audit_row_change()',
+        'trg_audit_' || v_table, v_table
+      );
+    end if;
+  end loop;
+end;
+$audit_triggers$;
+
 create or replace function public.activity_journal_capture_audit()
 returns trigger
 language plpgsql
