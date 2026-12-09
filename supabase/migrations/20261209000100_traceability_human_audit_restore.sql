@@ -36,6 +36,13 @@ create policy activity_journal_audit_read
         select 1 from public.clients c
         where c.id::text = activity_journal.detail->>'client_id'
       )
+      and (
+        activity_journal.detail->>'table_name' = 'clients'
+        or (
+          coalesce(activity_journal.detail->'avant','{}'::jsonb) = '{}'::jsonb
+          and coalesce(activity_journal.detail->'apres','{}'::jsonb) = '{}'::jsonb
+        )
+      )
     )
   );
 grant select on public.activity_journal to authenticated;
@@ -250,7 +257,10 @@ begin
 
   -- Les anciennes/nouvelles valeurs détaillées ne sont exposées que pour les fiches clients.
   -- Les autres modules conservent leur événement, sans divulguer leurs champs sensibles aux lecteurs de l'historique client.
-  if new.entite <> 'clients' then
+  if new.entite not in (
+    'clients','leads','prospects','proprietaires_terres','parcelles','plantations',
+    'interventions_techniques','rapports_visites_techniques','lots_hectares'
+  ) then
     v_before := '{}'::jsonb;
     v_after := '{}'::jsonb;
   end if;
