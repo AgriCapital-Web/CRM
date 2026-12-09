@@ -98,7 +98,7 @@ export default function JournalAudit() {
 
   const canRestoreSelected = !!selected && canRestore &&
     selected.action_label === "Modification" && RESTORABLE_TABLES.has(selected.detail?.table_name || "") &&
-    !!selected.detail?.audit_log_id && changes.length > 0;
+    !!selected.detail?.audit_log_id;
 
   const restore = async () => {
     if (!restoreCandidate || !canRestore) return;
