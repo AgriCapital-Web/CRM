@@ -42,7 +42,7 @@ begin
     raise exception 'Le client est introuvable.' using errcode='P0002';
   end if;
 
-  if v_client.statut <> 'actif' then
+  if coalesce(v_client.statut,'') <> 'actif' then
     raise exception 'Ce client n’est pas actif.' using errcode='22023';
   end if;
   if v_client.type_client = 'beneficiaire_particulier' then
@@ -76,7 +76,7 @@ begin
   if not found then
     raise exception 'Le paiement source n’appartient pas à ce client ou n’existe plus.' using errcode='P0002';
   end if;
-  if v_payment.statut <> 'valide' then
+  if coalesce(v_payment.statut,'') <> 'valide' then
     raise exception 'Seul un paiement validé peut faire l’objet d’un remboursement.' using errcode='22023';
   end if;
 
