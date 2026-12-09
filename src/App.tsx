@@ -111,7 +111,7 @@ const DomainRouter = () => {
       {/* Routes privées : chaque route porte explicitement sa permission métier. */}
       <Route path="/dashboard" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_DASHBOARD}><Dashboard /></ProtectedRoute>} />
       <Route path="/leads" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_LEADS}><Leads view="all" /></ProtectedRoute>} />
-      <Route path="/identites" element={<ProtectedRoute><IdentitesCentrales /></ProtectedRoute>} />
+      <Route path="/identites" element={<ProtectedRoute requiredAnyPermission={["leads.view", "prospects.view", "clients.view", "proprietaires.view"]}><IdentitesCentrales /></ProtectedRoute>} />
       <Route path="/leads-relances" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_LEADS}><RelancesLeadsProspects /></ProtectedRoute>} />
       <Route path="/prospects" element={<Navigate to="/leads" replace />} />
       <Route path="/synchronisation" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_DASHBOARD}><SyncQueue /></ProtectedRoute>} />
@@ -127,7 +127,7 @@ const DomainRouter = () => {
       <Route path="/documents" element={<ProtectedRoute requiredPermission="documents.view"><Documents /></ProtectedRoute>} />
       <Route path="/acquisitions" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><Clients /></ProtectedRoute>} />
       <Route path="/acquisitions/nouveau" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_ACQUISITION}><NouvelleAcquisition /></ProtectedRoute>} />
-      <Route path="/acquisitions/validation" element={<ProtectedRoute><ValidationDossiers /></ProtectedRoute>} />
+      <Route path="/acquisitions/validation" element={<ProtectedRoute requiredAnyPermission={["clients.validate", "acquisitions.validate", "proprietaires.validate"]}><ValidationDossiers /></ProtectedRoute>} />
       <Route path="/acquisitions/prestations-independantes" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES}><PrestationsIndependantes /></ProtectedRoute>} />
       <Route path="/nouvelle-acquisition" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_ACQUISITION}><NouvelleAcquisition /></ProtectedRoute>} />
       
