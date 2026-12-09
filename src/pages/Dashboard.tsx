@@ -85,6 +85,15 @@ const fetchAllDashboardPages = async (query: any, pageSize = 1000) => {
   return { data: rows, error: null };
 };
 
+const runDashboardTasks = async (tasks: Array<() => Promise<any>>, batchSize = 4) => {
+  const results: any[] = [];
+  for (let index = 0; index < tasks.length; index += batchSize) {
+    const batch = tasks.slice(index, index + batchSize);
+    results.push(...await Promise.all(batch.map(task => task())));
+  }
+  return results;
+};
+
 const Dashboard = () => {
   const { profile, userRoles } = useAuth();
   const { can, capabilities } = usePermissions();
@@ -255,91 +264,91 @@ const Dashboard = () => {
         sousPrefecturesRes,
         districtsRes,
         zoneAssignmentsRes
-      ] = await Promise.all([
+      ] = await runDashboardTasks([
         canClients || canTechnical || canPlantations || canCommercialTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant"))
-          : Promise.resolve({ data: [], count: 0 }),
+          ? () => fetchAllDashboardPages((supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant"))
+          : () => Promise.resolve({ data: [], count: 0 }),
         canViewIndependentServiceCustomers
-          ? fetchAllDashboardPages((supabase as any).from("independent_service_customers").select("id").is("archived_at", null))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("independent_service_customers").select("id").is("archived_at", null))
+          : () => Promise.resolve({ data: [] }),
         canViewIndependentServiceProformas
-          ? fetchAllDashboardPages((supabase as any).from("independent_service_proformas").select("id,status,total_amount").is("archived_at", null))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("independent_service_proformas").select("id,status,total_amount").is("archived_at", null))
+          : () => Promise.resolve({ data: [] }),
         canViewIndependentServiceItems
-          ? fetchAllDashboardPages((supabase as any).from("independent_service_items").select("proforma_id,hectares"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("independent_service_items").select("proforma_id,hectares"))
+          : () => Promise.resolve({ data: [] }),
         canClients || canPlantations
-          ? fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by"))
+          : () => Promise.resolve({ data: [] }),
         canPlantations || canTechnical || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("plantations").select("id,id_unique,client_id,parcelle_id,lot_id,role_attribution,acquisition_id,superficie_ha,superficie_activee,surface_reellement_plantee,date_plantation,date_activation,statut_global,created_at,region_id,departement_id,sous_prefecture_id,localite,village_nom,village,alerte_non_paiement,alerte_visite_retard,nombre_plants_prevus,nombre_plants_mis_en_terre,taux_reussite,localisation_gps_lat,localisation_gps_lng,prochaine_visite"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("plantations").select("id,id_unique,client_id,parcelle_id,lot_id,role_attribution,acquisition_id,superficie_ha,superficie_activee,surface_reellement_plantee,date_plantation,date_activation,statut_global,created_at,region_id,departement_id,sous_prefecture_id,localite,village_nom,village,alerte_non_paiement,alerte_visite_retard,nombre_plants_prevus,nombre_plants_mis_en_terre,taux_reussite,localisation_gps_lat,localisation_gps_lng,prochaine_visite"))
+          : () => Promise.resolve({ data: [] }),
         canPayments
-          ? fetchAllDashboardPages((supabase as any).from("paiements").select("id,client_id,plantation_id,montant,montant_paye,statut,date_paiement,date_echeance,type_paiement,mode_paiement,reference,est_paiement_initial,created_at").order("date_paiement", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("paiements").select("id,client_id,plantation_id,montant,montant_paye,statut,date_paiement,date_echeance,type_paiement,mode_paiement,reference,est_paiement_initial,created_at").order("date_paiement", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }))
+          : () => Promise.resolve({ data: [] }),
         canLeads
-          ? fetchAllDashboardPages((supabase as any).from("leads").select("id,statut,created_at,converti_at,prochaine_relance_at,assigned_to,type_lead,etape_pipeline,etape_conversion"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("leads").select("id,statut,created_at,converti_at,prochaine_relance_at,assigned_to,type_lead,etape_pipeline,etape_conversion"))
+          : () => Promise.resolve({ data: [] }),
         canClients
-          ? fetchAllDashboardPages((supabase as any).from("documents_acquisition").select("id,client_id,statut,obligatoire,created_at"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("documents_acquisition").select("id,client_id,statut,obligatoire,created_at"))
+          : () => Promise.resolve({ data: [] }),
         canOwners || canPlantations || canClients
-          ? fetchAllDashboardPages((supabase as any).from("proprietaires_terres").select("id,surface_totale_ha,statut,validation_statut"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("proprietaires_terres").select("id,surface_totale_ha,statut,validation_statut"))
+          : () => Promise.resolve({ data: [] }),
         canParcelles || canPlantations || canClients || canTechnical
-          ? fetchAllDashboardPages((supabase as any).from("parcelles").select("id,proprietaire_id,surface_totale_ha,surface_proprietaire_ha,surface_disponible_ha,surface_attribuee_ha,surface_agricapital_ha,plantation_partagee_activee,convention_id,statut,district_id,region_id,departement_id,sous_prefecture_id,village_id,village"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("parcelles").select("id,proprietaire_id,surface_totale_ha,surface_proprietaire_ha,surface_disponible_ha,surface_attribuee_ha,surface_agricapital_ha,plantation_partagee_activee,convention_id,statut,district_id,region_id,departement_id,sous_prefecture_id,village_id,village"))
+          : () => Promise.resolve({ data: [] }),
         canOwners || canParcelles || canPlantations
-          ? fetchAllDashboardPages((supabase as any).from("conventions_foncieres").select("id,parcelle_id,proprietaire_id,statut,surface_totale_ha,part_proprietaire_ha,part_agricapital_ha"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("conventions_foncieres").select("id,parcelle_id,proprietaire_id,statut,surface_totale_ha,part_proprietaire_ha,part_agricapital_ha"))
+          : () => Promise.resolve({ data: [] }),
         canOwners || canParcelles || canPlantations
-          ? fetchAllDashboardPages((supabase as any).from("lots_hectares").select("id,parcelle_id,convention_id,client_id,surface_ha,surface_attribuee_ha,statut,part_type"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("lots_hectares").select("id,parcelle_id,convention_id,client_id,surface_ha,surface_attribuee_ha,statut,part_type"))
+          : () => Promise.resolve({ data: [] }),
         canPlantations || canClients
-          ? fetchAllDashboardPages((supabase as any).from("beneficiaire_attributions").select("id,client_id,statut,surface_attribuee_ha"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("beneficiaire_attributions").select("id,client_id,statut,surface_attribuee_ha"))
+          : () => Promise.resolve({ data: [] }),
         canTechnical || canPlantations || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("interventions_techniques").select("id,type_intervention,statut,date_intervention,plantation_id,client_id,parcelle_id,agent_technique_id"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("interventions_techniques").select("id,type_intervention,statut,date_intervention,plantation_id,client_id,parcelle_id,agent_technique_id"))
+          : () => Promise.resolve({ data: [] }),
         canTechnical
-          ? fetchAllDashboardPages((supabase as any).from("rapports_visites_techniques").select("id,plantation_id,client_id,date_visite,statut,prochaine_intervention"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("rapports_visites_techniques").select("id,plantation_id,client_id,date_visite,statut,prochaine_intervention"))
+          : () => Promise.resolve({ data: [] }),
         canTickets || canTechnical
-          ? fetchAllDashboardPages((supabase as any).from("tickets_techniques").select("id,plantation_id,client_id,statut,priorite,created_at,date_resolution,assigne_a"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("tickets_techniques").select("id,plantation_id,client_id,statut,priorite,created_at,date_resolution,assigne_a"))
+          : () => Promise.resolve({ data: [] }),
         canCommissions || canFinance
-          ? fetchAllDashboardPages((supabase as any).from("commissions").select("montant_commission,statut"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("commissions").select("montant_commission,statut"))
+          : () => Promise.resolve({ data: [] }),
         canPortfolios || canFinance
-          ? fetchAllDashboardPages((supabase as any).from("portefeuilles").select("solde_commissions,total_gagne,total_verse"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("portefeuilles").select("solde_commissions,total_gagne,total_verse"))
+          : () => Promise.resolve({ data: [] }),
         canPlantations || canClients
-          ? fetchAllDashboardPages((supabase as any).from("regions").select("id,nom"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("regions").select("id,nom"))
+          : () => Promise.resolve({ data: [] }),
         canClients || canPayments
-          ? fetchAllDashboardPages((supabase as any).from("v_monnaie_clients").select("client_id,monnaie_client"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("v_monnaie_clients").select("client_id,monnaie_client"))
+          : () => Promise.resolve({ data: [] }),
         canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("profiles").select("id,user_id,nom_complet,username,poste,departement,district_id,equipe_id,region_id,ville"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("profiles").select("id,user_id,nom_complet,username,poste,departement,district_id,equipe_id,region_id,ville"))
+          : () => Promise.resolve({ data: [] }),
         canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("equipes").select("id,nom,type_equipe,responsable_id,superviseur_id,region_id"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("equipes").select("id,nom,type_equipe,responsable_id,superviseur_id,region_id"))
+          : () => Promise.resolve({ data: [] }),
         canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("equipe_membres").select("equipe_id,profile_id"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("equipe_membres").select("equipe_id,profile_id"))
+          : () => Promise.resolve({ data: [] }),
         canPlantations || canClients || canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("departements").select("id,nom,region_id"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("departements").select("id,nom,region_id"))
+          : () => Promise.resolve({ data: [] }),
         canPlantations || canClients || canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("sous_prefectures").select("id,nom,departement_id"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("sous_prefectures").select("id,nom,departement_id"))
+          : () => Promise.resolve({ data: [] }),
         canPlantations || canClients || canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("districts").select("id,nom"))
-          : Promise.resolve({ data: [] }),
+          ? () => fetchAllDashboardPages((supabase as any).from("districts").select("id,nom"))
+          : () => Promise.resolve({ data: [] }),
         canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? fetchAllDashboardPages((supabase as any).from("zone_assignments").select("user_id,zone_type,zone_id,created_at"))
-          : Promise.resolve({ data: [] })
+          ? () => fetchAllDashboardPages((supabase as any).from("zone_assignments").select("user_id,zone_type,zone_id,created_at"))
+          : () => Promise.resolve({ data: [] })
       ]);
 
       const clients = clientsRes.data || [];
