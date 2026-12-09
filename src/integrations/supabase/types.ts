@@ -875,6 +875,40 @@ export type Database = {
           },
         ]
       }
+      activity_journal: {
+        Row: {
+          action_label: string
+          actor_id: string | null
+          actor_label: string
+          detail: NonNullable<Json>
+          id: string
+          module_label: string
+          occurred_at: string
+          summary: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_label: string
+          actor_id?: string | null
+          actor_label?: string
+          detail?: NonNullable<Json>
+          id?: string
+          module_label?: string
+          occurred_at?: string
+          summary: string
+        }
+        Update: {
+          action_label?: string
+          actor_id?: string | null
+          actor_label?: string
+          detail?: NonNullable<Json>
+          id?: string
+          module_label?: string
+          occurred_at?: string
+          summary?: string
+        }
+        Relationships: []
+      }
       activity_notes: {
         Row: {
           action: string
@@ -1466,6 +1500,149 @@ export type Database = {
           },
           {
             foreignKeyName: "client_account_provision_outbox_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      client_acquisition_change_audit: {
+        Row: {
+          acquisition_id: string | null
+          after_acquisition: Json | null
+          after_client: NonNullable<Json>
+          before_acquisition: Json | null
+          before_client: NonNullable<Json>
+          change_source: string
+          changed_at: string
+          changed_by: string | null
+          changed_fields: string[]
+          client_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquisition_id?: string | null
+          after_acquisition?: Json | null
+          after_client: NonNullable<Json>
+          before_acquisition?: Json | null
+          before_client: NonNullable<Json>
+          change_source?: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_fields?: string[]
+          client_id: string
+          id?: string
+        }
+        Update: {
+          acquisition_id?: string | null
+          after_acquisition?: Json | null
+          after_client?: NonNullable<Json>
+          before_acquisition?: Json | null
+          before_client?: NonNullable<Json>
+          change_source?: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_fields?: string[]
+          client_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_acquisition_change_audit_acquisition_id_fkey"
+            columns: ["acquisition_id"]
+            isOneToOne: false
+            referencedRelation: "acquisitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_acquisition_change_audit_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_acquisition_change_audit_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_acquisition_change_audit_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      client_contract_adjustment_credits: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          credit_amount: number
+          id: string
+          metadata: NonNullable<Json>
+          new_contract_amount: number
+          new_surface_ha: number
+          previous_contract_amount: number
+          previous_surface_ha: number
+          reason: string
+          status: string
+          validated_paid_amount: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          credit_amount: number
+          id?: string
+          metadata?: NonNullable<Json>
+          new_contract_amount: number
+          new_surface_ha: number
+          previous_contract_amount: number
+          previous_surface_ha: number
+          reason?: string
+          status?: string
+          validated_paid_amount: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          credit_amount?: number
+          id?: string
+          metadata?: NonNullable<Json>
+          new_contract_amount?: number
+          new_surface_ha?: number
+          previous_contract_amount?: number
+          previous_surface_ha?: number
+          reason?: string
+          status?: string
+          validated_paid_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_contract_adjustment_credits_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_contract_adjustment_credits_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "client_contract_adjustment_credits_client_id_fkey"
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "v_monnaie_clients"
@@ -4447,6 +4624,233 @@ export type Database = {
           },
         ]
       }
+      finance_expense_request_approvals: {
+        Row: {
+          approver_user_id: string | null
+          comment: string | null
+          created_at: string
+          decided_at: string | null
+          id: string
+          request_id: string
+          role_code: string
+          stage: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          approver_user_id?: string | null
+          comment?: string | null
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          request_id: string
+          role_code: string
+          stage: number
+          status?: string
+        }
+        Update: {
+          approver_user_id?: string | null
+          comment?: string | null
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          request_id?: string
+          role_code?: string
+          stage?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_expense_request_approvals_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "finance_expense_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_expense_requests: {
+        Row: {
+          accounting_expense_id: string | null
+          accounting_transaction_id: string | null
+          amount: number
+          beneficiary: string | null
+          beneficiary_profile_id: string | null
+          category: string
+          client_id: string | null
+          created_at: string
+          current_stage: number
+          decided_at: string | null
+          description: string
+          expense_date: string
+          fee_amount: number
+          fee_applied: boolean
+          gross_amount: number
+          id: string
+          is_direct_cost: boolean
+          payment_method: string
+          plantation_id: string | null
+          proof_mime_types: NonNullable<Json>
+          proof_names: NonNullable<Json>
+          proof_paths: NonNullable<Json>
+          reference: string | null
+          rejection_comment: string | null
+          requester_profile_id: string | null
+          requester_user_id: string
+          status: string
+          submitted_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accounting_expense_id?: string | null
+          accounting_transaction_id?: string | null
+          amount: number
+          beneficiary?: string | null
+          beneficiary_profile_id?: string | null
+          category: string
+          client_id?: string | null
+          created_at?: string
+          current_stage?: number
+          decided_at?: string | null
+          description: string
+          expense_date?: string
+          fee_amount?: number
+          fee_applied?: boolean
+          gross_amount?: number
+          id?: string
+          is_direct_cost?: boolean
+          payment_method?: string
+          plantation_id?: string | null
+          proof_mime_types?: NonNullable<Json>
+          proof_names?: NonNullable<Json>
+          proof_paths?: NonNullable<Json>
+          reference?: string | null
+          rejection_comment?: string | null
+          requester_profile_id?: string | null
+          requester_user_id: string
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Update: {
+          accounting_expense_id?: string | null
+          accounting_transaction_id?: string | null
+          amount?: number
+          beneficiary?: string | null
+          beneficiary_profile_id?: string | null
+          category?: string
+          client_id?: string | null
+          created_at?: string
+          current_stage?: number
+          decided_at?: string | null
+          description?: string
+          expense_date?: string
+          fee_amount?: number
+          fee_applied?: boolean
+          gross_amount?: number
+          id?: string
+          is_direct_cost?: boolean
+          payment_method?: string
+          plantation_id?: string | null
+          proof_mime_types?: NonNullable<Json>
+          proof_names?: NonNullable<Json>
+          proof_paths?: NonNullable<Json>
+          reference?: string | null
+          rejection_comment?: string | null
+          requester_profile_id?: string | null
+          requester_user_id?: string
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_expense_requests_accounting_expense_id_fkey"
+            columns: ["accounting_expense_id"]
+            isOneToOne: false
+            referencedRelation: "finance_expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_accounting_transaction_id_fkey"
+            columns: ["accounting_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "finance_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_internal_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_requester_profile_id_fkey"
+            columns: ["requester_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_requester_profile_id_fkey"
+            columns: ["requester_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_internal_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_requester_profile_id_fkey"
+            columns: ["requester_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_requester_profile_id_fkey"
+            columns: ["requester_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_requester_profile_id_fkey"
+            columns: ["requester_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       finance_expenses: {
         Row: {
           beneficiary_name: string | null
@@ -5310,6 +5714,196 @@ export type Database = {
           validated_at?: string | null
         }
         Relationships: []
+      }
+      finance_personal_budget_allocations: {
+        Row: {
+          accepted_at: string | null
+          allocated_by: string
+          amount: number
+          beneficiary_profile_id: string
+          created_at: string
+          id: string
+          period_end: string | null
+          period_start: string
+          reason: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          allocated_by?: string
+          amount: number
+          beneficiary_profile_id: string
+          created_at?: string
+          id?: string
+          period_end?: string | null
+          period_start?: string
+          reason: string
+          status?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          allocated_by?: string
+          amount?: number
+          beneficiary_profile_id?: string
+          created_at?: string
+          id?: string
+          period_end?: string | null
+          period_start?: string
+          reason?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_personal_budget_allocations_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_allocations_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_internal_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_allocations_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_allocations_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_allocations_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      finance_personal_budget_transfers: {
+        Row: {
+          amount: number
+          created_at: string
+          decided_at: string | null
+          id: string
+          payment_method: string
+          proof_path: string | null
+          reason: string
+          recipient_profile_id: string
+          sender_profile_id: string
+          status: string
+          transaction_reference: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          payment_method?: string
+          proof_path?: string | null
+          reason: string
+          recipient_profile_id: string
+          sender_profile_id: string
+          status?: string
+          transaction_reference?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          payment_method?: string
+          proof_path?: string | null
+          reason?: string
+          recipient_profile_id?: string
+          sender_profile_id?: string
+          status?: string
+          transaction_reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_personal_budget_transfers_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_internal_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_internal_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+        ]
       }
       finance_salary_profiles: {
         Row: {
@@ -8281,6 +8875,39 @@ export type Database = {
           },
         ]
       }
+      mailbox_sync_cursors: {
+        Row: {
+          folder: string
+          last_uid: number
+          mailbox_id: string
+          owner_user_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          folder: string
+          last_uid?: number
+          mailbox_id: string
+          owner_user_id: string
+          updated_at?: string
+        }
+        Update: {
+          folder?: string
+          last_uid?: number
+          mailbox_id?: string
+          owner_user_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mailbox_sync_cursors_mailbox_id_fkey"
+            columns: ["mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "mailbox_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_automations: {
         Row: {
           actif: boolean
@@ -9674,6 +10301,63 @@ export type Database = {
           },
         ]
       }
+      paiements_pi_psi: {
+        Row: {
+          alias_payeur: string
+          created_at: string
+          id: string
+          montant_xof: number
+          paiement_id: string | null
+          reference_instruction_iso: string | null
+          reference_ordre: string
+          reponse_brute_json: NonNullable<Json>
+          statut: string
+          type_alias: string
+          updated_at: string
+          webhook_event_id: string | null
+          webhook_signature_valid: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          alias_payeur: string
+          created_at?: string
+          id?: string
+          montant_xof: number
+          paiement_id?: string | null
+          reference_instruction_iso?: string | null
+          reference_ordre: string
+          reponse_brute_json?: NonNullable<Json>
+          statut?: string
+          type_alias: string
+          updated_at?: string
+          webhook_event_id?: string | null
+          webhook_signature_valid?: boolean | null
+        }
+        Update: {
+          alias_payeur?: string
+          created_at?: string
+          id?: string
+          montant_xof?: number
+          paiement_id?: string | null
+          reference_instruction_iso?: string | null
+          reference_ordre?: string
+          reponse_brute_json?: NonNullable<Json>
+          statut?: string
+          type_alias?: string
+          updated_at?: string
+          webhook_event_id?: string | null
+          webhook_signature_valid?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paiements_pi_psi_paiement_id_fkey"
+            columns: ["paiement_id"]
+            isOneToOne: false
+            referencedRelation: "paiements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       parcelles: {
         Row: {
           code_parc: string | null
@@ -9966,6 +10650,46 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
         ]
+      }
+      pipsi_gateway_config: {
+        Row: {
+          api_base_url: string | null
+          api_key_secret_name: string
+          enabled: boolean
+          id: boolean
+          merchant_id: string | null
+          mtls_certificate_secret_name: string
+          mtls_certificate_storage_path: string | null
+          mtls_private_key_secret_name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          api_base_url?: string | null
+          api_key_secret_name?: string
+          enabled?: boolean
+          id?: boolean
+          merchant_id?: string | null
+          mtls_certificate_secret_name?: string
+          mtls_certificate_storage_path?: string | null
+          mtls_private_key_secret_name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          api_base_url?: string | null
+          api_key_secret_name?: string
+          enabled?: boolean
+          id?: boolean
+          merchant_id?: string | null
+          mtls_certificate_secret_name?: string
+          mtls_certificate_storage_path?: string | null
+          mtls_private_key_secret_name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       plantation_activations: {
         Row: {
@@ -16306,6 +17030,76 @@ export type Database = {
         }
         Returns: Json
       }
+      activity_journal_client_history: {
+        Args: {
+          p_action?: string
+          p_client_id: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: {
+          action_label: string
+          actor_label: string
+          detail: Json
+          id: string
+          module_label: string
+          occurred_at: string
+          summary: string
+          total_count: number
+        }[]
+      }
+      activity_journal_history:
+        | {
+            Args: { p_limit?: number; p_offset?: number }
+            Returns: {
+              action_label: string
+              actor_label: string
+              detail: Json
+              id: string
+              module_label: string
+              occurred_at: string
+              summary: string
+            }[]
+          }
+        | {
+            Args: {
+              p_actor: string
+              p_from: string
+              p_limit: number
+              p_module: string
+              p_offset: number
+              p_search: string
+              p_to: string
+            }
+            Returns: {
+              action_label: string
+              actor_id: string
+              actor_label: string
+              detail: Json
+              id: string
+              module_label: string
+              occurred_at: string
+              summary: string
+              total_count: number
+            }[]
+          }
+      activity_journal_recent: {
+        Args: { p_limit?: number }
+        Returns: {
+          action_label: string
+          actor_label: string
+          detail: Json
+          id: string
+          module_label: string
+          occurred_at: string
+          summary: string
+        }[]
+      }
+      activity_journal_restore: {
+        Args: { p_journal_id: string }
+        Returns: Json
+      }
       actualiser_statut_client: {
         Args: { p_client_id: string }
         Returns: string
@@ -16483,6 +17277,17 @@ export type Database = {
         }
         Returns: Json
       }
+      create_client_refund_request: {
+        Args: {
+          p_client_id: string
+          p_mode_remboursement: string
+          p_montant: number
+          p_motif: string
+          p_numero_compte: string
+          p_paiement_id: string
+        }
+        Returns: Json
+      }
       create_paiement_initial: { Args: { _client_id: string }; Returns: string }
       crm_bonus_offer_code: {
         Args: { p_famille: string; p_formule: string; p_offre: string }
@@ -16496,6 +17301,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      crm_dashboard_kpis: { Args: Record<PropertyKey, never>; Returns: Json }
       crm_normalize_phone_e164: {
         Args: { p_dial_code?: string; p_value: string }
         Returns: string
@@ -16596,6 +17402,14 @@ export type Database = {
         }
         Returns: Json
       }
+      finance_bulk_review_expense_requests: {
+        Args: {
+          p_comment?: string
+          p_decision: string
+          p_request_ids: string[]
+        }
+        Returns: Json
+      }
       finance_can_manage: { Args: Record<PropertyKey, never>; Returns: boolean }
       finance_can_manage_payroll: {
         Args: Record<PropertyKey, never>
@@ -16668,6 +17482,19 @@ export type Database = {
           p_proof_path?: string
         }
         Returns: string
+      }
+      finance_delete_associate_movement: {
+        Args: { p_movement_id: string }
+        Returns: Json
+      }
+      finance_delete_expense: { Args: { p_expense_id: string }; Returns: Json }
+      finance_delete_manual_transaction: {
+        Args: { p_transaction_id: string }
+        Returns: Json
+      }
+      finance_delete_planned_expense: {
+        Args: { p_expense_id: string }
+        Returns: Json
       }
       finance_generate_commission_payouts: {
         Args: { p_period_end: string; p_period_start: string }
@@ -16843,6 +17670,65 @@ export type Database = {
             }
             Returns: undefined
           }
+      finance_personal_budget_admin_report: {
+        Args: { p_month?: string }
+        Returns: {
+          allocated: number
+          beneficiary: string
+          consumed: number
+          job_title: string
+          justified: number
+          profile_id: string
+          remaining: number
+          transferred: number
+          unjustified: number
+        }[]
+      }
+      finance_personal_budget_allocate: {
+        Args: {
+          p_amount: number
+          p_period_end: string
+          p_period_start: string
+          p_profile_id: string
+          p_reason: string
+        }
+        Returns: string
+      }
+      finance_personal_budget_decide: {
+        Args: {
+          p_decision: string
+          p_movement_id: string
+          p_movement_type: string
+        }
+        Returns: Json
+      }
+      finance_personal_budget_monthly: {
+        Args: { p_month?: string }
+        Returns: {
+          allocated: number
+          available: number
+          justified: number
+          received: number
+          spent: number
+          transferred: number
+          unjustified: number
+        }[]
+      }
+      finance_personal_budget_summary: {
+        Args: { p_month?: string }
+        Returns: Json
+      }
+      finance_personal_budget_transfer: {
+        Args: {
+          p_amount: number
+          p_payment_method?: string
+          p_proof_path?: string
+          p_reason: string
+          p_recipient_profile_id: string
+          p_transaction_reference?: string
+        }
+        Returns: string
+      }
       finance_record_commission_payment: {
         Args: {
           p_amount: number
@@ -16891,6 +17777,10 @@ export type Database = {
             }
             Returns: Json
           }
+      finance_review_expense_request: {
+        Args: { p_comment?: string; p_decision: string; p_request_id: string }
+        Returns: Json
+      }
       finance_save_paid_expense: {
         Args: {
           p_amount: number
@@ -16913,6 +17803,29 @@ export type Database = {
           p_supplier_name: string
         }
         Returns: Json
+      }
+      finance_submit_expense_request: {
+        Args: {
+          p_amount: number
+          p_beneficiary?: string
+          p_category: string
+          p_client_id?: string
+          p_description: string
+          p_expense_date: string
+          p_fee_amount?: number
+          p_fee_applied?: boolean
+          p_gross_amount?: number
+          p_is_direct_cost?: boolean
+          p_payment_method?: string
+          p_plantation_id?: string
+          p_profile_id?: string
+          p_proof_mime_types?: Json
+          p_proof_names?: Json
+          p_proof_paths?: Json
+          p_reference?: string
+          p_request_id?: string
+        }
+        Returns: string
       }
       finance_update_associate_movement: {
         Args: {
@@ -17262,6 +18175,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      mailbox_record_incoming_notifications: {
+        Args: { p_folder: string; p_mailbox_id: string; p_messages: Json }
+        Returns: number
+      }
       mark_overdue_payments: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -17559,6 +18476,7 @@ export type Database = {
         Args: { p_equipe_id: string; p_profile_id: string }
         Returns: undefined
       }
+      resolve_login_email: { Args: { _identifier: string }; Returns: string }
       resolve_technicien_zone: {
         Args: { p_plantation_id: string }
         Returns: string
