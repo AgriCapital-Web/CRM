@@ -18,6 +18,8 @@ type AuditDetail = {
   record_id?: string; audit_log_id?: string; avant?: Record<string, unknown>;
   apres?: Record<string, unknown>;
 };
+const RESTORABLE_TABLES = new Set(["clients", "leads", "prospects", "proprietaires_terres", "parcelles", "plantations", "interventions_techniques", "rapports_visites_techniques", "lots_hectares"]);
+
 type AuditRow = {
   id: string; occurred_at: string; actor_id: string; actor_label: string;
   module_label: string; action_label: string; summary: string;
@@ -95,7 +97,7 @@ export default function JournalAudit() {
   }, [selected]);
 
   const canRestoreSelected = !!selected && canRestore &&
-    selected.action_label === "Modification" && selected.detail?.table_name === "clients" &&
+    selected.action_label === "Modification" && RESTORABLE_TABLES.has(selected.detail?.table_name || "") &&
     !!selected.detail?.audit_log_id && changes.length > 0;
 
   const restore = async () => {
@@ -107,7 +109,7 @@ export default function JournalAudit() {
       toast({ variant: "destructive", title: "Restauration impossible", description: error?.message?.includes("modifiée depuis") ? "Cette fiche a changé depuis cette version. Actualisez l'historique avant de réessayer." : (error?.message || "La version antérieure n'a pas pu être restaurée.") });
       return;
     }
-    toast({ title: "Version restaurée", description: data.message || "La fiche client a retrouvé les valeurs de cette version." });
+    toast({ title: "Version restaurée", description: data.message || "Les valeurs de cette version ont été rétablies." });
     setRestoreCandidate(null); setSelected(null); setPage(0);
     await load();
   };
@@ -183,7 +185,7 @@ export default function JournalAudit() {
 
     <Dialog open={!!restoreCandidate} onOpenChange={open => !open && !restoring && setRestoreCandidate(null)}>
       <DialogContent className="w-[calc(100vw-1rem)] max-w-md">
-        <DialogHeader><DialogTitle>Confirmer la restauration</DialogTitle><DialogDescription>La fiche client sera rétablie avec les valeurs de cette version. Les changements intervenus depuis seront vérifiés avant toute modification.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Confirmer la restauration</DialogTitle><DialogDescription>Les informations concernées seront rétablies avec les valeurs de cette version. Les changements intervenus depuis seront vérifiés avant toute modification.</DialogDescription></DialogHeader>
         <div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-medium">{restoreCandidate?.summary}</p><p className="mt-1 text-muted-foreground">{restoreCandidate ? format(new Date(restoreCandidate.occurred_at), "dd/MM/yyyy à HH:mm", { locale: fr }) : ""}</p></div>
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row"><Button variant="outline" onClick={() => setRestoreCandidate(null)} disabled={restoring}>Annuler</Button><Button onClick={() => void restore()} disabled={restoring}>{restoring ? "Restauration…" : "Confirmer la restauration"}</Button></DialogFooter>
       </DialogContent>
