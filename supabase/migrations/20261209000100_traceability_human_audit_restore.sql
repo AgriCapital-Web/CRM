@@ -199,7 +199,7 @@ set search_path = ''
 as $function$
 begin
   if auth.uid() is null
-     or not private.crm_user_has_role_permission(auth.uid(),'parametres.view_audit') then
+     or not private.crm_has_role_permission('parametres.view_audit') then
     raise exception 'Accès refusé à la traçabilité.' using errcode='42501';
   end if;
 
