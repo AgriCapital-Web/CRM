@@ -122,7 +122,8 @@ begin
     coalesce(jsonb_object_agg(key, v_new->key) filter (where v_old->key is distinct from v_new->key), '{}'::jsonb)
   into v_before, v_after
   from keys
-  where not (key = any(v_sensitive));
+  where not (key = any(v_sensitive))
+    and key !~* '(password|secret|token|api.?key|private.?key|cipher|(^|_)iv($|_)|(^|_)tag($|_)|iban|account|piece|document|file|url|ip_address|user_agent)';
 
   -- Les anciennes/nouvelles valeurs détaillées ne sont exposées que pour les fiches clients.
   -- Les autres modules conservent leur événement, sans divulguer leurs champs sensibles aux lecteurs de l'historique client.
@@ -247,7 +248,9 @@ $function$;
 create or replace function public.activity_journal_client_history(
   p_client_id uuid,
   p_limit integer default 50,
-  p_offset integer default 0
+  p_offset integer default 0,
+  p_search text default null,
+  p_action text default null
 )
 returns table(
   id uuid,
@@ -282,6 +285,8 @@ begin
     from public.activity_journal j
     where j.actor_id is not null
       and j.detail->>'client_id' = p_client_id::text
+      and (nullif(trim(p_search),'') is null or position(lower(trim(p_search)) in lower(concat_ws(' ', j.actor_label, j.module_label, j.action_label, j.summary, j.detail->>'cible', j.detail->>'description'))) > 0)
+      and (nullif(trim(p_action),'') is null or j.action_label = p_action)
   )
   select f.id, f.occurred_at, f.actor_label, f.module_label,
          f.action_label, f.summary, f.detail,
@@ -292,6 +297,25 @@ begin
   offset greatest(0,coalesce(p_offset,0));
 end;
 $function$;
+
+update public.activity_journal j
+set detail = j.detail || jsonb_build_object(
+  'client_id',
+  coalesce(
+    nullif(a.nouvelle_valeur->>'client_id',''),
+    nullif(a.ancienne_valeur->>'client_id',''),
+    case when a.entite = 'clients' then a.entite_id else null end
+  )
+)
+from public.admin_audit_logs a
+where j.actor_id is not null
+  and j.detail->>'audit_log_id' = a.id::text
+  and j.detail->>'client_id' is null
+  and (
+    a.entite = 'clients'
+    or a.nouvelle_valeur ? 'client_id'
+    or a.ancienne_valeur ? 'client_id'
+  );
 
 create or replace function public.activity_journal_restore(p_journal_id uuid)
 returns jsonb
@@ -409,11 +433,11 @@ revoke execute on function public.sync_acquisition_changes_to_client() from publ
 revoke execute on function public.sync_client_changes_to_acquisitions() from public, anon, authenticated;
 revoke all on function public.activity_journal_recent(integer) from public, anon;
 revoke all on function public.activity_journal_history(integer,integer,text,text,text,date,date) from public, anon;
-revoke all on function public.activity_journal_client_history(uuid,integer,integer) from public, anon;
+revoke all on function public.activity_journal_client_history(uuid,integer,integer,text,text) from public, anon;
 revoke all on function public.activity_journal_restore(uuid) from public, anon;
 grant execute on function public.activity_journal_recent(integer) to authenticated;
 grant execute on function public.activity_journal_history(integer,integer,text,text,text,date,date) to authenticated;
-grant execute on function public.activity_journal_client_history(uuid,integer,integer) to authenticated;
+grant execute on function public.activity_journal_client_history(uuid,integer,integer,text,text) to authenticated;
 grant execute on function public.activity_journal_restore(uuid) to authenticated;
 
 notify pgrst, 'reload schema';
