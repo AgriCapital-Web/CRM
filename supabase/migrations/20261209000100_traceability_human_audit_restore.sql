@@ -137,13 +137,14 @@ end;
 $function$;
 
 create or replace function public.activity_journal_recent(p_limit integer default 5)
-returns table(id uuid, occurred_at timestamptz, actor_label text, module_label text, action_label text, summary text)
+returns table(id uuid, occurred_at timestamptz, actor_label text, module_label text, action_label text, summary text, detail jsonb)
 language sql
 stable
 security definer
 set search_path = ''
 as $function$
-  select j.id, j.occurred_at, j.actor_label, j.module_label, j.action_label, j.summary
+  select j.id, j.occurred_at, j.actor_label, j.module_label, j.action_label,
+         j.action_label || ' — ' || j.module_label as summary, j.detail
   from public.activity_journal j
   where j.actor_id is not null
     and auth.uid() is not null
