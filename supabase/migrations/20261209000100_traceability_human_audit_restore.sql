@@ -28,7 +28,16 @@ create policy activity_journal_audit_read
   on public.activity_journal
   for select
   to authenticated
-  using ((select private.crm_has_role_permission('parametres.view_audit')));
+  using (
+    (select private.crm_has_role_permission('parametres.view_audit'))
+    or (
+      (select private.crm_has_role_permission('clients.view'))
+      and exists (
+        select 1 from public.clients c
+        where c.id::text = activity_journal.detail->>'client_id'
+      )
+    )
+  );
 grant select on public.activity_journal to authenticated;
 
 create or replace function public.activity_journal_capture_audit()
@@ -115,6 +124,13 @@ begin
   from keys
   where not (key = any(v_sensitive));
 
+  -- Les anciennes/nouvelles valeurs détaillées ne sont exposées que pour les fiches clients.
+  -- Les autres modules conservent leur événement, sans divulguer leurs champs sensibles aux lecteurs de l'historique client.
+  if new.entite <> 'clients' then
+    v_before := '{}'::jsonb;
+    v_after := '{}'::jsonb;
+  end if;
+
   v_summary := v_action || case when v_target is not null then ' : ' || left(v_target,100) else '' end;
 
   insert into public.activity_journal (
@@ -133,6 +149,7 @@ begin
       'source', nullif(new.source,''),
       'table_name', new.entite,
       'record_id', new.entite_id,
+      'client_id', coalesce(nullif(v_new->>'client_id',''), nullif(v_old->>'client_id',''), case when new.entite = 'clients' then new.entite_id else null end),
       'operation', lower(coalesce(new.action,'')),
       'audit_log_id', new.id::text,
       'avant', v_before,
@@ -217,6 +234,56 @@ begin
       and (p_to is null or j.occurred_at < (p_to + 1)::timestamptz)
   )
   select f.id, f.occurred_at, f.actor_id, f.actor_label, f.module_label,
+         f.action_label, f.summary, f.detail,
+         (select count(*) from filtered)
+  from filtered f
+  order by f.occurred_at desc, f.id desc
+  limit greatest(1,least(coalesce(p_limit,50),100))
+  offset greatest(0,coalesce(p_offset,0));
+end;
+$function$;
+
+
+create or replace function public.activity_journal_client_history(
+  p_client_id uuid,
+  p_limit integer default 50,
+  p_offset integer default 0
+)
+returns table(
+  id uuid,
+  occurred_at timestamptz,
+  actor_label text,
+  module_label text,
+  action_label text,
+  summary text,
+  detail jsonb,
+  total_count bigint
+)
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not private.crm_has_role_permission('clients.view') then
+    raise exception 'Accès refusé à l’historique du client.' using errcode='42501';
+  end if;
+
+  -- Le SELECT respecte les politiques RLS de clients : un utilisateur ne peut
+  -- consulter l'historique que d'une fiche qu'il est autorisé à voir.
+  if not exists (select 1 from public.clients c where c.id = p_client_id) then
+    raise exception 'Fiche client introuvable ou non autorisée.' using errcode='P0002';
+  end if;
+
+  return query
+  with filtered as materialized (
+    select j.id, j.occurred_at, j.actor_label, j.module_label,
+           j.action_label, j.summary, j.detail
+    from public.activity_journal j
+    where j.actor_id is not null
+      and j.detail->>'client_id' = p_client_id::text
+  )
+  select f.id, f.occurred_at, f.actor_label, f.module_label,
          f.action_label, f.summary, f.detail,
          (select count(*) from filtered)
   from filtered f
@@ -342,9 +409,11 @@ revoke execute on function public.sync_acquisition_changes_to_client() from publ
 revoke execute on function public.sync_client_changes_to_acquisitions() from public, anon, authenticated;
 revoke all on function public.activity_journal_recent(integer) from public, anon;
 revoke all on function public.activity_journal_history(integer,integer,text,text,text,date,date) from public, anon;
+revoke all on function public.activity_journal_client_history(uuid,integer,integer) from public, anon;
 revoke all on function public.activity_journal_restore(uuid) from public, anon;
 grant execute on function public.activity_journal_recent(integer) to authenticated;
 grant execute on function public.activity_journal_history(integer,integer,text,text,text,date,date) to authenticated;
+grant execute on function public.activity_journal_client_history(uuid,integer,integer) to authenticated;
 grant execute on function public.activity_journal_restore(uuid) to authenticated;
 
 notify pgrst, 'reload schema';
