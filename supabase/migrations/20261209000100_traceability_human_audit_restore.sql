@@ -337,15 +337,53 @@ as $function$
   limit greatest(1,least(coalesce(p_limit,5),5));
 $function$;
 
-drop function if exists public.activity_journal_history(integer,integer);
+create or replace function public.activity_journal_history(
+  p_limit integer default 100,
+  p_offset integer default 0
+)
+returns table(
+  id uuid,
+  occurred_at timestamptz,
+  actor_label text,
+  module_label text,
+  action_label text,
+  summary text,
+  detail jsonb
+)
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null
+     or not private.crm_has_role_permission('parametres.view_audit') then
+    raise exception 'Accès refusé à la traçabilité.' using errcode='42501';
+  end if;
+  return query
+  select j.id,j.occurred_at,j.actor_label,j.module_label,j.action_label,
+         j.summary,
+         jsonb_strip_nulls(jsonb_build_object(
+           'description',j.detail->>'description',
+           'cible',j.detail->>'cible',
+           'statut',j.detail->>'statut'
+         ))
+  from public.activity_journal j
+  where j.actor_id is not null
+  order by j.occurred_at desc,j.id desc
+  limit greatest(1,least(coalesce(p_limit,100),100))
+  offset greatest(0,coalesce(p_offset,0));
+end;
+$function$;
+
 create function public.activity_journal_history(
-  p_limit integer default 50,
-  p_offset integer default 0,
-  p_search text default null,
-  p_actor text default null,
-  p_module text default null,
-  p_from date default null,
-  p_to date default null
+  p_limit integer,
+  p_offset integer,
+  p_search text,
+  p_actor text,
+  p_module text,
+  p_from date,
+  p_to date
 )
 returns table(
   id uuid,
@@ -674,10 +712,12 @@ $function$;
 revoke execute on function public.sync_acquisition_changes_to_client() from public, anon, authenticated;
 revoke execute on function public.sync_client_changes_to_acquisitions() from public, anon, authenticated;
 revoke all on function public.activity_journal_recent(integer) from public, anon;
+revoke all on function public.activity_journal_history(integer,integer) from public, anon;
 revoke all on function public.activity_journal_history(integer,integer,text,text,text,date,date) from public, anon;
 revoke all on function public.activity_journal_client_history(uuid,integer,integer,text,text) from public, anon;
 revoke all on function public.activity_journal_restore(uuid) from public, anon;
 grant execute on function public.activity_journal_recent(integer) to authenticated;
+grant execute on function public.activity_journal_history(integer,integer) to authenticated;
 grant execute on function public.activity_journal_history(integer,integer,text,text,text,date,date) to authenticated;
 grant execute on function public.activity_journal_client_history(uuid,integer,integer,text,text) to authenticated;
 grant execute on function public.activity_journal_restore(uuid) to authenticated;
