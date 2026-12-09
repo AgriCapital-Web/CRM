@@ -231,7 +231,6 @@ const Dashboard = () => {
         independentCustomersRes,
         independentProformasRes,
         independentServiceItemsRes,
-        acquisitionsValidationRes,
         acquisitionsRes,
         plantationsRes,
         paymentsRes,
@@ -268,9 +267,6 @@ const Dashboard = () => {
           : Promise.resolve({ data: [] }),
         canViewIndependentServiceItems
           ? fetchAllDashboardPages((supabase as any).from("independent_service_items").select("proforma_id,hectares"))
-          : Promise.resolve({ data: [] }),
-        canClients
-          ? fetchAllDashboardPages((supabase as any).from("clients").select("id,validation_statut"))
           : Promise.resolve({ data: [] }),
         canClients || canPlantations
           ? fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by"))
@@ -354,7 +350,7 @@ const Dashboard = () => {
       const acceptedIndependentProformaIds = new Set(acceptedIndependentProformas.map((p: any) => p.id));
       const independentServiceAreaHa = independentServiceItems.reduce((sum: number, item: any) => sum + (acceptedIndependentProformaIds.has(item.proforma_id) ? Math.max(0, Number(item.hectares || 0)) : 0), 0);
       const independentServicePipelineAmount = acceptedIndependentProformas.reduce((sum: number, p: any) => sum + Math.max(0, Number(p.total_amount || 0)), 0);
-      const acquisitionsForValidation = acquisitionsValidationRes.data || [];
+      const acquisitionsForValidation = clients;
       const acquisitions = acquisitionsRes.data || [];
       const teamRows = teamsRes.data || [];
       const teamNameById = new Map(teamRows.map((team: any) => [team.id, String(team.nom || "").trim()]));
