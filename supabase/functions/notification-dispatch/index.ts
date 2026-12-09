@@ -1406,6 +1406,7 @@ async function dispatchWebPush(context: Record<string, unknown>) {
     throw new Error("Configuration VAPID indisponible");
   }
   webpush.setVapidDetails(config.subject, config.public_key, config.private_key);
+  const isIncomingCall = notification.type === "internal_call_incoming" || Boolean(notification.data?.call_room_id);
   let sent = 0;
   for (const sub of subscriptions) {
     try {
@@ -1413,10 +1414,11 @@ async function dispatchWebPush(context: Record<string, unknown>) {
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         JSON.stringify({
           title: notification.title, body: notification.message, notificationId: notification.id,
+          type: notification.type,
           tag: notification.dedupe_key || notification.id, data: notification.data || {},
           url: notification.data?.route || "/",
         }),
-        { TTL: 3600, urgency: "normal" },
+        { TTL: isIncomingCall ? 60 : 3600, urgency: isIncomingCall ? "high" : "normal" },
       );
       sent++;
     } catch (error: any) {
