@@ -26,6 +26,18 @@ const nameOf = (row: RelanceRow) => row.nom || row.prenoms ? formatStructuredPer
 const prospectStatuses = ["qualifie", "interesse", "tres_interesse", "en_discussion", "preparation_dossier", "pret_souscrire"];
 const legacyStage = (row: RelanceRow) => row.etape_pipeline || (prospectStatuses.includes(row.statut) ? "prospect" : row.statut === "converti" ? "converti" : "lead");
 
+const fetchAllRows = async (query: any, pageSize = 1000) => {
+  const rows: any[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await query.range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+};
+
 const RelancesLeadsProspects = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -34,12 +46,10 @@ const RelancesLeadsProspects = () => {
   const { data: rows = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["leads-prospects-relances-page"],
     queryFn: async () => {
-      const [{ data: leads, error: leadsError }, { data: prospects, error: prospectsError }] = await Promise.all([
-        (supabase as any).from("leads").select("id,nom,prenoms,telephone,whatsapp,email,region_residence,statut,etape_pipeline,prochaine_relance_at,assigned_to,created_at,type_lead").or("etape_pipeline.is.null,etape_pipeline.neq.converti").order("prochaine_relance_at", { ascending: true, nullsFirst: true }),
-        (supabase as any).from("prospects").select("id,lead_id,nom,prenoms,telephone,whatsapp,email,region_residence,statut,prochaine_relance_at,created_at,type_lead").order("prochaine_relance_at", { ascending: true, nullsFirst: true }),
+      const [leads, prospects] = await Promise.all([
+        fetchAllRows((supabase as any).from("leads").select("id,nom,prenoms,telephone,whatsapp,email,region_residence,statut,etape_pipeline,prochaine_relance_at,assigned_to,created_at,type_lead").or("etape_pipeline.is.null,etape_pipeline.neq.converti").order("prochaine_relance_at", { ascending: true, nullsFirst: true })),
+        fetchAllRows((supabase as any).from("prospects").select("id,lead_id,nom,prenoms,telephone,whatsapp,email,region_residence,statut,prochaine_relance_at,created_at,type_lead").order("prochaine_relance_at", { ascending: true, nullsFirst: true })),
       ]);
-      if (leadsError) throw leadsError;
-      if (prospectsError) throw prospectsError;
       const activeProspects = (prospects || []).filter((prospect: any) => prospect.statut !== "abandonne" && prospect.statut !== "converti");
       const prospectLeadIds = new Set(activeProspects.map((p: any) => p.lead_id).filter(Boolean));
       const normalizedLeads = (leads || [])
