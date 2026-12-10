@@ -244,6 +244,7 @@ const Dashboard = () => {
         plantationsRes,
         paymentsRes,
         leadsRes,
+        prospectsRes,
         docsRes,
         proprietairesRes,
         parcellesRes,
@@ -288,6 +289,9 @@ const Dashboard = () => {
           : () => Promise.resolve({ data: [] }),
         canLeads
           ? () => fetchAllDashboardPages((supabase as any).from("leads").select("id,statut,created_at,converti_at,prochaine_relance_at,assigned_to,type_lead,etape_pipeline,etape_conversion"))
+          : () => Promise.resolve({ data: [] }),
+        canLeads
+          ? () => fetchAllDashboardPages((supabase as any).from("prospects").select("id,lead_id,statut,created_at,prochaine_relance_at,assigned_to,type_lead"))
           : () => Promise.resolve({ data: [] }),
         canClients
           ? () => fetchAllDashboardPages((supabase as any).from("documents_acquisition").select("id,client_id,statut,obligatoire,created_at"))
@@ -386,6 +390,7 @@ const Dashboard = () => {
       const plantations = plantationsRes.data || [];
       const payments = paymentsRes.data || [];
       const leads = leadsRes.data || [];
+      const prospects = prospectsRes.data || [];
       const docs = docsRes.data || [];
       const proprietaires = proprietairesRes.data || [];
       const parcelles = parcellesRes.data || [];
@@ -453,10 +458,12 @@ const Dashboard = () => {
       const productionRows = plantations.filter((p: any) => p.statut_global === "en_production");
       const productionHa = sumPlantedArea(productionRows);
       const pipelineLeads = leads.filter((l: any) => (l.etape_pipeline || "lead") === "lead");
-      const pipelineProspects = leads.filter((l: any) => l.etape_pipeline === "prospect");
+      const prospectLeadIds = new Set(prospects.map((p: any) => p.lead_id).filter(Boolean));
+      const legacyProspectRows = leads.filter((l: any) => l.etape_pipeline === "prospect" && !prospectLeadIds.has(l.id));
+      const pipelineProspects = [...prospects, ...legacyProspectRows];
       const convertedRows = leads.filter((l: any) => l.etape_pipeline === "converti" || l.statut === "converti" || Boolean(l.converti_at));
       const convertedLeads = convertedRows.filter((l: any) => l.etape_conversion !== "prospect").length;
-      const convertedProspects = convertedRows.filter((l: any) => l.etape_conversion === "prospect").length;
+      const convertedProspects = prospects.filter((p: any) => p.statut === "converti").length + convertedRows.filter((l: any) => l.etape_conversion === "prospect" && !prospectLeadIds.has(l.id)).length;
       const newLeads = pipelineLeads.filter((l: any) => l.statut === "nouveau").length;
       const followupLeads = leads.filter((l: any) =>
         ["lead", "prospect"].includes(l.etape_pipeline || "lead") &&
