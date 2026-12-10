@@ -992,3 +992,14 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - La migration de comptabilisation des notes de frais a été appliquée à la base et est versionnée dans `supabase/migrations/20261208074956_finalize_finance_expense_request_accounting_2_1_8.sql`.
 
 **Publication :** aucune fusion sur `main` et aucun déploiement de production tant que le build et les éléments bloquants ci-dessus ne sont pas validés.
+
+
+## 0.0.1. AgriCapital 360 — accès pleine page des modules
+
+**Intervention du 10 décembre 2026 — branche `feat/agricapital-360-full-page-workspaces`.**
+
+- Ajout de routes dédiées pleine page pour tous les modules présents dans l'espace AgriCapital 360 : Agenda, Réunions (vue de pilotage), Messages internes, Mail professionnel, Organisation, RH, Documents/Workspace, Budgets et Centre de décision.
+- Le mode historique `/connect` conserve son écran multi-modules ; les routes dédiées réutilisent les mêmes composants métier, contrôles de permissions et données, sans dupliquer les règles.
+- La barre d'onglets interne est masquée dans les routes dédiées afin que chaque module occupe sa propre page. Les formulaires et dialogues d'action restent des fenêtres secondaires, conformément aux règles UI du dépôt.
+- Les ouvertures de documents et créations de documents depuis Workspace pointent désormais vers `/workspace`, et non vers l'onglet intégré de `/connect`.
+- Vérifications de transformation source : routes et onglets existants contrôlés statiquement avant commit. Les tests TypeScript, tests unitaires, build, CI, revue de diff, fusion et déploiement restent à exécuter avant toute déclaration de mise en production.

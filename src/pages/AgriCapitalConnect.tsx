@@ -41,7 +41,7 @@ const dateLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyl
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]).join("").toUpperCase();
 const decodeVapidKey = (value: string) => { const normalized = value.replace(/-/g, "+").replace(/_/g, "/"); const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4); return Uint8Array.from(atob(padded), character => character.charCodeAt(0)); };
 
-export default function AgriCapitalConnect() {
+export default function AgriCapitalConnect({ standaloneModule }: { standaloneModule?: string } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { profile } = useAuth();
   const { can } = usePermissions();
@@ -52,11 +52,11 @@ export default function AgriCapitalConnect() {
   const canManageParticipants = can("messagerie.manage_participants");
   const canManageAllMeetings = can("messagerie.manage_meetings");
   const profileId = profile?.id as string | undefined;
-  const initialModule = searchParams.get("module");
+  const initialModule = standaloneModule || searchParams.get("module");
   const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "mail" && !canViewMail ? null : initialModule === "workspace" ? "organisation" : initialModule;
   const defaultModule = canViewMessaging ? "activities" : canViewMail ? "mail" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation";
   const [tab, setTab] = useState(normalizedInitialModule || defaultModule);
-  useEffect(() => { const requested = searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "mail" && !canViewMail ? null : requested === "meetings" ? "activities" : requested === "workspace" ? "organisation" : requested; setTab(module || defaultModule); }, [searchParams, canViewMessaging, canViewMail, defaultModule]);
+  useEffect(() => { const requested = standaloneModule || searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "mail" && !canViewMail ? null : requested === "meetings" ? "activities" : requested === "workspace" ? "organisation" : requested; setTab(module || defaultModule); }, [standaloneModule, searchParams, canViewMessaging, canViewMail, defaultModule]);
   const changeTab = (value: string) => { setTab(value); setSearchParams({ module: value }); };
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -423,9 +423,9 @@ export default function AgriCapitalConnect() {
   return (
     <ProtectedRoute>
       <MainLayout>
-        <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-3 overflow-x-clip p-3 pb-8 pt-0 sm:p-4 md:p-5 md:pt-0">
+        <main className={`w-full min-w-0 space-y-3 overflow-x-clip pb-8 pt-0 ${standaloneModule ? "p-2 sm:p-4" : "mx-auto max-w-[1600px] p-3 sm:p-4 md:p-5 md:pt-0"}`}>
           <Tabs value={tab} onValueChange={changeTab} className="min-w-0">
-            <TabsList aria-label="Modules" className="flex h-auto w-full min-w-0 max-w-full flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap p-1 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible">
+            {!standaloneModule && <TabsList aria-label="Modules" className="flex h-auto w-full min-w-0 max-w-full flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap p-1 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible">
               
               {canViewMessaging && <>
                 <TabsTrigger value="activities" aria-label="Agenda & pilotage" title="Agenda & pilotage" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Clock3 className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Agenda & pilotage</span></TabsTrigger>
@@ -438,7 +438,7 @@ export default function AgriCapitalConnect() {
               {can("documents.view") && <TabsTrigger value="documents" aria-label="Documents et édition" title="Documents et édition" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Files className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Documents & édition</span></TabsTrigger>}
               {can("finance.view") && <TabsTrigger value="budgets" aria-label="Planification et budgets" title="Planification et budgets" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Files className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Planification & budgets</span></TabsTrigger>}
               {can("decision_center.view") && <TabsTrigger value="intelligence" aria-label="Centre de décision" title="Centre de décision" className="h-10 min-w-10 shrink-0 gap-2 px-3"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Centre de décision</span></TabsTrigger>}
-            </TabsList>
+            </TabsList>}
             {canViewMail && <TabsContent value="mail" className="mt-3 min-w-0"><EmailProfessional embedded /></TabsContent>}
 
             <TabsContent value="activities" className="mt-3 min-w-0 space-y-3">

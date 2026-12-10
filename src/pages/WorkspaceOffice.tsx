@@ -116,8 +116,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
 
   const filteredDocuments = useMemo(() => documents.filter((doc) => (typeFilter === "all" || doc.document_type === typeFilter) && (doc.title + " " + doc.document_type + " " + (doc.file_name || "")).toLowerCase().includes(search.trim().toLowerCase())), [documents, search, typeFilter]);
   const openDocument = (doc: WorkspaceDocument) => {
-    const url = new URL("/connect", window.location.origin);
-    url.searchParams.set("module", "documents");
+    const url = new URL("/workspace", window.location.origin);
     url.searchParams.set("documentEditor", "1");
     url.searchParams.set("documentId", doc.id);
     window.open(url.toString(), "_blank", "noopener,noreferrer");
@@ -132,8 +131,8 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   };
   const newDocument = () => {
     if (!editorMode) {
-      const url = new URL("/connect", window.location.origin);
-      url.searchParams.set("module", "documents"); url.searchParams.set("documentEditor", "1"); url.searchParams.set("newDocument", "1");
+      const url = new URL("/workspace", window.location.origin);
+      url.searchParams.set("documentEditor", "1"); url.searchParams.set("newDocument", "1");
       window.open(url.toString(), "_blank", "noopener,noreferrer");
       return;
     }
