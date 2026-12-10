@@ -25,6 +25,16 @@ Ce document consolide les décisions et règles AgriCapital présentes dans le c
 - Correctifs préparés dans la branche `fix/agricapital360-deep-cleanup-phase1` : retour à huit modules ; visioconférence intégrée au parcours Agenda ; normalisation des alias ; sélection du premier module réellement autorisé ; ruban tactile avec libellés visibles sur mobile ; accès RH aligné sur les droits RH existants (`hr.view`, `hr.manage_staff_records`, `hr.manage_absences`, `system.manage_hr`) ; droits RH de gestion pris en compte dans les deux espaces RH/Organisation ; suppression du double espacement supérieur en mode intégré pour Budgets ; conteneurs RH et Centre de décision sécurisés contre les débordements horizontaux.
 - Les contrôles de rendu réel sur appareils ne sont pas encore validés. Ne pas cocher la phase 1 avant TypeScript, tests, build, revue des huit routes et contrôle mobile/ordinateur.
 
+
+### Reprise corrective des phases 1 à 3 — 10 décembre 2026
+- Confirmation : le plan comporte bien trois phases. La phase 1 n'est pas déclarée terminée tant que le contrôle visuel réel sur ordinateur et téléphone n'est pas effectué. Les phases 2 et 3 restent ouvertes jusqu'à validation fonctionnelle complète.
+- Correction de séparation des espaces : le module Organisation ne présente plus les onglets Agenda et Tâches ; ces fonctions relèvent de l'Agenda central AgriCapital 360, qui conserve son calendrier et ses vues Jour, Semaine et Mois. Ajout de la vue Liste.
+- Navigation AgriCapital 360 : libellés raccourcis et homogènes (Agenda, Messages, Organisation, Suivi RH, Mail, Drive, Budgets, Décision), avec libellés accessibles complets conservés dans les attributs d'accessibilité.
+- Menu latéral principal : les libellés Mon Espace, Paramètres et Déconnexion restent visibles sur mobile.
+- Drive : libellé de l'espace clarifié et import de fichiers par glisser-déposer ajouté à l'outil bureautique, en complément du bouton d'import.
+- Budgets : le tableau des lignes budgétaires utilise désormais le composant partagé avec recherche, export CSV et pagination.
+- À poursuivre impérativement : revue fonctionnelle des trois volets Mail, sonnerie et salle d'appel, calendrier et rappels, aperçu et stockage Drive ; migration des listes métier Organisation/RH vers le tableau partagé selon les cas d'usage ; contrôle des permissions et états vides/erreurs ; tests TypeScript/lint/tests/build ; contrôle visuel réel mobile/ordinateur ; déploiement et vérification de app.agricapital.ci.
+
 ### Phase 2 — Communication et collaboration
 - Mail : 3 volets (dossiers / liste / lecture), lecture séquentielle sur mobile, rédaction en fenêtre, pièces jointes par glisser-déposer, sans iframe à double défilement, session persistante.
 - Messages et appels : style WhatsApp Web, nom « Prénom NOM », vraie sonnerie, salle d'appel plein écran.
