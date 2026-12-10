@@ -61,3 +61,7 @@ Cette règle s'applique à chaque intervention demandée par la direction, quell
 10. Ne déclarer l'intervention terminée qu'après vérification du statut READY du déploiement final et des contrôles de production.
 
 La direction attend une exécution complète : ne pas s'arrêter après une partie des tâches et ne pas multiplier les demandes de validation lorsqu'aucune décision supplémentaire n'est nécessaire.
+
+## AgriCapital 360
+- The collaboration hub is named AgriCapital 360 and served at direct paths (/agenda, /messages, /organisation, /rh, /mail, /drive, /budgets, /intelligence) via `AgriCapitalConnect standaloneModule`; tab changes navigate to those paths. Why: users bookmark module URLs; /connect stays only for existing call/notification links.
+- No KPI cards/charts inside 360 modules (TabInsights removed). Why: direction judged them noise.

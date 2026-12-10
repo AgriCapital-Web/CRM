@@ -1,9 +1,36 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 8 décembre 2026 — correctif de connexion, publication CRM non confirmée**  
+**Dernière mise à jour : 10 décembre 2026 — refonte AgriCapital 360, phase 1 en cours**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
+
+## 0.00. Refonte AgriCapital 360 — plan en 3 phases (décidé le 10 décembre 2026)
+
+**Nom officiel du module : AgriCapital 360** (le nom « Connect » est abandonné). Référence visuelle : module LT GROUP Communication (ltgroup-ci.com/mail, /agenda, /reunion, /workspace, /drive), à égaler et dépasser en clarté, modernité et responsive.
+
+**Adresses directes conservées** (chaque adresse ouvre AgriCapital 360 sur le bon module, barre des 8 modules toujours visible) :
+`/agenda` Agenda & pilotage · `/messages` Messages internes · `/organisation` Organisation · `/rh` Suivi RH · `/mail` Mail professionnel · `/drive` (et `/workspace`) Documents & édition · `/budgets` Planification & budgets · `/intelligence` Centre de décision. `/visio` et `/reunions` ouvrent l'agenda. `/connect` reste un point d'entrée technique (liens d'appel et notifications existants), à ne plus afficher.
+
+### Phase 1 — Socle et épuration (en cours)
+- [x] Adresses directes servies par AgriCapital 360 au lieu de redirections vers `/connect`.
+- [x] Barre des 8 modules visible sur chaque adresse ; changer de module change l'adresse.
+- [x] Suppression des cartes d'indicateurs et graphiques des onglets (composant `TabInsights` supprimé).
+- [x] Suppression des textes d'aide dans les fenêtres Nouvelle réunion / Nouvelle conversation et la messagerie.
+- [ ] En-tête AgriCapital 360 unifié (icônes + libellés, ruban tactile mobile) façon LT GROUP.
+- [ ] Contrôle visuel mobile et ordinateur de chaque module.
+
+### Phase 2 — Communication et collaboration
+- Mail : 3 volets (dossiers / liste / lecture), lecture séquentielle sur mobile, rédaction en fenêtre, pièces jointes par glisser-déposer, sans iframe à double défilement, session persistante.
+- Messages et appels : style WhatsApp Web, nom « Prénom NOM », vraie sonnerie, salle d'appel plein écran.
+- Agenda : vues Mois/Semaine/Jour/Liste, création en fenêtre, lien visio et invité externe, alertes sonores.
+- Documents/Drive : dossiers clairs, aperçu PDF/images, dépôt par glisser-déposer, recherche.
+
+### Phase 3 — Organisation, RH, budgets, décision
+- Organisation et RH : tableaux `@/components/ui/table` (recherche, export, pagination), saisies en fenêtre ou panneau.
+- Budgets : montants sans retour à la ligne, saisie en fenêtre, aucun graphique superflu.
+- Centre de décision : synthèse essentielle et alertes, sans texte explicatif.
+- Fin : TypeScript, build, un seul commit de livraison, un seul déploiement, mise à jour de ce document.
 
 ## 0.0. Livraison 2.1.8 — travaux complémentaires appliqués, publication non confirmée
 
