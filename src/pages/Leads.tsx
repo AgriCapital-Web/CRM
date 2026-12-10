@@ -669,7 +669,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
   const leadsConverted = convertedRows.filter((l: any) => l.etape_conversion !== "prospect").length;
   const prospectsConverted = prospects.filter((p: any) => p.statut === "converti").length + convertedRows.filter((l: any) => l.etape_conversion === "prospect" && !prospectLeadIds.has(l.id)).length;
   const tauxConversion = totalLeads + leadsConverted ? Math.round(leadsConverted / (totalLeads + leadsConverted) * 100) : 0;
-  const tauxConversionProspects = totalProspects + prospectsConverted ? Math.round(prospectsConverted / (totalProspects + prospectsConverted) * 100) : 0;
+  const tauxConversionProspects = totalProspects ? Math.round(prospectsConverted / totalProspects * 100) : 0;
 
   return (
     <MainLayout>
