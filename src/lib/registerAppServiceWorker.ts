@@ -1,5 +1,5 @@
 const PREVIEW_HOSTS = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
-export const APP_BUILD_VERSION = "2.1.12";
+export const APP_BUILD_VERSION = "3.0.0";
 const WORKER_RELOAD_KEY = "agricapital:worker-reload-version";
 const ACCEPTED_VERSION_KEY = "agricapital-crm-update-accepted";
 
