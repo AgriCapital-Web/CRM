@@ -279,7 +279,7 @@ export default function OfficeFormatTools({ title, content, documentType, disabl
       const imported = await importFile(file);
       await onImport(file, imported.type, imported.content);
       setStatus("Import terminé : " + file.name);
-      toast.success("Document importé dans l’Espace de travail.");
+      toast.success("Document importé dans le Drive AgriCapital.");
     } catch (error: any) {
       setStatus("");
       toast.error("Import impossible : " + (error?.message || "fichier invalide"));
@@ -296,7 +296,7 @@ export default function OfficeFormatTools({ title, content, documentType, disabl
     } catch (error: any) { toast.error("Export impossible : " + (error?.message || "erreur inconnue")); }
     finally { setBusy(false); }
   };
-  return <section className="min-w-0 max-w-full space-y-2 rounded-lg border bg-muted/20 p-3">
+  return <section className="min-w-0 max-w-full space-y-2 rounded-lg border bg-muted/20 p-3" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); if (!disabled && !busy) void handleImport(event.dataTransfer.files?.[0]); }}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><p className="text-sm font-semibold">Formats bureautiques</p></div>
       <Button type="button" variant="outline" size="sm" disabled={disabled || busy} onClick={() => fileRef.current?.click()}><FileUp className="mr-2 h-4 w-4" />Importer un fichier</Button>

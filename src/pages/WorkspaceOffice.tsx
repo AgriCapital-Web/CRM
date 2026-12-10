@@ -203,7 +203,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
         <div className={(embedded ? "w-full min-w-0 space-y-4" : "mx-auto w-full max-w-7xl min-w-0 space-y-5 p-3 pt-16 sm:p-4 md:p-6 md:pt-6")}>
           <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">{editorMode ? (selected ? "Modifier le document" : "Nouveau document") : "Documents"}</h1><Badge variant="outline">Stockage CRM</Badge></div>
+              <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">{editorMode ? (selected ? "Modifier le document" : "Nouveau document") : "Drive"}</h1><Badge variant="outline">Stockage CRM</Badge></div>
               <p className="max-w-3xl text-sm text-muted-foreground">{editorMode ? "Éditeur indépendant · les modifications sont enregistrées dans vos documents." : "Bibliothèque de documents par type, avec recherche et filtres. Ouvrez chaque document dans une fenêtre dédiée."}</p>
             </div>
             <div className="flex flex-wrap gap-2">
