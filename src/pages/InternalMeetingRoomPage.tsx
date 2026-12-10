@@ -56,7 +56,7 @@ const InternalMeetingRoomPage = () => {
     <div className="mx-auto w-full max-w-[1500px] min-w-0 p-2 sm:p-4">
       {loading ? <Card><CardContent className="flex min-h-[50vh] items-center justify-center gap-3"><Loader2 className="h-5 w-5 animate-spin" />Connexion à la réunion…</CardContent></Card>
       : error || !meeting ? <Card className="mx-auto max-w-xl"><CardContent className="flex flex-col items-center gap-3 p-8 text-center"><ShieldAlert className="h-10 w-10 text-destructive" /><h1 className="text-lg font-semibold">Accès à la réunion impossible</h1><p className="text-sm text-muted-foreground">{error || "Réunion introuvable."}</p><Button onClick={() => navigate("/connect?module=visio")}>Retour à AgriCapital 360</Button></CardContent></Card>
-      : <InternalMeetingRoom meetingId={meeting.id} title={meeting.title} profileId={profile!.id} participants={participants} onClose={() => navigate("/connect?module=activities")} />}
+      : <InternalMeetingRoom meetingId={meeting.id} title={meeting.title} profileId={profile!.id} participants={participants} onClose={() => navigate("/connect?module=visio")} />}
     </div>
   </MainLayout>;
 };
