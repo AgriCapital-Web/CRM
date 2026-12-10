@@ -51,6 +51,7 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
   const canCreateMeetings = can("messagerie.create_meetings");
   const canManageParticipants = can("messagerie.manage_participants");
   const canManageAllMeetings = can("messagerie.manage_meetings");
+  const canAccessStandaloneModule = !standaloneModule || (standaloneModule === "mail" ? canViewMail : ["activities", "messages", "organisation", "rh"].includes(standaloneModule) ? canViewMessaging : standaloneModule === "documents" ? can("documents.view") : standaloneModule === "budgets" ? can("finance.view") : standaloneModule === "intelligence" ? can("decision_center.view") : false);
   const profileId = profile?.id as string | undefined;
   const initialModule = standaloneModule || searchParams.get("module");
   const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "mail" && !canViewMail ? null : initialModule === "workspace" ? "organisation" : initialModule;
@@ -416,7 +417,7 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
 
   };
 
-  if (!canViewMessaging && !canViewMail && !can("finance.view") && !can("documents.view") && !can("decision_center.view")) {
+  if (!canAccessStandaloneModule || (!standaloneModule && !canViewMessaging && !canViewMail && !can("finance.view") && !can("documents.view") && !can("decision_center.view"))) {
     return <ProtectedRoute><MainLayout><Card><CardContent className="p-6 text-center">Accès non autorisé.</CardContent></Card></MainLayout></ProtectedRoute>;
   }
 
