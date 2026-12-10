@@ -32,7 +32,8 @@ Ce document consolide les décisions et règles AgriCapital présentes dans le c
 - Navigation AgriCapital 360 : libellés raccourcis et homogènes (Agenda, Messages, Organisation, Suivi RH, Mail, Drive, Budgets, Décision), avec libellés accessibles complets conservés dans les attributs d'accessibilité.
 - Menu latéral principal : les libellés Mon Espace, Paramètres et Déconnexion restent visibles sur mobile.
 - Drive : libellé de l'espace clarifié et import de fichiers par glisser-déposer ajouté à l'outil bureautique, en complément du bouton d'import.
-- Budgets : le tableau des lignes budgétaires utilise désormais le composant partagé avec recherche, export CSV et pagination.
+- Mail : la mise en page trois volets est conservée ; le dépôt direct de pièces jointes dans la zone de rédaction est ajouté.
+- Budgets et RH : les tableaux concernés utilisent le composant partagé avec recherche, export CSV et pagination.
 - À poursuivre impérativement : revue fonctionnelle des trois volets Mail, sonnerie et salle d'appel, calendrier et rappels, aperçu et stockage Drive ; migration des listes métier Organisation/RH vers le tableau partagé selon les cas d'usage ; contrôle des permissions et états vides/erreurs ; tests TypeScript/lint/tests/build ; contrôle visuel réel mobile/ordinateur ; déploiement et vérification de app.agricapital.ci.
 
 ### Phase 2 — Communication et collaboration
