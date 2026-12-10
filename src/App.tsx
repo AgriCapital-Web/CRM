@@ -143,14 +143,14 @@ const DomainRouter = () => {
       <Route path="/messages" element={<ProtectedRoute><Navigate to="/connect?module=messages" replace /></ProtectedRoute>} />
       <Route path="/organisation" element={<ProtectedRoute><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
       <Route path="/rh" element={<ProtectedRoute><Navigate to="/connect?module=rh" replace /></ProtectedRoute>} />
-      <Route path="/workspace" element={<ProtectedRoute requiredPermission="documents.view"><Navigate to="/connect?module=documents" replace /></ProtectedRoute>} />
+      <Route path="/workspace" element={<ProtectedRoute><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
       <Route path="/drive" element={<ProtectedRoute requiredPermission="documents.view"><Navigate to="/connect?module=documents" replace /></ProtectedRoute>} />
       <Route path="/budgets" element={<ProtectedRoute requiredPermission="finance.view"><Navigate to="/connect?module=budgets" replace /></ProtectedRoute>} />
       <Route path="/intelligence" element={<ProtectedRoute requiredPermission="decision_center.view"><Navigate to="/connect?module=intelligence" replace /></ProtectedRoute>} />
       <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />
       <Route path="/connect" element={<ProtectedRoute><AgriCapitalConnect /></ProtectedRoute>} />
       {/* /intelligence is served through the protected AgriCapital 360 full-page module route above. */}
-      <Route path="/espace-travail" element={<ProtectedRoute><Navigate to="/connect?module=documents" replace /></ProtectedRoute>} />
+      <Route path="/espace-travail" element={<ProtectedRoute><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
       <Route path="/espace-travail-360" element={<ProtectedRoute><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
       <Route path="/espace-rh-360" element={<ProtectedRoute><Navigate to="/connect?module=rh" replace /></ProtectedRoute>} />
       <Route path="/profil" element={<ProtectedRoute><Profil /></ProtectedRoute>} />
