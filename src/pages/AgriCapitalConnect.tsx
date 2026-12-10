@@ -22,7 +22,6 @@ import PlanificationBudgetaire from "@/pages/PlanificationBudgetaire";
 import TabInsights from "@/components/workspace/TabInsights";
 import UnifiedAgenda from "@/components/workspace/UnifiedAgenda";
 import AgriCapitalIntelligence from "@/pages/AgriCapitalIntelligence";
-import EspaceTravail from "@/pages/EspaceTravail";
 import WorkspaceOffice from "@/pages/WorkspaceOffice";
 import Workspace360 from "@/pages/Workspace360";
 import WorkspacePeople360 from "@/pages/WorkspacePeople360";
@@ -434,11 +433,11 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
                 <TabsTrigger value="visio" aria-label="Visioconférence" title="Visioconférence" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Video className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Visioconférence</span></TabsTrigger>
                 <TabsTrigger value="messages" aria-label="Messages internes" title="Messages internes" className="h-10 min-w-10 shrink-0 gap-2 px-3"><MessageCircle className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Messages internes</span></TabsTrigger>
                 
-                <TabsTrigger value="organisation" aria-label="Organisation" title="Organisation" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Users className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Organisation</span></TabsTrigger>
+                <TabsTrigger value="organisation" aria-label="Espace de travail" title="Espace de travail" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Users className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Espace de travail</span></TabsTrigger>
                 <TabsTrigger value="rh" aria-label="Suivi RH" title="Suivi RH" className="h-10 min-w-10 shrink-0 gap-2 px-3"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Suivi RH</span></TabsTrigger>
               </>}
               {canViewMail && <TabsTrigger value="mail" aria-label="Mail professionnel" title="Mail professionnel" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Mail className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Mail professionnel</span></TabsTrigger>}
-              {can("documents.view") && <TabsTrigger value="documents" aria-label="Documents et édition" title="Documents et édition" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Files className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Documents & édition</span></TabsTrigger>}
+              {can("documents.view") && <TabsTrigger value="documents" aria-label="Drive" title="Drive" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Files className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Drive</span></TabsTrigger>}
               {can("finance.view") && <TabsTrigger value="budgets" aria-label="Planification et budgets" title="Planification et budgets" className="h-10 min-w-10 shrink-0 gap-2 px-3"><Files className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Planification & budgets</span></TabsTrigger>}
               {can("decision_center.view") && <TabsTrigger value="intelligence" aria-label="Centre de décision" title="Centre de décision" className="h-10 min-w-10 shrink-0 gap-2 px-3"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden md:inline">Centre de décision</span></TabsTrigger>}
             </TabsList>}
