@@ -138,11 +138,13 @@ const DomainRouter = () => {
       <Route path="/messagerie" element={<Messagerie />} />
       <Route path="/mail" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="mail" /></ProtectedRoute>} />
       <Route path="/agenda" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="activities" /></ProtectedRoute>} />
+      <Route path="/visio" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="activities" /></ProtectedRoute>} />
       <Route path="/reunions" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="activities" /></ProtectedRoute>} />
       <Route path="/messages" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="messages" /></ProtectedRoute>} />
       <Route path="/organisation" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="organisation" /></ProtectedRoute>} />
       <Route path="/rh" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="rh" /></ProtectedRoute>} />
       <Route path="/workspace" element={<ProtectedRoute requiredPermission="documents.view"><AgriCapitalConnect standaloneModule="documents" /></ProtectedRoute>} />
+      <Route path="/drive" element={<ProtectedRoute requiredPermission="documents.view"><AgriCapitalConnect standaloneModule="documents" /></ProtectedRoute>} />
       <Route path="/budgets" element={<ProtectedRoute requiredPermission="finance.view"><AgriCapitalConnect standaloneModule="budgets" /></ProtectedRoute>} />
       <Route path="/intelligence" element={<ProtectedRoute requiredPermission="decision_center.view"><AgriCapitalConnect standaloneModule="intelligence" /></ProtectedRoute>} />
       <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />

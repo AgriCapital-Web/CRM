@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import logoAgriCapital from "@/assets/logo-agricapital-v2.png";
+import { APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
 
 const Login = () => {
   const [username, setUsername] = useState("");
@@ -64,10 +65,7 @@ const Login = () => {
           
         </div>
 
-        <p className="absolute bottom-6 text-white/50 text-xs">
 
-          © {new Date().getFullYear()} AgriCapital - Investir la terre. Cultiver l'avenir.
-        </p>
       </div>
 
 
@@ -78,7 +76,7 @@ const Login = () => {
         <div className="login-brand-mobile lg:hidden mb-5 w-full min-w-0 flex flex-col items-center px-1 py-2">
           <img
             src={logoAgriCapital}
-            alt="AgriCapital 360"
+            alt="Logo officiel AgriCapital 360"
             className="login-brand-mobile__logo mx-auto block h-auto max-w-[min(72vw,20rem)] object-contain"
           />
           
@@ -122,6 +120,7 @@ const Login = () => {
                 </Label>
                 <button
                   type="button"
+                  tabIndex={-1}
                   onClick={() => navigate('/forgot-password')}
                   className="text-sm text-primary hover:underline font-semibold"
                 >
@@ -193,6 +192,9 @@ const Login = () => {
             </p>
           </div>
         </div>
+        <p className="absolute bottom-3 left-3 right-3 text-center text-[10px] leading-relaxed text-muted-foreground lg:text-xs">
+          © 2026 AgriCapital - Investir la terre. Cultiver l'avenir. | V {APP_BUILD_VERSION}
+        </p>
       </div>
     </div>
   );

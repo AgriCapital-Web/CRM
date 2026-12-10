@@ -23,6 +23,18 @@ const typeLabel = (t: string) => t === "acquisition" ? "Vente commerciale" : t =
 const statusLabel = (s: string) => s === "calculee" || s === "en_attente" ? "À valider" : s === "validee" ? "À payer" : s === "payee" ? "Payée" : s === "annule" ? "Annulée" : s || "—";
 const statusVariant = (s: string) => s === "payee" ? "default" : s === "validee" ? "secondary" : s === "calculee" ? "outline" : "destructive";
 
+const fetchAllCommissionRows = async (query: any, pageSize = 1000) => {
+  const rows: any[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await query.range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+};
+
 export default function Commissions() {
   const { toast } = useToast();
   const { can, capabilities } = usePermissions();
@@ -54,13 +66,11 @@ export default function Commissions() {
         "client:clients(id,id_unique,nom_complet,nom,prenoms,famille_offre,formule_code,formule_nom,total_hectares)",
         "payment_allocations:commission_payment_allocations(amount)",
       ].join(",");
-      const { data, error } = await (supabase as any)
+      const data = await fetchAllCommissionRows((supabase as any)
         .from("commissions")
         .select(commissionSelect)
-        .order("created_at", { ascending: false })
-        .limit(2000);
-      if (error) throw error;
-      const allRows = (data || []).filter((row: any) => row.statut !== "annule").map((row: any) => {
+        .order("created_at", { ascending: false }));
+      const allRows = data.filter((row: any) => row.statut !== "annule").map((row: any) => {
         const allocated = (row.payment_allocations || []).reduce((sum: number, item: any) => sum + Number(item.amount || 0), 0);
         const amount = Number(row.montant_commission || 0);
         const paidAmount = row.statut === "payee" ? amount : Math.min(amount, allocated);
@@ -68,9 +78,13 @@ export default function Commissions() {
       });
       // Les affectations réelles vivent dans equipe_membres : profiles.equipe_id
       // n'est que l'équipe principale et peut être NULL ou incomplet.
-      const { data: membershipRows, error: membershipError } = await (supabase as any)
-        .from("equipe_membres")
-        .select("profile_id,equipe_id,created_at,equipe:equipes!equipe_membres_equipe_id_fkey(id,nom,type_equipe)");
+      let membershipRows: any[] = [];
+      let membershipError: any = null;
+      try {
+        membershipRows = await fetchAllCommissionRows((supabase as any)
+          .from("equipe_membres")
+          .select("profile_id,equipe_id,created_at,equipe:equipes!equipe_membres_equipe_id_fkey(id,nom,type_equipe)"));
+      } catch (error) { membershipError = error; }
       if (membershipError) {
         // L'affichage conserve le rattachement principal réel si le rôle ne peut pas lire les affectations.
         console.warn("Affectations d'équipe indisponibles pour les commissions", membershipError.message);

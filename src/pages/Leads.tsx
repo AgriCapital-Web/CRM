@@ -41,6 +41,18 @@ import ContactLauncher from "@/components/common/ContactLauncher";
 
 
 const normalizeSmsText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+
+const fetchAllLeadRows = async (query: any, pageSize = 1000) => {
+  const rows: any[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await query.range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+};
 const offerRequiresLand = (offer: any) => { const identity = normalizeSmsText([offer?.code, offer?.nom, offer?.famille_offre, offer?.formule_code, offer?.formule_nom].filter(Boolean).join(" ")).toLowerCase().replace(/[ _-]+/g, ""); if (identity.includes("palminvest")) return false; if (identity.includes("terrapalm") || identity.includes("palmterroir")) return true; return null; };
 const renderLeadTemplate = (template: string, lead: any) => {
   const fullName = formatStructuredPersonName(lead?.nom, lead?.prenoms);
@@ -191,9 +203,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
         const cached = await getCachedItems(STORES.LEADS);
         return cached.sort((a: any, b: any) => compareCrmIdentifiers(a.id_unique, b.id_unique));
       }
-      const { data, error } = await (supabase as any).from("leads").select("*").order("created_at", { ascending: false });
-      if (error) throw error;
-      return data || [];
+      return fetchAllLeadRows((supabase as any).from("leads").select("*").order("created_at", { ascending: false }));
     },
   });
 
@@ -201,9 +211,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
     queryKey: ["prospects"],
     queryFn: async () => {
       if (!navigator.onLine) return [];
-      const { data, error } = await (supabase as any).from("prospects").select("*").order("created_at", { ascending: false });
-      if (error) throw error;
-      return data || [];
+      return fetchAllLeadRows((supabase as any).from("prospects").select("*").order("created_at", { ascending: false }));
     },
   });
 
@@ -653,13 +661,15 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
     convertis: leads.filter((l: any) => l.etape_pipeline === "converti" || l.statut === "converti").length,
     superficie: stageLeads.reduce((s: number, l: any) => s + (Number(l.superficie_disponible_ha || l.superficie_souhaitee_ha) || 0), 0),
   };
-  const totalLeads = leads.filter((l: any) => (l.etape_pipeline || "lead") === "lead").length;
-  const totalProspects = leads.filter((l: any) => l.etape_pipeline === "prospect").length;
+  const prospectLeadIds = new Set(prospects.map((p: any) => p.lead_id).filter(Boolean));
+  const legacyProspectRows = leads.filter((l: any) => legacyStage(l) === "prospect" && !prospectLeadIds.has(l.id));
+  const totalLeads = leads.filter((l: any) => legacyStage(l) === "lead").length;
+  const totalProspects = prospects.length + legacyProspectRows.length;
   const convertedRows = leads.filter((l: any) => l.etape_pipeline === "converti" || l.statut === "converti");
   const leadsConverted = convertedRows.filter((l: any) => l.etape_conversion !== "prospect").length;
-  const prospectsConverted = convertedRows.filter((l: any) => l.etape_conversion === "prospect").length;
+  const prospectsConverted = prospects.filter((p: any) => p.statut === "converti").length + convertedRows.filter((l: any) => l.etape_conversion === "prospect" && !prospectLeadIds.has(l.id)).length;
   const tauxConversion = totalLeads + leadsConverted ? Math.round(leadsConverted / (totalLeads + leadsConverted) * 100) : 0;
-  const tauxConversionProspects = totalProspects + prospectsConverted ? Math.round(prospectsConverted / (totalProspects + prospectsConverted) * 100) : 0;
+  const tauxConversionProspects = totalProspects ? Math.round(prospectsConverted / totalProspects * 100) : 0;
 
   return (
     <MainLayout>
