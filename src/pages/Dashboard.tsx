@@ -465,14 +465,13 @@ const Dashboard = () => {
       const convertedLeads = convertedRows.filter((l: any) => l.etape_conversion !== "prospect").length;
       const convertedProspects = prospects.filter((p: any) => p.statut === "converti").length + convertedRows.filter((l: any) => l.etape_conversion === "prospect" && !prospectLeadIds.has(l.id)).length;
       const newLeads = pipelineLeads.filter((l: any) => l.statut === "nouveau").length;
-      const followupLeads = leads.filter((l: any) =>
-        ["lead", "prospect"].includes(l.etape_pipeline || "lead") &&
-        l.prochaine_relance_at && new Date(l.prochaine_relance_at) <= new Date()
+      const followupLeads = [...pipelineLeads, ...pipelineProspects].filter((row: any) =>
+        row.prochaine_relance_at && new Date(row.prochaine_relance_at) <= new Date()
       ).length;
       const conversionRate = pipelineLeads.length + convertedLeads
         ? Math.round((convertedLeads / (pipelineLeads.length + convertedLeads)) * 100) : 0;
-      const prospectsConversionRate = pipelineProspects.length + convertedProspects
-        ? Math.round((convertedProspects / (pipelineProspects.length + convertedProspects)) * 100) : 0;
+      const prospectsConversionRate = pipelineProspects.length
+        ? Math.round((convertedProspects / pipelineProspects.length) * 100) : 0;
       // Le tableau de bord foncier prend les conventions actives comme référence contractuelle.
       // Les parcelles sans convention active et les propriétaires non validés sont exclus.
       const activeConventions = conventions.filter((c: any) => String(c.statut || "").trim().toLowerCase() === "active");
