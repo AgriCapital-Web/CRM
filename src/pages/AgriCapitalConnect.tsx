@@ -411,6 +411,7 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     }
     setMeetingOpen(false); setMeetingTitle(""); setMeetingStart(""); setMeetingEnd(""); setMeetingAgenda(""); setMeetingDescription(""); setExternalGuestName(""); setExternalGuestEmail(""); setMeetingMembers([]); setMeetingRoles([]); setMeetingTeams([]); setMeetingFiles([]);  setMeetingAudience("selected");
     await loadMeetings();
+    changeTab("visio");
     if (guestInviteUrl) { try { await navigator.clipboard.writeText(guestInviteUrl); toast.success("Réunion planifiée. Lien invité externe copié (valable 24 h)."); } catch { toast.success("Réunion planifiée. Lien invité : " + guestInviteUrl); } }
     else if (!attachmentsFailed) toast.success("Réunion planifiée avec invitations enregistrées.");
     else if (attachmentsFailed) toast.error("La réunion est planifiée, mais certains fichiers n’ont pas été joints.");
