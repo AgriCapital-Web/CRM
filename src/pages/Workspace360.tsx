@@ -22,8 +22,6 @@ type Tab = "agenda" | "tasks" | "projects" | "job" | "org" | "notifications";
 type Row = Record<string, any>;
 type MeetingRow = { id:string; title:string; description:string|null; agenda:string|null; starts_at:string; ends_at:string; status:string; provider:string; join_url:string|null; provider_room_id:string|null; created_by_profile_id:string };
 const tabs: {id:Tab; label:string; icon:any}[] = [
- {id:"agenda",label:"Agenda",icon:CalendarDays},
- {id:"tasks",label:"Tâches",icon:CheckSquare},
  {id:"projects",label:"Activités",icon:BriefcaseBusiness},
  {id:"notifications",label:"Notifications",icon:Bell},
  {id:"job",label:"Fiches de poste",icon:Users},
