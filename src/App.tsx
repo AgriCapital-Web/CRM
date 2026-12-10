@@ -142,17 +142,17 @@ const DomainRouter = () => {
       <Route path="/reunions" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapitalConnect standaloneModule="activities" /></ProtectedRoute>} />
       <Route path="/messages" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapitalConnect standaloneModule="messages" /></ProtectedRoute>} />
       <Route path="/organisation" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapitalConnect standaloneModule="organisation" /></ProtectedRoute>} />
-      <Route path="/rh" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapitalConnect standaloneModule="rh" /></ProtectedRoute>} />
-      <Route path="/workspace" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapitalConnect standaloneModule="organisation" /></ProtectedRoute>} />
+      <Route path="/rh" element={<ProtectedRoute requiredAnyPermission={["messagerie.view", "hr.view", "hr.manage_staff_records", "hr.manage_absences", "system.manage_hr"]}><AgriCapitalConnect standaloneModule="rh" /></ProtectedRoute>} />
+      <Route path="/workspace" element={<ProtectedRoute requiredPermission="documents.view"><AgriCapitalConnect standaloneModule="documents" /></ProtectedRoute>} />
       <Route path="/drive" element={<ProtectedRoute requiredPermission="documents.view"><AgriCapitalConnect standaloneModule="documents" /></ProtectedRoute>} />
       <Route path="/budgets" element={<ProtectedRoute requiredPermission="finance.view"><AgriCapitalConnect standaloneModule="budgets" /></ProtectedRoute>} />
       <Route path="/intelligence" element={<ProtectedRoute requiredPermission="decision_center.view"><AgriCapitalConnect standaloneModule="intelligence" /></ProtectedRoute>} />
       <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />
       <Route path="/connect" element={<ProtectedRoute><AgriCapitalConnect /></ProtectedRoute>} />
       {/* /intelligence is served through the protected AgriCapital 360 full-page module route above. */}
-      <Route path="/espace-travail" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
-      <Route path="/espace-travail-360" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
-      <Route path="/espace-rh-360" element={<ProtectedRoute><Navigate to="/connect?module=rh" replace /></ProtectedRoute>} />
+      <Route path="/espace-travail" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/organisation" replace /></ProtectedRoute>} />
+      <Route path="/espace-travail-360" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/organisation" replace /></ProtectedRoute>} />
+      <Route path="/espace-rh-360" element={<ProtectedRoute requiredAnyPermission={["messagerie.view", "hr.view", "hr.manage_staff_records", "hr.manage_absences", "system.manage_hr"]}><Navigate to="/rh" replace /></ProtectedRoute>} />
       <Route path="/profil" element={<ProtectedRoute><Profil /></ProtectedRoute>} />
       
       {/* Paiements */}
@@ -163,7 +163,7 @@ const DomainRouter = () => {
             
       {/* Rapports */}
       <Route path="/finance" element={<ProtectedRoute requiredAnyPermission={["finance.view", "finance.payroll"]}><Finance /></ProtectedRoute>} />
-      <Route path="/planification-budgetaire" element={<ProtectedRoute requiredPermission="finance.view"><Navigate to="/connect?module=budgets" replace /></ProtectedRoute>} />
+      <Route path="/planification-budgetaire" element={<ProtectedRoute requiredPermission="finance.view"><Navigate to="/budgets" replace /></ProtectedRoute>} />
       <Route path="/finance/historique" element={<ProtectedRoute requiredPermission="finance.manage"><Navigate to="/finance?tab=historique" replace /></ProtectedRoute>} />
       <Route path="/finance/analytique" element={<ProtectedRoute requiredPermission="finance.view"><Navigate to="/finance?tab=analytique" replace /></ProtectedRoute>} />
       <Route path="/terrain" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES}><TechnicienTerrain /></ProtectedRoute>} />

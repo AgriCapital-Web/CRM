@@ -20,6 +20,11 @@ Ce document consolide les décisions et règles AgriCapital présentes dans le c
 - [ ] En-tête AgriCapital 360 unifié (icônes + libellés, ruban tactile mobile) façon LT GROUP.
 - [ ] Contrôle visuel mobile et ordinateur de chaque module.
 
+### Audit correctif approfondi — 10 décembre 2026
+- Écarts confirmés dans le code : onglet Visioconférence ajouté à tort comme neuvième module ; alias `/workspace` relié à Organisation au lieu de Documents & édition (Drive) ; anciens chemins `/espace-travail`, `/espace-travail-360`, `/espace-rh-360` et `/planification-budgetaire` qui repassaient par `/connect` ; libellés de la barre masqués sur les écrans inférieurs à XL ; le module RH dépendait uniquement de la permission Messagerie alors que le catalogue prévoit des permissions RH dédiées.
+- Correctifs préparés dans la branche `fix/agricapital360-deep-cleanup-phase1` : retour à huit modules ; visioconférence intégrée au parcours Agenda ; normalisation des alias ; sélection du premier module réellement autorisé ; ruban tactile avec libellés visibles sur mobile ; accès RH aligné sur les droits RH existants (`hr.view`, `hr.manage_staff_records`, `hr.manage_absences`, `system.manage_hr`) ; droits RH de gestion pris en compte dans les deux espaces RH/Organisation ; suppression du double espacement supérieur en mode intégré pour Budgets ; conteneurs RH et Centre de décision sécurisés contre les débordements horizontaux.
+- Les contrôles de rendu réel sur appareils ne sont pas encore validés. Ne pas cocher la phase 1 avant TypeScript, tests, build, revue des huit routes et contrôle mobile/ordinateur.
+
 ### Phase 2 — Communication et collaboration
 - Mail : 3 volets (dossiers / liste / lecture), lecture séquentielle sur mobile, rédaction en fenêtre, pièces jointes par glisser-déposer, sans iframe à double défilement, session persistante.
 - Messages et appels : style WhatsApp Web, nom « Prénom NOM », vraie sonnerie, salle d'appel plein écran.

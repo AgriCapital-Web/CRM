@@ -41,6 +41,7 @@ const decodeVapidKey = (value: string) => { const normalized = value.replace(/-/
 const fetchAllConnectRows = async <T,>(query: any, pageSize = 1000): Promise<T[]> => { const rows: T[] = []; for (let offset = 0; ; offset += pageSize) { const { data, error } = await query.range(offset, offset + pageSize - 1); if (error) throw error; const page = (data || []) as T[]; rows.push(...page); if (page.length < pageSize) break; } return rows; };
 
 const MODULE_PATHS: Record<string, string> = { activities: "/agenda", messages: "/messages", organisation: "/organisation", rh: "/rh", mail: "/mail", documents: "/drive", budgets: "/budgets", intelligence: "/intelligence" };
+const normalizeModule = (value: string | null) => value === "office" || value === "workspace" ? "documents" : value === "meetings" || value === "visio" || value === "reunions" ? "activities" : value;
 
 export default function AgriCapitalConnect({ standaloneModule }: { standaloneModule?: string } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -52,13 +53,26 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
   const canCreateMeetings = can("messagerie.create_meetings");
   const canManageParticipants = can("messagerie.manage_participants");
   const canManageAllMeetings = can("messagerie.manage_meetings");
-  const canAccessStandaloneModule = !standaloneModule || (standaloneModule === "mail" ? canViewMail : ["activities", "visio", "messages", "organisation", "rh"].includes(standaloneModule) ? canViewMessaging : standaloneModule === "documents" ? can("documents.view") : standaloneModule === "budgets" ? can("finance.view") : standaloneModule === "intelligence" ? can("decision_center.view") : false);
+  const canViewRH = can("hr.view") || can("hr.manage_staff_records") || can("hr.manage_absences") || can("system.manage_hr");
+  const accessibleModules = [
+    ...(canViewMessaging ? ["activities", "messages", "organisation"] : []),
+    ...(canViewRH ? ["rh"] : []),
+    ...(canViewMail ? ["mail"] : []),
+    ...(can("documents.view") ? ["documents"] : []),
+    ...(can("finance.view") ? ["budgets"] : []),
+    ...(can("decision_center.view") ? ["intelligence"] : []),
+  ];
+  const canAccessStandaloneModule = !standaloneModule || accessibleModules.includes(standaloneModule);
   const profileId = profile?.id as string | undefined;
   const initialModule = standaloneModule || searchParams.get("module");
-  const normalizedInitialModule = initialModule === "office" ? "documents" : initialModule === "mail" && !canViewMail ? null : initialModule === "workspace" ? "organisation" : initialModule;
-  const defaultModule = canViewMessaging ? "activities" : canViewMail ? "mail" : can("finance.view") ? "budgets" : can("documents.view") ? "documents" : "organisation";
-  const [tab, setTab] = useState(normalizedInitialModule || defaultModule);
-  useEffect(() => { const requested = standaloneModule || searchParams.get("module"); const module = requested === "office" ? "documents" : requested === "mail" && !canViewMail ? null : requested === "meetings" ? "activities" : requested === "workspace" ? "organisation" : requested; setTab(module || defaultModule); }, [standaloneModule, searchParams, canViewMessaging, canViewMail, defaultModule]);
+  const accessibleModulesKey = accessibleModules.join("|");
+  const defaultModule = accessibleModules[0] || "activities";
+  const requestedModule = normalizeModule(initialModule);
+  const [tab, setTab] = useState(requestedModule && accessibleModules.includes(requestedModule) ? requestedModule : defaultModule);
+  useEffect(() => {
+    const requested = normalizeModule(standaloneModule || searchParams.get("module"));
+    setTab(requested && accessibleModules.includes(requested) ? requested : defaultModule);
+  }, [standaloneModule, searchParams, defaultModule, accessibleModulesKey]);
   const navigate = useNavigate();
   const changeTab = (value: string) => { setTab(value); navigate(MODULE_PATHS[value] || "/agenda"); };
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -414,7 +428,7 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     }
     setMeetingOpen(false); setMeetingTitle(""); setMeetingStart(""); setMeetingEnd(""); setMeetingAgenda(""); setMeetingDescription(""); setExternalGuestName(""); setExternalGuestEmail(""); setMeetingMembers([]); setMeetingRoles([]); setMeetingTeams([]); setMeetingFiles([]);  setMeetingAudience("selected");
     await loadMeetings();
-    changeTab("visio");
+    changeTab("activities");
     if (guestInviteUrl) { try { await navigator.clipboard.writeText(guestInviteUrl); toast.success("Réunion planifiée. Lien invité externe copié (valable 24 h)."); } catch { toast.success("Réunion planifiée. Lien invité : " + guestInviteUrl); } }
     else if (!attachmentsFailed) toast.success("Réunion planifiée avec invitations enregistrées.");
     else if (attachmentsFailed) toast.error("La réunion est planifiée, mais certains fichiers n’ont pas été joints.");
@@ -430,20 +444,27 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
       <MainLayout>
         <main className={`w-full min-w-0 space-y-3 overflow-x-clip pb-8 pt-0 ${standaloneModule ? "p-2 sm:p-4" : "mx-auto max-w-[1600px] p-3 sm:p-4 md:p-5 md:pt-0"}`}>
           <Tabs value={tab} onValueChange={changeTab} className="min-w-0">
-            <div className="sticky top-0 z-20 -mx-2 mb-1 flex min-w-0 items-center gap-3 border-b bg-background/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:px-4"><span className="hidden shrink-0 items-center gap-2 text-sm font-semibold lg:flex"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground text-xs font-bold">360</span>AgriCapital 360</span><TabsList aria-label="Modules AgriCapital 360" className="flex h-auto w-full min-w-0 max-w-full flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap bg-transparent p-0 [scrollbar-width:none] lg:justify-end">
+            <div className="sticky top-0 z-20 -mx-2 mb-1 flex min-w-0 flex-col gap-2 border-b bg-background/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:px-4">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">360</span>
+                  <span className="truncate">AgriCapital 360</span>
+                </span>
+              </div>
+              <TabsList aria-label="Modules AgriCapital 360" className="flex h-auto w-full min-w-0 max-w-full touch-pan-x flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap bg-transparent p-0 [scrollbar-width:none]">
               
               {canViewMessaging && <>
-                <TabsTrigger value="activities" aria-label="Agenda & pilotage" title="Agenda & pilotage" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Clock3 className="h-4 w-4 shrink-0" /><span className="hidden xl:inline">Agenda & pilotage</span></TabsTrigger>
-                <TabsTrigger value="visio" aria-label="Visioconférence" title="Visioconférence" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Video className="h-4 w-4 shrink-0" /><span className="hidden xl:inline">Visioconférence</span></TabsTrigger>
-                <TabsTrigger value="messages" aria-label="Messages internes" title="Messages internes" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><MessageCircle className="h-4 w-4 shrink-0" /><span className="hidden xl:inline">Messages internes</span></TabsTrigger>
+                <TabsTrigger value="activities" aria-label="Agenda & pilotage" title="Agenda & pilotage" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Clock3 className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Agenda & pilotage</span></TabsTrigger>
+                <TabsTrigger value="messages" aria-label="Messages internes" title="Messages internes" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><MessageCircle className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Messages internes</span></TabsTrigger>
                 
-                <TabsTrigger value="organisation" aria-label="Espace de travail" title="Espace de travail" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Users className="h-4 w-4 shrink-0" /><span className="hidden xl:inline">Espace de travail</span></TabsTrigger>
-                <TabsTrigger value="rh" aria-label="Suivi RH" title="Suivi RH" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden xl:inline">Suivi RH</span></TabsTrigger>
+                <TabsTrigger value="organisation" aria-label="Espace de travail" title="Espace de travail" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Users className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Espace de travail</span></TabsTrigger>
+
               </>}
-              {canViewMail && <TabsTrigger value="mail" aria-label="Mail professionnel" title="Mail professionnel" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Mail className="h-4 w-4 shrink-0" /><span className="hidden xl:inline">Mail professionnel</span></TabsTrigger>}
-              {can("documents.view") && <TabsTrigger value="documents" aria-label="Drive" title="Drive" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Files className="h-4 w-4 shrink-0" /><span className="hidden xl:inline">Drive</span></TabsTrigger>}
-              {can("finance.view") && <TabsTrigger value="budgets" aria-label="Planification et budgets" title="Planification et budgets" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Files className="h-4 w-4 shrink-0" /><span className="hidden xl:inline">Planification & budgets</span></TabsTrigger>}
-              {can("decision_center.view") && <TabsTrigger value="intelligence" aria-label="Centre de décision" title="Centre de décision" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="hidden xl:inline">Centre de décision</span></TabsTrigger>}
+              {canViewRH && <TabsTrigger value="rh" aria-label="Suivi RH" title="Suivi RH" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Suivi RH</span></TabsTrigger>}
+              {canViewMail && <TabsTrigger value="mail" aria-label="Mail professionnel" title="Mail professionnel" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Mail className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Mail professionnel</span></TabsTrigger>}
+              {can("documents.view") && <TabsTrigger value="documents" aria-label="Drive" title="Drive" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Files className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Drive</span></TabsTrigger>}
+              {can("finance.view") && <TabsTrigger value="budgets" aria-label="Planification et budgets" title="Planification et budgets" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Files className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Planification & budgets</span></TabsTrigger>}
+              {can("decision_center.view") && <TabsTrigger value="intelligence" aria-label="Centre de décision" title="Centre de décision" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Centre de décision</span></TabsTrigger>}
             </TabsList></div>
             {canViewMail && <TabsContent value="mail" className="mt-3 min-w-0"><EmailProfessional embedded /></TabsContent>}
 
@@ -455,7 +476,6 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
   return <button key={s.id} type="button" aria-pressed={active} onClick={() => setMeetingMembers(current => active ? current.filter(id => id !== s.id) : [...current, s.id])} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "bg-primary/10 text-foreground" : "hover:bg-muted/70"}`}><span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">{s.nom_complet.split(/\\s+/).map((part: string) => part[0]).slice(0,2).join("").toUpperCase()}{active && <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background"><Check className="h-3 w-3" /></span>}</span><span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.nom_complet}</span></button>;
 })}</div><div className="space-y-1"><Label>Co-hôtes de la réunion</Label><div className="max-h-32 space-y-1 overflow-y-auto rounded-lg border p-2">{staff.filter(s => s.id !== profileId).map(s => <label key={s.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"><input type="checkbox" checked={meetingCoHosts.includes(s.id)} disabled={!canManageParticipants} onChange={e => setMeetingCoHosts(current => e.target.checked ? [...current, s.id] : current.filter(id => id !== s.id))} /><span className="truncate">{s.nom_complet}</span></label>)}</div></div></div><Button className="w-full" onClick={() => void createMeeting()} disabled={!canCreateMeetings}>Enregistrer la réunion</Button></div></section>}
             </TabsContent>
-            {canViewMessaging && <TabsContent value="visio" className="mt-3 min-w-0 space-y-4"><header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Visioconférence</h2><p className="text-sm text-muted-foreground">Retrouvez vos réunions et rejoignez directement leur salle vidéo.</p></div><Button disabled={!canCreateMeetings} onClick={() => { const start = new Date(); const end = new Date(start.getTime() + 60 * 60 * 1000); const toLocal = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0,16); setMeetingTitle("Visioconférence"); setMeetingStart(toLocal(start)); setMeetingEnd(toLocal(end)); setMeetingAgenda(""); setMeetingDescription(""); setMeetingOpen(true); changeTab("activities"); }}><Video className="mr-2 h-4 w-4" />Nouvelle visioconférence</Button></header><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{meetings.map(meeting => <Card key={meeting.id} className="min-w-0"><CardHeader className="space-y-1 p-4"><div className="flex items-center justify-between gap-2"><Badge variant="outline">{meeting.status || "Planifiée"}</Badge><span className="text-xs text-muted-foreground">{dateLabel(meeting.starts_at)}</span></div><CardTitle className="text-base">{meeting.title}</CardTitle></CardHeader><CardContent className="space-y-3 px-4 pb-4"><p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{meeting.agenda || meeting.description || "Aucun ordre du jour renseigné."}</p><div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>Fin : {dateLabel(meeting.ends_at)}</span><span>{(meetingParticipants[meeting.id] || []).length} participant(s)</span></div>{!["completed", "cancelled"].includes(String(meeting.status || "").toLowerCase()) && (meeting.join_url || meeting.provider_room_id) ? <Button asChild className="w-full"><a href={meeting.join_url || `/reunion/${meeting.provider_room_id}`}><Video className="mr-2 h-4 w-4" />Rejoindre la visioconférence</a></Button> : <Button disabled className="w-full">{["completed", "cancelled"].includes(String(meeting.status || "").toLowerCase()) ? "Réunion terminée" : "Salle indisponible"}</Button>}</CardContent></Card>)}</div>{meetings.length === 0 && <Card><CardContent className="flex flex-col items-center gap-3 p-8 text-center"><Video className="h-9 w-9 text-muted-foreground" /><div><p className="font-medium">Aucune visioconférence planifiée</p><p className="text-sm text-muted-foreground">Créez une réunion pour générer sa salle et inviter les participants.</p></div><Button disabled={!canCreateMeetings} onClick={() => { const start = new Date(); const end = new Date(start.getTime() + 60 * 60 * 1000); const toLocal = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0,16); setMeetingTitle("Visioconférence"); setMeetingStart(toLocal(start)); setMeetingEnd(toLocal(end)); setMeetingOpen(true); changeTab("activities"); }}>Créer une salle</Button></CardContent></Card>}</TabsContent>}
             <TabsContent value="messages" className="mt-3 min-w-0 space-y-3">
               <div className="grid min-w-0 gap-2 sm:gap-3 lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)]">
                 <Card className={selected ? "hidden min-w-0 lg:flex lg:flex-col" : "flex min-w-0 flex-col"}>

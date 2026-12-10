@@ -276,7 +276,7 @@ function IntelligenceContent({ embedded = false }: { embedded?: boolean }) {
 
   if (!accessChecked || !accessAllowed) return embedded ? <div className="p-6 text-sm text-muted-foreground">Vérification des autorisations…</div> : <MainLayout><div className="p-6 text-sm text-muted-foreground">Vérification des autorisations…</div></MainLayout>;
 
-  const content = <div className="mx-auto w-full max-w-[1500px] space-y-5 p-3 md:p-6">
+  const content = <div className={`mx-auto w-full min-w-0 ${embedded ? "max-w-none p-0" : "max-w-[1500px] p-3 md:p-6"} space-y-5`}>
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><div className="flex items-center gap-2"><Activity className="h-6 w-6 text-primary"/><h1 className="text-2xl font-bold">AgriCapital Intelligence</h1></div></div><Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}/>Actualiser</Button></div>
     {error && <Alert variant="destructive"><AlertTriangle className="h-4 w-4"/><AlertTitle>Une source n’a pas pu être lue</AlertTitle><AlertDescription>{error}. Les indicateurs concernés peuvent être incomplets.</AlertDescription></Alert>}
     <Alert><ShieldCheck className="h-4 w-4"/><AlertTitle>Décision assistée, jamais automatique</AlertTitle><AlertDescription>Aide à l’analyse : aucun engagement n’est exécuté automatiquement. Tout taux doit être sourcé et daté.</AlertDescription></Alert>
