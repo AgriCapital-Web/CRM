@@ -92,10 +92,11 @@ self.addEventListener("push", (event) => {
     try { payload = event.data ? event.data.json() : {}; }
     catch { payload = { body: event.data?.text?.() || "" }; }
     const openClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    // The in-app realtime channel handles visible tabs; push is for background/closed app delivery.
-    if (openClients.some((client) => client.visibilityState === "visible")) return;
     const id = payload.notificationId || payload.id || payload.tag || "general";
     const isIncomingCall = Boolean(payload.data?.call_room_id) || payload.type === "internal_call_incoming";
+    // A foreground tab may miss its Realtime event. Keep the native call alert
+    // as a fallback; ordinary notifications remain suppressed while the app is visible.
+    if (!isIncomingCall && openClients.some((client) => client.visibilityState === "visible")) return;
     const unreadCount = Number(payload.unreadCount ?? payload.badgeCount ?? payload.badge_count);
     if (Number.isFinite(unreadCount) && unreadCount > 0 && self.navigator && typeof self.navigator.setAppBadge === "function") {
       await self.navigator.setAppBadge(unreadCount).catch(() => undefined);
@@ -321,49 +322,7 @@ async function runBackgroundHttpSyncUnlocked() {
 }
 
 
-self.addEventListener("push", (event) => {
-  let payload = {};
-  try { payload = event.data ? event.data.json() : {}; }
-  catch { payload = { body: event.data ? event.data.text() : "" }; }
-  const isIncomingCall = payload.tag === "incoming-call" || payload.type === "incoming-call";
-  const title = payload.title || (isIncomingCall ? "Appel entrant — AgriCapital" : "AgriCapital CRM");
-  const options = {
-    body: payload.body || (isIncomingCall ? (payload.callerName ? payload.callerName + " vous appelle." : "Un collaborateur vous appelle.") : "Vous avez une nouvelle notification."),
-    icon: payload.icon || "/icons/icon-crm-square.svg",
-    badge: payload.badge || "/icons/icon-crm-square.svg",
-    tag: isIncomingCall ? "incoming-call" : (payload.tag || "agricapital-notification"),
-    renotify: true,
-    requireInteraction: isIncomingCall ? true : Boolean(payload.requireInteraction),
-    vibrate: isIncomingCall ? [200, 100, 200, 100, 200] : (payload.vibrate || [120, 80, 120]),
-    data: {
-      url: isIncomingCall
-        ? "/connect?call_room_id=" + encodeURIComponent(payload.roomId || "") +
-          "&call_type=" + encodeURIComponent(payload.callType === "video" ? "video" : "audio") +
-          (payload.conversationId ? "&conversation=" + encodeURIComponent(payload.conversationId) : "")
-        : (payload.url || "/connect"),
-      roomId: payload.roomId || null,
-      conversationId: payload.conversationId || null,
-      callType: payload.callType === "video" ? "video" : "audio",
-    },
-  };
-  event.waitUntil(self.registration.showNotification(title, options));
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const targetUrl = new URL(event.notification.data?.url || "/connect", self.location.origin).href;
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of windows) {
-      if ("focus" in client) {
-        await client.focus();
-        if ("navigate" in client) await client.navigate(targetUrl);
-        return;
-      }
-    }
-    if (self.clients.openWindow) await self.clients.openWindow(targetUrl);
-  })());
-});
+// Un seul gestionnaire Push est conservé afin d'éviter les notifications concurrentes.
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;

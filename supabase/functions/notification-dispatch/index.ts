@@ -1394,7 +1394,7 @@ async function dispatchWebPush(context: Record<string, unknown>) {
   const notificationId = String(context.notification_id || "");
   if (!notificationId) throw new Error("notification_id manquant");
   const { data: notification, error } = await admin.from("notifications")
-    .select("id,user_id,title,message,data,dedupe_key").eq("id", notificationId).maybeSingle();
+    .select("id,user_id,title,message,data,dedupe_key,type").eq("id", notificationId).maybeSingle();
   if (error) throw error;
   if (!notification) return { sent: 0, skipped: true };
   const { data: subscriptions, error: subError } = await admin.from("push_subscriptions")
@@ -1406,6 +1406,7 @@ async function dispatchWebPush(context: Record<string, unknown>) {
     throw new Error("Configuration VAPID indisponible");
   }
   webpush.setVapidDetails(config.subject, config.public_key, config.private_key);
+  const isIncomingCall = notification.type === "internal_call_incoming" || Boolean(notification.data?.call_room_id);
   let sent = 0;
   for (const sub of subscriptions) {
     try {
@@ -1413,10 +1414,11 @@ async function dispatchWebPush(context: Record<string, unknown>) {
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         JSON.stringify({
           title: notification.title, body: notification.message, notificationId: notification.id,
+          type: notification.type,
           tag: notification.dedupe_key || notification.id, data: notification.data || {},
           url: notification.data?.route || "/",
         }),
-        { TTL: 3600, urgency: "normal" },
+        { TTL: isIncomingCall ? 60 : 3600, urgency: isIncomingCall ? "high" : "normal" },
       );
       sent++;
     } catch (error: any) {
