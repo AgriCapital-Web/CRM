@@ -21,10 +21,10 @@ type Item = {
   source?: "workspace_event" | "workspace_task" | "workspace_availability" | "internal_meeting" | "payment";
   meetingDescription?: string | null; visibility?: string | null; reminder_offset_minutes?: number | null;
 };
-type ViewMode = "day" | "week" | "month" | "quarter" | "semester" | "year";
+type ViewMode = "day" | "week" | "month" | "list" | "quarter" | "semester" | "year";
 
 const VIEWS: { id: ViewMode; label: string }[] = [
-  { id: "day", label: "Jour" }, { id: "week", label: "Semaine" }, { id: "month", label: "Mois" },
+  { id: "day", label: "Jour" }, { id: "week", label: "Semaine" }, { id: "month", label: "Mois" }, { id: "list", label: "Liste" },
   { id: "quarter", label: "Trimestre" }, { id: "semester", label: "Semestre" }, { id: "year", label: "Année" },
 ];
 const EVENT_TYPES: [string, string][] = [["appointment","Rendez-vous"],["field_visit","Visite terrain"],["training","Formation"],["travel","Déplacement"],["occupation","Occupation"],["leave","Congé"],["other","Autre"]];
@@ -227,6 +227,14 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const s = startOfDay(d).getTime(), en = s + 86400000;
     return items.filter(i => new Date(i.starts_at).getTime() < en && new Date(i.ends_at).getTime() > s);
   }, [items]);
+
+  const ListView = () => <div className="space-y-2">
+    {items.length === 0 ? <div className="rounded-lg border bg-card px-4 py-12 text-center text-sm text-muted-foreground">Aucun élément sur cette période.</div> : items.map(item => <button key={item.id} type="button" onClick={() => setSelected(item)} className={`flex w-full min-w-0 items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/40 ${styleForItem(item)}`}>
+      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotForItem(item)}`} />
+      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="block truncate text-xs opacity-75">{labelForItem(item)} · {fr(new Date(item.starts_at), { weekday: "short", day: "numeric", month: "short" })} · {item.all_day ? "Toute la journée" : time(item.starts_at) + " – " + time(item.ends_at)}</span></span>
+      <span className="shrink-0 text-xs opacity-70">{item.status === "completed" ? "Terminée" : item.status === "pending" ? "En attente" : ""}</span>
+    </button>)}
+  </div>;
 
   const openCreate = (k: Kind = "event", at?: Date, allDayDefault = false) => {
     setEditingId(null); setEditingSource(null); setParticipantIds([]);
@@ -535,7 +543,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       {loading && rows.length === 0 ? <div className="flex items-center justify-center py-16 text-sm text-muted-foreground"><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Chargement de l'agenda…</div>
         : view === "day" ? <TimeGrid days={[startOfDay(cursor)]} />
         : view === "week" ? <TimeGrid days={Array.from({ length: 7 }, (_, i) => plusDays(startOfWeek(cursor), i))} />
-        : view === "month" ? <MonthGrid /> : <MiniMonths />}
+        : view === "month" ? <MonthGrid /> : view === "list" ? <ListView /> : <MiniMonths />}
     </div>
 
     {/* Fenêtre unique de création */}
