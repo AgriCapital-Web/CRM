@@ -136,10 +136,18 @@ const DomainRouter = () => {
             <Route path="/beneficiaire-particulier/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><BeneficiaireParticulier /></ProtectedRoute>} />
             <Route path="/beneficiaire-particulier" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_BENEFICIAIRE}><BeneficiaireParticulier /></ProtectedRoute>} />
       <Route path="/messagerie" element={<Messagerie />} />
-      <Route path="/mail" element={<Navigate to="/connect?module=mail" replace />} />
+      <Route path="/mail" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="mail" /></ProtectedRoute>} />
+      <Route path="/agenda" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="activities" /></ProtectedRoute>} />
+      <Route path="/reunions" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="activities" /></ProtectedRoute>} />
+      <Route path="/messages" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="messages" /></ProtectedRoute>} />
+      <Route path="/organisation" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="organisation" /></ProtectedRoute>} />
+      <Route path="/rh" element={<ProtectedRoute><AgriCapitalConnect standaloneModule="rh" /></ProtectedRoute>} />
+      <Route path="/workspace" element={<ProtectedRoute requiredPermission="documents.view"><AgriCapitalConnect standaloneModule="documents" /></ProtectedRoute>} />
+      <Route path="/budgets" element={<ProtectedRoute requiredPermission="finance.view"><AgriCapitalConnect standaloneModule="budgets" /></ProtectedRoute>} />
+      <Route path="/intelligence" element={<ProtectedRoute requiredPermission="decision_center.view"><AgriCapitalConnect standaloneModule="intelligence" /></ProtectedRoute>} />
       <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />
       <Route path="/connect" element={<ProtectedRoute><AgriCapitalConnect /></ProtectedRoute>} />
-      <Route path="/intelligence" element={<AgriCapitalIntelligence />} />
+      {/* /intelligence is served through the protected AgriCapital 360 full-page module route above. */}
       <Route path="/espace-travail" element={<ProtectedRoute><Navigate to="/connect?module=documents" replace /></ProtectedRoute>} />
       <Route path="/espace-travail-360" element={<ProtectedRoute><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
       <Route path="/espace-rh-360" element={<ProtectedRoute><Navigate to="/connect?module=rh" replace /></ProtectedRoute>} />
