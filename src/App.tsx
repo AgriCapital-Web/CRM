@@ -136,22 +136,22 @@ const DomainRouter = () => {
             <Route path="/beneficiaire-particulier/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><BeneficiaireParticulier /></ProtectedRoute>} />
             <Route path="/beneficiaire-particulier" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_BENEFICIAIRE}><BeneficiaireParticulier /></ProtectedRoute>} />
       <Route path="/messagerie" element={<Messagerie />} />
-      <Route path="/mail" element={<ProtectedRoute><Navigate to="/connect?module=mail" replace /></ProtectedRoute>} />
-      <Route path="/agenda" element={<ProtectedRoute><Navigate to="/connect?module=activities" replace /></ProtectedRoute>} />
-      <Route path="/visio" element={<ProtectedRoute><Navigate to="/connect?module=visio" replace /></ProtectedRoute>} />
-      <Route path="/reunions" element={<ProtectedRoute><Navigate to="/connect?module=activities" replace /></ProtectedRoute>} />
-      <Route path="/messages" element={<ProtectedRoute><Navigate to="/connect?module=messages" replace /></ProtectedRoute>} />
-      <Route path="/organisation" element={<ProtectedRoute><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
-      <Route path="/rh" element={<ProtectedRoute><Navigate to="/connect?module=rh" replace /></ProtectedRoute>} />
-      <Route path="/workspace" element={<ProtectedRoute><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
+      <Route path="/mail" element={<ProtectedRoute requiredPermission="mail_professionnel.view"><Navigate to="/connect?module=mail" replace /></ProtectedRoute>} />
+      <Route path="/agenda" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=activities" replace /></ProtectedRoute>} />
+      <Route path="/visio" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=visio" replace /></ProtectedRoute>} />
+      <Route path="/reunions" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=activities" replace /></ProtectedRoute>} />
+      <Route path="/messages" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=messages" replace /></ProtectedRoute>} />
+      <Route path="/organisation" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
+      <Route path="/rh" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=rh" replace /></ProtectedRoute>} />
+      <Route path="/workspace" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
       <Route path="/drive" element={<ProtectedRoute requiredPermission="documents.view"><Navigate to="/connect?module=documents" replace /></ProtectedRoute>} />
       <Route path="/budgets" element={<ProtectedRoute requiredPermission="finance.view"><Navigate to="/connect?module=budgets" replace /></ProtectedRoute>} />
       <Route path="/intelligence" element={<ProtectedRoute requiredPermission="decision_center.view"><Navigate to="/connect?module=intelligence" replace /></ProtectedRoute>} />
       <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />
       <Route path="/connect" element={<ProtectedRoute><AgriCapitalConnect /></ProtectedRoute>} />
       {/* /intelligence is served through the protected AgriCapital 360 full-page module route above. */}
-      <Route path="/espace-travail" element={<ProtectedRoute><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
-      <Route path="/espace-travail-360" element={<ProtectedRoute><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
+      <Route path="/espace-travail" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
+      <Route path="/espace-travail-360" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/connect?module=organisation" replace /></ProtectedRoute>} />
       <Route path="/espace-rh-360" element={<ProtectedRoute><Navigate to="/connect?module=rh" replace /></ProtectedRoute>} />
       <Route path="/profil" element={<ProtectedRoute><Profil /></ProtectedRoute>} />
       
