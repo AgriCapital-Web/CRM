@@ -65,6 +65,18 @@ interface Paiement {
   plantations?: { id_unique: string; nom_plantation: string };
 }
 
+const fetchAllPaymentRows = async (query: any, pageSize = 1000) => {
+  const rows: any[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await query.range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+};
+
 const GestionPaiements = () => {
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -118,14 +130,12 @@ const GestionPaiements = () => {
   const { data: clientsMonnaie = [] } = useQuery({
     queryKey: ['clients-monnaie'],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const data = await fetchAllPaymentRows((supabase as any)
         .from('v_monnaie_clients')
         .select('client_id,monnaie_client,clients(id,nom_complet,nom,prenoms,telephone)')
         .gt('monnaie_client', 0)
-        .order('monnaie_client', { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      return (data || []).map((row: any) => ({
+        .order('monnaie_client', { ascending: false }));
+      return data.map((row: any) => ({
         id: row.client_id,
         nom_complet: row.clients?.nom_complet,
         nom: row.clients?.nom,
