@@ -169,15 +169,15 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           </div>
         </div>
         <div className="space-y-0">
-          <Button variant="ghost" title="Mon Espace" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 justify-start text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
+          <Button variant="ghost" title="Mon Espace" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
             <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Mon Espace</span>
           </Button>
           {can("parametres.view") && (
-            <Button variant="ghost" title="Paramètres" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 justify-start text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
+            <Button variant="ghost" title="Paramètres" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
               <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Paramètres</span>
             </Button>
           )}
-          <Button variant="ghost" title="Déconnexion" className="!h-8 w-full justify-start gap-2 rounded-md px-2 justify-start text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground" onClick={handleLogout}>
+          <Button variant="ghost" title="Déconnexion" className="!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground" onClick={handleLogout}>
             <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
           </Button>
         </div>
