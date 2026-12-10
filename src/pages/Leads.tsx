@@ -203,7 +203,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
         const cached = await getCachedItems(STORES.LEADS);
         return cached.sort((a: any, b: any) => compareCrmIdentifiers(a.id_unique, b.id_unique));
       }
-      return fetchAllLeadRows((supabase as any).from("leads").select("*").order("created_at", { ascending: false));
+      return fetchAllLeadRows((supabase as any).from("leads").select("*").order("created_at", { ascending: false }));
     },
   });
 
@@ -211,7 +211,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
     queryKey: ["prospects"],
     queryFn: async () => {
       if (!navigator.onLine) return [];
-      return fetchAllLeadRows((supabase as any).from("prospects").select("*").order("created_at", { ascending: false));
+      return fetchAllLeadRows((supabase as any).from("prospects").select("*").order("created_at", { ascending: false }));
     },
   });
 
