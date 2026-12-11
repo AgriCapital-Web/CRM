@@ -47,7 +47,7 @@ function removeOnlineReadCacheEntry(key: string): void {
 
 /** Invalide les lectures mémorisées pour une table sans relancer de requête réseau. */
 export function invalidateOnlineReadCacheForTable(table: string): void {
-  for ( (const [key, entry] of onlineReadCache) ) {
+  for (const [key, entry] of onlineReadCache) {
     if (entry.table === table) removeOnlineReadCacheEntry(key);
   }
 }
