@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
-import { X, Upload } from "lucide-react";
+import FileUploadVisual from "@/components/ui/file-upload-visual";
 import { getSafeErrorMessage } from "@/lib/safeError";
 
 interface DocumentsUploadFormProps {
@@ -43,23 +43,9 @@ const DocumentsUploadForm = ({ onSuccess }: DocumentsUploadFormProps) => {
     { key: "attestation_exploitation", label: "Attestation d'Exploitation (optionnel)", bucket: "documents-fonciers" },
   ];
 
-  const handleFileChange = (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setFiles((current) => ({ ...current, [key]: file }));
-      
-      // Build a local preview immediately for every selected file type.
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviews((current) => ({ ...current, [key]: String(reader.result || "") }));
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const clearFile = (key: string) => {
-    setFiles((current) => ({ ...current, [key]: null }));
-    setPreviews((current) => ({ ...current, [key]: "" }));
+  const handleFileChange = (key: string, file: File | null, preview: string) => {
+    setFiles((current) => ({ ...current, [key]: file }));
+    setPreviews((current) => ({ ...current, [key]: preview }));
   };
 
   const onSubmit = async (data: any) => {
@@ -142,43 +128,15 @@ const DocumentsUploadForm = ({ onSuccess }: DocumentsUploadFormProps) => {
           <Card key={docType.key}>
             <CardContent className="pt-6">
               <Label>{docType.label}</Label>
-              <input
-                id={"document-upload-" + docType.key}
-                type="file"
+              <FileUploadVisual
+                label={docType.label}
+                field={docType.key}
                 accept="image/*,application/pdf"
-                onChange={(e) => { e.stopPropagation(); handleFileChange(docType.key, e); }}
-                className="sr-only"
+                currentFile={files[docType.key] || null}
+                currentPreview={previews[docType.key] || ""}
+                onFileChange={(_, file, preview) => handleFileChange(docType.key, file, preview)}
+                compact
               />
-              <button type="button" className="mt-2 inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-700 text-emerald-800 hover:bg-emerald-50" aria-label={"Ajouter " + docType.label} title={"Ajouter ou remplacer " + docType.label} onClick={() => document.getElementById("document-upload-" + docType.key)?.click()}>
-                <Upload className="h-4 w-4" />
-              </button>
-              {previews[docType.key] && files[docType.key] && (
-                <div className="mt-3 relative space-y-2 rounded border p-2">
-                  <div className="pr-7 text-xs text-muted-foreground break-all">
-                    Aperçu avant envoi · {files[docType.key]?.name} · {((files[docType.key]?.size || 0) / 1048576).toFixed(2)} Mo
-                  </div>
-                  {files[docType.key]?.type.startsWith("image/") ? (
-                    <img src={previews[docType.key]} alt={"Aperçu " + docType.label} className="max-h-64 w-full rounded object-contain" />
-                  ) : files[docType.key]?.type.startsWith("video/") ? (
-                    <video src={previews[docType.key]} controls preload="metadata" className="max-h-64 w-full rounded" />
-                  ) : files[docType.key]?.type === "application/pdf" ? (
-                    <iframe title={"Aperçu " + docType.label} src={previews[docType.key]} className="h-64 w-full rounded border" />
-                  ) : files[docType.key]?.type.startsWith("text/") ? (
-                    <iframe title={"Aperçu " + docType.label} src={previews[docType.key]} className="h-48 w-full rounded border" />
-                  ) : (
-                    <a href={previews[docType.key]} download={files[docType.key]?.name} className="inline-flex items-center gap-2 text-sm text-primary underline">Ouvrir / prévisualiser le document</a>
-                  )}
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon"
-                    className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                    onClick={() => clearFile(docType.key)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              )}
             </CardContent>
           </Card>
         ))}

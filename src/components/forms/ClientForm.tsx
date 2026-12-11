@@ -33,7 +33,7 @@ const CLIENT_COLUMNS = new Set([
   "district_id","region_id","departement_id","sous_prefecture_id","village_id","commercial_id","type_compte","banque_operateur",
   "numero_compte","nom_titulaire_compte","photo_profil_url","fichier_piece_url","fichier_piece_recto_url",
   "fichier_piece_verso_url","localite","nationalite","type_client","telephone_indicatif","telephone_local",
-  "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","updated_by"
+  "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","updated_by"
 ]);
 
 const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommercialAssignment = false }: ClientFormProps) => {
@@ -140,21 +140,29 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         parcours_code: form.parcours_code, formules_configuration: [] }
       : (form.paiement_personnalise && Object.keys(form.paiement_personnalise).length
         ? { nom: form.formule_nom || "Offre personnalisée", code: form.formule_code || "PERSONNALISEE" } : null));
-  const selectedFormula = snapshotFormula.code || form.formule_code
-    ? { ...formulaConfiguration, code: snapshotFormula.code || form.formule_code,
-        nom: snapshotFormula.nom || form.formule_nom || formulaConfiguration.nom } : null;
+  const availableFormulas = Array.isArray(offer?.formules_configuration) ? offer.formules_configuration : [];
+  const currentFormulaCode = form.formule_code || snapshotFormula.code || "";
+  const selectedFormula = availableFormulas.find((item: any) => item?.code === currentFormulaCode) ||
+    (currentFormulaCode ? { ...formulaConfiguration, code: currentFormulaCode,
+      nom: snapshotFormula.nom || form.formule_nom || formulaConfiguration.nom } : null);
+  const formulaChanged = Boolean(snapshotFormula.code && currentFormulaCode && currentFormulaCode !== snapshotFormula.code);
   const snapshotSurface = Math.max(Number(snapshotContract.superficie_ha ?? client?.superficie_ha ?? client?.total_hectares ?? 0), 0);
   const hectares = Math.max(Number(form.total_hectares ?? form.superficie_ha ?? snapshotSurface), 0);
-  // Le prix unitaire est figé à partir du contrat initial, jamais du catalogue actuel.
+  // Les prix proviennent exclusivement de l'instantané enregistré à la souscription.
   const originalSurface = snapshotSurface > 0 ? snapshotSurface : Math.max(Number(client?.superficie_ha ?? client?.total_hectares ?? 0), 0);
   const originalTotal = Number(snapshotContract.montant_total_contrat ?? client?.montant_total_contrat ?? form.montant_total_contrat ?? 0);
   const originalInitial = Number(snapshotContract.paiement_initial_montant ?? client?.paiement_initial_montant ?? form.paiement_initial_montant ?? 0);
   const originalMonthly = Number(snapshotContract.mensualite_montant ?? client?.mensualite_montant ?? form.mensualite_montant ?? 0);
-  const unitPrice = originalSurface > 0 ? originalTotal / originalSurface : 0;
-  const surfaceRatio = originalSurface > 0 ? hectares / originalSurface : 1;
+  const frozenTotalPerHa = Number(selectedFormula?.montant_total_par_ha ?? selectedFormula?.montant_cash_par_ha ?? (originalSurface > 0 ? originalTotal / originalSurface : 0));
+  const frozenInitialPerHa = Number(selectedFormula?.montant_pi_par_ha ?? (originalSurface > 0 ? originalInitial / originalSurface : 0));
+  const frozenMonthlyPerHa = Number(selectedFormula?.mensualite_par_ha ?? (originalSurface > 0 ? originalMonthly / originalSurface : 0));
+  const unitPrice = formulaChanged ? frozenTotalPerHa : (originalSurface > 0 ? originalTotal / originalSurface : frozenTotalPerHa);
+  const initialUnitPrice = formulaChanged ? frozenInitialPerHa : (originalSurface > 0 ? originalInitial / originalSurface : frozenInitialPerHa);
+  const monthlyUnitPrice = formulaChanged ? frozenMonthlyPerHa : (originalSurface > 0 ? originalMonthly / originalSurface : frozenMonthlyPerHa);
+  const formulaPricingComplete = !formulaChanged || (frozenTotalPerHa > 0 && frozenInitialPerHa >= 0 && frozenMonthlyPerHa >= 0);
   const recalculatedTotal = Math.round(unitPrice * hectares);
-  const recalculatedInitial = Math.round(originalInitial * surfaceRatio);
-  const recalculatedMonthly = Math.round(originalMonthly * surfaceRatio);
+  const recalculatedInitial = Math.round(initialUnitPrice * hectares);
+  const recalculatedMonthly = Math.round(monthlyUnitPrice * hectares);
   const formatContractAmount = (value: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value) + " FCFA";
 
   const isBeneficiary = form.type_client === "beneficiaire_particulier";
@@ -167,7 +175,12 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
     if (!user || !client?.id) return;
     const previousSurface = Math.max(Number(client?.superficie_ha ?? client?.total_hectares ?? originalSurface), 0);
     const surfaceChanged = !isBeneficiary && Boolean(offer) && hectares > 0 && Math.abs(hectares - previousSurface) > 0.0001;
-    if (surfaceChanged && !confirmedOverpayment) {
+    const contractChanged = surfaceChanged || formulaChanged;
+    if (formulaChanged && !formulaPricingComplete) {
+      toast({ variant: "destructive", title: "Tarif historique indisponible", description: "La formule choisie ne contient pas tous les paramètres tarifaires enregistrés à la souscription. Aucune modification n'a été enregistrée." });
+      return;
+    }
+    if (contractChanged && !confirmedOverpayment) {
       const { data: payments, error: paymentsError } = await (supabase as any)
         .from("paiements").select("montant").eq("client_id", client.id).eq("statut", "valide");
       if (paymentsError) {
@@ -245,6 +258,8 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       clientPayload.nom = String(form.nom || "").trim();
       clientPayload.nom_complet = [clientPayload.nom, form.prenoms].filter(Boolean).join(" ").trim();
       if (!isBeneficiary && offer && hectares > 0) {
+        clientPayload.formule_code = currentFormulaCode || null;
+        clientPayload.formule_nom = selectedFormula?.nom || form.formule_nom || null;
         clientPayload.total_hectares = hectares;
         clientPayload.superficie_ha = hectares;
         clientPayload.metadata = {
@@ -262,7 +277,11 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
             montant_total_contrat: recalculatedTotal,
             paiement_initial_montant: recalculatedInitial,
             mensualite_montant: recalculatedMonthly,
+            montant_total_par_ha: hectares > 0 ? recalculatedTotal / hectares : 0,
+            montant_pi_par_ha: hectares > 0 ? recalculatedInitial / hectares : 0,
+            mensualite_par_ha: hectares > 0 ? recalculatedMonthly / hectares : 0,
           },
+          formula: formulaChanged ? { ...snapshotFormula, code: currentFormulaCode, nom: selectedFormula?.nom || currentFormulaCode, configuration: selectedFormula } : snapshotFormula,
           snapshot_at: new Date().toISOString(),
         };
       }
@@ -393,8 +412,25 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
           <div className="grid md:grid-cols-3 gap-2">
             <div><Label className="text-xs">Type de dossier</Label><Input className="h-8" value={isBeneficiary ? "Bénéficiaire particulier" : "Client officiel"} disabled /></div>
-            <div><Label className="text-xs">Offre enregistrée</Label><Input className="h-8" value={offer?.nom || "Offre personnalisée"} disabled readOnly /></div>
-            <div><Label className="text-xs">Formule contractuelle</Label><Input className="h-8" value={selectedFormula?.nom || form.formule_nom || form.formule_code || "Personnalisée"} disabled readOnly /></div>
+            <div>
+              <Label className="text-xs">Offre enregistrée</Label>
+              <Input className="h-8" value={offer?.nom || "Offre personnalisée"} disabled readOnly />
+              <p className="mt-1 text-[10px] text-muted-foreground">L'offre ne peut être remplacée qu'en présence de son tarif historique à la date de souscription.</p>
+            </div>
+            <div>
+              <Label className="text-xs">Formule contractuelle</Label>
+              {availableFormulas.length > 1 ? (
+                <Select value={currentFormulaCode} onValueChange={(code) => {
+                  const nextFormula = availableFormulas.find((item: any) => item?.code === code);
+                  if (!nextFormula) return;
+                  setField("formule_code", code);
+                  setField("formule_nom", nextFormula.nom || code);
+                }}>
+                  <SelectTrigger className="h-8"><SelectValue placeholder="Choisir une formule" /></SelectTrigger>
+                  <SelectContent>{availableFormulas.map((item: any) => <SelectItem key={item.code} value={item.code}>{item.nom || item.code}</SelectItem>)}</SelectContent>
+                </Select>
+              ) : <Input className="h-8" value={selectedFormula?.nom || form.formule_nom || form.formule_code || "Personnalisée"} disabled readOnly />}
+            </div>
           </div>
           {!isBeneficiary && offer && (
             <div className="grid grid-cols-1 gap-2 rounded-lg border bg-background p-3 sm:grid-cols-[minmax(150px,0.8fr)_1.2fr]">
