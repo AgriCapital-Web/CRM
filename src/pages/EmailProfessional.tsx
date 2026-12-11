@@ -713,7 +713,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
                 {tab === "drafts" ? "Brouillons" : tab === "scheduled" ? "En attente" : tab === "sent" ? "Envoyés" : tab === "failed" ? "Échecs" : folderLabel(folders.find((item) => item.path === folder) || { path: folder })}
               </CardTitle>
               <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                <div className="relative min-w-0 flex-1"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="h-9 pl-8" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+                <div className="relative min-w-0 flex-1"><Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" /><Input className="h-7 min-h-0 pl-7 text-xs" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
                 {folders.some((item) => item.path === folder && folderLabel(item) === "Corbeille") && tab === "inbox" && <Button size="icon" variant="destructive" title="Vider la corbeille" aria-label="Vider la corbeille" onClick={() => void emptyTrash()}><Trash2 className="h-4 w-4" /></Button>}
                 <Button size="icon" variant="outline" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
               </div>
