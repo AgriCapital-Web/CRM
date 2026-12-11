@@ -643,7 +643,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const folderLabel = (item: any) => {
     const special = String(item.specialUse || "").replace(/^\\\\+/, "").toLowerCase();
     const path = String(item.path || item.name || "").toLowerCase();
-    if (special === "inbox" || path === "inbox") return "Reçus";
+    if (special === "inbox" || path === "inbox") return "Boîte";
     if (special === "sent" || /(^|[./])(sent|sent items|sent mail)$/.test(path)) return "Envoyés";
     if (special === "trash" || /(^|[./])(trash|corbeille|deleted items)$/.test(path)) return "Corbeille";
     if (special === "drafts" || /(^|[./])drafts$/.test(path)) return "Brouillons";
@@ -655,11 +655,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const content = (
     <>
-    <div className="flex h-full w-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden bg-background p-2 sm:p-3">
+    <div data-workspace-ui="true" className="mail-workspace flex h-full w-full min-h-0 min-w-0 flex-col gap-1 overflow-hidden bg-background p-1.5 sm:gap-2 sm:p-2">
       <header className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <div className="rounded-lg bg-primary/10 p-2 text-primary"><Mail className="h-5 w-5" /></div>
-          <h1 className="whitespace-nowrap text-base font-bold sm:text-xl">Mail Professionnel</h1>
+          
         </div>
         <div className="flex min-w-0 items-center gap-1.5">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); setTab("inbox"); }}>
