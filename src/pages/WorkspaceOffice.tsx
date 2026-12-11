@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import OfficeFormatTools, { type OfficeDocumentType } from "@/components/workspace/OfficeFormatTools";
 import { toast } from "sonner";
 import { sanitizeWorkspaceHtml } from "@/lib/sanitizeWorkspaceHtml";
-import { FileText, FileSpreadsheet, Presentation, Files, Plus, Save, Trash2, RefreshCw, Search, ShieldCheck, LoaderCircle, Download } from "lucide-react";
+import { FileText, FileSpreadsheet, Presentation, Files, Plus, Save, Trash2, RefreshCw, Search, ShieldCheck, LoaderCircle, Download, Pencil, X } from "lucide-react";
 
 type WorkspaceDocument = {
   id: string; title: string; document_type: OfficeDocumentType; content_text: string;
@@ -78,6 +78,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [showTitleEditor, setShowTitleEditor] = useState(false);
   const selected = documents.find((doc) => doc.id === selectedId) || null;
 
   const loadDocuments = useCallback(async (preferredId?: string | null) => {
@@ -203,13 +204,13 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
         <div data-workspace-ui="true" className={"office-workspace " + (embedded ? "w-full min-w-0 space-y-2" : "mx-auto w-full max-w-7xl min-w-0 space-y-2 p-2 pt-14 sm:p-3 md:p-5 md:pt-5")}>
           <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">{editorMode ? (selected ? "Modifier le document" : "Nouveau document") : "Drive"}</h1></div>
+              <div>{!editorMode && <h1 className="text-base font-semibold">Drive</h1>}</div>
               <p className="max-w-3xl text-sm text-muted-foreground">{editorMode ? "" : ""}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {editorMode && <Button variant="outline" onClick={() => window.close()}>Fermer l’éditeur</Button>}
-              <Button variant="outline" onClick={() => void loadDocuments(selectedId)} disabled={loading || saving}><RefreshCw className={"mr-2 h-4 w-4 " + (loading ? "animate-spin" : "")}/>Actualiser</Button>
-              <Button onClick={newDocument}><Plus className="mr-2 h-4 w-4"/>Nouveau document</Button>
+            <div className="flex flex-nowrap items-center gap-1">
+              {editorMode && <Button size="icon" variant="outline" title="Fermer" aria-label="Fermer" className="h-8 w-8" onClick={() => window.close()}><X className="h-4 w-4"/></Button>}
+              <Button size="icon" variant="outline" title="Actualiser" aria-label="Actualiser" className="h-8 w-8" onClick={() => void loadDocuments(selectedId)} disabled={loading || saving}><RefreshCw className={"h-4 w-4 " + (loading ? "animate-spin" : "")}/></Button>
+              <Button size="icon" title="Nouveau document" aria-label="Nouveau document" className="h-8 w-8" onClick={newDocument}><Plus className="h-4 w-4"/></Button>
             </div>
           </header>
           {!editorMode && <div className="space-y-4">
@@ -223,19 +224,20 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
           </div>}
           {editorMode && <div className="min-w-0 space-y-4">
               <Card>
-                <CardHeader><CardTitle className="text-base">{selected ? "Modifier le document" : "Créer un document"}</CardTitle></CardHeader>
+                <CardHeader className="hidden"><CardTitle className="sr-only">Document</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
-                    <div className="space-y-1"><label className="text-sm font-medium" htmlFor="office-title">Titre</label><Input id="office-title" value={title} onChange={(event) => { setTitle(event.target.value); setDirty(true); }} placeholder="Titre du document"/></div>
-                    <div className="space-y-1"><label className="text-sm font-medium" htmlFor="office-type">Type</label><select id="office-type" value={documentType} onChange={(event) => { setDocumentType(event.target.value as OfficeDocumentType); setDirty(true); }} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></div>
+                  <div className="flex min-w-0 items-center gap-1">
+                    <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Renommer" aria-label="Renommer" onClick={() => setShowTitleEditor(value => !value)}><Pencil className="h-4 w-4"/></Button>
+                    {showTitleEditor && <Input id="office-title" autoFocus value={title} onChange={(event) => { setTitle(event.target.value); setDirty(true); }} onBlur={() => setShowTitleEditor(false)} onKeyDown={(event) => { if (event.key === "Enter") setShowTitleEditor(false); }} placeholder="Titre" className="h-8 min-w-0 flex-1"/>}
+                    <select id="office-type" aria-label="Type" title="Type" value={documentType} onChange={(event) => { setDocumentType(event.target.value as OfficeDocumentType); setDirty(true); }} className="h-8 w-10 shrink-0 rounded-md border bg-background px-1 text-[10px]">{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select>
                   </div>
                   <div className="space-y-1">{documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : <Textarea aria-label={documentType === "spreadsheet" ? "Données du tableur" : documentType === "presentation" ? "Contenu des diapositives" : "Contenu du fichier"} value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={16} className="min-h-[320px] resize-y font-mono text-sm" placeholder={documentType === "spreadsheet" ? "Modifiez les données du tableur (CSV)…" : "Modifiez le contenu…"} />}</div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4"/>{dirty ? "Modifications non enregistrées" : "État enregistré"}</div>
-                    <div className="flex flex-wrap gap-2">
+                  <div className="flex items-center justify-end gap-1">
+                    <div className="mr-auto flex items-center gap-1 text-[10px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5"/>{saving ? "…" : dirty ? "●" : "✓"}</div>
+                    <div className="flex items-center gap-1">
                       {selected?.storage_path && <Button variant="outline" onClick={() => void downloadAttachment()}><Download className="mr-2 h-4 w-4"/>Télécharger le fichier source</Button>}
                       {selected && selected.owner_profile_id === profileId && <Button variant="destructive" onClick={() => void deleteDocument()} disabled={saving}><Trash2 className="mr-2 h-4 w-4"/>Supprimer</Button>}
-                      <Button onClick={() => void saveDocument()} disabled={saving || loading || (!dirty && !!selectedId)}>{saving ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}{saving ? "Enregistrement…" : "Enregistrer"}</Button>
+                      
                     </div>
                   </div>
                 </CardContent>
