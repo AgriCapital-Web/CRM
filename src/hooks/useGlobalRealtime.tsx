@@ -24,12 +24,26 @@ export const useGlobalRealtime = () => {
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const scheduleRefresh = () => {
+    const pendingTables = new Set<string>();
+    const scheduleRefresh = (table: string) => {
+      pendingTables.add(table);
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         refreshTimer = undefined;
-        void qc.invalidateQueries({ refetchType: 'active' });
-      }, 500);
+        const changedTables = new Set(pendingTables);
+        pendingTables.clear();
+        // Une modification métier ne doit pas relancer toutes les pages ouvertes.
+        // Seules les requêtes qui déclarent leurs dépendances sont invalidées.
+        void qc.invalidateQueries({
+          refetchType: 'active',
+          predicate: (query) => {
+            const dependencies = query.meta?.realtimeTables;
+            return Array.isArray(dependencies) && dependencies.some(
+              (table) => typeof table === 'string' && changedTables.has(table)
+            );
+          },
+        });
+      }, 600);
     };
 
     const unsubscribe = () => {
@@ -44,7 +58,7 @@ export const useGlobalRealtime = () => {
         next = next.on(
           'postgres_changes',
           { event: '*', schema: 'public', table },
-          scheduleRefresh
+          () => scheduleRefresh(table)
         );
       }
       channel = next;
@@ -58,7 +72,7 @@ export const useGlobalRealtime = () => {
     const handleOnline = () => {
       unsubscribe();
       subscribe();
-      scheduleRefresh();
+      // Chaque page active gère son propre rafraîchissement à la reconnexion.
     };
     const handleOffline = unsubscribe;
 
