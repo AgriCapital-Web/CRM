@@ -2480,3 +2480,12 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
 }
 
 @media (max-width:767px) { [data-workspace-ui="true"] button:not(:has(svg)):not([data-preserve-label="true"])::before { content:"⋯"; display:block; font-size:16px; line-height:1; } }
+
+[data-workspace-ui="true"] table { width:100% !important; max-width:100% !important; min-width:0 !important; table-layout:fixed !important; }
+[data-workspace-ui="true"] th, [data-workspace-ui="true"] td,
+[data-workspace-ui="true"] p, [data-workspace-ui="true"] li,
+[data-workspace-ui="true"] span { min-width:0; max-width:100%; overflow-wrap:anywhere; word-break:normal; }
+[data-workspace-ui="true"] img, [data-workspace-ui="true"] video,
+[data-workspace-ui="true"] iframe { max-width:100% !important; }
+.office-workspace .rich-editor-toolbar label { position:relative; flex:0 0 2rem; width:2rem; overflow:hidden; }
+.office-workspace .rich-editor-toolbar label input[type="color"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
