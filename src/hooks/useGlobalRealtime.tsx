@@ -23,11 +23,16 @@ export const useGlobalRealtime = () => {
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
+    const pendingTables = new Set<string>();
     const scheduleRefresh = (table: string) => {
+      pendingTables.add(table);
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         refreshTimer = undefined;
-        invalidateOnlineReadCacheForTable(table);
+        for (const changedTable of pendingTables) {
+          invalidateOnlineReadCacheForTable(changedTable);
+        }
+        pendingTables.clear();
       }, 400);
     };
 
