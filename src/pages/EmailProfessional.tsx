@@ -667,9 +667,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <SelectTrigger aria-label="Changer de boîte e-mail" title={selectedMailbox?.email_address || "Boîte e-mail"} className="h-8 w-8 min-w-0 rounded-full p-0 [&>svg]:hidden">{signaturePhotoUrl || currentProfile?.photo_url ? <img src={signaturePhotoUrl || currentProfile.photo_url} alt="" className="h-7 w-7 rounded-full object-cover"/> : <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AC</span>}</SelectTrigger>
             <SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent>
           </Select>}
-          {mailboxes.length > 0 && <Button type="button" size="icon" variant="outline" className="h-8 w-8 shrink-0" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => openCompose()}><PenSquare className="h-4 w-4"/></Button><Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}>
+          {mailboxes.length > 0 && <><Button type="button" size="icon" variant="outline" className="h-8 w-8 shrink-0" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => openCompose()}><PenSquare className="h-4 w-4"/></Button><Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}>
             <Settings className="h-4 w-4" />
-          </Button>}
+          </Button></>}
         </div>
       </header>
 
@@ -697,7 +697,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <Button variant={tab === "failed" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Échecs" aria-label="Échecs" onClick={() => { setTab("failed"); void loadQueues(); }}>
               <AlertCircle className="h-4 w-4" /><span className="hidden lg:inline">Échecs</span><Badge className="hidden lg:inline-flex" variant="outline">{failedMessages.length}</Badge>
             </Button>
-            {orderedFolders.filter(f => !["Reçus", "Envoyés", "Brouillons"].includes(folderLabel(f))).map(f => (
+            {orderedFolders.filter(f => !["Boîte", "Reçus", "Envoyés", "Brouillons"].includes(folderLabel(f))).map(f => (
               <Button key={f.path} variant={tab === "inbox" && folder === f.path ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title={folderLabel(f)} aria-label={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}>
                 {folderLabel(f) === "Corbeille" ? <Trash2 className="h-4 w-4" /> : folderLabel(f) === "Indésirables" ? <AlertCircle className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
                 <span className="hidden lg:inline">{folderLabel(f)}</span>
