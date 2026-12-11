@@ -63,15 +63,24 @@ function RichTextEditor({ value, onChange, disabled }: { value: string; onChange
 }
 
 function SpreadsheetEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const rows = (value || "").split(/\r?\n/).map(line => line.split(";"));
-  const width = Math.max(1, ...rows.map(row => row.length));
-  const serialize = (next: string[][]) => onChange(next.map(row => row.map(cell => /[;"\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\n"));
-  const update = (ri: number, ci: number, cell: string) => { const next = rows.map(row => [...row]); while (next[ri].length < width) next[ri].push(""); next[ri][ci] = cell; serialize(next); };
+  const prefix = "__AGRICAPITAL_WORKBOOK_V1__\\n";
+  let workbook: any = null;
+  if (value.startsWith(prefix)) { try { workbook = JSON.parse(value.slice(prefix.length)); } catch { workbook = null; } }
+  const sheets = Array.isArray(workbook?.sheets) && workbook.sheets.length ? workbook.sheets : [{ name: "Données", rows: (value || "").split(/\\r?\\n/).map(line => line.split(";")) }];
+  const [activeSheet, setActiveSheet] = useState(0);
+  const sheetIndex = Math.min(activeSheet, sheets.length - 1);
+  const rows = (sheets[sheetIndex]?.rows || [[""]]).map((row: any[]) => row.map(cell => String(cell ?? "")));
+  const width = Math.max(1, ...rows.map((row: string[]) => row.length));
+  const serialize = (next: string[][]) => {
+    if (workbook) onChange(prefix + JSON.stringify({ ...workbook, sheets: workbook.sheets.map((sheet: any, index: number) => index === sheetIndex ? { ...sheet, rows: next } : sheet) }));
+    else onChange(next.map(row => row.map(cell => /[;"\\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\\n"));
+  };
+  const update = (ri: number, ci: number, cell: string) => { const next = rows.map((row: string[]) => [...row]); while (next[ri].length < width) next[ri].push(""); next[ri][ci] = cell; serialize(next); };
   return <div className="office-grid-editor min-w-0 w-full overflow-hidden rounded-lg border">
     <div className="flex items-center gap-1 border-b bg-muted/40 p-1">
       <Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une ligne" aria-label="Ajouter une ligne" onClick={() => serialize([...rows, Array(width).fill("")])}><Plus className="h-4 w-4"/></Button>
       <Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une colonne" aria-label="Ajouter une colonne" onClick={() => serialize(rows.map(row => [...row, ""]))}><Table2 className="h-4 w-4"/></Button>
-      <span className="ml-auto text-[10px] text-muted-foreground">{rows.length} × {width}</span>
+      {sheets.length > 1 && <select aria-label="Feuille active" value={sheetIndex} onChange={event => setActiveSheet(Number(event.target.value))} className="h-7 max-w-28 rounded border bg-background px-1 text-[10px]">{sheets.map((sheet: any, index: number) => <option key={index} value={index}>{sheet.name || "Feuille " + (index + 1)}</option>)}</select>}<span className="ml-auto text-[10px] text-muted-foreground">{rows.length} × {width}</span>
     </div>
     <table className="w-full table-fixed border-collapse text-xs"><tbody>{rows.map((row, ri) => <tr key={ri}>{Array.from({length: width}, (_, ci) => <td key={ci} className="border p-0"><input aria-label={"Cellule " + (ri + 1) + ", " + (ci + 1)} value={row[ci] || ""} onChange={event => update(ri, ci, event.target.value)} className="h-9 w-full min-w-0 bg-transparent px-1.5 outline-none focus:bg-primary/5 focus:ring-1 focus:ring-inset focus:ring-primary"/></td>)}</tr>)}</tbody></table>
   </div>;
