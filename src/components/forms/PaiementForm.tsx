@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { FileText, X } from "lucide-react";
+import { FileText, X, Upload } from "lucide-react";
 import { usePromotionActive } from "@/hooks/usePromotionActive";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -847,17 +847,17 @@ const PaiementForm = ({ paiement, initialClientId, lockClient = false, onSuccess
         {(typePreuve === "photo_recu" || typePreuve === "pdf_document") && (
           <div>
             <Label>Fichier justificatif *</Label>
-            <Input type="file" accept="image/*,.pdf" multiple={true} disabled={uploading} onChange={event => { void handleFileUpload(event.target.files); event.target.value = ""; }} />
+            <Input id="paiement-proof-picker" type="file" accept="image/*,.pdf" multiple disabled={uploading} className="hidden" onChange={event => { void handleFileUpload(event.target.files); event.target.value = ""; }} />
+            <Button type="button" variant="outline" size="icon" disabled={uploading} className="h-9 w-9 rounded-full border-emerald-700 text-emerald-800 hover:bg-emerald-50" aria-label="Ajouter un fichier" title="Ajouter un fichier" onClick={() => document.getElementById("paiement-proof-picker")?.click()}>
+              <Upload className="h-4 w-4" />
+            </Button>
             {parsePaymentProofPaths(fileUrl).length > 0 && (
-              <div className="mt-3 space-y-2 rounded-md border p-3">
-                <p className="text-sm font-medium">{parsePaymentProofPaths(fileUrl).length} justificatif(s) enregistré(s)</p>
-                <div className="flex flex-wrap gap-2">
-                  {parsePaymentProofPaths(fileUrl).map((path, index) => (
-                    <Button key={path} type="button" size="sm" variant="outline" onClick={() => void openStoredProof(path)}>
-                      <FileText className="mr-2 h-4 w-4" />Justificatif {index + 1}
-                    </Button>
-                  ))}
-                </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {parsePaymentProofPaths(fileUrl).map((path, index) => (
+                  <Button key={path} type="button" size="sm" variant="outline" aria-label={"Ouvrir le fichier " + (index + 1)} onClick={() => void openStoredProof(path)}>
+                    <FileText className="mr-2 h-4 w-4" />Ouvrir {index + 1}
+                  </Button>
+                ))}
               </div>
             )}
             
