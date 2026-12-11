@@ -145,7 +145,8 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const selectedFormula = availableFormulas.find((item: any) => item?.code === currentFormulaCode) ||
     (currentFormulaCode ? { ...formulaConfiguration, code: currentFormulaCode,
       nom: snapshotFormula.nom || form.formule_nom || formulaConfiguration.nom } : null);
-  const formulaChanged = Boolean(snapshotFormula.code && currentFormulaCode && currentFormulaCode !== snapshotFormula.code);
+  const originalFormulaCode = snapshotFormula.code || client?.formule_code || "";
+  const formulaChanged = Boolean(originalFormulaCode && currentFormulaCode && currentFormulaCode !== originalFormulaCode);
   const snapshotSurface = Math.max(Number(snapshotContract.superficie_ha ?? client?.superficie_ha ?? client?.total_hectares ?? 0), 0);
   const hectares = Math.max(Number(form.total_hectares ?? form.superficie_ha ?? snapshotSurface), 0);
   // Les prix proviennent exclusivement de l'instantané enregistré à la souscription.
@@ -428,7 +429,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
             <div>
               <Label className="text-xs">Offre enregistrée</Label>
               <Input className="h-8" value={offer?.nom || "Offre personnalisée"} disabled readOnly />
-              <p className="mt-1 text-[10px] text-muted-foreground">L'offre ne peut être remplacée qu'en présence de son tarif historique à la date de souscription.</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">L’offre d’origine est conservée. Seules la formule et la superficie peuvent être modifiées.</p>
             </div>
             <div>
               <Label className="text-xs">Formule contractuelle</Label>
