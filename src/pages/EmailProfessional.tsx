@@ -29,7 +29,7 @@ const profileMailName = (person: any) => {
   return surname ? lastFirstName + " " + surname : String(person?.nom_complet || lastFirstName);
 };
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
-const senderDisplayName = (value: string) => value.match(/^\\s*"?([^"<]+?)"?\\s*<[^>]+>/)?.[1]?.trim() || addressOnly(value).split("@")[0] || value;
+const senderDisplayName = (value: string) => value.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>/)?.[1]?.trim() || addressOnly(value).split("@")[0] || value;
 const attachmentKey = (file: File) => file.name + "|" + file.size + "|" + file.lastModified;
 const isValidAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addressOnly(value));
 const hasExternalAddress = (value: string) => { const addresses: string[] = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []; return addresses.some((address: string) => !address.toLowerCase().endsWith("@agricapital.ci")); };
