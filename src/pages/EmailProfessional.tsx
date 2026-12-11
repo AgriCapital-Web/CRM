@@ -733,9 +733,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
               <div className="min-w-0 space-y-1 text-sm">
                 <details className="mail-sender-details relative"><summary className="max-w-full cursor-pointer list-none truncate text-sm font-semibold">{senderDisplayName(messageDetail.from)}</summary><div className="mail-sender-popover absolute left-0 top-full z-30 mt-1 w-[min(88vw,340px)] rounded-lg border bg-popover p-3 text-xs shadow-xl"><p className="break-all">{messageDetail.from}</p><p className="mt-1 break-all">À : {messageDetail.to || "—"}</p>{messageDetail.cc && <p className="mt-1 break-all">Cc : {messageDetail.cc}</p>}<p className="mt-1 text-muted-foreground">{formatDate(messageDetail.date)}</p></div></details>
-                <p className="break-all"><strong>À :</strong> {messageDetail.to || "—"}</p>
-                {messageDetail.cc && <p className="break-all"><strong>Cc :</strong> {messageDetail.cc}</p>}
-                <p className="text-xs text-muted-foreground">{formatDate(messageDetail.date)}</p>
+                
+                
+                
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <Button size="sm" variant="outline" aria-label="Répondre" onClick={() => openCompose(messageDetail, "reply")}><Reply className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Répondre</span></Button>
