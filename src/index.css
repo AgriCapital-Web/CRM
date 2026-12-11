@@ -2467,7 +2467,7 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
   .office-workspace [data-slot="card-header"] { padding:.35rem !important; }
   .office-workspace [data-slot="card-content"] { padding:.45rem !important; }
   .office-workspace .rich-editor-toolbar { display:flex; flex-wrap:nowrap; gap:.2rem; overflow-x:auto; padding:.25rem; }
-  .office-workspace .rich-editor-toolbar button { flex:0 0 2rem; width:2rem; height:2rem; padding:0; }
+  .office-workspace .rich-editor-toolbar button { flex:0 0 2rem; width:2rem; height:2rem; padding:0; font-size:12px !important; line-height:1 !important; }
   .office-workspace .rich-editor-surface { min-height:55dvh; width:100%; padding:.65rem; font-size:14px; line-height:1.5; }
   .mail-workspace { padding:.25rem !important; }
   .mail-workspace [data-slot="card-header"] { padding:.3rem !important; }
@@ -2478,3 +2478,5 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
 @media (min-width:768px) {
   .office-workspace [contenteditable="true"] { padding:1rem 1.25rem; }
 }
+
+@media (max-width:767px) { [data-workspace-ui="true"] button:not(:has(svg)):not([data-preserve-label="true"])::before { content:"⋯"; display:block; font-size:16px; line-height:1; } }
