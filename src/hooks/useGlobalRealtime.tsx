@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { invalidateOnlineReadCacheForTable, clearOnlineReadCache } from '@/lib/offlineHttp';
 import { supabase } from '@/integrations/supabase/client';
 
 /**
  * Un seul canal Supabase regroupe les changements métier.
- * Les abonnements séparés multipliaient les connexions Realtime et chaque
- * événement relançait toutes les requêtes actives du CRM.
+ * Les événements invalident seulement le cache de la table concernée ;
+ * ils ne déclenchent jamais un rechargement global des pages.
  */
 const TABLES = [
   'paiements', 'clients', 'plantations', 'commissions', 'portefeuilles',
@@ -18,32 +18,16 @@ const TABLES = [
 ];
 
 export const useGlobalRealtime = () => {
-  const qc = useQueryClient();
-
   useEffect(() => {
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const pendingTables = new Set<string>();
     const scheduleRefresh = (table: string) => {
-      pendingTables.add(table);
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         refreshTimer = undefined;
-        const changedTables = new Set(pendingTables);
-        pendingTables.clear();
-        // Une modification métier ne doit pas relancer toutes les pages ouvertes.
-        // Seules les requêtes qui déclarent leurs dépendances sont invalidées.
-        void qc.invalidateQueries({
-          refetchType: 'active',
-          predicate: (query) => {
-            const dependencies = query.meta?.realtimeTables;
-            return Array.isArray(dependencies) && dependencies.some(
-              (table) => typeof table === 'string' && changedTables.has(table)
-            );
-          },
-        });
-      }, 600);
+        invalidateOnlineReadCacheForTable(table);
+      }, 400);
     };
 
     const unsubscribe = () => {
@@ -71,8 +55,10 @@ export const useGlobalRealtime = () => {
 
     const handleOnline = () => {
       unsubscribe();
+      clearOnlineReadCache();
       subscribe();
-      // Chaque page active gère son propre rafraîchissement à la reconnexion.
+      // Les caches sont invalidés sans lancer de requêtes ; la page recharge
+      // ses données à sa prochaine ouverture ou à la demande.
     };
     const handleOffline = unsubscribe;
 
@@ -86,5 +72,5 @@ export const useGlobalRealtime = () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [qc]);
+  }, []);
 };
