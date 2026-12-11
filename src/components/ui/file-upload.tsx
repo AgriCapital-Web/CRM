@@ -77,7 +77,7 @@ const FileUpload = ({
       
       {preview && (
         <div className="space-y-2 rounded-lg border p-3">
-          <div className="flex items-center gap-2 text-sm font-medium"><FileText className="h-4 w-4 shrink-0"/><span className="min-w-0 flex-1 truncate">{previewName || currentFile || "Fichier sélectionné"}</span><span className="text-xs text-muted-foreground">Aperçu avant envoi</span></div>
+          <div className="flex min-w-0 items-center gap-2 text-sm font-medium"><FileText className="h-4 w-4 shrink-0"/><span className="min-w-0 flex-1 truncate">{previewName || currentFile || ""}</span></div>
           {previewType.startsWith("image/") ? <img src={preview} alt={previewName || "Aperçu de l’image"} className="w-full max-h-72 rounded border object-contain" /> : previewType.startsWith("video/") ? <video src={preview} controls preload="metadata" className="w-full max-h-72 rounded border" /> : previewType === "application/pdf" ? <iframe title={previewName || "Aperçu PDF"} src={preview} className="h-72 w-full rounded border" /> : previewType.startsWith("text/") ? <iframe title={previewName || "Aperçu du document"} src={preview} className="h-56 w-full rounded border" /> : <a href={preview} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-primary underline"><Eye className="h-4 w-4"/>Ouvrir / prévisualiser le document</a>}
         </div>
       )}
