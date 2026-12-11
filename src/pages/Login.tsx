@@ -62,18 +62,12 @@ const Login = () => {
             
             className="mx-auto mb-[clamp(1rem,3vh,2rem)] block h-auto w-[min(88vw,34rem)] max-w-full max-h-[55svh] rounded-lg bg-white p-2 object-contain shadow-2xl"
           />
-          <div className="mt-5 flex w-full flex-col items-center justify-center gap-2 text-center">
-            <p className="max-w-xl text-balance text-base font-semibold tracking-wide text-white sm:text-lg lg:text-xl">
-              Investir la terre. Cultiver l'avenir.
-            </p>
-            <p className="text-xs font-medium tracking-[0.18em] text-white/80">V {APP_BUILD_VERSION}</p>
-          </div>
         </div>
       </div>
 
 
       {/* Panneau droit - Formulaire de connexion */}
-      <div className="login-form-panel relative flex min-h-[100dvh] min-w-0 w-full flex-col items-center justify-center bg-gradient-to-b from-background via-background to-primary/5 px-[clamp(1rem,3vw,3.5rem)] py-[clamp(1.25rem,4vh,3rem)] lg:min-h-0">
+      <div className="login-form-panel relative flex min-h-[100dvh] min-w-0 w-full flex-col items-center justify-between bg-gradient-to-b from-background via-background to-primary/5 px-[clamp(1rem,3vw,3.5rem)] py-[clamp(1.25rem,4vh,3rem)] lg:min-h-0">
 {/* Logo mobile — sans cadre */}
 
         <div className="login-brand-mobile lg:hidden mb-5 w-full min-w-0 flex flex-col items-center px-1 py-2">
@@ -195,6 +189,9 @@ const Login = () => {
             </p>
           </div>
         </div>
+        <p className="mt-6 w-full text-center text-xs font-normal italic text-muted-foreground">
+          Investir la terre. Cultiver l'avenir. – V {APP_BUILD_VERSION}
+        </p>
       </div>
     </div>
   );

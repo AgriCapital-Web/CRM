@@ -5,6 +5,8 @@ import { useToast } from '@/hooks/use-toast';
 import { cacheAuthCredentials, getCachedAuth, hashPassword, generateAuthSalt } from '@/lib/offlineDb';
 import { getSafeErrorMessage } from '@/lib/safeError';
 import { resolveLogin } from '@/lib/resolveLogin';
+import { clearOnlineReadCache } from '@/lib/offlineHttp';
+import { useGlobalRealtime } from '@/hooks/useGlobalRealtime';
 
 
 interface AuthContextType {
@@ -32,6 +34,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  useGlobalRealtime(Boolean(user?.id));
 
   const loadProfileAndRoles = useCallback(async (userId: string) => {
     // Le profil, les rôles et le cache sont chargés en parallèle : une requête
@@ -117,6 +120,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         setSession(nextSession);
         setUser(nextSession?.user ?? null);
 
+        if (event === 'SIGNED_OUT') clearOnlineReadCache();
         if (event === 'TOKEN_REFRESHED') return;
 
         if (nextSession?.user) {
@@ -319,6 +323,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         description: "Impossible de se déconnecter",
       });
     } else {
+      clearOnlineReadCache();
       toast({
         title: "Déconnexion",
         description: "À bientôt !",

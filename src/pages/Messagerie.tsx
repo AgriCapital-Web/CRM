@@ -171,7 +171,7 @@ export default function Messagerie() {
   return (
     <ProtectedRoute requiredPermission={"messagerie.view" as any}>
       <MainLayout>
-        <section className="messaging-page min-w-0 space-y-4">
+        <section className="messaging-page flex min-h-0 min-w-0 flex-col space-y-4">
           <header className="page-header gap-2">
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-2">
@@ -183,7 +183,7 @@ export default function Messagerie() {
             </div>
           </header>
 
-          <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(250px,320px)_minmax(0,1fr)] lg:gap-4">
+          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(250px,320px)_minmax(0,1fr)] lg:gap-4">
             <Card className={`messaging-contacts min-w-0 overflow-hidden ${mobileConversation ? "hidden lg:block" : "block"}`}>
               <CardHeader className="space-y-3 p-3 sm:p-4">
                 <div className="flex items-center justify-between gap-2">
@@ -220,7 +220,7 @@ export default function Messagerie() {
               </CardContent>
             </Card>
 
-            <Card className={`messaging-conversation flex min-w-0 flex-col overflow-hidden ${mobileConversation ? "flex" : "hidden lg:flex"}`}>
+            <Card className={`messaging-conversation flex h-[calc(100dvh-10rem)] min-h-[420px] min-w-0 flex-col overflow-hidden lg:h-[calc(100dvh-8rem)] lg:min-h-[520px] ${mobileConversation ? "flex" : "hidden lg:flex"}`}>
               {selected ? (
                 <>
                   <CardHeader className="border-b p-3 sm:p-4">
@@ -233,7 +233,7 @@ export default function Messagerie() {
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent className="min-h-0 min-w-0 flex-1 p-2 sm:p-4">
+                  <CardContent className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-2 sm:p-4">
                     <ClientMessagingPanel key={selected.id} clientId={selected.id} />
                   </CardContent>
                 </>

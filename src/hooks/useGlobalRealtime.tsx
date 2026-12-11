@@ -1,15 +1,16 @@
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { invalidateOnlineReadCacheForTable, clearOnlineReadCache } from '@/lib/offlineHttp';
 import { supabase } from '@/integrations/supabase/client';
 
 /**
  * Un seul canal Supabase regroupe les changements métier.
- * Les abonnements séparés multipliaient les connexions Realtime et chaque
- * événement relançait toutes les requêtes actives du CRM.
+ * Les événements invalident seulement le cache de la table concernée ;
+ * ils ne déclenchent jamais un rechargement global des pages.
  */
 const TABLES = [
   'paiements', 'clients', 'plantations', 'commissions', 'portefeuilles',
   'notifications', 'documents_acquisition', 'parcelles', 'proprietaires_terres',
+  'user_roles', 'role_permissions', 'user_permission_overrides', 'app_permissions',
   'offres', 'promotions', 'leads', 'profiles', 'offre_formulaire_etapes',
   'offre_formulaire_documents', 'offre_formulaire_contrats', 'portail_messages',
   'client_enquetes', 'client_cotitulaires_mandataires', 'interventions_techniques',
@@ -17,19 +18,23 @@ const TABLES = [
   'beneficiaire_attributions', 'beneficiaire_documents',
 ];
 
-export const useGlobalRealtime = () => {
-  const qc = useQueryClient();
-
+export const useGlobalRealtime = (enabled = true) => {
   useEffect(() => {
+    if (!enabled) return;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const scheduleRefresh = () => {
+    const pendingTables = new Set<string>();
+    const scheduleRefresh = (table: string) => {
+      pendingTables.add(table);
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         refreshTimer = undefined;
-        void qc.invalidateQueries({ refetchType: 'active' });
-      }, 500);
+        for (const changedTable of pendingTables) {
+          invalidateOnlineReadCacheForTable(changedTable);
+        }
+        pendingTables.clear();
+      }, 400);
     };
 
     const unsubscribe = () => {
@@ -44,7 +49,7 @@ export const useGlobalRealtime = () => {
         next = next.on(
           'postgres_changes',
           { event: '*', schema: 'public', table },
-          scheduleRefresh
+          () => scheduleRefresh(table)
         );
       }
       channel = next;
@@ -57,8 +62,10 @@ export const useGlobalRealtime = () => {
 
     const handleOnline = () => {
       unsubscribe();
+      clearOnlineReadCache();
       subscribe();
-      scheduleRefresh();
+      // Les caches sont invalidés sans lancer de requêtes ; la page recharge
+      // ses données à sa prochaine ouverture ou à la demande.
     };
     const handleOffline = unsubscribe;
 
@@ -72,5 +79,5 @@ export const useGlobalRealtime = () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [qc]);
+  }, [enabled]);
 };

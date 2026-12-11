@@ -77,6 +77,7 @@ function useEffectivePermissionSnapshot() {
     // Les autorisations ne changent pas à chaque focus de fenêtre. Éviter de
     // relancer le RPC à chaque retour sur l’onglet réduit les pointes de charge.
     // Le bouton Réessayer et les invalidations explicites restent disponibles.
+    refetchOnMount: true,
     refetchOnWindowFocus: false,
     refetchOnReconnect: true,
   });
@@ -119,6 +120,7 @@ export function useRolePermissionMatrix() {
     enabled: Boolean(user?.id),
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
+    refetchOnMount: true,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });

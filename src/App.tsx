@@ -69,11 +69,15 @@ const LegacyVerificationRedirect = () => {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000,
-      gcTime: 30 * 60_000,
-      retry: 1,
+      // Les données restent en mémoire pendant toute la session.
+      // Une navigation ne déclenche pas un nouveau chargement automatique.
+      // Les pages actives se rafraîchissent à la demande ou via leur Realtime ciblé.
+      staleTime: Infinity,
+      gcTime: Infinity,
+      retry: 0,
+      refetchOnMount: false,
       refetchOnWindowFocus: false,
-      refetchOnReconnect: true,
+      refetchOnReconnect: false,
     },
   },
 });
