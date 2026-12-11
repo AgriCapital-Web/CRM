@@ -83,12 +83,11 @@ const FileUpload = ({
       )}
       {currentFile ? (
         <>
-          <div className="flex min-w-0 items-center gap-2 rounded-lg border bg-muted p-2">
-            <File className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate text-sm">{currentFile}</span>
-            {!disabled && <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Retirer le fichier" title="Retirer le fichier" onClick={handleRemove}><X className="h-4 w-4" /></Button>}
+          <div className="flex items-center justify-center gap-2 rounded-lg border bg-muted/30 p-2">
+            <File className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            {!disabled && <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full border-emerald-700 text-emerald-800 hover:bg-emerald-50 hover:text-emerald-900" aria-label="Remplacer le fichier" title="Remplacer le fichier" onClick={handleClick}><Upload className="h-4 w-4" /></Button>}
+            {!disabled && <Button type="button" variant="ghost" size="icon" className="h-9 w-9 rounded-full" aria-label="Retirer le fichier" title="Retirer le fichier" onClick={handleRemove}><X className="h-4 w-4" /></Button>}
           </div>
-          <Button type="button" variant="outline" size="icon" onClick={handleClick} disabled={disabled} aria-label="Remplacer le fichier" title="Remplacer le fichier" className="h-9 w-9 rounded-full border-emerald-700 text-emerald-800 hover:bg-emerald-50 hover:text-emerald-900"><Upload className="h-4 w-4" /></Button>
         </>
       ) : (
         <Button type="button" variant="outline" size="icon" onClick={handleClick} disabled={disabled} aria-label={label} title={label} className="h-9 w-9 rounded-full border-emerald-700 text-emerald-800 hover:bg-emerald-50 hover:text-emerald-900"><Upload className="h-4 w-4" /></Button>
