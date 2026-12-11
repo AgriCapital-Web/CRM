@@ -659,16 +659,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     <div data-workspace-ui="true" className="mail-workspace flex h-full w-full min-h-0 min-w-0 flex-col gap-1 overflow-hidden bg-background p-1.5 sm:gap-2 sm:p-2">
       <header className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="rounded-lg bg-primary/10 p-2 text-primary"><Mail className="h-5 w-5" /></div>
+          
           
         </div>
         <div className="flex min-w-0 items-center gap-1.5">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); setTab("inbox"); }}>
-            <SelectTrigger className="h-9 w-[150px] min-w-0 sm:w-[230px]"><SelectValue placeholder="Boîte e-mail" /></SelectTrigger>
+            <SelectTrigger aria-label="Changer de boîte e-mail" title={selectedMailbox?.email_address || "Boîte e-mail"} className="h-8 w-8 min-w-0 rounded-full p-0 [&>svg]:hidden">{signaturePhotoUrl || currentProfile?.photo_url ? <img src={signaturePhotoUrl || currentProfile.photo_url} alt="" className="h-7 w-7 rounded-full object-cover"/> : <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AC</span>}</SelectTrigger>
             <SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent>
           </Select>}
-          {mailboxes.length > 0 && <Button variant="outline" size="sm" className="h-9 shrink-0 px-2 sm:px-3" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}>
-            <Settings className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Configuration</span>
+          {mailboxes.length > 0 && <Button type="button" size="icon" variant="outline" className="h-8 w-8 shrink-0" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => openCompose()}><PenSquare className="h-4 w-4"/></Button><Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}>
+            <Settings className="h-4 w-4" />
           </Button>}
         </div>
       </header>
