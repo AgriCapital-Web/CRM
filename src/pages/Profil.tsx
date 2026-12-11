@@ -20,32 +20,24 @@ import { Shield, KeyRound, Save, Upload, UserRound, Camera, Check, IdCard, FileD
 import { formatStructuredPersonName } from "@/lib/utils";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { uploadFile } from "@/utils/storage";
+import FileUploadVisual from "@/components/ui/file-upload-visual";
 import PieceTypeSelect from "@/components/common/PieceTypeSelect";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import PersonalBudget from "@/components/finance/PersonalBudget";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const FileField = ({ label, onPick, current, bucket }: { label: string; onPick: (f: File) => Promise<void> | void; current?: string | null; bucket: string }) => {
-  const fileRef = useRef<HTMLInputElement>(null);
   const currentUrl = useSignedUrl(bucket, current || null);
-  const currentIsPdf = /\\.pdf(?:[?#]|$)/i.test(current || "");
-  const isPhoto = label.toLocaleLowerCase("fr-FR").includes("photo") || (/recto|verso/i.test(label) && !currentIsPdf);
-  const handleFile = (file?: File) => {
-    if (!file) return;
-    void Promise.resolve(onPick(file)).catch(() => undefined);
-  };
+  const accept = label.toLocaleLowerCase("fr-FR").includes("photo") ? "image/*" : "image/*,application/pdf";
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      {!isPhoto && <span className="min-w-0 truncate text-xs text-muted-foreground" title={label}>{label}</span>}
-      <input ref={fileRef} type="file" accept={isPhoto ? "image/*" : "image/*,application/pdf"} capture={isPhoto ? "user" : undefined} className="sr-only" onChange={(e) => { handleFile(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
-      <button type="button" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-700 text-emerald-800 hover:bg-emerald-50" title={current ? "Remplacer : " + label : "Ajouter : " + label} aria-label={current ? "Remplacer : " + label : "Ajouter : " + label} onClick={() => fileRef.current?.click()}>
-        <Upload className="h-4 w-4" />
-      </button>
-      {current && <div className="flex min-w-0 flex-col items-start gap-1">
-        {currentUrl && (isPhoto ? <img src={currentUrl} alt={label + " enregistré"} className="h-24 w-32 rounded border object-contain" /> : <iframe src={currentUrl} title={"Aperçu : " + label} className="h-48 w-64 max-w-full rounded border bg-background" />)}
-        <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-green-700"><Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/><span className="truncate">Fichier joint</span></span>
-      </div>}
-    </div>
+    <FileUploadVisual
+      label={label}
+      field={label.toLocaleLowerCase("fr-FR").replace(/[^a-z0-9]+/g, "_")}
+      accept={accept}
+      existingPreview={currentUrl || ""}
+      onFileChange={(_, file) => { if (file) void Promise.resolve(onPick(file)).catch(() => undefined); }}
+      compact
+    />
   );
 };
 
