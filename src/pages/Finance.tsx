@@ -211,37 +211,45 @@ export default function Finance(){
 
   const load=async()=>{
     setLoading(true);
+    const failed:string[]=[];
+    const empty:any[]=[];
+    const safeLoad=async(label:string,request:PromiseLike<any>)=>{
+      try {
+        const result=await request;
+        if(result?.error)throw result.error;
+        return result?.data||empty;
+      } catch(error) {
+        failed.push(label);
+        console.error("[Finance] Source indisponible :",label,error);
+        return empty;
+      }
+    };
     try {
-      const empty={data:[],error:null};
       const [t,e,a,am,p,s,r,independent,independentInvoiceRows]=await Promise.all([
-        canView?(supabase as any).from("finance_transactions").select("*").order("transaction_date",{ascending:false}):Promise.resolve(empty),
-        canView?(supabase as any).from("finance_expenses").select("*,finance_expense_payments(id,status,transaction_id,amount,gross_amount,fee_amount,fee_applied,paid_at,payment_method,proof_path,proof_name)").order("created_at",{ascending:false}):Promise.resolve(empty),
-        canView?(supabase as any).from("finance_associates").select("*").order("full_name"):Promise.resolve(empty),
-        canView?(supabase as any).from("finance_associate_transactions").select("id,associate_id,transaction_id,movement_type,contribution_status,contribution_description,estimated_value,project_reference,notes,created_at,finance_transactions(id,transaction_date,label,amount,gross_amount,fee_applied,payment_method,notes,direction,status,reference,proof_path,proof_name)").order("created_at",{ascending:false}):Promise.resolve(empty),
-        (canView||canPayroll)?(async()=>{
-          const result=await (supabase as any).rpc("workspace_list_finance_users");
-          if(result.error)throw result.error;
-          return {data:result.data||[],error:null};
-        })():Promise.resolve(empty),
-        canPayroll?(supabase as any).from("finance_salary_profiles").select("*").order("created_at",{ascending:false}):Promise.resolve(empty),
-        canPayroll?(supabase as any).from("finance_payroll_runs").select("*").order("period_start",{ascending:false}).limit(24):Promise.resolve(empty),
-        canView?(supabase as any).from("independent_service_proformas").select("id,reference,client_name,status,total_amount,created_at").is("archived_at",null).order("created_at",{ascending:false}):Promise.resolve(empty),
-        canView?(supabase as any).from("independent_service_invoices").select("id,proforma_id,status,amount_due,amount_paid,issued_at").order("issued_at",{ascending:false}):Promise.resolve(empty),
+        canView?safeLoad("journal financier",(supabase as any).from("finance_transactions").select("*").order("transaction_date",{ascending:false})):Promise.resolve(empty),
+        canView?safeLoad("dépenses",(supabase as any).from("finance_expenses").select("*,finance_expense_payments(id,status,transaction_id,amount,gross_amount,fee_amount,fee_applied,paid_at,payment_method,proof_path,proof_name)").order("created_at",{ascending:false})):Promise.resolve(empty),
+        canView?safeLoad("associés",(supabase as any).from("finance_associates").select("*").order("full_name")):Promise.resolve(empty),
+        canView?safeLoad("mouvements des associés",(supabase as any).from("finance_associate_transactions").select("id,associate_id,transaction_id,movement_type,contribution_status,contribution_description,estimated_value,project_reference,notes,created_at,finance_transactions(id,transaction_date,label,amount,gross_amount,fee_applied,payment_method,notes,direction,status,reference,proof_path,proof_name)").order("created_at",{ascending:false})):Promise.resolve(empty),
+        canManage?safeLoad("profils financiers",(supabase as any).rpc("workspace_list_finance_users")):Promise.resolve(empty),
+        canPayroll?safeLoad("profils de paie",(supabase as any).from("finance_salary_profiles").select("*").order("created_at",{ascending:false})):Promise.resolve(empty),
+        canPayroll?safeLoad("lots de paie",(supabase as any).from("finance_payroll_runs").select("*").order("period_start",{ascending:false}).limit(24)):Promise.resolve(empty),
+        canView?safeLoad("devis de prestations",(supabase as any).from("independent_service_proformas").select("id,reference,client_name,status,total_amount,created_at").is("archived_at",null).order("created_at",{ascending:false})):Promise.resolve(empty),
+        canView?safeLoad("factures de prestations",(supabase as any).from("independent_service_invoices").select("id,proforma_id,status,amount_due,amount_paid,issued_at").order("issued_at",{ascending:false})):Promise.resolve(empty),
       ]);
-      for(const result of [t,e,a,am,p,s,r,independent,independentInvoiceRows])if(result.error)throw result.error;
-      setTransactions(t.data||[]);
-      setIndependentProformas(independent.data||[]);
-      setIndependentInvoices(independentInvoiceRows.data||[]);
-      setExpenses(e.data||[]);
-      setAssociates(a.data||[]);
-      setAssociateMovements(am.data||[]);
-      setProfiles((p.data||[]).filter((profile:any)=>profile.id));
-      setSalaryProfiles(s.data||[]);
-      setPayrollRuns(r.data||[]);
-    }catch(error:any){
+      setTransactions(t);
+      setIndependentProformas(independent);
+      setIndependentInvoices(independentInvoiceRows);
+      setExpenses(e);
+      setAssociates(a);
+      setAssociateMovements(am);
+      setProfiles(p.filter((profile:any)=>profile.id));
+      setSalaryProfiles(s);
+      setPayrollRuns(r);
+      if(failed.length) toast({title:"Chargement partiel des données financières",description:"Certaines rubriques ne sont pas accessibles avec vos droits actuels : "+failed.join(", ")+". Les autres données restent disponibles.",variant:"destructive"});
+    } catch(error:any) {
       console.error("[Finance] Chargement des données impossible",error);
-      toast({title:"Chargement financier indisponible",description:error?.message||"Les données n’ont pas pu être chargées. Vérifiez vos droits ou réessayez.",variant:"destructive"});
-    }finally{setLoading(false);}
+      toast({title:"Chargement financier indisponible",description:error?.message||"Les données n’ont pas pu être chargées. Réessayez.",variant:"destructive"});
+    } finally {setLoading(false);}
   };
   useEffect(()=>{if(canView||canPayroll)void load();},[canView,canPayroll]);
 
