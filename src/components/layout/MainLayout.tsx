@@ -19,7 +19,7 @@ import { APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
 import {
   LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History,
   BarChart3, Ticket, Wallet, FileText, Settings, UserCircle, Wifi, WifiOff, RefreshCw, Signal,
-  LandPlot, Layers, Target, CloudUpload, MessageSquare, Download, RotateCw, RotateCw
+  LandPlot, Layers, Target, CloudUpload, MessageSquare, Download, RotateCw
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
