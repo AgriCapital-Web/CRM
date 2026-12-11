@@ -125,7 +125,7 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     const { data, error } = await (supabase as any).from("internal_conversations")
       .select("id,conversation_type,title,last_message_at,created_by_profile_id,internal_conversation_members!inner(profile_id)")
       .eq("internal_conversation_members.profile_id", profileId)
-      .order("last_message_at", { ascending: false });
+      .order("last_message_at", { ascending: false }).limit(100);
     if (error) { console.error(error); toast.error("Impossible de charger les conversations."); return; }
     const rawRows = (data || []) as any[];
     const ids = rawRows.map((row) => row.id);
@@ -139,7 +139,7 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     for (const member of memberRows) membersByConversation.set(member.conversation_id, [...(membersByConversation.get(member.conversation_id) || []), member.profile_id]);
     const rows = rawRows.map((row: any) => ({ ...row, internal_conversation_members: undefined, participant_profile_ids: membersByConversation.get(row.id) || [] })) as Conversation[];
     setConversations(rows);
-  }, [profileId, selected]);
+  }, [profileId]);
 
   const loadStaff = useCallback(async () => {
     const [{ data, error }, { data: roleData, error: roleError }, { data: teamData, error: teamError }] = await Promise.all([
@@ -156,19 +156,20 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     if (!conversationId) { setMessages([]); return; }
     const { data, error } = await (supabase as any).from("internal_messages")
       .select("id,conversation_id,sender_profile_id,body,created_at,edited_at,message_type")
-      .eq("conversation_id", conversationId).is("deleted_at", null).order("created_at", { ascending: true }).limit(500);
+      .eq("conversation_id", conversationId).is("deleted_at", null).order("created_at", { ascending: false }).limit(200);
     if (error) { console.error(error); setMessages([]); return; }
-    const rows = (data || []) as Message[];
+    const rows = ((data || []) as Message[]).reverse();
     setMessages(rows);
     const messageIds = rows.map(m => m.id);
     if (messageIds.length) {
       const { data: files, error: filesError } = await (supabase as any).from("internal_message_attachments").select("id,message_id,storage_path,file_name,mime_type,file_size").in("message_id", messageIds);
       if (filesError) console.warn("Pièces jointes indisponibles", filesError);
-      const grouped: Record<string, any[]> = {};
-      for (const file of files || []) {
+      const signedFiles = await Promise.all((files || []).map(async (file: any) => {
         const { data: signed } = await supabase.storage.from("internal-message-attachments").createSignedUrl(file.storage_path, 3600);
-        (grouped[file.message_id] ||= []).push({ ...file, url: signed?.signedUrl || null });
-      }
+        return { ...file, url: signed?.signedUrl || null };
+      }));
+      const grouped: Record<string, any[]> = {};
+      for (const file of signedFiles) (grouped[file.message_id] ||= []).push(file);
       setMessageAttachments(grouped);
     } else setMessageAttachments({});
     if (profileId) {
@@ -187,7 +188,7 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     try {
       rows = await fetchAllConnectRows<Meeting>((supabase as any).from("internal_meetings")
         .select("id,title,description,agenda,starts_at,ends_at,status,provider,provider_room_id,join_url,created_by_profile_id")
-        .order("starts_at", { ascending: false }));
+        .order("starts_at", { ascending: false }).limit(100));
     } catch (error) { console.error(error); setMeetings([]); return; }
     setMeetings(rows);
     const ids = rows.map(m => m.id);
@@ -199,11 +200,12 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     if (ids.length) {
       const { data: files, error: filesError } = await (supabase as any).from("internal_meeting_attachments").select("id,meeting_id,storage_path,file_name,mime_type,file_size").in("meeting_id", ids);
       if (filesError) console.warn("Documents de réunion indisponibles", filesError);
-      const grouped: Record<string, any[]> = {};
-      for (const file of files || []) {
+      const signedFiles = await Promise.all((files || []).map(async (file: any) => {
         const { data: signed } = await supabase.storage.from("internal-message-attachments").createSignedUrl(file.storage_path, 3600);
-        (grouped[file.meeting_id] ||= []).push({ ...file, url: signed?.signedUrl || null });
-      }
+        return { ...file, url: signed?.signedUrl || null };
+      }));
+      const grouped: Record<string, any[]> = {};
+      for (const file of signedFiles) (grouped[file.meeting_id] ||= []).push(file);
       setMeetingAttachments(grouped);
     } else setMeetingAttachments({});
   }, []);
@@ -211,7 +213,7 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
   useEffect(() => {
     if (!canViewMessaging || !profileId) { setLoading(false); return; }
     let alive = true;
-    void Promise.all([loadConversations(), loadStaff(), loadMeetings()]).finally(() => { if (alive) setLoading(false); });
+    void Promise.all([loadConversations(), loadStaff()]).finally(() => { if (alive) setLoading(false); });
     const channel = supabase.channel("agricapital-connect-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "internal_messages" }, (payload: any) => {
         if (payload.new?.conversation_id && payload.new.conversation_id === selected) void loadMessages(selected);
@@ -225,6 +227,8 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
   }, [canViewMessaging, profileId, selected, loadConversations, loadStaff, loadMeetings, loadMessages]);
 
   useEffect(() => { if (selected) void loadMessages(selected); else setMessages([]); }, [selected, loadMessages]);
+
+  useEffect(() => { if (tab === "activities") void loadMeetings(); }, [tab, loadMeetings]);
 
   const conversationLabel = useCallback((conversation: Conversation | undefined) => {
     if (!conversation) return "Conversation";
