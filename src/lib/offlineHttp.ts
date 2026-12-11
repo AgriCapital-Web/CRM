@@ -54,7 +54,7 @@ export function invalidateOnlineReadCacheForTable(table: string): void {
 
 /** Invalide uniquement les données chargées depuis la page active. */
 export function invalidateOnlineReadCacheForPath(path: string): void {
-  for ( (const [key, entry] of onlineReadCache) ) {
+  for (const [key, entry] of onlineReadCache) {
     if (entry.path === path) removeOnlineReadCacheEntry(key);
   }
 }
