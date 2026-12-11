@@ -63,17 +63,17 @@ function RichTextEditor({ value, onChange, disabled }: { value: string; onChange
 }
 
 function SpreadsheetEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const prefix = "__AGRICAPITAL_WORKBOOK_V1__\\n";
+  const prefix = "__AGRICAPITAL_WORKBOOK_V1__\n";
   let workbook: any = null;
   if (value.startsWith(prefix)) { try { workbook = JSON.parse(value.slice(prefix.length)); } catch { workbook = null; } }
-  const sheets = Array.isArray(workbook?.sheets) && workbook.sheets.length ? workbook.sheets : [{ name: "Données", rows: (value || "").split(/\\r?\\n/).map(line => line.split(";")) }];
+  const sheets = Array.isArray(workbook?.sheets) && workbook.sheets.length ? workbook.sheets : [{ name: "Données", rows: (value || "").split(/\r?\n/).map(line => line.split(";")) }];
   const [activeSheet, setActiveSheet] = useState(0);
   const sheetIndex = Math.min(activeSheet, sheets.length - 1);
   const rows = (sheets[sheetIndex]?.rows || [[""]]).map((row: any[]) => row.map(cell => String(cell ?? "")));
   const width = Math.max(1, ...rows.map((row: string[]) => row.length));
   const serialize = (next: string[][]) => {
     if (workbook) onChange(prefix + JSON.stringify({ ...workbook, sheets: workbook.sheets.map((sheet: any, index: number) => index === sheetIndex ? { ...sheet, rows: next } : sheet) }));
-    else onChange(next.map(row => row.map(cell => /[;"\\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\\n"));
+    else onChange(next.map(row => row.map(cell => /[;"\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\n"));
   };
   const update = (ri: number, ci: number, cell: string) => { const next = rows.map((row: string[]) => [...row]); while (next[ri].length < width) next[ri].push(""); next[ri][ci] = cell; serialize(next); };
   return <div className="office-grid-editor min-w-0 w-full overflow-hidden rounded-lg border">
