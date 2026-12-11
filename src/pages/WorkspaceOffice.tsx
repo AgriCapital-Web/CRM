@@ -70,7 +70,7 @@ const parseOfficeCsv = (input: string): string[][] => {
     if (char === '"' && quoted && input[i + 1] === '"') { cell += '"'; i++; }
     else if (char === '"') quoted = !quoted;
     else if (char === ";" && !quoted) { row.push(cell); cell = ""; }
-    else if ((char === "\n" || char === "\r") && !quoted) { if (char === "\\r" && input[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if ((char === "\n" || char === "\r") && !quoted) { if (char === "\r" && input[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
     else cell += char;
   }
   row.push(cell); rows.push(row);
@@ -88,7 +88,7 @@ function SpreadsheetEditor({ value, onChange }: { value: string; onChange: (valu
   const width = Math.max(1, ...rows.map((row: string[]) => row.length));
   const serialize = (next: string[][]) => {
     if (workbook) onChange(prefix + JSON.stringify({ ...workbook, sheets: workbook.sheets.map((sheet: any, index: number) => index === sheetIndex ? { ...sheet, rows: next } : sheet) }));
-    else onChange(next.map(row => row.map(cell => /[;"\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\n"));
+    else onChange(next.map(row => row.map(cell => /[;"\r\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\n"));
   };
   const update = (ri: number, ci: number, cell: string) => { const next = rows.map((row: string[]) => [...row]); while (next[ri].length < width) next[ri].push(""); next[ri][ci] = cell; serialize(next); };
   return <div className="office-grid-editor min-w-0 w-full overflow-hidden rounded-lg border">
