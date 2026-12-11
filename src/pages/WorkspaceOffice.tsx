@@ -64,7 +64,7 @@ function RichTextEditor({ value, onChange, disabled }: { value: string; onChange
 function SpreadsheetEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const rows = (value || "").split(/\r?\n/).map(line => line.split(";"));
   const width = Math.max(1, ...rows.map(row => row.length));
-  const serialize = (next: string[][]) => onChange(next.map(row => row.map(cell => /[;"\\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\\n"));
+  const serialize = (next: string[][]) => onChange(next.map(row => row.map(cell => /[;"\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\n"));
   const update = (ri: number, ci: number, cell: string) => { const next = rows.map(row => [...row]); while (next[ri].length < width) next[ri].push(""); next[ri][ci] = cell; serialize(next); };
   return <div className="office-grid-editor min-w-0 w-full overflow-hidden rounded-lg border">
     <div className="flex items-center gap-1 border-b bg-muted/40 p-1">
