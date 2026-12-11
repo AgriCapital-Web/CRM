@@ -62,7 +62,7 @@ function RichTextEditor({ value, onChange, disabled }: { value: string; onChange
 }
 
 function SpreadsheetEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const rows = (value || "").split(/\\r?\\n/).map(line => line.split(";"));
+  const rows = (value || "").split(/\r?\n/).map(line => line.split(";"));
   const width = Math.max(1, ...rows.map(row => row.length));
   const serialize = (next: string[][]) => onChange(next.map(row => row.map(cell => /[;"\\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\\n"));
   const update = (ri: number, ci: number, cell: string) => { const next = rows.map(row => [...row]); while (next[ri].length < width) next[ri].push(""); next[ri][ci] = cell; serialize(next); };
@@ -77,10 +77,10 @@ function SpreadsheetEditor({ value, onChange }: { value: string; onChange: (valu
 }
 
 function PresentationEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const slides = (value || "").split(/\\n\\s*---+\\s*\\n/);
-  const update = (index: number, next: string) => onChange(slides.map((slide, i) => i === index ? next : slide).join("\\n\\n---\\n\\n"));
+  const slides = (value || "").split(/\n\s*---+\s*\n/);
+  const update = (index: number, next: string) => onChange(slides.map((slide, i) => i === index ? next : slide).join("\n\n---\n\n"));
   return <div className="min-w-0 space-y-2">
-    <div className="flex items-center gap-1"><Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une diapositive" aria-label="Ajouter une diapositive" onClick={() => onChange([...slides, ""].join("\\n\\n---\\n\\n"))}><Plus className="h-4 w-4"/></Button><span className="text-[10px] text-muted-foreground">{slides.length} diapositive(s)</span></div>
+    <div className="flex items-center gap-1"><Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une diapositive" aria-label="Ajouter une diapositive" onClick={() => onChange([...slides, ""].join("\n\n---\n\n"))}><Plus className="h-4 w-4"/></Button><span className="text-[10px] text-muted-foreground">{slides.length} diapositive(s)</span></div>
     {slides.map((slide, index) => <section key={index} className="min-w-0 rounded-lg border p-2"><div className="mb-1 flex items-center gap-2 text-xs font-medium"><Presentation className="h-3.5 w-3.5"/>{index + 1}</div><Textarea value={slide} onChange={event => update(index, event.target.value)} rows={5} className="min-h-28 w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" aria-label={"Contenu de la diapositive " + (index + 1)}/></section>)}
   </div>;
 }
