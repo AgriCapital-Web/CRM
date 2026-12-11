@@ -201,7 +201,9 @@ async function buildCacheKey(request: Request): Promise<string> {
 }
 
 function isCacheableResponse(response: Response): boolean {
-  if (!response.ok) return false;
+  if (!response.ok || [204, 205, 304].includes(response.status)) return false;
+  const contentLength = Number(response.headers.get("content-length") || 0);
+  if (contentLength > MAX_CACHE_BODY_BYTES) return false;
   const contentType = response.headers.get("content-type") || "";
   return contentType.includes("application/json") || contentType.includes("text/plain");
 }
