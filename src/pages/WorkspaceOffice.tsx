@@ -62,11 +62,26 @@ function RichTextEditor({ value, onChange, disabled }: { value: string; onChange
   </div>;
 }
 
+const parseOfficeCsv = (input: string): string[][] => {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", quoted = false;
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (char === '"' && quoted && input[i + 1] === '"') { cell += '"'; i++; }
+    else if (char === '"') quoted = !quoted;
+    else if (char === ";" && !quoted) { row.push(cell); cell = ""; }
+    else if ((char === "\\n" || char === "\\r") && !quoted) { if (char === "\\r" && input[i + 1] === "\\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += char;
+  }
+  row.push(cell); rows.push(row);
+  return rows.length ? rows : [[""]];
+};
+
 function SpreadsheetEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const prefix = "__AGRICAPITAL_WORKBOOK_V1__\n";
   let workbook: any = null;
   if (value.startsWith(prefix)) { try { workbook = JSON.parse(value.slice(prefix.length)); } catch { workbook = null; } }
-  const sheets = Array.isArray(workbook?.sheets) && workbook.sheets.length ? workbook.sheets : [{ name: "Données", rows: (value || "").split(/\r?\n/).map(line => line.split(";")) }];
+  const sheets = Array.isArray(workbook?.sheets) && workbook.sheets.length ? workbook.sheets : [{ name: "Données", rows: parseOfficeCsv(value || "") }];
   const [activeSheet, setActiveSheet] = useState(0);
   const sheetIndex = Math.min(activeSheet, sheets.length - 1);
   const rows = (sheets[sheetIndex]?.rows || [[""]]).map((row: any[]) => row.map(cell => String(cell ?? "")));
