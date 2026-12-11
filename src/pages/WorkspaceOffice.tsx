@@ -149,17 +149,23 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
       if (selectedId) {
         const { data, error } = await (supabase as any).from("workspace_documents").update(payload).eq("id", selectedId).select("id").single();
         if (error) throw error;
-        toast.success("Document enregistré dans la base de données.");
+        
         await loadDocuments(data.id);
       } else {
         const { data, error } = await (supabase as any).from("workspace_documents").insert({ ...payload, owner_profile_id: profileId }).select("id").single();
         if (error) throw error;
-        toast.success("Document créé et enregistré dans la base de données.");
+        
         await loadDocuments(data.id);
       }
     } catch (error: any) { toast.error("Enregistrement impossible : " + (error?.message || "vérifiez vos permissions.")); }
     finally { setSaving(false); }
   };
+  useEffect(() => {
+    if (!editorMode || !dirty || saving || loading || !title.trim()) return;
+    const timer = window.setTimeout(() => { void saveDocument(); }, 900);
+    return () => window.clearTimeout(timer);
+  }, [editorMode, dirty, saving, loading, title, documentType, content, selectedId, profileId]);
+
   const importFile = async (file: File, type: OfficeDocumentType, importedContent: string) => {
     if (!profileId || !user?.id) throw new Error("Profil collaborateur introuvable.");
     const path = user.id + "/workspace/" + crypto.randomUUID() + "-" + safeName(file.name);
