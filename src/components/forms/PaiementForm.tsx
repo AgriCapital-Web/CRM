@@ -854,8 +854,8 @@ const PaiementForm = ({ paiement, initialClientId, lockClient = false, onSuccess
             {parsePaymentProofPaths(fileUrl).length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {parsePaymentProofPaths(fileUrl).map((path, index) => (
-                  <Button key={path} type="button" size="sm" variant="outline" aria-label={"Ouvrir le fichier " + (index + 1)} onClick={() => void openStoredProof(path)}>
-                    <FileText className="mr-2 h-4 w-4" />Ouvrir {index + 1}
+                  <Button key={path} type="button" size="icon" variant="outline" className="h-9 w-9 rounded-full" title={"Ouvrir le justificatif " + (index + 1)} aria-label={"Ouvrir le justificatif " + (index + 1)} onClick={() => void openStoredProof(path)}>
+                    <FileText className="h-4 w-4" />
                   </Button>
                 ))}
               </div>
@@ -870,7 +870,7 @@ const PaiementForm = ({ paiement, initialClientId, lockClient = false, onSuccess
                   </div>
                 ) : (
                   <div className="p-3 bg-muted rounded border text-sm flex items-center justify-between">
-                    <span>📄 {filePreview}</span>
+                    <FileText className="h-6 w-6 text-primary" aria-hidden="true" />
                     <button type="button" onClick={() => { setFilePreview(""); setFileUrl(""); setValue("fichier_preuve_url", ""); setValue("preuve_paiement_url", ""); }} className="p-1 bg-destructive text-white rounded-full hover:bg-destructive/80"><X className="h-4 w-4" /></button>
                   </div>
                 )}

@@ -177,9 +177,8 @@ export const FileUploadVisual = ({
             <iframe src={preview} title={`Aperçu : ${label}`} className={`w-full ${compact ? "h-40" : "h-72"} rounded bg-background`} />
           ) : (
             <div className={`flex items-center justify-center ${compact ? "h-16" : "h-48"} bg-muted rounded`}>
-              <div className="text-center">
-                <FileText className={`${compact ? "h-6 w-6" : "h-12 w-12 mb-2"} mx-auto text-primary`} />
-                <p className={`text-xs font-medium ${compact ? "truncate max-w-36" : ""}`}>{currentFile?.name || "Document PDF"}</p>
+              <div className="flex items-center justify-center">
+                <FileText className={`${compact ? "h-6 w-6" : "h-12 w-12"} text-primary`} aria-hidden="true" />
               </div>
             </div>
           )}
