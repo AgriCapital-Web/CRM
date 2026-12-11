@@ -10,6 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 const TABLES = [
   'paiements', 'clients', 'plantations', 'commissions', 'portefeuilles',
   'notifications', 'documents_acquisition', 'parcelles', 'proprietaires_terres',
+  'user_roles', 'role_permissions', 'user_permission_overrides', 'app_permissions',
   'offres', 'promotions', 'leads', 'profiles', 'offre_formulaire_etapes',
   'offre_formulaire_documents', 'offre_formulaire_contrats', 'portail_messages',
   'client_enquetes', 'client_cotitulaires_mandataires', 'interventions_techniques',
