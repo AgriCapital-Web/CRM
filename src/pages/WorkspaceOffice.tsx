@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import OfficeFormatTools, { type OfficeDocumentType } from "@/components/workspace/OfficeFormatTools";
 import { toast } from "sonner";
 import { sanitizeWorkspaceHtml } from "@/lib/sanitizeWorkspaceHtml";
-import { FileText, FileSpreadsheet, Presentation, Files, Plus, Save, Trash2, RefreshCw, Search, ShieldCheck, LoaderCircle, Download, Pencil, X } from "lucide-react";
+import { FileText, FileSpreadsheet, Presentation, Files, Plus, Save, Trash2, RefreshCw, Search, ShieldCheck, LoaderCircle, Download, Pencil, X, Table2 } from "lucide-react";
 
 type WorkspaceDocument = {
   id: string; title: string; document_type: OfficeDocumentType; content_text: string;
@@ -47,8 +47,8 @@ function RichTextEditor({ value, onChange, disabled }: { value: string; onChange
     { label: "Liste numérotée", command: "insertOrderedList", text: "1. Liste", style: "" },
     { label: "Citation", command: "formatBlock", argument: "blockquote", text: "Citation", style: "" },
   ];
-  return <div className="overflow-hidden rounded-lg border bg-background">
-    <div className="flex flex-wrap gap-1 border-b bg-muted/40 p-2">
+  return <div className="rich-editor overflow-hidden rounded-lg border bg-background">
+    <div className="rich-editor-toolbar flex flex-nowrap gap-1 overflow-x-auto border-b bg-muted/40 p-1">
       {tools.map((tool) => <Button key={tool.command + tool.label} type="button" size="sm" variant="outline" className={tool.style} disabled={disabled} title={tool.label} onMouseDown={(event) => event.preventDefault()} onClick={() => command(tool.command, tool.argument)}>{tool.text}</Button>)}
       <select aria-label="Style de paragraphe" disabled={disabled} className="h-9 rounded-md border bg-background px-2 text-sm" defaultValue="p" onChange={(event) => command("formatBlock", event.target.value)}>
         <option value="p">Paragraphe</option><option value="h1">Titre 1</option><option value="h2">Titre 2</option><option value="h3">Titre 3</option>
@@ -56,7 +56,7 @@ function RichTextEditor({ value, onChange, disabled }: { value: string; onChange
     </div>
     <div ref={editorRef} contentEditable={!disabled} suppressContentEditableWarning role="textbox" aria-label="Éditeur de document" aria-multiline="true"
       onInput={(event) => onChange(sanitizeWorkspaceHtml(event.currentTarget.innerHTML))}
-      className="min-h-[420px] max-w-none overflow-y-auto px-5 py-4 text-sm leading-7 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&_h1]:my-3 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:italic"
+      className="rich-editor-surface min-h-[55dvh] w-full min-w-0 max-w-full overflow-y-auto overflow-x-hidden break-words px-3 py-3 text-sm leading-7 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&_h1]:my-3 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:italic"
       data-placeholder="Commencez à rédiger votre document…"/>
   </div>;
 }
