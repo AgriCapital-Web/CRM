@@ -6,6 +6,7 @@ import { cacheAuthCredentials, getCachedAuth, hashPassword, generateAuthSalt } f
 import { getSafeErrorMessage } from '@/lib/safeError';
 import { resolveLogin } from '@/lib/resolveLogin';
 import { clearOnlineReadCache } from '@/lib/offlineHttp';
+import { useGlobalRealtime } from '@/hooks/useGlobalRealtime';
 
 
 interface AuthContextType {
@@ -33,6 +34,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  useGlobalRealtime(Boolean(user?.id));
 
   const loadProfileAndRoles = useCallback(async (userId: string) => {
     // Le profil, les rôles et le cache sont chargés en parallèle : une requête
