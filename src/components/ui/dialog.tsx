@@ -29,26 +29,26 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onInteractOutside, onEscapeKeyDown, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { fullScreen?: boolean; hideClose?: boolean }
+>(({ className, children, onInteractOutside, onEscapeKeyDown, fullScreen = false, hideClose = false, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg translate-x-[-50%] md:left-[calc(50%+8rem)] md:w-[calc(100vw-18rem)] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain border bg-background p-4 shadow-lg duration-200 sm:p-6 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
+        fullScreen ? "fixed inset-0 z-[100] flex h-dvh max-h-none w-screen max-w-none flex-col overflow-hidden bg-background p-3 sm:p-6" : "fixed left-[50%] top-[50%] z-50 grid max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg translate-x-[-50%] md:left-[calc(50%+8rem)] md:w-[calc(100vw-18rem)] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain border bg-background p-4 shadow-lg duration-200 sm:p-6 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
         className,
-        "left-[50%] w-[calc(100vw-2rem)] md:left-[calc(50%+8rem)] md:w-[calc(100vw-18rem)]",
+        !fullScreen && "left-[50%] w-[calc(100vw-2rem)] md:left-[calc(50%+8rem)] md:w-[calc(100vw-18rem)]",
       )}
       {...props}
       onInteractOutside={(event) => { onInteractOutside?.(event); event.preventDefault(); }}
       onEscapeKeyDown={(event) => { onEscapeKeyDown?.(event); event.preventDefault(); }}
     >
       {children}
-      <DialogPrimitive.Close aria-label="Annuler et fermer le formulaire" title="Annuler et fermer" className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
+      {!hideClose && <DialogPrimitive.Close aria-label="Annuler et fermer le formulaire" title="Annuler et fermer" className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
         <X className="h-4 w-4" />
         <span className="sr-only">Annuler et fermer</span>
-      </DialogPrimitive.Close>
+      </DialogPrimitive.Close>}
     </DialogPrimitive.Content>
   </DialogPortal>
 ));

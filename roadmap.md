@@ -1,3 +1,7 @@
+- [ ] Intervention ciblée 11 décembre : fiabiliser le chargement des permissions sans contourner les droits.
+- [ ] Intervention ciblée 11 décembre : conserver la connexion Mail et intégrer la lecture au troisième volet.
+- [ ] Intervention ciblée 11 décembre : espaces 360 pleine largeur, messages à hauteur disponible, appels plein écran.
+- [ ] Intervention ciblée 11 décembre : tests, vérification réelle, documentation et livraison groupée.
 - [ ] Renforcer la règle globale sans retour à la ligne pour les montants.
 - [ ] Corriger les erreurs qui bloquent la mise à jour de l’aperçu.
 - [ ] Vérifier l’aperçu et les montants sur écran étroit.

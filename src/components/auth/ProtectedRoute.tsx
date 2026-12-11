@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -46,9 +47,8 @@ const ProtectedRoute = ({ children, requiredPermission, requiredPermissionCode, 
       <div className="flex min-h-[55vh] items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardContent className="space-y-3 p-6 text-center">
-            <h1 className="text-lg font-semibold">Service temporairement indisponible</h1>
-            <p className="text-sm text-muted-foreground">La connexion est établie, mais le serveur ne répond pas encore pour vérifier vos autorisations. Vos accès ne sont pas modifiés. Réessayez dans quelques instants.</p>
-            <Button onClick={() => { void reloadPermissions(); }}>Réessayer</Button>
+            <h1 className="text-lg font-semibold">Autorisations indisponibles</h1>
+            <Button onClick={() => { void reloadPermissions(); }}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button>
           </CardContent>
         </Card>
       </div>

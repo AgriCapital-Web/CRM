@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import MailMessageBody from "@/components/workspace/MailMessageBody";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -173,6 +174,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const canManageFolders = can("mail_professionnel.manage_folders");
   const editorRef = useRef<HTMLDivElement>(null);
   const signatureEditorRef = useRef<HTMLDivElement>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [statusError, setStatusError] = useState("");
+  const [connectOpen, setConnectOpen] = useState(false);
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
   const [mailboxId, setMailboxId] = useState("");
   const [folder, setFolder] = useState("INBOX");
@@ -258,6 +262,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     url.searchParams.set("action", action);
     Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
     const request = (accessToken: string) => fetch(url.toString(), {
+      signal: AbortSignal.timeout(60_000),
       method: body === undefined ? "GET" : "POST",
       headers: { Authorization: `Bearer ${accessToken}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -298,6 +303,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const mailboxPreferenceKey = user?.id ? `agricapital_mailbox_preference_${user.id}` : "";
 
   const loadStatus = useCallback(async () => {
+    if (!user?.id || !canViewMail) return;
+    setStatusLoading(true);
+    setStatusError("");
     try {
       const result = await api("status");
       const list = (result.mailboxes || []) as Mailbox[];
@@ -325,8 +333,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       } else {
         setMailboxId("");
       }
-    } catch (error: any) { toast.error(error.message); }
-  }, [api, mailboxPreferenceKey]);
+    } catch (error: any) {
+      // A failed status request is not a mailbox disconnection.
+      setStatusError(error?.message || "Synchronisation indisponible.");
+    } finally { setStatusLoading(false); }
+  }, [api, mailboxPreferenceKey, user?.id, canViewMail]);
 
   const loadFolders = useCallback(async () => {
     if (!mailboxId) return;
@@ -362,6 +373,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   useEffect(() => {
     if (!mailboxes.length) setSignatureHtml(generatedSignature);
   }, [generatedSignature, mailboxes.length]);
+  useEffect(() => { openMessageRequestRef.current += 1; setMessageDetail(null); setSentDetail(null); setDetailLoading(false); setSelectedUid(null); }, [mailboxId, folder, tab]);
   useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
 
   // Synchronisation légère de la boîte de réception lorsque l'utilisateur consulte
@@ -372,7 +384,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     let active = true;
     let running = false;
     const pollInbox = async () => {
-      if (!active || running) return;
+      if (!active || running || document.visibilityState !== "visible" || !navigator.onLine) return;
       running = true;
       try {
         const result = await api("list", undefined, { mailboxId, folder: "INBOX" });
@@ -426,6 +438,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const openMessage = async (item: MailItem) => {
     const requestId = ++openMessageRequestRef.current;
+    setSentDetail(null);
     setSelectedUid(item.uid);
     // Afficher immédiatement l'en-tête du message, sans attendre la récupération IMAP du contenu.
     setMessageDetail({ uid: item.uid, subject: item.subject || "", from: item.from || "", to: item.to || "", cc: item.cc || "", date: item.date || null, text: item.snippet || "", html: "", attachments: [] });
@@ -506,7 +519,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setSavingDraft(true);
     try {
       const uploaded = await uploadFilesToStorage(attachments, mailboxId);
-      const payload = { mailboxId, to, cc, bcc, subject: subject.toLocaleUpperCase("fr-FR"), html: bodyHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...uploaded] };
+      const payload = { mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...uploaded] };
       if (scheduledId) {
         await api("update-scheduled", { ...payload, id: scheduledId });
         toast.success("Message programmé modifié.");
@@ -536,7 +549,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       try {
         if (mailboxPreferenceKey) window.localStorage.setItem(mailboxPreferenceKey, result.mailbox.id);
       } catch { /* La connexion serveur reste persistante. */ }
-      setSettingsOpen(false);
+      setSettingsOpen(false); setConnectOpen(false); setStatusError(""); setStatusLoading(false);
       toast.success("Votre boîte professionnelle est connectée.");
     } catch (error: any) { toast.error(error.message); }
     finally { setConnecting(false); }
@@ -642,8 +655,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const content = (
     <>
-    <div className="flex w-full max-w-none min-w-0 flex-col gap-2 px-0 py-2 sm:gap-3 sm:py-3">
-      <header className="flex min-w-0 flex-row items-center justify-between gap-2">
+    <div className="flex h-full w-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden bg-background p-2 sm:p-3">
+      <header className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <div className="rounded-lg bg-primary/10 p-2 text-primary"><Mail className="h-5 w-5" /></div>
           <h1 className="whitespace-nowrap text-base font-bold sm:text-xl">Mail Professionnel</h1>
@@ -659,71 +672,69 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         </div>
       </header>
 
-      {mailboxes.length === 0 ? <Card className="mx-auto w-full max-w-3xl"><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Connecter votre boîte AgriCapital</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
-        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
-        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
-        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signaturePreviewHtml }} /></div></div>
-        <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et connecter la boîte</span></Button>
-      </form></CardContent></Card> : <div className={`grid h-[calc(100dvh-8.5rem)] min-h-[480px] max-h-[900px] w-full min-w-0 grid-cols-1 gap-2 overflow-hidden md:h-[calc(100dvh-6.5rem)] md:min-h-[560px] md:grid-cols-[220px_300px_minmax(0,1fr)] md:gap-3 ${messageDetail ? "hidden md:grid" : "grid"}`}>
-        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-1 rounded-lg border bg-card p-2 md:w-[220px] md:max-w-[220px]">
-          <Button className="h-9 shrink-0 justify-center gap-2 px-2 md:justify-start md:px-3" title="Nouveau message" aria-label="Nouveau message" onClick={() => openCompose()}>
-            <PenSquare className="h-4 w-4" /><span className="hidden md:inline">Nouveau message</span>
+      {statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
+      {mailboxes.length === 0 ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
+        {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setConnectOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
+      </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[176px_minmax(240px,0.8fr)_minmax(0,1.6fr)]`}>
+        <aside className={`min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 lg:flex lg:overflow-y-auto lg:border-b-0 lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"}`}>
+          <Button className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Nouveau message" aria-label="Nouveau message" onClick={() => openCompose()}>
+            <PenSquare className="h-4 w-4" /><span className="hidden lg:inline">Nouveau message</span>
           </Button>
-          <nav aria-label="Dossiers de messagerie" className="flex min-w-0 gap-1 overflow-x-auto md:flex-col md:overflow-visible">
-            <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 md:justify-start md:px-3" title="Reçus" aria-label="Reçus" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
-              <Inbox className="h-4 w-4" /><span className="hidden md:inline">Reçus</span>
+          <nav aria-label="Dossiers de messagerie" className="flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+            <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Reçus" aria-label="Reçus" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
+              <Inbox className="h-4 w-4" /><span className="hidden lg:inline">Reçus</span>
             </Button>
-            <Button variant={tab === "sent" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 md:justify-start md:px-3" title="Envoyés" aria-label="Envoyés" onClick={() => { setTab("sent"); void loadQueues(); }}>
-              <Send className="h-4 w-4" /><span className="hidden md:inline">Envoyés</span><Badge className="hidden md:inline-flex" variant="outline">{sentMessages.length}</Badge>
+            <Button variant={tab === "sent" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Envoyés" aria-label="Envoyés" onClick={() => { setTab("sent"); void loadQueues(); }}>
+              <Send className="h-4 w-4" /><span className="hidden lg:inline">Envoyés</span><Badge className="hidden lg:inline-flex" variant="outline">{sentMessages.length}</Badge>
             </Button>
-            <Button variant={tab === "drafts" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 md:justify-start md:px-3" title="Brouillons" aria-label="Brouillons" onClick={() => { setTab("drafts"); void loadQueues(); }}>
-              <FileText className="h-4 w-4" /><span className="hidden md:inline">Brouillons</span><Badge className="hidden md:inline-flex" variant="outline">{drafts.length}</Badge>
+            <Button variant={tab === "drafts" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Brouillons" aria-label="Brouillons" onClick={() => { setTab("drafts"); void loadQueues(); }}>
+              <FileText className="h-4 w-4" /><span className="hidden lg:inline">Brouillons</span><Badge className="hidden lg:inline-flex" variant="outline">{drafts.length}</Badge>
             </Button>
-            <Button variant={tab === "scheduled" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 md:justify-start md:px-3" title="En attente" aria-label="En attente" onClick={() => { setTab("scheduled"); void loadQueues(); }}>
-              <Clock3 className="h-4 w-4" /><span className="hidden md:inline">En attente</span><Badge className="hidden md:inline-flex" variant="outline">{scheduled.length}</Badge>
+            <Button variant={tab === "scheduled" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="En attente" aria-label="En attente" onClick={() => { setTab("scheduled"); void loadQueues(); }}>
+              <Clock3 className="h-4 w-4" /><span className="hidden lg:inline">En attente</span><Badge className="hidden lg:inline-flex" variant="outline">{scheduled.length}</Badge>
             </Button>
-            <Button variant={tab === "failed" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 md:justify-start md:px-3" title="Échecs" aria-label="Échecs" onClick={() => { setTab("failed"); void loadQueues(); }}>
-              <AlertCircle className="h-4 w-4" /><span className="hidden md:inline">Échecs</span><Badge className="hidden md:inline-flex" variant="outline">{failedMessages.length}</Badge>
+            <Button variant={tab === "failed" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Échecs" aria-label="Échecs" onClick={() => { setTab("failed"); void loadQueues(); }}>
+              <AlertCircle className="h-4 w-4" /><span className="hidden lg:inline">Échecs</span><Badge className="hidden lg:inline-flex" variant="outline">{failedMessages.length}</Badge>
             </Button>
             {orderedFolders.filter(f => !["Reçus", "Envoyés", "Brouillons"].includes(folderLabel(f))).map(f => (
-              <Button key={f.path} variant={tab === "inbox" && folder === f.path ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 md:justify-start md:px-3" title={folderLabel(f)} aria-label={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}>
+              <Button key={f.path} variant={tab === "inbox" && folder === f.path ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title={folderLabel(f)} aria-label={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}>
                 {folderLabel(f) === "Corbeille" ? <Trash2 className="h-4 w-4" /> : folderLabel(f) === "Indésirables" ? <AlertCircle className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
-                <span className="hidden md:inline">{folderLabel(f)}</span>
-                <Badge className="hidden md:inline-flex" variant="outline">{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>
+                <span className="hidden lg:inline">{folderLabel(f)}</span>
+                <Badge className="hidden lg:inline-flex" variant="outline">{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>
               </Button>
             ))}
           </nav>
         </aside>
 
-        <Card className="min-w-0 w-full overflow-hidden md:w-[340px]">
-          <CardHeader className="border-b p-3 sm:p-4">
+        <Card className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-0 shadow-none lg:flex lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"}`}>
+          <CardHeader className="shrink-0 border-b p-3">
             <div className="flex min-w-0 items-center justify-between gap-2">
               <CardTitle className="min-w-0 truncate text-base">
                 {tab === "drafts" ? "Brouillons" : tab === "scheduled" ? "En attente" : tab === "sent" ? "Envoyés" : tab === "failed" ? "Échecs" : folderLabel(folders.find((item) => item.path === folder) || { path: folder })}
               </CardTitle>
-              <div className="flex min-w-0 shrink-0 items-center gap-1.5">
-                <div className="relative min-w-0 w-[130px] sm:w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="h-9 pl-8" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <div className="relative min-w-0 flex-1"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="h-9 pl-8" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
                 {folders.some((item) => item.path === folder && folderLabel(item) === "Corbeille") && tab === "inbox" && <Button size="icon" variant="destructive" title="Vider la corbeille" aria-label="Vider la corbeille" onClick={() => void emptyTrash()}><Trash2 className="h-4 w-4" /></Button>}
                 <Button size="icon" variant="outline" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="min-w-0 p-0">
+          <CardContent className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-0">
             {tab === "inbox" && <div className="flex min-w-0 gap-1 overflow-x-auto border-b p-2">
               {([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="sm" variant={mailCategory === item.id ? "secondary" : "ghost"} className="h-8 shrink-0 gap-1 px-2" title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "primary" ? <Inbox className="h-4 w-4" /> : item.id === "notifications" ? <Bell className="h-4 w-4" /> : item.id === "promotions" ? <Tag className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}<span className="hidden sm:inline">{item.label}</span><Badge className="ml-1 hidden sm:inline-flex" variant="outline">{categoryCounts[item.id]}</Badge></Button>)}
             </div>}
             {tab === "drafts" ? <div className="divide-y">{drafts.filter(d => [d.subject, ...(d.to_addresses || [])].join(" ").toLowerCase().includes(search.toLowerCase())).map((d) => <button key={d.id} className="w-full p-3 text-left hover:bg-muted/50" onClick={() => selectDraft(d)}><div className="font-medium">{d.subject || "(Sans objet)"}</div><div className="truncate text-xs text-muted-foreground">{(d.to_addresses || []).join(", ")}</div><div className="text-xs text-muted-foreground">{formatDate(d.updated_at)}</div></button>)}{!drafts.length && <p className="p-5 text-sm text-muted-foreground">Aucun brouillon.</p>}</div>
               : tab === "scheduled" ? <div className="divide-y">{scheduled.map((item) => <div key={item.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words font-semibold">{item.subject || "(Sans objet)"}</p><p className="truncate text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")} · {formatDate(item.send_at)}</p><Badge variant="outline">En attente d’envoi</Badge></div><div className="flex shrink-0 gap-1"><Button size="icon" variant="outline" title="Modifier" aria-label="Modifier" onClick={() => editScheduled(item)}><PenSquare className="h-4 w-4" /></Button><Button size="icon" variant="ghost" title="Annuler" aria-label="Annuler" onClick={() => void cancelScheduled(item.id)}><X className="h-4 w-4" /></Button></div></div>)}{!scheduled.length && <p className="p-5 text-sm text-muted-foreground">Aucun message en attente.</p>}</div>
-              : tab === "sent" ? <div className="divide-y">{sentMessages.filter(item => [item.subject, ...(item.to_addresses || []), ...(item.cc_addresses || []), ...(item.bcc_addresses || [])].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button key={item.id} className="flex w-full min-w-0 items-center justify-between gap-3 p-3 text-left hover:bg-muted/50" onClick={() => setSentDetail(item)}><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")}{item.cc_addresses?.length ? " · Cc : " + item.cc_addresses.join(", ") : ""}</span></span><span className="shrink-0 text-right"><span className="block text-[10px] text-muted-foreground">{formatDate(item.sent_at)}</span><Badge variant="outline">Transmis</Badge></span></button>)}{!sentMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun message envoyé depuis le CRM.</p>}</div>
-              : tab === "failed" ? <div className="divide-y">{failedMessages.filter(item => [item.subject, ...(item.to_addresses || []), item.error_message || ""].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <div key={item.id} className="flex min-w-0 items-center gap-2 p-3"><button className="min-w-0 flex-1 text-left" onClick={() => setSentDetail(item)}><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{(item.to_addresses || []).join(", ")} · {item.error_message || "Échec d’envoi"}</span></button><Button size="icon" variant="outline" title="Relancer" aria-label="Relancer" onClick={() => void retryMessage(item)}><Send className="h-4 w-4" /></Button></div>)}{!failedMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun échec d’envoi.</p>}</div>
+              : tab === "sent" ? <div className="divide-y">{sentMessages.filter(item => [item.subject, ...(item.to_addresses || []), ...(item.cc_addresses || []), ...(item.bcc_addresses || [])].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button key={item.id} className="flex w-full min-w-0 items-center justify-between gap-3 p-3 text-left hover:bg-muted/50" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")}{item.cc_addresses?.length ? " · Cc : " + item.cc_addresses.join(", ") : ""}</span></span><span className="shrink-0 text-right"><span className="block text-[10px] text-muted-foreground">{formatDate(item.sent_at)}</span><Badge variant="outline">Transmis</Badge></span></button>)}{!sentMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun message envoyé depuis le CRM.</p>}</div>
+              : tab === "failed" ? <div className="divide-y">{failedMessages.filter(item => [item.subject, ...(item.to_addresses || []), item.error_message || ""].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <div key={item.id} className="flex min-w-0 items-center gap-2 p-3"><button className="min-w-0 flex-1 text-left" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{(item.to_addresses || []).join(", ")} · {item.error_message || "Échec d’envoi"}</span></button><Button size="icon" variant="outline" title="Relancer" aria-label="Relancer" onClick={() => void retryMessage(item)}><Send className="h-4 w-4" /></Button></div>)}{!failedMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun échec d’envoi.</p>}</div>
               : <div className="divide-y">{visibleMessages.map((m) => <button key={m.uid} onClick={() => void openMessage(m)} className={`w-full min-w-0 p-3 text-left transition-colors hover:bg-muted/50 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{m.from}</span>{[m.from, m.to || "", m.cc || ""].some(hasExternalAddress) && <Badge variant="outline" className="shrink-0 text-[9px]">Domaine externe</Badge>}<span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className="truncate text-sm font-semibold">{m.subject}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button>)}{!visibleMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie."}</p>}</div>}
           </CardContent>
         </Card>
-      </div>}
 
-      {messageDetail && <div className="fixed inset-0 z-[55] flex flex-col overflow-y-auto border bg-background p-3 shadow-2xl md:relative md:inset-auto md:col-span-1 md:w-auto md:min-w-0 md:rounded-lg md:border md:p-4 md:shadow-none">
+      <section aria-label="Lecture du message" className={`min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:flex ${messageDetail || sentDetail ? "flex" : "hidden"}`}>
+      {messageDetail && <>
           {messageDetail && <>
-            <div className="mb-2 flex justify-start md:hidden"><Button type="button" size="sm" variant="outline" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="mr-2 h-4 w-4"/>Retour à la liste</Button></div><div className="space-y-1"><h2 className="text-lg sm:text-xl font-bold break-words">{messageDetail.subject || "(Sans objet)"}</h2></div>
+            <div className="mb-2 flex justify-start lg:hidden"><Button type="button" size="sm" variant="outline" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="mr-2 h-4 w-4"/>Retour à la liste</Button></div><div className="space-y-1"><h2 className="text-lg sm:text-xl font-bold break-words">{messageDetail.subject || "(Sans objet)"}</h2></div>
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
               <div className="min-w-0 space-y-1 text-sm">
                 <p className="break-all"><strong>De :</strong> {messageDetail.from} {[messageDetail.from, messageDetail.to, messageDetail.cc].some(hasExternalAddress) && <Badge variant="outline" className="ml-1">Domaine externe</Badge>}</p>
@@ -740,46 +751,51 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
                 <Button size="sm" variant="destructive" aria-label="Supprimer" onClick={() => void deleteMessage()}><Trash2 className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Supprimer</span></Button>
               </div>
             </div>
-            <div className="relative min-h-[45vh] w-full overflow-hidden rounded-lg border bg-white">
+            <div className="relative w-full shrink-0">
               {detailLoading && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/95 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin text-primary" /><span>Chargement du message…</span></div>}
               {!detailLoading && !messageDetail.html && <div className="p-4 text-sm text-muted-foreground">{messageDetail.text || "Ce message ne contient pas de contenu affichable."}</div>}
-              <iframe title="Contenu du message" sandbox="" srcDoc={messageDetail.html} className="min-h-[45vh] w-full bg-white" />
+              {messageDetail.html && <MailMessageBody title="Contenu du message" html={messageDetail.html} />}
             </div>
             {messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.downloadUrl || (a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""); return <div key={i} className="min-w-0 rounded-lg border p-2"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} download={a.filename} target="_blank" rel="noreferrer" className="text-primary"><Download className="h-4 w-4" /></a>}</div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="mt-2 max-h-48 max-w-full rounded object-contain" />}{src && a.contentType.startsWith("audio/") && <audio className="mt-2 w-full" controls src={src} />}{src && a.contentType.startsWith("video/") && <video className="mt-2 max-h-56 w-full rounded" controls src={src} />}{src && a.contentType === "application/pdf" && <iframe title={a.filename} src={src} className="mt-2 h-64 w-full rounded border" />}</div>; })}</div></div>}
           </>}
-        </div>}
-    </div>
-
-      <Dialog open={!!sentDetail} onOpenChange={(value) => { if (!value) setSentDetail(null); }}>
-        <DialogContent className="flex max-h-[94dvh] w-[min(96vw,1100px)] max-w-5xl flex-col overflow-y-auto">
+        </>}
+      {sentDetail && <><Button className="self-start lg:hidden" size="sm" variant="outline" onClick={() => setSentDetail(null)}><MoveRight className="mr-2 h-4 w-4" />Retour à la liste</Button>
           {sentDetail && <>
-            <DialogHeader><DialogTitle className="break-words text-lg sm:text-xl">{sentDetail.subject || "(Sans objet)"}</DialogTitle></DialogHeader>
+            <h2 className="break-words text-lg font-semibold sm:text-xl">{sentDetail.subject || "(Sans objet)"}</h2>
             <div className="space-y-1 rounded-lg border bg-muted/20 p-3 text-sm">
               <p className="break-all"><strong>À :</strong> {(sentDetail.to_addresses || []).join(", ") || "—"}</p>
               {sentDetail.cc_addresses?.length > 0 && <p className="break-all"><strong>Cc :</strong> {sentDetail.cc_addresses.join(", ")}</p>}
               {sentDetail.bcc_addresses?.length > 0 && <p className="break-all"><strong>Cci :</strong> {sentDetail.bcc_addresses.join(", ")}</p>}
               <p className="text-xs text-muted-foreground">{formatDate(sentDetail.sent_at || sentDetail.created_at)}</p>
               <Badge variant={sentDetail.status === "sent" ? "outline" : "destructive"}>{sentDetail.status === "sent" ? "Accepté par le serveur SMTP" : "Échec d’envoi"}</Badge>
-              {sentDetail.status === "sent" && <p className="text-xs text-muted-foreground">L’acceptation SMTP ne confirme pas la réception finale dans la boîte du destinataire.</p>}
               {sentDetail.error_message && <p className="break-words text-xs text-destructive">{sentDetail.error_message}</p>}
             </div>
-            <iframe title="Contenu du message envoyé" sandbox="" srcDoc={sentDetail.html_body || ""} className="min-h-[40vh] w-full rounded-lg border bg-white" />
+            <MailMessageBody title="Contenu du message envoyé" html={sentDetail.html_body || ""} />
             {sentDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{sentDetail.attachments.map((a: any, i: number) => { const src = a.signedUrl || (a.contentBase64 ? `data:${a.contentType || "application/octet-stream"};base64,${a.contentBase64}` : ""); return <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} target="_blank" rel="noreferrer" download={a.filename} className="text-primary" title="Télécharger"><Download className="h-4 w-4" /></a>}</div>; })}</div></div>}
             <div className="flex justify-end"><Button size="sm" onClick={() => void retryMessage(sentDetail)}><Send className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Relancer le message</span></Button></div>
           </>}
-        </DialogContent>
-      </Dialog>
+        </>}
+      {!messageDetail && !sentDetail && <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">Aucun message sélectionné</div>}
+      </section>
+      </div>}
+    </div>
+      <Dialog open={connectOpen} onOpenChange={setConnectOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Connecter votre boîte</DialogTitle></DialogHeader><Card className="border-0 shadow-none"><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
+        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
+        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
+        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><div className="rounded-md bg-white p-3 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: signaturePreviewHtml }} /></div></div>
+        <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et connecter la boîte</span></Button>
+      </form></CardContent></Card></DialogContent></Dialog>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
         {selectedMailbox && <div className="space-y-3"><div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p></div><div className="space-y-1"><Label>Votre signature professionnelle</Label><p className="text-xs text-muted-foreground">Rédigez votre signature comme dans un document : sélectionnez le texte puis appliquez la mise en forme.</p></div><div className="flex flex-wrap items-center gap-1 rounded-t-lg border border-b-0 bg-muted/30 p-2"><Button type="button" size="icon" variant="ghost" title="Gras" onMouseDown={(event) => event.preventDefault()} onClick={() => runSignatureCommand("bold")}><Bold className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" title="Italique" onMouseDown={(event) => event.preventDefault()} onClick={() => runSignatureCommand("italic")}><Italic className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" title="Souligné" onMouseDown={(event) => event.preventDefault()} onClick={() => runSignatureCommand("underline")}><Underline className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" title="Liste à puces" onMouseDown={(event) => event.preventDefault()} onClick={() => runSignatureCommand("insertUnorderedList")}><List className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" title="Liste numérotée" onMouseDown={(event) => event.preventDefault()} onClick={() => runSignatureCommand("insertOrderedList")}><ListOrdered className="h-4 w-4" /></Button><label title="Couleur du texte" className="flex h-8 cursor-pointer items-center gap-1 rounded px-1 text-xs hover:bg-muted"><span className="font-bold">A</span><input aria-label="Couleur du texte" type="color" className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0" onChange={(event) => runSignatureCommand("foreColor", event.target.value)} /></label></div><div ref={signatureEditorRef} contentEditable suppressContentEditableWarning role="textbox" aria-label="Éditeur visuel de signature" aria-multiline="true" onInput={(event) => setSignatureHtml(event.currentTarget.innerHTML)} onBlur={(event) => setSignatureHtml(event.currentTarget.innerHTML)} className="min-h-36 w-full rounded-b-md border bg-white p-3 text-sm text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-primary" dangerouslySetInnerHTML={{ __html: signatureHtml || generatedSignature }} /><div className="space-y-2"><p className="text-xs font-medium text-muted-foreground">Aperçu de la signature</p><div className="max-h-48 overflow-auto rounded-md border bg-white p-3" dangerouslySetInnerHTML={{ __html: signaturePreviewHtml }} /></div><Button aria-label="Enregistrer la signature" onClick={() => void updateSignature()}><Save className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Enregistrer la signature</span></Button></div>}
         <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><Button type="submit" disabled={connecting} aria-label="Tester et ajouter">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et ajouter</span></Button></form>
       </DialogContent></Dialog>
 
-      {composeOpen && <div className="fixed bottom-0 right-0 z-[60] flex h-[88dvh] max-h-[760px] w-[560px] max-w-[100vw] flex-col overflow-hidden rounded-t-xl border bg-background shadow-2xl sm:right-4 sm:w-[560px] sm:max-w-[95vw]"><div className="flex items-center justify-between gap-2 border-b px-4 py-3"><p className="truncate text-sm font-semibold">{scheduledId ? "Modifier un message en attente" : draftId ? "Modifier le brouillon" : "Nouveau message"}</p><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 space-y-3 overflow-y-auto p-4">
+      {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex items-center justify-between gap-2 border-b px-4 py-3"><p className="truncate text-sm font-semibold">{scheduledId ? "Modifier un message en attente" : draftId ? "Modifier le brouillon" : "Nouveau message"}</p><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
         <RecipientField label="À" value={to} onChange={setTo} contacts={directory} placeholder="Nom ou adresse e-mail" />
         <RecipientField label="Cc" value={cc} onChange={setCc} contacts={directory} placeholder="Ajouter des destinataires en copie" />
         <RecipientField label="Cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Ajouter des destinataires masqués" />
-        <div className="space-y-1"><Label>Objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value.toLocaleUpperCase("fr-FR"))} placeholder="OBJET DU MESSAGE" className="font-semibold uppercase" /></div>
+        <div className="space-y-1"><Label>Objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Objet du message" className="font-semibold" /></div>
         <div className="flex flex-wrap items-center gap-1 rounded-t-lg border border-b-0 bg-muted/30 p-2">
           <Button type="button" size="icon" variant="ghost" title="Gras" onClick={() => runEditorCommand("bold")}><Bold className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" title="Italique" onClick={() => runEditorCommand("italic")}><Italic className="h-4 w-4" /></Button>
@@ -792,7 +808,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <select aria-label="Taille du texte" defaultValue="3" className="h-8 rounded border bg-background px-1 text-xs" onChange={(event) => runEditorCommand("fontSize", event.target.value)}><option value="2">Petit</option><option value="3">Normal</option><option value="4">Grand</option><option value="5">Très grand</option></select>
           <Button type="button" size="icon" variant="ghost" title="Insérer un emoji" onClick={() => runEditorCommand("insertText", "🙂")}><Smile className="h-4 w-4" /></Button>
         </div>
-        <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-28 h-40 max-h-48 overflow-y-auto rounded-b-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-primary sm:h-48" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+        <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-64 rounded-b-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-primary" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); setAttachments((current) => [...current, ...Array.from(event.dataTransfer.files || [])]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length} pièce(s) jointe(s) · 10 Mo maximum</span></div>
         {storedAttachments.map((f: any, i: number) => <div key={"stored-" + i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.filename || "Pièce jointe"}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setStoredAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         {attachments.map((f, i) => <div key={i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.name}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
@@ -800,7 +816,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       </div>}</div>}
     </>);
   if (!canViewMail) return embedded ? <Card><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card> : <MainLayout><Card className="m-6"><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card></MainLayout>;
-  return embedded ? content : <MainLayout>{content}</MainLayout>;
+  return embedded ? content : <MainLayout immersive>{content}</MainLayout>;
 };
 
 export default EmailProfessional;

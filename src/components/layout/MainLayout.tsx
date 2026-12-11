@@ -23,9 +23,9 @@ import {
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-interface MainLayoutProps { children: ReactNode; }
+interface MainLayoutProps { children: ReactNode; immersive?: boolean; }
 
-const MainLayout = ({ children }: MainLayoutProps) => {
+const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
   const { signOut, profile, userRoles } = useAuth();
   const { can } = usePermissions();
   const navigate = useNavigate();
@@ -187,7 +187,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   );
 
   return (
-    <div className="flex min-h-screen min-w-0 bg-muted/35">
+    <div className={cn("flex min-h-screen min-w-0 bg-muted/35", immersive && "h-dvh overflow-hidden")}>
       <aside className="fixed inset-y-0 left-0 z-[60] hidden h-dvh w-64 flex-shrink-0 overflow-hidden pointer-events-auto md:flex"><SidebarContent /></aside>
 
       <Sheet open={open} onOpenChange={setOpen}>
@@ -205,8 +205,8 @@ const MainLayout = ({ children }: MainLayoutProps) => {
       </Sheet>
 
       <IncomingCallOverlay />
-      <main className="min-w-0 flex-1 overflow-x-hidden pt-14 md:ml-64 md:pt-0 bg-muted/20">
-        <header className="sticky top-0 z-30 hidden h-16 items-center gap-3 border-b bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
+      <main className={cn("min-w-0 flex-1 overflow-x-hidden pt-14 md:ml-64 md:pt-0 bg-muted/20", immersive && "flex min-h-0 flex-col overflow-hidden")}>
+        <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center gap-3 border-b bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
           <div className="ml-auto flex min-w-0 items-center gap-3">
             <NotificationCenter />
             <NetworkIndicator />
@@ -224,7 +224,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <Avatar className="h-9 w-9 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
           </div>
         </header>
-        <div className="min-w-0 w-full max-w-none mx-auto px-2 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-5">{children}</div>
+        <div className={cn("min-w-0 w-full max-w-none mx-auto", immersive ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "px-2 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-5")}>{children}</div>
       </main>
 
 

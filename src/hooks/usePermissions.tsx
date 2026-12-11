@@ -65,23 +65,29 @@ function useEffectivePermissionSnapshot() {
   const { user } = useAuth();
   const query = useQuery({
     queryKey: ["effective-permissions", user?.id || "anonymous"],
-    queryFn: () => fetchEffectivePermissions(user!.id),
+    queryFn: () => {
+      if (!user?.id) throw new Error("Session requise.");
+      return fetchEffectivePermissions(user.id);
+    },
     enabled: Boolean(user?.id),
-    retry: 0,
+    retry: 2,
+    retryDelay: attempt => Math.min(1000 * 2 ** attempt, 4000),
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     // Les autorisations ne changent pas à chaque focus de fenêtre. Éviter de
     // relancer le RPC à chaque retour sur l’onglet réduit les pointes de charge.
     // Le bouton Réessayer et les invalidations explicites restent disponibles.
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnReconnect: true,
   });
 
   return {
     matrix: query.data?.matrix || {},
     loading: Boolean(user?.id) && query.isPending,
     error: query.error,
-    isError: query.isError,
+    // A failed background refresh must not unmount an already verified page.
+    // Only this user's in-memory server response is reused; RLS remains authoritative.
+    isError: query.isError && !query.data,
     fromDatabase: query.data?.fromDatabase || false,
     reload: async () => {
       if (user?.id) await query.refetch();
