@@ -12,12 +12,21 @@ Ce document consolide les décisions et règles AgriCapital présentes dans le c
 **Adresses directes conservées** (chaque adresse ouvre AgriCapital 360 sur le bon module, barre des 8 modules toujours visible) :
 `/agenda` Agenda & pilotage · `/messages` Messages internes · `/organisation` Organisation · `/rh` Suivi RH · `/mail` Mail professionnel · `/drive` (et `/workspace`) Documents & édition · `/budgets` Planification & budgets · `/intelligence` Centre de décision. `/visio` et `/reunions` ouvrent l'agenda. `/connect` reste un point d'entrée technique (liens d'appel et notifications existants), à ne plus afficher.
 
+
+### Point de contrôle après livraison du 10 décembre 2026 — reprise des trois phases
+- La livraison précédente (commit c26cdbc3, production READY) n'achève pas les trois phases. Ce contrôle distingue les éléments présents dans le code des validations réellement faites.
+- Phase 1 : l'en-tête AgriCapital 360 possède déjà huit onglets courts avec icônes, libellés et défilement horizontal tactile. Le contrôle visuel réel sur téléphone et ordinateur reste ouvert ; ne pas déclarer la phase close avant ce contrôle.
+- Phase 2 : Mail présente une disposition trois volets sur grand écran et accepte le dépôt de pièces jointes ; l'Agenda contient les vues Jour, Semaine, Mois et Liste (ainsi que Trimestre, Semestre et Année) ; la salle d'appel contient une sonnerie Web Audio. Le Drive possède un import et un téléchargement de fichiers stockés, mais la revue du classement en dossiers et de l'aperçu natif PDF/images reste à faire. Le parcours mobile de lecture Mail, les rappels Agenda et les appels entre deux comptes/appareils doivent être testés réellement.
+- Phase 3 : les tableaux RH et Budgets utilisent le composant partagé ; les listes Fiches de poste et Activités de l'espace Organisation sont maintenant présentées avec le tableau partagé (recherche, export CSV, pagination). L'organigramme reste une représentation hiérarchique. Le Centre de décision et les permissions doivent encore être vérifiés sur les profils concernés.
+- État : phases 1, 2 et 3 toujours ouvertes. Les cases ne sont à cocher qu'après vérification du code et du parcours ; un build réussi seul ne valide pas l'expérience.
+
 ### Phase 1 — Socle et épuration (en cours)
 - [x] Adresses directes servies par AgriCapital 360 au lieu de redirections vers `/connect`.
 - [x] Barre des 8 modules visible sur chaque adresse ; changer de module change l'adresse.
 - [x] Suppression des cartes d'indicateurs et graphiques des onglets (composant `TabInsights` supprimé).
 - [x] Suppression des textes d'aide dans les fenêtres Nouvelle réunion / Nouvelle conversation et la messagerie.
-- [ ] En-tête AgriCapital 360 unifié (icônes + libellés, ruban tactile mobile) façon LT GROUP.
+- [x] En-tête AgriCapital 360 unifié (icônes + libellés courts, ruban tactile mobile) façon LT GROUP.
+- [ ] Validation visuelle réelle de cet en-tête et des huit modules sur ordinateur et téléphone.
 - [ ] Contrôle visuel mobile et ordinateur de chaque module.
 
 ### Audit correctif approfondi — 10 décembre 2026

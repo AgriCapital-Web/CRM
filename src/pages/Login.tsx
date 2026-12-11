@@ -62,10 +62,13 @@ const Login = () => {
             
             className="mx-auto mb-[clamp(1rem,3vh,2rem)] block h-auto w-[min(88vw,34rem)] max-w-full max-h-[55svh] rounded-lg bg-white p-2 object-contain shadow-2xl"
           />
-          
+          <div className="mt-5 flex w-full flex-col items-center justify-center gap-2 text-center">
+            <p className="max-w-xl text-balance text-base font-semibold tracking-wide text-white sm:text-lg lg:text-xl">
+              Investir la terre. Cultiver l'avenir.
+            </p>
+            <p className="text-xs font-medium tracking-[0.18em] text-white/80">V {APP_BUILD_VERSION}</p>
+          </div>
         </div>
-
-
       </div>
 
 
@@ -192,9 +195,6 @@ const Login = () => {
             </p>
           </div>
         </div>
-        <p className="absolute bottom-3 left-3 right-3 text-center text-[10px] leading-relaxed text-muted-foreground lg:text-xs">
-          © 2026 AgriCapital - Investir la terre. Cultiver l'avenir. | V {APP_BUILD_VERSION}
-        </p>
       </div>
     </div>
   );
