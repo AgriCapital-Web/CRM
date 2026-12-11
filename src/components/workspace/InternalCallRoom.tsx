@@ -100,6 +100,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
           stopOutgoing();
           setStatus(peerLabel + " n’a pas pris l’appel.");
           toast.error(peerLabel + " n’a pas pris l’appel.");
+          window.setTimeout(() => onClose(), 250);
         } else if (signal.kind === "media" || signal.kind === "media-state") {
           setRemoteMuted(Boolean(signal.state?.muted ?? signal.muted));
           setRemoteCameraOff(Boolean(signal.state?.cameraOff ?? signal.cameraOff));
