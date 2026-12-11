@@ -232,10 +232,10 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
 
   const editorContent = (
         <div data-workspace-ui="true" className={"office-workspace " + (embedded ? "w-full min-w-0 space-y-2" : "mx-auto w-full max-w-7xl min-w-0 space-y-2 p-2 pt-14 sm:p-3 md:p-5 md:pt-5")}>
-          <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+          <header className="flex flex-row flex-wrap items-center justify-between gap-1">
             <div className="space-y-1">
               <div>{!editorMode && <h1 className="text-base font-semibold">Drive</h1>}</div>
-              <p className="max-w-3xl text-sm text-muted-foreground">{editorMode ? "" : ""}</p>
+              
             </div>
             <div className="flex flex-nowrap items-center gap-1">
               {editorMode && <Button size="icon" variant="outline" title="Fermer" aria-label="Fermer" className="h-8 w-8" onClick={() => window.close()}><X className="h-4 w-4"/></Button>}
@@ -261,7 +261,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
                     {showTitleEditor && <Input id="office-title" autoFocus value={title} onChange={(event) => { setTitle(event.target.value); setDirty(true); }} onBlur={() => setShowTitleEditor(false)} onKeyDown={(event) => { if (event.key === "Enter") setShowTitleEditor(false); }} placeholder="Titre" className="h-8 min-w-0 flex-1"/>}
                     <select id="office-type" aria-label="Type" title="Type" value={documentType} onChange={(event) => { setDocumentType(event.target.value as OfficeDocumentType); setDirty(true); }} className="h-8 w-10 shrink-0 rounded-md border bg-background px-1 text-[10px]">{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select>
                   </div>
-                  <div className="space-y-1">{documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : {documentType === "spreadsheet" ? <SpreadsheetEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : documentType === "presentation" ? <PresentationEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : <Textarea aria-label="Contenu du fichier" value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={12} className="min-h-[55dvh] w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" />}}</div>
+                  <div className="space-y-1">{documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : documentType === "spreadsheet" ? <SpreadsheetEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : documentType === "presentation" ? <PresentationEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : <Textarea aria-label="Contenu du fichier" value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={12} className="min-h-[55dvh] w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" />}</div>
                   <div className="flex items-center justify-end gap-1">
                     <div className="mr-auto flex items-center gap-1 text-[10px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5"/>{saving ? "…" : dirty ? "●" : "✓"}</div>
                     <div className="flex items-center gap-1">
