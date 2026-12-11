@@ -266,13 +266,13 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
   const visible=messages.filter((m)=>!plantationId||!m.plantation_id||m.plantation_id===plantationId);
 
   return (
-    <Card className="min-w-0 overflow-hidden">
-      <CardHeader className="min-w-0">
+    <Card className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+      <CardHeader className="min-w-0 shrink-0">
         <CardTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5 shrink-0" /> Messagerie client</CardTitle>
         <p className="text-sm text-muted-foreground">Échange direct avec le client depuis son dossier CRM.</p>
       </CardHeader>
-      <CardContent className="min-w-0 space-y-4">
-        <div className="max-h-[500px] min-h-[260px] min-w-0 overflow-y-auto overflow-x-hidden rounded-xl bg-muted/20 p-3 sm:p-4 space-y-3">
+      <CardContent className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-xl bg-muted/20 p-3 sm:p-4 space-y-3">
           {loading ? <div className="h-40 flex items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div> :
             loadError ? <div className="h-40 flex flex-col items-center justify-center text-center px-4"><p className="font-medium text-destructive">Messagerie indisponible</p><p className="text-xs text-muted-foreground mt-1">{loadError}</p><Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void load()}>Réessayer</Button></div> :
             visible.length === 0 ? <div className="h-40 flex flex-col items-center justify-center text-center"><Headphones className="h-8 w-8 text-muted-foreground/40 mb-2" /><p className="font-medium">Aucun message</p><p className="text-xs text-muted-foreground">Envoyez le premier message au client.</p></div> :
@@ -296,14 +296,14 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
         </div>
 
         {attachment && (
-          <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-muted/30 p-2">
+          <div className="flex shrink-0 min-w-0 items-center gap-2 rounded-xl border bg-muted/30 p-2">
             {attachmentIcon(attachment.type)}
             <span className="min-w-0 flex-1 truncate text-sm">{attachment.name} · {(attachment.size / 1024 / 1024).toFixed(2)} Mo</span>
             <Button type="button" variant="ghost" size="icon" onClick={()=>setAttachment(null)} disabled={sending}><X className="h-4 w-4" /></Button>
           </div>
         )}
 
-        {canSend && <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end">
+        {canSend && <div className="flex shrink-0 min-w-0 flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end">
           <Textarea uppercase={false} className="min-w-0 flex-1" value={draft} maxLength={4000} rows={3} placeholder="Répondre au client… (Entrée = envoyer, Maj+Entrée = nouvelle ligne)" onChange={e=>setDraft(e.target.value)} onKeyDown={handleComposerKeyDown} disabled={sending||optimizing}/>
           <div className="flex shrink-0 gap-2">
             <input ref={inputRef} type="file" className="hidden" accept="image/*,video/*,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e=>{void chooseFile(e.currentTarget.files?.[0]);e.currentTarget.value="";}} />
