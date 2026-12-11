@@ -223,13 +223,13 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
           </div>}
           {editorMode && <div className="min-w-0 space-y-4">
               <Card>
-                <CardHeader><CardTitle className="text-base">{selected ? "Modifier le document" : "Créer un document"}</CardTitle><CardDescription>Les modifications sont enregistrées dans Supabase lorsque vous cliquez sur Enregistrer.</CardDescription></CardHeader>
+                <CardHeader><CardTitle className="text-base">{selected ? "Modifier le document" : "Créer un document"}</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
                     <div className="space-y-1"><label className="text-sm font-medium" htmlFor="office-title">Titre</label><Input id="office-title" value={title} onChange={(event) => { setTitle(event.target.value); setDirty(true); }} placeholder="Titre du document"/></div>
                     <div className="space-y-1"><label className="text-sm font-medium" htmlFor="office-type">Type</label><select id="office-type" value={documentType} onChange={(event) => { setDocumentType(event.target.value as OfficeDocumentType); setDirty(true); }} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></div>
                   </div>
-                  <div className="space-y-1"><label className="text-sm font-medium">Zone d’édition</label>{documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : <Textarea aria-label={documentType === "spreadsheet" ? "Données du tableur" : documentType === "presentation" ? "Contenu des diapositives" : "Contenu du fichier"} value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={16} className="min-h-[320px] resize-y font-mono text-sm" placeholder={documentType === "spreadsheet" ? "Modifiez les données du tableur (CSV)…" : "Modifiez le contenu…"} />}</div>
+                  <div className="space-y-1">{documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : <Textarea aria-label={documentType === "spreadsheet" ? "Données du tableur" : documentType === "presentation" ? "Contenu des diapositives" : "Contenu du fichier"} value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={16} className="min-h-[320px] resize-y font-mono text-sm" placeholder={documentType === "spreadsheet" ? "Modifiez les données du tableur (CSV)…" : "Modifiez le contenu…"} />}</div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4"/>{dirty ? "Modifications non enregistrées" : "État enregistré"}</div>
                     <div className="flex flex-wrap gap-2">
