@@ -2439,3 +2439,53 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
     }
   }
 }
+
+/* AgriCapital 360 — densité des espaces de travail et contrôles compacts. */
+[data-workspace-ui="true"], .mail-workspace, .office-workspace { min-width:0; max-width:100%; }
+[data-workspace-ui="true"] *, .mail-workspace *, .office-workspace * { min-width:0; }
+.office-workspace [contenteditable="true"] { width:100%; max-width:100%; overflow-wrap:anywhere; word-break:normal; }
+.office-workspace [contenteditable="true"] img, .office-workspace [contenteditable="true"] table { max-width:100%; }
+.office-workspace [contenteditable="true"] table { width:100%; table-layout:fixed; border-collapse:collapse; }
+.office-workspace [contenteditable="true"] td, .office-workspace [contenteditable="true"] th { overflow-wrap:anywhere; }
+.mail-workspace [data-slot="card-header"] { padding:.35rem .4rem !important; }
+.mail-workspace [data-slot="card-content"] { min-width:0; }
+.mail-workspace input { min-width:0; }
+.mail-sender-details summary::-webkit-details-marker { display:none; }
+.mail-sender-details:hover .mail-sender-popover { display:block; }
+.mail-sender-popover { display:none; max-width:min(88vw,340px); overflow-wrap:anywhere; }
+@media (max-width:767px) {
+  [data-workspace-ui="true"] { gap:.35rem !important; }
+  [data-workspace-ui="true"] button:not([data-preserve-label="true"]) {
+    font-size:0 !important;
+    line-height:0 !important;
+    gap:0 !important;
+  }
+  [data-workspace-ui="true"] button:not([data-preserve-label="true"]) svg { flex:none; }
+  [data-workspace-ui="true"] button:not([data-preserve-label="true"]) span:not([data-slot="badge"]) { display:none !important; }
+  [data-workspace-ui="true"] button:not([data-preserve-label="true"]) [data-slot="badge"] { display:none !important; }
+  [data-workspace-ui="true"] button:not([data-preserve-label="true"]) { min-width:2rem; min-height:2rem; padding:.35rem !important; justify-content:center; }
+  .office-workspace [data-slot="card-header"] { padding:.35rem !important; }
+  .office-workspace [data-slot="card-content"] { padding:.45rem !important; }
+  .office-workspace .rich-editor-toolbar { display:flex; flex-wrap:nowrap; gap:.2rem; overflow-x:auto; padding:.25rem; }
+  .office-workspace .rich-editor-toolbar button { flex:0 0 2rem; width:2rem; height:2rem; padding:0; font-size:12px !important; line-height:1 !important; }
+  .office-workspace .rich-editor-surface { min-height:55dvh; width:100%; padding:.65rem; font-size:14px; line-height:1.5; }
+  .mail-workspace { padding:.25rem !important; }
+  .mail-workspace [data-slot="card-header"] { padding:.3rem !important; }
+  .mail-workspace [data-slot="card-content"] { padding:0 !important; }
+  .mail-workspace [aria-label="Lecture du message"] { padding:.45rem !important; gap:.4rem !important; }
+  .mail-workspace .mail-sender-popover { position:fixed; left:6vw; right:6vw; top:20vh; width:88vw; }
+}
+@media (min-width:768px) {
+  .office-workspace [contenteditable="true"] { padding:1rem 1.25rem; }
+}
+
+@media (max-width:767px) { [data-workspace-ui="true"] button:not(:has(svg)):not([data-preserve-label="true"])::before { content:"⋯"; display:block; font-size:16px; line-height:1; } }
+
+[data-workspace-ui="true"] table { width:100% !important; max-width:100% !important; min-width:0 !important; table-layout:fixed !important; }
+[data-workspace-ui="true"] th, [data-workspace-ui="true"] td,
+[data-workspace-ui="true"] p, [data-workspace-ui="true"] li,
+[data-workspace-ui="true"] span { min-width:0; max-width:100%; overflow-wrap:anywhere; word-break:normal; }
+[data-workspace-ui="true"] img, [data-workspace-ui="true"] video,
+[data-workspace-ui="true"] iframe { max-width:100% !important; }
+.office-workspace .rich-editor-toolbar label { position:relative; flex:0 0 2rem; width:2rem; overflow:hidden; }
+.office-workspace .rich-editor-toolbar label input[type="color"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }

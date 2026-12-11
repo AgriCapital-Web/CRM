@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import OfficeFormatTools, { type OfficeDocumentType } from "@/components/workspace/OfficeFormatTools";
 import { toast } from "sonner";
 import { sanitizeWorkspaceHtml } from "@/lib/sanitizeWorkspaceHtml";
-import { FileText, FileSpreadsheet, Presentation, Files, Plus, Save, Trash2, RefreshCw, Search, ShieldCheck, LoaderCircle, Download } from "lucide-react";
+import { FileText, FileSpreadsheet, Presentation, Files, Plus, Save, Trash2, RefreshCw, Search, ShieldCheck, LoaderCircle, Download, Pencil, X, Table2 } from "lucide-react";
 
 type WorkspaceDocument = {
   id: string; title: string; document_type: OfficeDocumentType; content_text: string;
@@ -43,21 +43,70 @@ function RichTextEditor({ value, onChange, disabled }: { value: string; onChange
     { label: "Gras", command: "bold", text: "B", style: "font-bold" },
     { label: "Italique", command: "italic", text: "I", style: "italic" },
     { label: "Souligné", command: "underline", text: "U", style: "underline" },
-    { label: "Liste à puces", command: "insertUnorderedList", text: "• Liste", style: "" },
-    { label: "Liste numérotée", command: "insertOrderedList", text: "1. Liste", style: "" },
-    { label: "Citation", command: "formatBlock", argument: "blockquote", text: "Citation", style: "" },
+    { label: "Liste à puces", command: "insertUnorderedList", text: "•", style: "" },
+    { label: "Liste numérotée", command: "insertOrderedList", text: "1.", style: "" },
+    { label: "Citation", command: "formatBlock", argument: "blockquote", text: "❞", style: "" },
   ];
-  return <div className="overflow-hidden rounded-lg border bg-background">
-    <div className="flex flex-wrap gap-1 border-b bg-muted/40 p-2">
+  return <div className="rich-editor overflow-hidden rounded-lg border bg-background">
+    <div className="rich-editor-toolbar flex flex-nowrap gap-1 overflow-x-auto border-b bg-muted/40 p-1">
       {tools.map((tool) => <Button key={tool.command + tool.label} type="button" size="sm" variant="outline" className={tool.style} disabled={disabled} title={tool.label} onMouseDown={(event) => event.preventDefault()} onClick={() => command(tool.command, tool.argument)}>{tool.text}</Button>)}
-      <select aria-label="Style de paragraphe" disabled={disabled} className="h-9 rounded-md border bg-background px-2 text-sm" defaultValue="p" onChange={(event) => command("formatBlock", event.target.value)}>
-        <option value="p">Paragraphe</option><option value="h1">Titre 1</option><option value="h2">Titre 2</option><option value="h3">Titre 3</option>
+      <Button type="button" size="icon" variant="outline" title="Insérer un tableau" aria-label="Insérer un tableau" disabled={disabled} onClick={() => command("insertHTML", "<table style=\"width:100%;border-collapse:collapse\"><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>")}><Table2 className="h-4 w-4"/></Button>
+      <label title="Couleur du texte" className="flex h-8 w-8 items-center justify-center rounded border bg-background"><span className="text-xs font-bold">A</span><input aria-label="Couleur du texte" type="color" className="absolute h-px w-px opacity-0" onChange={(event) => command("foreColor", event.target.value)}/></label><label title="Couleur de fond" className="flex h-8 w-8 items-center justify-center rounded border bg-background"><span className="text-xs">▧</span><input aria-label="Couleur de fond" type="color" className="absolute h-px w-px opacity-0" onChange={(event) => command("hiliteColor", event.target.value)}/></label><select aria-label="Style de paragraphe" disabled={disabled} className="h-8 w-10 rounded-md border bg-background px-1 text-xs" title="Paragraphe et titres" defaultValue="p" onChange={(event) => command("formatBlock", event.target.value)}>
+        <option value="p">¶</option><option value="h1">H1</option><option value="h2">H2</option><option value="h3">H3</option>
       </select>
     </div>
     <div ref={editorRef} contentEditable={!disabled} suppressContentEditableWarning role="textbox" aria-label="Éditeur de document" aria-multiline="true"
       onInput={(event) => onChange(sanitizeWorkspaceHtml(event.currentTarget.innerHTML))}
-      className="min-h-[420px] max-w-none overflow-y-auto px-5 py-4 text-sm leading-7 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&_h1]:my-3 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:italic"
+      className="rich-editor-surface min-h-[55dvh] w-full min-w-0 max-w-full overflow-y-auto overflow-x-hidden break-words px-3 py-3 text-sm leading-7 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&_h1]:my-3 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:italic"
       data-placeholder="Commencez à rédiger votre document…"/>
+  </div>;
+}
+
+const parseOfficeCsv = (input: string): string[][] => {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", quoted = false;
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (char === '"' && quoted && input[i + 1] === '"') { cell += '"'; i++; }
+    else if (char === '"') quoted = !quoted;
+    else if (char === ";" && !quoted) { row.push(cell); cell = ""; }
+    else if ((char === "\n" || char === "\r") && !quoted) { if (char === "\r" && input[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += char;
+  }
+  row.push(cell); rows.push(row);
+  return rows.length ? rows : [[""]];
+};
+
+function SpreadsheetEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const prefix = "__AGRICAPITAL_WORKBOOK_V1__\n";
+  let workbook: any = null;
+  if (value.startsWith(prefix)) { try { workbook = JSON.parse(value.slice(prefix.length)); } catch { workbook = null; } }
+  const sheets = Array.isArray(workbook?.sheets) && workbook.sheets.length ? workbook.sheets : [{ name: "Données", rows: parseOfficeCsv(value || "") }];
+  const [activeSheet, setActiveSheet] = useState(0);
+  const sheetIndex = Math.min(activeSheet, sheets.length - 1);
+  const rows = (sheets[sheetIndex]?.rows || [[""]]).map((row: any[]) => row.map(cell => String(cell ?? "")));
+  const width = Math.max(1, ...rows.map((row: string[]) => row.length));
+  const serialize = (next: string[][]) => {
+    if (workbook) onChange(prefix + JSON.stringify({ ...workbook, sheets: workbook.sheets.map((sheet: any, index: number) => index === sheetIndex ? { ...sheet, rows: next } : sheet) }));
+    else onChange(next.map(row => row.map(cell => /[;"\r\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell).join(";")).join("\n"));
+  };
+  const update = (ri: number, ci: number, cell: string) => { const next = rows.map((row: string[]) => [...row]); while (next[ri].length < width) next[ri].push(""); next[ri][ci] = cell; serialize(next); };
+  return <div className="office-grid-editor min-w-0 w-full overflow-hidden rounded-lg border">
+    <div className="flex items-center gap-1 border-b bg-muted/40 p-1">
+      <Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une ligne" aria-label="Ajouter une ligne" onClick={() => serialize([...rows, Array(width).fill("")])}><Plus className="h-4 w-4"/></Button>
+      <Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une colonne" aria-label="Ajouter une colonne" onClick={() => serialize(rows.map(row => [...row, ""]))}><Table2 className="h-4 w-4"/></Button>
+      {sheets.length > 1 && <select aria-label="Feuille active" value={sheetIndex} onChange={event => setActiveSheet(Number(event.target.value))} className="h-7 max-w-28 rounded border bg-background px-1 text-[10px]">{sheets.map((sheet: any, index: number) => <option key={index} value={index}>{sheet.name || "Feuille " + (index + 1)}</option>)}</select>}<span className="ml-auto text-[10px] text-muted-foreground">{rows.length} × {width}</span>
+    </div>
+    <table className="w-full table-fixed border-collapse text-xs"><tbody>{rows.map((row, ri) => <tr key={ri}>{Array.from({length: width}, (_, ci) => <td key={ci} className="border p-0"><input aria-label={"Cellule " + (ri + 1) + ", " + (ci + 1)} value={row[ci] || ""} onChange={event => update(ri, ci, event.target.value)} className="h-9 w-full min-w-0 bg-transparent px-1.5 outline-none focus:bg-primary/5 focus:ring-1 focus:ring-inset focus:ring-primary"/></td>)}</tr>)}</tbody></table>
+  </div>;
+}
+
+function PresentationEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const slides = (value || "").split(/\n\s*---+\s*\n/);
+  const update = (index: number, next: string) => onChange(slides.map((slide, i) => i === index ? next : slide).join("\n\n---\n\n"));
+  return <div className="min-w-0 space-y-2">
+    <div className="flex items-center gap-1"><Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une diapositive" aria-label="Ajouter une diapositive" onClick={() => onChange([...slides, ""].join("\n\n---\n\n"))}><Plus className="h-4 w-4"/></Button><span className="text-[10px] text-muted-foreground">{slides.length} diapositive(s)</span></div>
+    {slides.map((slide, index) => <section key={index} className="min-w-0 rounded-lg border p-2"><div className="mb-1 flex items-center gap-2 text-xs font-medium"><Presentation className="h-3.5 w-3.5"/>{index + 1}</div><Textarea value={slide} onChange={event => update(index, event.target.value)} rows={5} className="min-h-28 w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" aria-label={"Contenu de la diapositive " + (index + 1)}/></section>)}
   </div>;
 }
 
@@ -78,6 +127,8 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [showTitleEditor, setShowTitleEditor] = useState(false);
   const selected = documents.find((doc) => doc.id === selectedId) || null;
 
   const loadDocuments = useCallback(async (preferredId?: string | null) => {
@@ -111,7 +162,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   useEffect(() => { void loadDocuments(requestedDocumentId); }, [loadDocuments, requestedDocumentId]);
   useEffect(() => {
     if (!editorMode || !isNewDocument || loading) return;
-    setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setDirty(true);
+    setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setSaveFailed(false); setDirty(true);
   }, [editorMode, isNewDocument, loading]);
 
   const filteredDocuments = useMemo(() => documents.filter((doc) => (typeFilter === "all" || doc.document_type === typeFilter) && (doc.title + " " + doc.document_type + " " + (doc.file_name || "")).toLowerCase().includes(search.trim().toLowerCase())), [documents, search, typeFilter]);
@@ -148,17 +199,23 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
       if (selectedId) {
         const { data, error } = await (supabase as any).from("workspace_documents").update(payload).eq("id", selectedId).select("id").single();
         if (error) throw error;
-        toast.success("Document enregistré dans la base de données.");
-        await loadDocuments(data.id);
+        
+        setSelectedId(data.id); setDocuments(current => { const now = new Date().toISOString(); const next = { id: data.id, ...payload, owner_profile_id: profileId, storage_path: null, file_name: null, mime_type: null, created_at: now, updated_at: payload.updated_at }; return current.some(doc => doc.id === data.id) ? current.map(doc => doc.id === data.id ? { ...doc, ...next } : doc) : [next, ...current]; }); setDirty(false);
       } else {
         const { data, error } = await (supabase as any).from("workspace_documents").insert({ ...payload, owner_profile_id: profileId }).select("id").single();
         if (error) throw error;
-        toast.success("Document créé et enregistré dans la base de données.");
+        
         await loadDocuments(data.id);
       }
-    } catch (error: any) { toast.error("Enregistrement impossible : " + (error?.message || "vérifiez vos permissions.")); }
+    } catch (error: any) { setSaveFailed(true); toast.error("Enregistrement impossible : " + (error?.message || "vérifiez vos permissions.")); }
     finally { setSaving(false); }
   };
+  useEffect(() => {
+    if (!editorMode || !dirty || saveFailed || saving || loading || !title.trim()) return;
+    const timer = window.setTimeout(() => { void saveDocument(); }, 900);
+    return () => window.clearTimeout(timer);
+  }, [editorMode, dirty, saveFailed, saving, loading, title, documentType, content, selectedId, profileId]);
+
   const importFile = async (file: File, type: OfficeDocumentType, importedContent: string) => {
     if (!profileId || !user?.id) throw new Error("Profil collaborateur introuvable.");
     const path = user.id + "/workspace/" + crypto.randomUUID() + "-" + safeName(file.name);
@@ -200,16 +257,16 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   };
 
   const editorContent = (
-        <div className={(embedded ? "w-full min-w-0 space-y-4" : "mx-auto w-full max-w-7xl min-w-0 space-y-5 p-3 pt-16 sm:p-4 md:p-6 md:pt-6")}>
-          <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+        <div data-workspace-ui="true" className={"office-workspace " + (embedded ? "w-full min-w-0 space-y-2" : "mx-auto w-full max-w-7xl min-w-0 space-y-2 p-2 pt-14 sm:p-3 md:p-5 md:pt-5")}>
+          <header className="flex flex-row flex-wrap items-center justify-between gap-1">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">{editorMode ? (selected ? "Modifier le document" : "Nouveau document") : "Drive"}</h1><Badge variant="outline">Stockage CRM</Badge></div>
-              <p className="max-w-3xl text-sm text-muted-foreground">{editorMode ? "Éditeur indépendant · les modifications sont enregistrées dans vos documents." : "Bibliothèque de documents par type, avec recherche et filtres. Ouvrez chaque document dans une fenêtre dédiée."}</p>
+              <div>{!editorMode && <h1 className="text-base font-semibold">Drive</h1>}</div>
+              
             </div>
-            <div className="flex flex-wrap gap-2">
-              {editorMode && <Button variant="outline" onClick={() => window.close()}>Fermer l’éditeur</Button>}
-              <Button variant="outline" onClick={() => void loadDocuments(selectedId)} disabled={loading || saving}><RefreshCw className={"mr-2 h-4 w-4 " + (loading ? "animate-spin" : "")}/>Actualiser</Button>
-              <Button onClick={newDocument}><Plus className="mr-2 h-4 w-4"/>Nouveau document</Button>
+            <div className="flex flex-nowrap items-center gap-1">
+              {editorMode && <Button size="icon" variant="outline" title="Fermer" aria-label="Fermer" className="h-8 w-8" onClick={() => window.close()}><X className="h-4 w-4"/></Button>}
+              <Button size="icon" variant="outline" title="Actualiser" aria-label="Actualiser" className="h-8 w-8" onClick={() => void loadDocuments(selectedId)} disabled={loading || saving}><RefreshCw className={"h-4 w-4 " + (loading ? "animate-spin" : "")}/></Button>
+              <Button size="icon" title="Nouveau document" aria-label="Nouveau document" className="h-8 w-8" onClick={newDocument}><Plus className="h-4 w-4"/></Button>
             </div>
           </header>
           {!editorMode && <div className="space-y-4">
@@ -223,19 +280,20 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
           </div>}
           {editorMode && <div className="min-w-0 space-y-4">
               <Card>
-                <CardHeader><CardTitle className="text-base">{selected ? "Modifier le document" : "Créer un document"}</CardTitle><CardDescription>Les modifications sont enregistrées dans Supabase lorsque vous cliquez sur Enregistrer.</CardDescription></CardHeader>
+                <CardHeader className="hidden"><CardTitle className="sr-only">Document</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
-                    <div className="space-y-1"><label className="text-sm font-medium" htmlFor="office-title">Titre</label><Input id="office-title" value={title} onChange={(event) => { setTitle(event.target.value); setDirty(true); }} placeholder="Titre du document"/></div>
-                    <div className="space-y-1"><label className="text-sm font-medium" htmlFor="office-type">Type</label><select id="office-type" value={documentType} onChange={(event) => { setDocumentType(event.target.value as OfficeDocumentType); setDirty(true); }} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></div>
+                  <div className="flex min-w-0 items-center gap-1">
+                    <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Renommer" aria-label="Renommer" onClick={() => setShowTitleEditor(value => !value)}><Pencil className="h-4 w-4"/></Button>
+                    {showTitleEditor && <Input id="office-title" autoFocus value={title} onChange={(event) => { setTitle(event.target.value); setDirty(true); }} onBlur={() => setShowTitleEditor(false)} onKeyDown={(event) => { if (event.key === "Enter") setShowTitleEditor(false); }} placeholder="Titre" className="h-8 min-w-0 flex-1"/>}
+                    <select id="office-type" aria-label="Type" title="Type" value={documentType} onChange={(event) => { setDocumentType(event.target.value as OfficeDocumentType); setDirty(true); }} className="h-8 w-10 shrink-0 rounded-md border bg-background px-1 text-[10px]">{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select>
                   </div>
-                  <div className="space-y-1"><label className="text-sm font-medium">Zone d’édition</label>{documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : <Textarea aria-label={documentType === "spreadsheet" ? "Données du tableur" : documentType === "presentation" ? "Contenu des diapositives" : "Contenu du fichier"} value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={16} className="min-h-[320px] resize-y font-mono text-sm" placeholder={documentType === "spreadsheet" ? "Modifiez les données du tableur (CSV)…" : "Modifiez le contenu…"} />}</div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4"/>{dirty ? "Modifications non enregistrées" : "État enregistré"}</div>
-                    <div className="flex flex-wrap gap-2">
+                  <div className="space-y-1">{documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : documentType === "spreadsheet" ? <SpreadsheetEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : documentType === "presentation" ? <PresentationEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : <Textarea aria-label="Contenu du fichier" value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={12} className="min-h-[55dvh] w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" />}</div>
+                  <div className="flex items-center justify-end gap-1">
+                    <div className="mr-auto flex items-center gap-1 text-[10px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5"/>{saving ? "…" : saveFailed ? "!" : dirty ? "●" : "✓"}</div>
+                    <div className="flex items-center gap-1">
                       {selected?.storage_path && <Button variant="outline" onClick={() => void downloadAttachment()}><Download className="mr-2 h-4 w-4"/>Télécharger le fichier source</Button>}
                       {selected && selected.owner_profile_id === profileId && <Button variant="destructive" onClick={() => void deleteDocument()} disabled={saving}><Trash2 className="mr-2 h-4 w-4"/>Supprimer</Button>}
-                      <Button onClick={() => void saveDocument()} disabled={saving || loading || (!dirty && !!selectedId)}>{saving ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4"/>}{saving ? "Enregistrement…" : "Enregistrer"}</Button>
+                      
                     </div>
                   </div>
                 </CardContent>
