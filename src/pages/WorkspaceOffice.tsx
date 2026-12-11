@@ -70,7 +70,7 @@ const parseOfficeCsv = (input: string): string[][] => {
     if (char === '"' && quoted && input[i + 1] === '"') { cell += '"'; i++; }
     else if (char === '"') quoted = !quoted;
     else if (char === ";" && !quoted) { row.push(cell); cell = ""; }
-    else if ((char === "\\n" || char === "\\r") && !quoted) { if (char === "\\r" && input[i + 1] === "\\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if ((char === "\n" || char === "\r") && !quoted) { if (char === "\\r" && input[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
     else cell += char;
   }
   row.push(cell); rows.push(row);
