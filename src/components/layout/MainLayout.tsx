@@ -14,7 +14,6 @@ import { cn, formatStructuredPersonName } from "@/lib/utils";
 import logoAgriCapital from "@/assets/logo-agricapital-v2.png";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
-import { useGlobalRealtime } from "@/hooks/useGlobalRealtime";
 import { APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
 import {
   LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History,
@@ -46,7 +45,6 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const { isOnline, isSyncing, syncNow, pendingCount, pendingFiles, networkQuality } = useOfflineSync();
   const queueCount = pendingCount + pendingFiles;
   const photoUrl = useSignedUrl('photos-profils', profile?.photo_url);
-  useGlobalRealtime();
 
   const menuItems = [
     { icon: LayoutDashboard, label: "Tableau de bord", path: "/dashboard", permission: PERMISSIONS.VIEW_DASHBOARD },
