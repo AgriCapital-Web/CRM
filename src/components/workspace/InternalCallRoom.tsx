@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Video, VideoOff, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 
-type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject" | "cancel"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean }; video?: boolean };
+type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject" | "cancel" | "hangup"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean }; video?: boolean };
 
 export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false, callType = "audio", role, peerName = "", autoAccept = false }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean; callType?: "audio" | "video"; role?: "caller" | "callee"; peerName?: string; autoAccept?: boolean }) {
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
+  const remoteAudio = useRef<HTMLAudioElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const peers = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingIce = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
@@ -43,11 +44,18 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
       streamRef.current?.getTracks().forEach(track => pc!.addTrack(track, streamRef.current!));
       pc.onicecandidate = e => { if (e.candidate) send({ from: profileId, to: remoteId, kind: "ice", candidate: e.candidate.toJSON() }); };
-      pc.ontrack = e => {
-        if (remoteVideo.current) {
-          const current = remoteVideo.current.srcObject as MediaStream | null;
-          if (current) e.streams[0]?.getTracks().forEach(t => { if (!current.getTracks().some(x => x.id === t.id)) current.addTrack(t); });
-          else remoteVideo.current.srcObject = e.streams[0];
+      pc.ontrack = async e => {
+        const incoming = e.streams?.[0] || new MediaStream([e.track]);
+        // L'audio distant doit être lu par un élément audio dédié, y compris
+        // pendant un appel audio où aucun élément vidéo n'est affiché.
+        if (remoteAudio.current && remoteAudio.current.srcObject !== incoming) {
+          remoteAudio.current.srcObject = incoming;
+          try { await remoteAudio.current.play(); }
+          catch (error) { console.warn("Lecture audio distante bloquée par le navigateur", error); setStatus("Appel connecté. Touchez l’écran pour autoriser le son."); }
+        }
+        if (remoteVideo.current && callType === "video" && remoteVideo.current.srcObject !== incoming) {
+          remoteVideo.current.srcObject = incoming;
+          void remoteVideo.current.play().catch(() => undefined);
         }
         setRemoteConnected(true);
         setStatus("En communication avec " + peerLabel);
@@ -66,9 +74,14 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
           if (autoAccept) return;
           setIncomingCall(true);
           setStatus("Appel entrant de " + peerLabel);
-        } else if (signal.kind === "cancel" && !isCaller) {
+        } else if ((signal.kind === "cancel" || signal.kind === "hangup") && signal.from !== profileId) {
           setIncomingCall(false);
+          setOutgoingRinging(false);
           setStatus(peerLabel + " a raccroché.");
+          streamRef.current?.getTracks().forEach(track => track.stop());
+          peers.current.forEach(pc => pc.close());
+          peers.current.clear();
+          window.setTimeout(() => onClose(), 250);
         } else if (signal.kind === "accept" && isCaller) {
           if (callAcceptedRef.current) return;
           callAcceptedRef.current = true;
@@ -87,6 +100,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
           stopOutgoing();
           setStatus(peerLabel + " n’a pas pris l’appel.");
           toast.error(peerLabel + " n’a pas pris l’appel.");
+          window.setTimeout(() => onClose(), 250);
         } else if (signal.kind === "media" || signal.kind === "media-state") {
           setRemoteMuted(Boolean(signal.state?.muted ?? signal.muted));
           setRemoteCameraOff(Boolean(signal.state?.cameraOff ?? signal.cameraOff));
@@ -178,9 +192,6 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       peers.current.forEach(pc => pc.close());
       peers.current.clear();
       pendingIce.current.clear();
-      if (channelRef.current && isCaller && !callAcceptedRef.current) {
-        void channelRef.current.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "cancel" } });
-      }
       if (channelRef.current) void supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     };
@@ -257,6 +268,21 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     setIncomingCall(false);
     await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "reject" } });
     setStatus("Appel refusé.");
+    onClose();
+  };
+  const endCall = async () => {
+    const kind = callAcceptedRef.current ? "hangup" : "cancel";
+    try { await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind } }); }
+    finally {
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      peers.current.forEach(pc => pc.close());
+      peers.current.clear();
+      onClose();
+    }
+  };
+  const resumeRemoteAudio = () => {
+    const audio = remoteAudio.current;
+    if (audio?.srcObject) void audio.play().catch(error => console.warn("Lecture audio distante impossible", error));
   };
 
   const broadcastMediaState = (nextMuted: boolean, nextCameraOff: boolean) => {
@@ -285,10 +311,11 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     existing.forEach(t => { t.enabled = !next; });
     broadcastMediaState(muted, next);
   };
-  return <div className="space-y-3">
+  return <div className="space-y-3" onPointerDown={resumeRemoteAudio} onKeyDown={resumeRemoteAudio}>
+    <audio ref={remoteAudio} autoPlay playsInline />
     {incomingCall && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4"><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Appel {callType === "video" ? "vidéo" : "audio"} entrant</p><p className="text-lg font-semibold">{peerLabel}</p></div><div className="flex flex-wrap gap-2"><Button type="button" onClick={() => void acceptIncoming()}>Décrocher en {callType === "video" ? "vidéo" : "audio"}</Button><Button type="button" variant="destructive" onClick={() => void rejectIncoming()}>Refuser</Button></div></div>}
     {callType === "audio" ? <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-xl bg-slate-900 p-8 text-white"><div className="flex h-28 w-28 items-center justify-center rounded-full bg-white/10 text-3xl font-semibold">{peerLabel.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase() || <Mic className="h-12 w-12" />}</div><p className="text-xl font-semibold">{peerLabel}</p><div className="flex items-center gap-1" aria-label="Appel audio en cours">{[0,1,2,3,4,5,6,7,8].map(n => <span key={n} className="h-3 w-1 animate-pulse rounded-full bg-emerald-400" style={{ animationDelay: `${n * 90}ms` }} />)}</div><p className="text-sm text-white/80">{status}</p></div> : <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-950">
-      <video ref={remoteVideo} autoPlay playsInline className="h-full w-full object-contain" />
+      <video ref={remoteVideo} autoPlay playsInline muted className="h-full w-full object-contain" />
       {!remoteConnected && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-white"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10"><Video className="h-7 w-7"/></div><p className="text-sm font-medium">{peerLabel}</p><p className="text-xs text-white/70">{status}</p></div>}
       <div className="absolute right-3 top-3 w-[clamp(5rem,22%,12rem)] overflow-hidden rounded-lg border border-white/30 bg-black shadow-lg">
         <video ref={localVideo} autoPlay playsInline muted className="aspect-video w-full object-cover" />
@@ -300,7 +327,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       <Button type="button" variant="outline" onClick={toggleAudio}>{muted ? <MicOff className="mr-2 h-4 w-4"/> : <Mic className="mr-2 h-4 w-4"/>}{muted ? "Activer le micro" : "Couper le micro"}</Button>
       {callType === "video" && <Button type="button" variant="outline" onClick={toggleVideo}>{cameraOff ? <VideoOff className="mr-2 h-4 w-4"/> : <Video className="mr-2 h-4 w-4"/>}{cameraOff ? "Activer la caméra" : "Couper la caméra"}</Button>}
       {!ready && <Button type="button" variant="outline" onClick={() => setRetryKey(v => v + 1)}>Réessayer</Button>}
-      <Button type="button" variant="destructive" onClick={onClose}><PhoneOff className="mr-2 h-4 w-4"/>Quitter l’appel</Button>
+      <Button type="button" variant="destructive" onClick={() => void endCall()}><PhoneOff className="mr-2 h-4 w-4"/>Quitter l’appel</Button>
     </div>
   </div>;
 }

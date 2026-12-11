@@ -3,74 +3,56 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 /**
- * Realtime keeps the active screen synchronized with database changes without
- * reloading the document or interrupting navigation and in-progress forms.
+ * Un seul canal Supabase regroupe les changements métier.
+ * Les abonnements séparés multipliaient les connexions Realtime et chaque
+ * événement relançait toutes les requêtes actives du CRM.
  */
 const TABLES = [
-  'paiements',
-  'clients',
-  'plantations',
-  'commissions',
-  'portefeuilles',
-  'notifications',
-  'documents_acquisition',
-  'parcelles',
-  'proprietaires_terres',
-  'offres',
-  'promotions',
-  'leads',
-  'profiles',
-  'offre_formulaire_etapes',
-  'offre_formulaire_documents',
-  'offre_formulaire_contrats',
-  'portail_messages',
-  'client_enquetes',
-  'client_cotitulaires_mandataires',
-  'interventions_techniques',
-  'rapports_visites_techniques',
-  'tickets_techniques',
-  'photos_plantation',
-  'beneficiaire_attributions',
-  'beneficiaire_documents',
+  'paiements', 'clients', 'plantations', 'commissions', 'portefeuilles',
+  'notifications', 'documents_acquisition', 'parcelles', 'proprietaires_terres',
+  'offres', 'promotions', 'leads', 'profiles', 'offre_formulaire_etapes',
+  'offre_formulaire_documents', 'offre_formulaire_contrats', 'portail_messages',
+  'client_enquetes', 'client_cotitulaires_mandataires', 'interventions_techniques',
+  'rapports_visites_techniques', 'tickets_techniques', 'photos_plantation',
+  'beneficiaire_attributions', 'beneficiaire_documents',
 ];
 
 export const useGlobalRealtime = () => {
   const qc = useQueryClient();
 
   useEffect(() => {
-    let channels: ReturnType<typeof supabase.channel>[] = [];
+    let channel: ReturnType<typeof supabase.channel> | null = null;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
     const scheduleRefresh = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         refreshTimer = undefined;
-        // Invalidate active queries irrespective of page-specific query-key
-        // conventions. TanStack Query updates data in place; the page is not
-        // reloaded and local component/form state remains mounted.
         void qc.invalidateQueries({ refetchType: 'active' });
-      }, 180);
-    };
-
-    const subscribe = () => {
-      if (!navigator.onLine || channels.length) return;
-      channels = TABLES.map((table) =>
-        supabase
-          .channel(`global-${table}`)
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table },
-            scheduleRefresh
-          )
-          .subscribe()
-      );
+      }, 500);
     };
 
     const unsubscribe = () => {
-      channels.forEach((channel) => {
-        void supabase.removeChannel(channel);
+      if (channel) void supabase.removeChannel(channel);
+      channel = null;
+    };
+
+    const subscribe = () => {
+      if (!navigator.onLine || channel) return;
+      let next = supabase.channel('global-crm-realtime');
+      for (const table of TABLES) {
+        next = next.on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table },
+          scheduleRefresh
+        );
+      }
+      channel = next;
+      channel.subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('CRM Realtime:', status);
+        }
       });
-      channels = [];
     };
 
     const handleOnline = () => {
@@ -78,7 +60,7 @@ export const useGlobalRealtime = () => {
       subscribe();
       scheduleRefresh();
     };
-    const handleOffline = () => unsubscribe();
+    const handleOffline = unsubscribe;
 
     subscribe();
     window.addEventListener('online', handleOnline);

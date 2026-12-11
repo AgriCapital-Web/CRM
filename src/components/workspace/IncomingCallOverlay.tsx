@@ -14,8 +14,21 @@ export default function IncomingCallOverlay() {
   const [call, setCall] = useState<IncomingCall | null>(null);
   const handled = useRef(new Set<string>());
   const channelRef = useRef<any>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
 
   useEffect(() => {
+    // Les navigateurs mobiles bloquent l'audio tant qu'un geste utilisateur
+    // n'a pas déverrouillé le moteur audio. On le prépare au premier geste,
+    // bien avant l'arrivée d'un appel.
+    const unlockAudio = () => {
+      try {
+        audioContextRef.current ||= new AudioContext();
+        if (audioContextRef.current.state === "suspended") void audioContextRef.current.resume().catch(() => undefined);
+      } catch { /* La notification système et la vibration restent disponibles. */ }
+    };
+    window.addEventListener("pointerdown", unlockAudio, { passive: true });
+    window.addEventListener("touchstart", unlockAudio, { passive: true });
+    window.addEventListener("keydown", unlockAudio);
     const onCall = (event: Event) => {
       const d = (event as CustomEvent<any>).detail || {};
       if (!d.roomId || handled.current.has(d.roomId)) return;
@@ -23,26 +36,28 @@ export default function IncomingCallOverlay() {
       setCall({ roomId: d.roomId, conversationId: d.conversationId, callType: d.callType === "video" ? "video" : "audio", callerName: d.callerName || "Collaborateur" });
     };
     window.addEventListener("agricapital:incoming-call", onCall);
-    return () => window.removeEventListener("agricapital:incoming-call", onCall);
+    return () => { window.removeEventListener("agricapital:incoming-call", onCall); window.removeEventListener("pointerdown", unlockAudio); window.removeEventListener("touchstart", unlockAudio); window.removeEventListener("keydown", unlockAudio); void audioContextRef.current?.close().catch(() => undefined); audioContextRef.current = null; };
   }, []);
 
   useEffect(() => {
     if (!call) return;
     const channel = supabase.channel("agricapital-meeting:" + call.roomId, { config: { broadcast: { self: false } } });
     channelRef.current = channel;
-    channel.on("broadcast", { event: "signal" }, ({ payload }: any) => { if (payload?.kind === "cancel") setCall(null); }).subscribe();
-    let ctx: AudioContext | null = null;
+    channel.on("broadcast", { event: "signal" }, ({ payload }: any) => {
+      if (payload?.kind === "cancel" || payload?.kind === "reject" || payload?.kind === "hangup") setCall(null);
+    }).subscribe();
     const ring = () => {
       try {
-        ctx ||= new AudioContext();
-        if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
-        [0, 0.4].forEach(offset => {
-          const o = ctx!.createOscillator(); const g = ctx!.createGain();
-          o.type = "sine"; o.frequency.value = offset ? 480 : 440; g.gain.value = 0.12;
-          o.connect(g); g.connect(ctx!.destination);
-          o.start(ctx!.currentTime + offset); o.stop(ctx!.currentTime + offset + 0.35);
-        });
-      } catch { /* son bloqué par le navigateur */ }
+        const ctx = audioContextRef.current;
+        if (ctx?.state === "running") {
+          [0, 0.4].forEach(offset => {
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.type = "sine"; o.frequency.value = offset ? 480 : 440; g.gain.value = 0.12;
+            o.connect(g); g.connect(ctx.destination);
+            o.start(ctx.currentTime + offset); o.stop(ctx.currentTime + offset + 0.35);
+          });
+        }
+      } catch { /* Le navigateur peut bloquer le son en arrière-plan. */ }
       navigator.vibrate?.([400, 200, 400]);
     };
     ring();
@@ -50,8 +65,11 @@ export default function IncomingCallOverlay() {
     if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
       try { new Notification("Appel de " + call.callerName, { body: call.callType === "video" ? "Appel vidéo" : "Appel audio", tag: call.roomId, requireInteraction: true } as NotificationOptions); } catch { /* service worker push prend le relais */ }
     }
-    const timeout = window.setTimeout(() => setCall(null), 45000);
-    return () => { window.clearInterval(interval); window.clearTimeout(timeout); navigator.vibrate?.(0); void ctx?.close().catch(() => undefined); void supabase.removeChannel(channel); channelRef.current = null; };
+    const timeout = window.setTimeout(() => {
+      void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profile?.id || "callee", kind: "reject" } });
+      setCall(null);
+    }, 45000);
+    return () => { window.clearInterval(interval); window.clearTimeout(timeout); navigator.vibrate?.(0);  void supabase.removeChannel(channel); channelRef.current = null; };
   }, [call]);
 
   if (!call) return null;
