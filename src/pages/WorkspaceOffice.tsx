@@ -43,13 +43,14 @@ function RichTextEditor({ value, onChange, disabled }: { value: string; onChange
     { label: "Gras", command: "bold", text: "B", style: "font-bold" },
     { label: "Italique", command: "italic", text: "I", style: "italic" },
     { label: "Souligné", command: "underline", text: "U", style: "underline" },
-    { label: "Liste à puces", command: "insertUnorderedList", text: "• Liste", style: "" },
-    { label: "Liste numérotée", command: "insertOrderedList", text: "1. Liste", style: "" },
-    { label: "Citation", command: "formatBlock", argument: "blockquote", text: "Citation", style: "" },
+    { label: "Liste à puces", command: "insertUnorderedList", text: "•", style: "" },
+    { label: "Liste numérotée", command: "insertOrderedList", text: "1.", style: "" },
+    { label: "Citation", command: "formatBlock", argument: "blockquote", text: "❞", style: "" },
   ];
   return <div className="rich-editor overflow-hidden rounded-lg border bg-background">
     <div className="rich-editor-toolbar flex flex-nowrap gap-1 overflow-x-auto border-b bg-muted/40 p-1">
       {tools.map((tool) => <Button key={tool.command + tool.label} type="button" size="sm" variant="outline" className={tool.style} disabled={disabled} title={tool.label} onMouseDown={(event) => event.preventDefault()} onClick={() => command(tool.command, tool.argument)}>{tool.text}</Button>)}
+      <Button type="button" size="icon" variant="outline" title="Insérer un tableau" aria-label="Insérer un tableau" disabled={disabled} onClick={() => command("insertHTML", "<table style=\"width:100%;border-collapse:collapse\"><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>")}><Table2 className="h-4 w-4"/></Button>
       <select aria-label="Style de paragraphe" disabled={disabled} className="h-9 rounded-md border bg-background px-2 text-sm" defaultValue="p" onChange={(event) => command("formatBlock", event.target.value)}>
         <option value="p">Paragraphe</option><option value="h1">Titre 1</option><option value="h2">Titre 2</option><option value="h3">Titre 3</option>
       </select>
