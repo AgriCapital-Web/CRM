@@ -172,9 +172,12 @@ export default function Finance(){
   const [payrollPaymentProof,setPayrollPaymentProof]=useState<File[]>([]);
   const [payrollPaymentWithFees,setPayrollPaymentWithFees]=useState(false);
 
-  const canView=can("finance.view");
-  const canPayroll=can("finance.payroll");
   const canManage=can("finance.manage");
+  // La gestion financière donne aussi accès à la consultation : un utilisateur
+  // qui possède finance.manage ne doit pas arriver sur une page vide faute de
+  // la permission de lecture distincte.
+  const canView=can("finance.view") || canManage;
+  const canPayroll=can("finance.payroll");
   const canValidatePayroll=can("finance.manage")||can("finance.payouts");
   const canPayPayroll=can("finance.payouts")||can("finance.manage");
   const activeInitialTab=canView?(initialTab==="salaires"&&!canPayroll?"journal":initialTab):"salaires";
