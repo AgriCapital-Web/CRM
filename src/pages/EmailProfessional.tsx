@@ -682,8 +682,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <PenSquare className="h-4 w-4" /><span className="hidden lg:inline">Nouveau message</span>
           </Button>
           <nav aria-label="Dossiers de messagerie" className="flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
-            <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Reçus" aria-label="Reçus" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
-              <Inbox className="h-4 w-4" /><span className="hidden lg:inline">Reçus</span>
+            <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Boîte" aria-label="Boîte" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
+              <Inbox className="h-4 w-4" /><span className="hidden lg:inline">Boîte</span>
             </Button>
             <Button variant={tab === "sent" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Envoyés" aria-label="Envoyés" onClick={() => { setTab("sent"); void loadQueues(); }}>
               <Send className="h-4 w-4" /><span className="hidden lg:inline">Envoyés</span><Badge className="hidden lg:inline-flex" variant="outline">{sentMessages.length}</Badge>
@@ -697,7 +697,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <Button variant={tab === "failed" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Échecs" aria-label="Échecs" onClick={() => { setTab("failed"); void loadQueues(); }}>
               <AlertCircle className="h-4 w-4" /><span className="hidden lg:inline">Échecs</span><Badge className="hidden lg:inline-flex" variant="outline">{failedMessages.length}</Badge>
             </Button>
-            {orderedFolders.filter(f => !["Boîte", "Reçus", "Envoyés", "Brouillons"].includes(folderLabel(f))).map(f => (
+            {orderedFolders.filter(f => !["Boîte", "Boîte", "Envoyés", "Brouillons"].includes(folderLabel(f))).map(f => (
               <Button key={f.path} variant={tab === "inbox" && folder === f.path ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title={folderLabel(f)} aria-label={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}>
                 {folderLabel(f) === "Corbeille" ? <Trash2 className="h-4 w-4" /> : folderLabel(f) === "Indésirables" ? <AlertCircle className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
                 <span className="hidden lg:inline">{folderLabel(f)}</span>
