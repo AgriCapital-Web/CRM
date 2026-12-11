@@ -153,13 +153,26 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const originalTotal = Number(snapshotContract.montant_total_contrat ?? client?.montant_total_contrat ?? form.montant_total_contrat ?? 0);
   const originalInitial = Number(snapshotContract.paiement_initial_montant ?? client?.paiement_initial_montant ?? form.paiement_initial_montant ?? 0);
   const originalMonthly = Number(snapshotContract.mensualite_montant ?? client?.mensualite_montant ?? form.mensualite_montant ?? 0);
-  const frozenTotalPerHa = Number(selectedFormula?.montant_total_par_ha ?? selectedFormula?.montant_cash_par_ha ?? (originalSurface > 0 ? originalTotal / originalSurface : 0));
-  const frozenInitialPerHa = Number(selectedFormula?.montant_pi_par_ha ?? (originalSurface > 0 ? originalInitial / originalSurface : 0));
-  const frozenMonthlyPerHa = Number(selectedFormula?.mensualite_par_ha ?? (originalSurface > 0 ? originalMonthly / originalSurface : 0));
-  const unitPrice = formulaChanged ? frozenTotalPerHa : (originalSurface > 0 ? originalTotal / originalSurface : frozenTotalPerHa);
-  const initialUnitPrice = formulaChanged ? frozenInitialPerHa : (originalSurface > 0 ? originalInitial / originalSurface : frozenInitialPerHa);
-  const monthlyUnitPrice = formulaChanged ? frozenMonthlyPerHa : (originalSurface > 0 ? originalMonthly / originalSurface : frozenMonthlyPerHa);
-  const formulaPricingComplete = !formulaChanged || (frozenTotalPerHa > 0 && frozenInitialPerHa >= 0 && frozenMonthlyPerHa >= 0);
+  // Lorsqu'une formule change, chaque tarif doit exister dans l'instantané
+  // historique de cette offre. Ne jamais compléter une donnée manquante avec
+  // le prix de l'ancienne formule ou le catalogue courant.
+  const hasHistoricalFormulaPricing = Boolean(selectedFormula)
+    && selectedFormula?.montant_total_par_ha != null
+    && (selectedFormula?.montant_cash_par_ha != null || selectedFormula?.montant_total_par_ha != null)
+    && selectedFormula?.montant_pi_par_ha != null
+    && selectedFormula?.mensualite_par_ha != null;
+  const frozenTotalPerHa = Number(selectedFormula?.montant_total_par_ha ?? selectedFormula?.montant_cash_par_ha ?? 0);
+  const frozenInitialPerHa = Number(selectedFormula?.montant_pi_par_ha ?? 0);
+  const frozenMonthlyPerHa = Number(selectedFormula?.mensualite_par_ha ?? 0);
+  const unitPrice = formulaChanged ? frozenTotalPerHa : (originalSurface > 0 ? originalTotal / originalSurface : 0);
+  const initialUnitPrice = formulaChanged ? frozenInitialPerHa : (originalSurface > 0 ? originalInitial / originalSurface : 0);
+  const monthlyUnitPrice = formulaChanged ? frozenMonthlyPerHa : (originalSurface > 0 ? originalMonthly / originalSurface : 0);
+  const formulaPricingComplete = !formulaChanged || (
+    hasHistoricalFormulaPricing
+    && Number.isFinite(frozenTotalPerHa) && frozenTotalPerHa > 0
+    && Number.isFinite(frozenInitialPerHa) && frozenInitialPerHa >= 0
+    && Number.isFinite(frozenMonthlyPerHa) && frozenMonthlyPerHa >= 0
+  );
   const recalculatedTotal = Math.round(unitPrice * hectares);
   const recalculatedInitial = Math.round(initialUnitPrice * hectares);
   const recalculatedMonthly = Math.round(monthlyUnitPrice * hectares);
