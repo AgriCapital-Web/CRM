@@ -678,9 +678,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setConnectOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
       </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[176px_minmax(240px,0.8fr)_minmax(0,1.6fr)]`}>
         <aside className={`min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 lg:flex lg:overflow-y-auto lg:border-b-0 lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"}`}>
-          <Button className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Nouveau message" aria-label="Nouveau message" onClick={() => openCompose()}>
-            <PenSquare className="h-4 w-4" /><span className="hidden lg:inline">Nouveau message</span>
-          </Button>
+          
           <nav aria-label="Dossiers de messagerie" className="flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
             <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Boîte" aria-label="Boîte" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
               <Inbox className="h-4 w-4" /><span className="hidden lg:inline">Boîte</span>
