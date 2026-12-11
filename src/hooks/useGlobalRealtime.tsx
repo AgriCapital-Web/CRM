@@ -18,8 +18,9 @@ const TABLES = [
   'beneficiaire_attributions', 'beneficiaire_documents',
 ];
 
-export const useGlobalRealtime = () => {
+export const useGlobalRealtime = (enabled = true) => {
   useEffect(() => {
+    if (!enabled) return;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -78,5 +79,5 @@ export const useGlobalRealtime = () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, []);
+  }, [enabled]);
 };
