@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { PERMISSIONS, ROLE_SHORT_LABELS } from "@/lib/roles";
@@ -18,7 +19,7 @@ import { APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
 import {
   LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History,
   BarChart3, Ticket, Wallet, FileText, Settings, UserCircle, Wifi, WifiOff, RefreshCw, Signal,
-  LandPlot, Layers, Target, CloudUpload, MessageSquare, Download, RotateCw
+  LandPlot, Layers, Target, CloudUpload, MessageSquare, Download, RotateCw, RotateCw
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -29,6 +30,8 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const { can } = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
+  const refreshCurrentPage = () => { void queryClient.refetchQueries({ type: "active" }); };
   const [open, setOpen] = useState(false);
   useEffect(() => {
     document.body.classList.add("agricapital-has-sidebar");
@@ -193,6 +196,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           <div className="flex items-center gap-2">
             <SheetTrigger asChild><Button variant="outline" size="icon"><Menu className="h-5 w-5" /></Button></SheetTrigger>
             <NotificationCenter />
+            <Button variant="outline" size="icon" className="h-9 w-9" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
             <NetworkIndicator compact />
             <AndroidDownloads />
             {can("tickets.create") && <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => navigate("/support?create=1")} title="Créer un ticket" aria-label="Créer un ticket"><Ticket className="h-4 w-4" /></Button>}
@@ -207,6 +211,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         <header className="sticky top-0 z-30 hidden h-16 items-center gap-3 border-b bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
           <div className="ml-auto flex min-w-0 items-center gap-3">
             <NotificationCenter />
+            <Button variant="outline" size="icon" className="h-9 w-9" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
             <NetworkIndicator />
             <AndroidDownloads />
             {can("tickets.create") && <Button variant="outline" size="sm" className="h-9 gap-2 whitespace-nowrap" onClick={() => navigate("/support?create=1")} title="Créer un ticket"><Ticket className="h-4 w-4" /><span>Créer un ticket</span></Button>}
