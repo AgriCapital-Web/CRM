@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GenderAvatar } from "@/components/common/GenderAvatar";
-import { Shield, KeyRound, Save, Upload, UserRound, Camera, Check, IdCard, FileDown, Printer, Loader2 } from "lucide-react";
+import { Shield, KeyRound, Save, Upload, UserRound, Camera, IdCard, FileDown, Printer, Loader2 } from "lucide-react";
 import { formatStructuredPersonName } from "@/lib/utils";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { uploadFile } from "@/utils/storage";
