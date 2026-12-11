@@ -112,6 +112,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [showTitleEditor, setShowTitleEditor] = useState(false);
   const selected = documents.find((doc) => doc.id === selectedId) || null;
 
@@ -146,7 +147,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   useEffect(() => { void loadDocuments(requestedDocumentId); }, [loadDocuments, requestedDocumentId]);
   useEffect(() => {
     if (!editorMode || !isNewDocument || loading) return;
-    setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setDirty(true);
+    setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setSaveFailed(false); setDirty(true);
   }, [editorMode, isNewDocument, loading]);
 
   const filteredDocuments = useMemo(() => documents.filter((doc) => (typeFilter === "all" || doc.document_type === typeFilter) && (doc.title + " " + doc.document_type + " " + (doc.file_name || "")).toLowerCase().includes(search.trim().toLowerCase())), [documents, search, typeFilter]);
@@ -191,14 +192,14 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
         
         await loadDocuments(data.id);
       }
-    } catch (error: any) { toast.error("Enregistrement impossible : " + (error?.message || "vérifiez vos permissions.")); }
+    } catch (error: any) { setSaveFailed(true); toast.error("Enregistrement impossible : " + (error?.message || "vérifiez vos permissions.")); }
     finally { setSaving(false); }
   };
   useEffect(() => {
-    if (!editorMode || !dirty || saving || loading || !title.trim()) return;
+    if (!editorMode || !dirty || saveFailed || saving || loading || !title.trim()) return;
     const timer = window.setTimeout(() => { void saveDocument(); }, 900);
     return () => window.clearTimeout(timer);
-  }, [editorMode, dirty, saving, loading, title, documentType, content, selectedId, profileId]);
+  }, [editorMode, dirty, saveFailed, saving, loading, title, documentType, content, selectedId, profileId]);
 
   const importFile = async (file: File, type: OfficeDocumentType, importedContent: string) => {
     if (!profileId || !user?.id) throw new Error("Profil collaborateur introuvable.");
@@ -273,7 +274,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
                   </div>
                   <div className="space-y-1">{documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : documentType === "spreadsheet" ? <SpreadsheetEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : documentType === "presentation" ? <PresentationEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : <Textarea aria-label="Contenu du fichier" value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={12} className="min-h-[55dvh] w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" />}</div>
                   <div className="flex items-center justify-end gap-1">
-                    <div className="mr-auto flex items-center gap-1 text-[10px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5"/>{saving ? "…" : dirty ? "●" : "✓"}</div>
+                    <div className="mr-auto flex items-center gap-1 text-[10px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5"/>{saving ? "…" : saveFailed ? "!" : dirty ? "●" : "✓"}</div>
                     <div className="flex items-center gap-1">
                       {selected?.storage_path && <Button variant="outline" onClick={() => void downloadAttachment()}><Download className="mr-2 h-4 w-4"/>Télécharger le fichier source</Button>}
                       {selected && selected.owner_profile_id === profileId && <Button variant="destructive" onClick={() => void deleteDocument()} disabled={saving}><Trash2 className="mr-2 h-4 w-4"/>Supprimer</Button>}
