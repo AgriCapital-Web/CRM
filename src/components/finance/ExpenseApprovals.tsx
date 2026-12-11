@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { ChevronsUpDown, Check, Paperclip } from "lucide-react";
+import { ChevronsUpDown, Check, Paperclip, Upload } from "lucide-react";
 import { FINANCE_EXPENSE_CATEGORIES, FINANCE_EXPENSE_CATEGORY_GROUPS } from "@/lib/finance-categories";
 import { CheckCircle2, Clock, Plus, RefreshCw, XCircle } from "lucide-react";
 
@@ -276,10 +276,12 @@ export default function ExpenseApprovals() {
         <label className="inline-flex cursor-pointer items-center gap-2 text-sm"><Checkbox checked={form.referenceAsFile} onCheckedChange={(checked) => {setForm({...form,referenceAsFile:checked===true,reference:""});setProofs([]);}}/>Joindre un justificatif</label>
         {form.referenceAsFile?<div className="space-y-2">
           <Label>Fichier(s) justificatif(s)</Label>
-          <Input type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" onChange={(e) => setProofs(Array.from(e.target.files||[]).slice(0,25))}/>
-          <p className="text-xs text-muted-foreground">Jusqu’à 25 fichiers. PDF, images et documents bureautiques.</p>
+          <Input id="expense-approval-proof-picker" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" className="hidden" onChange={(e) => setProofs(Array.from(e.target.files||[]).slice(0,25))}/>
+          <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full border-emerald-700 text-emerald-800 hover:bg-emerald-50" aria-label="Ajouter des fichiers" title="Ajouter des fichiers" onClick={() => document.getElementById("expense-approval-proof-picker")?.click()}>
+            <Upload className="h-4 w-4"/>
+          </Button>
           {proofs.length>0&&<div className="space-y-1 text-xs text-muted-foreground">{proofs.map((file,index)=><div key={index} className="flex items-center gap-2"><Paperclip className="h-3.5 w-3.5"/><span className="truncate">{file.name}</span><span className="shrink-0">({Math.max(1,Math.round(file.size/1024))} Ko)</span></div>)}</div>}
-          {proofs.length===0&&<p className="text-xs text-muted-foreground">Aucun fichier sélectionné.</p>}
+          {proofs.length===0&&}
           {proofs[0]?.type.startsWith("image/")&&proofPreview&&<img src={proofPreview} alt="Aperçu du justificatif" className="max-h-48 rounded-md border object-contain"/>}
           {proofs[0]?.type==="application/pdf"&&proofPreview&&<iframe title="Aperçu PDF du justificatif" src={proofPreview} className="h-48 w-full rounded-md border"/>}
         </div>:<div className="space-y-1"><Label>Référence</Label><Input value={form.reference} onChange={(e) => setForm({...form,reference:e.target.value})} placeholder="Référence de transaction"/></div>}
