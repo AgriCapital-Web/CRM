@@ -281,7 +281,6 @@ export default function ExpenseApprovals() {
             <Upload className="h-4 w-4"/>
           </Button>
           {proofs.length>0&&<div className="space-y-1 text-xs text-muted-foreground">{proofs.map((file,index)=><div key={index} className="flex items-center gap-2"><Paperclip className="h-3.5 w-3.5"/><span className="truncate">{file.name}</span><span className="shrink-0">({Math.max(1,Math.round(file.size/1024))} Ko)</span></div>)}</div>}
-          {proofs.length===0&&}
           {proofs[0]?.type.startsWith("image/")&&proofPreview&&<img src={proofPreview} alt="Aperçu du justificatif" className="max-h-48 rounded-md border object-contain"/>}
           {proofs[0]?.type==="application/pdf"&&proofPreview&&<iframe title="Aperçu PDF du justificatif" src={proofPreview} className="h-48 w-full rounded-md border"/>}
         </div>:<div className="space-y-1"><Label>Référence</Label><Input value={form.reference} onChange={(e) => setForm({...form,reference:e.target.value})} placeholder="Référence de transaction"/></div>}
