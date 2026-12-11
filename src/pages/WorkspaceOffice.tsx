@@ -175,7 +175,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
         const { data, error } = await (supabase as any).from("workspace_documents").update(payload).eq("id", selectedId).select("id").single();
         if (error) throw error;
         
-        await loadDocuments(data.id);
+        setSelectedId(data.id); setDocuments(current => { const now = new Date().toISOString(); const next = { id: data.id, ...payload, owner_profile_id: profileId, storage_path: null, file_name: null, mime_type: null, created_at: now, updated_at: payload.updated_at }; return current.some(doc => doc.id === data.id) ? current.map(doc => doc.id === data.id ? { ...doc, ...next } : doc) : [next, ...current]; }); setDirty(false);
       } else {
         const { data, error } = await (supabase as any).from("workspace_documents").insert({ ...payload, owner_profile_id: profileId }).select("id").single();
         if (error) throw error;
