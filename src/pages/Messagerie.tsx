@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatStructuredPersonName } from "@/lib/utils";
 import { ArrowLeft, MessageSquare, Search, Loader2, UserRound } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
@@ -53,6 +53,7 @@ export default function Messagerie() {
   const [query, setQuery] = useState("");
   const [loadingClients, setLoadingClients] = useState(true);
   const [mobileConversation, setMobileConversation] = useState(Boolean(params.get("client")));
+  const clientsRequestId = useRef(0);
 
   const loadRecent = async () => {
     const [{ data }, { data: unreadRows, error: unreadRowsError }, { count, error: unreadError }] = await Promise.all([
@@ -79,32 +80,28 @@ export default function Messagerie() {
   };
 
   const loadClients = async (term = "") => {
+    const requestId = ++clientsRequestId.current;
     setLoadingClients(true);
-    const q = term.replace(/[^\p{L}\p{N}\s+\-_.']/gu, "").trim();
-    const allClients: ClientRow[] = [];
-    const pageSize = 1000;
-    let offset = 0;
+    const q = term.replace(/[^\\p{L}\\p{N}\\s+\\-_.']/gu, "").trim();
     try {
-      while (true) {
-        let request = (supabase as any)
-          .from("clients")
-          .select("id,nom_complet,nom,prenoms,telephone,type_client,type_client_foncier,proprietaire_id")
-          .order("nom_complet", { ascending: true })
-          .order("id", { ascending: true })
-          .range(offset, offset + pageSize - 1);
-        if (q) request = request.or(`nom_complet.ilike.%${q}%,telephone.ilike.%${q}%,id_unique.ilike.%${q}%`);
-        const { data, error } = await request;
-        if (error) throw error;
-        allClients.push(...((data || []) as ClientRow[]));
-        if (!data || data.length < pageSize) break;
-        offset += pageSize;
-      }
-      setClients(allClients);
+      // À l'ouverture, on ne télécharge qu'une première page. La recherche
+      // reste exécutée côté serveur et ne charge jamais tout le portefeuille.
+      const pageSize = q ? 200 : 100;
+      let request = (supabase as any)
+        .from("clients")
+        .select("id,nom_complet,nom,prenoms,telephone,type_client,type_client_foncier,proprietaire_id")
+        .order("nom_complet", { ascending: true })
+        .order("id", { ascending: true })
+        .range(0, pageSize - 1);
+      if (q) request = request.or(`nom_complet.ilike.%${q}%,telephone.ilike.%${q}%,id_unique.ilike.%${q}%`);
+      const { data, error } = await request;
+      if (error) throw error;
+      if (requestId === clientsRequestId.current) setClients((data || []) as ClientRow[]);
     } catch (error) {
-      console.error("Impossible de charger la liste complète des clients de la messagerie:", error);
-      setClients([]);
+      console.error("Impossible de charger les clients de la messagerie:", error);
+      if (requestId === clientsRequestId.current) setClients([]);
     } finally {
-      setLoadingClients(false);
+      if (requestId === clientsRequestId.current) setLoadingClients(false);
     }
   };
 
@@ -137,7 +134,8 @@ export default function Messagerie() {
   }, [params, selected?.id]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadClients(query), 220);
+    if (!query.trim()) return;
+    const timer = window.setTimeout(() => void loadClients(query), 250);
     return () => window.clearTimeout(timer);
   }, [query]);
 
