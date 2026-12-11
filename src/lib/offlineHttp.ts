@@ -23,6 +23,118 @@ const TABLES_WITHOUT_SYNTHETIC_ID = new Set([
 ]);
 let flushing = false;
 let installed = false;
+type OnlineReadCacheEntry = {
+  status: number;
+  statusText: string;
+  headers: Record<string, string>;
+  body: string;
+  table: string;
+  path: string;
+  bytes: number;
+};
+
+const onlineReadCache = new Map<string, OnlineReadCacheEntry>();
+const MAX_ONLINE_READ_CACHE_ENTRIES = 500;
+const MAX_ONLINE_READ_CACHE_BYTES = 32 * 1024 * 1024;
+let onlineReadCacheBytes = 0;
+
+function removeOnlineReadCacheEntry(key: string): void {
+  const entry = onlineReadCache.get(key);
+  if (!entry) return;
+  onlineReadCacheBytes = Math.max(0, onlineReadCacheBytes - entry.bytes);
+  onlineReadCache.delete(key);
+}
+
+/** Invalide les lectures mémorisées pour une table sans relancer de requête réseau. */
+export function invalidateOnlineReadCacheForTable(table: string): void {
+  for ( (const [key, entry] of onlineReadCache) ) {
+    if (entry.table === table) removeOnlineReadCacheEntry(key);
+  }
+}
+
+/** Invalide uniquement les données chargées depuis la page active. */
+export function invalidateOnlineReadCacheForPath(path: string): void {
+  for ( (const [key, entry] of onlineReadCache) ) {
+    if (entry.path === path) removeOnlineReadCacheEntry(key);
+  }
+}
+
+/** À utiliser à la déconnexion ou lors d'un changement de compte. */
+export function clearOnlineReadCache(): void {
+  onlineReadCache.clear();
+  onlineReadCacheBytes = 0;
+}
+
+async function buildOnlineReadCacheKey(request: Request): Promise<string> {
+  return [
+    "ONLINE-READ",
+    await getAuthScope(request.headers),
+    typeof window !== "undefined" ? window.location.pathname : "/",
+    request.url,
+    request.headers.get("accept") || "",
+    request.headers.get("accept-profile") || "",
+    request.headers.get("prefer") || "",
+    request.headers.get("range") || "",
+    request.headers.get("range-unit") || "",
+  ].join("|");
+}
+
+function rememberOnlineRead(key: string, request: Request, response: Response, body: string): void {
+  const table = getTableFromUrl(request.url);
+  if (!table) return;
+  const bytes = new TextEncoder().encode(body).byteLength;
+  if (bytes > MAX_CACHE_BODY_BYTES || bytes > MAX_ONLINE_READ_CACHE_BYTES) return;
+
+  removeOnlineReadCacheEntry(key);
+  while (
+    onlineReadCache.size >= MAX_ONLINE_READ_CACHE_ENTRIES ||
+    onlineReadCacheBytes + bytes > MAX_ONLINE_READ_CACHE_BYTES
+  ) {
+    const oldestKey = onlineReadCache.keys().next().value;
+    if (!oldestKey) break;
+    removeOnlineReadCacheEntry(oldestKey);
+  }
+
+  onlineReadCache.set(key, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: headersToRecord(response.headers),
+    body,
+    table,
+    path: typeof window !== "undefined" ? window.location.pathname : "/",
+    bytes,
+  });
+  onlineReadCacheBytes += bytes;
+}
+
+async function fetchOnlineReadWithCache(request: Request): Promise<Response> {
+  const key = await buildOnlineReadCacheKey(request);
+  const cached = onlineReadCache.get(key);
+  if (cached) {
+    // L'insertion est rafraîchie pour une éviction LRU simple.
+    onlineReadCache.delete(key);
+    onlineReadCache.set(key, cached);
+    return responseFromCache(cached);
+  }
+
+  try {
+    const response = await baseFetch(request);
+    if (isCacheableResponse(response)) {
+      const body = await response.clone().text();
+      rememberOnlineRead(key, request, response, body);
+    }
+    if (response.status === 504) {
+      const stale = onlineReadCache.get(key);
+      if (stale) return responseFromCache(stale);
+    }
+    return response;
+  } catch (error) {
+    const stale = onlineReadCache.get(key);
+    if (stale) return responseFromCache(stale);
+    throw error;
+  }
+}
+
 
 function baseFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const fn = typeof window !== "undefined" && window.fetch
@@ -515,13 +627,19 @@ export function installOfflineFetch(): typeof fetch {
       return baseFetch(request);
     }
 
-    // En ligne, aucune interception IndexedDB ni mise en file locale :
-    // Supabase REST conserve son comportement réseau normal.
-    if (navigator.onLine) return baseFetch(request);
-
     const method = request.method.toUpperCase();
-
     const rpcName = getRpcName(request.url);
+
+    // Cache mémoire isolé par utilisateur, page et requête REST. Il reste valable
+    // pendant la session ; mutations et événements Realtime l'invalident par table.
+    if (navigator.onLine) {
+      if (method === "GET" && !rpcName) return fetchOnlineReadWithCache(request);
+      if (isMutation(method)) {
+        const table = getTableFromUrl(request.url);
+        if (table) invalidateOnlineReadCacheForTable(table);
+      }
+      return baseFetch(request);
+    }
     if (rpcName) {
       // RPC semantics are not inferable from HTTP method. Cache the result of
       // every RPC call for offline reads, but never enqueue an RPC as a mutation.
