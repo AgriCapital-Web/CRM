@@ -391,7 +391,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (action === "sent" || action === "failed") {
       const status = action === "sent" ? "sent" : "failed";
       const { data, error } = await client.from("mail_scheduled_messages")
-        .select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,send_at,status,sent_at,error_message,created_at,retry_of")
+        .select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,send_at,status,sent_at,error_message,delivery_status,bounce_reason,bounced_at,provider_message_id,smtp_response,created_at,retry_of")
         .eq("owner_user_id", user.id).eq("status", status)
         .order(action === "sent" ? "sent_at" : "created_at", { ascending: false }).limit(100);
       if (error) throw error;
@@ -579,6 +579,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             if (forwardedError) console.warn("[api/mail] statut de transfert Direction indisponible", forwardedError.code);
             const forwardedUids = new Set((forwardedRows || []).map((row: any) => Number(row.uid)));
             for (const message of orderedMessages) (message as any).directionForwarded = forwardedUids.has(Number(message.uid));
+          }
+          if (folder.toUpperCase() === "INBOX" && orderedMessages.length) {
+            const candidates = orderedMessages.filter(message =>
+              /undeliver|delivery status|delivery failure|returned mail|mail delivery|non remis|non distribue|échec de remise/i.test(String(message.subject || "")) ||
+              /mailer-daemon|postmaster/i.test(String(message.from || ""))
+            );
+            for (const candidate of candidates.slice(-40)) {
+              try {
+                const dsnItem = await imap.fetchOne(Number(candidate.uid), { uid: true, source: true }, { uid: true });
+                if (!dsnItem?.source) continue;
+                const raw = Buffer.isBuffer(dsnItem.source) ? dsnItem.source.toString("utf8") : String(dsnItem.source);
+                if (!/message\/delivery-status|Original-Message-ID:/i.test(raw)) continue;
+                const originalId = raw.match(/Original-Message-ID:\s*<([0-9a-f-]{36})@agricapital\.ci>/i)?.[1];
+                const actionMatch = raw.match(/Action:\s*(failed|delayed|delivered|relayed|expanded)/i)?.[1]?.toLowerCase();
+                if (!originalId || !actionMatch) continue;
+                const statusCode = raw.match(/Status:\s*([245]\.\d+\.\d+)/i)?.[1] || "";
+                const diagnostic = raw.match(/Diagnostic-Code:\s*[^;\r\n]+;\s*([^\r\n]+)/i)?.[1]?.trim() || "";
+                const reason = [statusCode, diagnostic].filter(Boolean).join(" — ").slice(0, 1800);
+                const deliveryStatus = actionMatch === "failed" ? "bounced" : actionMatch === "delayed" ? "delayed" : "delivered";
+                const update: any = { delivery_status: deliveryStatus, bounce_reason: deliveryStatus === "bounced" ? reason || "Le serveur destinataire a refusé le message." : null, bounced_at: deliveryStatus === "bounced" ? new Date().toISOString() : null, last_delivery_check_at: new Date().toISOString() };
+                const { error: bounceError } = await client.from("mail_scheduled_messages").update(update)
+                  .eq("id", originalId).eq("mailbox_id", mailbox.id).eq("owner_user_id", user.id).eq("status", "sent");
+                if (bounceError) console.warn("[api/mail] statut de non-distribution non enregistré", bounceError.code || bounceError.message);
+              } catch (bounceParseError: any) {
+                console.warn("[api/mail] rapport SMTP non analysé", String(bounceParseError?.message || bounceParseError).slice(0, 180));
+              }
+            }
           }
           if (folder.toUpperCase() === "INBOX") {
             const { error: notificationError } = await client.rpc("mailbox_record_incoming_notifications", {
