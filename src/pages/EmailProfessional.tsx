@@ -46,7 +46,7 @@ const senderDisplayName = (value: string) => value.match(/^\s*"?([^"<]+?)"?\s*<[
 const attachmentKey = (file: File) => file.name + "|" + file.size + "|" + file.lastModified;
 const isValidAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addressOnly(value));
 const hasExternalAddress = (value: string) => { const addresses: string[] = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []; return addresses.some((address: string) => !address.toLowerCase().endsWith("@agricapital.ci")); };
-function RecipientField({ label, value, onChange, contacts, placeholder, compact = false }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string }) {
+function RecipientField({ label, value, onChange, contacts, placeholder, compact = false }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string; compact?: boolean }) {
   const [draft, setDraft] = useState("");
   const tokens = value.split(/[;,\\n]/).map(v => v.trim()).filter(Boolean);
   const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 8);
