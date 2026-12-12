@@ -108,23 +108,30 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
     }
   };
   const handlePaste = (event: ClipboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
-    const pasted = event.clipboardData.getData("text");
-    if (/[;,\\n]/.test(pasted)) {
-      event.preventDefault();
-      if (replaceIndex !== null) {
-        const first = pasted.split(/[;,\\n]+/).map(part => part.trim()).find(Boolean) || "";
-        if (!commit(first, replaceIndex)) toast.error("Pour modifier une adresse, collez une seule adresse valide.");
-      } else {
-        const parts = pasted.split(/[;,\\n]+/).map(part => part.trim()).filter(Boolean);
-        const valid = parts.filter(isValidAddress).map(part => addressOnly(part).toLocaleLowerCase("fr-FR"));
-        if (valid.length) commit(valid.join(", "), null);
+    const pasted = event.clipboardData.getData("text").replace(/[\\u200B-\\u200D\\uFEFF]/g, "").trim();
+    if (!pasted) return;
+    // Accepter aussi le collage d'une seule adresse (sans séparateur), d'un
+    // contact au format « Nom <adresse> » ou d'une liste copiée depuis un mail.
+    const extracted = pasted.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || [];
+    const candidates = Array.from(new Set(extracted.map(address => address.trim().toLocaleLowerCase("fr-FR")).filter(isValidAddress)));
+    if (!candidates.length) return;
+    event.preventDefault();
+    if (replaceIndex !== null) {
+      if (candidates.length !== 1) {
+        toast.error("Pour modifier une adresse, collez une seule adresse e-mail.");
+        return;
       }
+      if (!commit(candidates[0], replaceIndex)) toast.error("Cette adresse e-mail n'est pas valide.");
+      return;
     }
+    commit(candidates.join(", "), null);
   };
   const handleBlur = (replaceIndex: number | null) => {
     if (!draft.trim()) { if (replaceIndex !== null) cancelEdit(); return; }
-    if (!commit(draft, replaceIndex) && replaceIndex !== null) cancelEdit();
-    else if (replaceIndex === null) setDraft("");
+    if (!commit(draft, replaceIndex)) {
+      if (replaceIndex !== null) cancelEdit();
+      else toast.error("Adresse non ajoutée : vérifiez son format, puis validez avec Entrée.");
+    }
   };
   const renderInput = (replaceIndex: number | null) => <Input ref={inputRef} value={draft} autoComplete="off" autoCapitalize="none" spellCheck={false}
     onChange={event => setDraft(event.target.value.toLocaleLowerCase("fr-FR"))}
