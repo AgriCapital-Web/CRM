@@ -286,10 +286,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
     const logoUrl = "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
-    const photo = currentProfile?.photo_url ? '<img src="cid:agricapital-profile-photo" alt="' + safe(name) + '" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #e5eee8">' : "";
+    const photoSource = currentProfile?.photo_url ? (profilePhotoPath(String(currentProfile.photo_url)) ? "cid:agricapital-profile-photo" : String(currentProfile.photo_url).trim()) : "";
+    const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;border:2px solid #e5eee8">' : "";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
     return '<table role="presentation" width="360" cellpadding="0" cellspacing="0" border="0" style="width:360px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
-      (photo ? '<td width="54" style="width:54px;padding:2px 7px 2px 0;vertical-align:middle;white-space:nowrap">' + photo.replace(/width="64" height="64"/, 'width="44" height="44"').replace(/width:64px;height:64px/, 'width:44px;height:44px') + '</td>' : '') +
+      (photo ? '<td width="54" style="width:54px;padding:2px 7px 2px 0;vertical-align:middle;white-space:nowrap">' + photo + '</td>' : '') +
       '<td style="border-left:3px solid #087443;padding:2px 7px;vertical-align:middle;overflow-wrap:anywhere">' +
       '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
       '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
