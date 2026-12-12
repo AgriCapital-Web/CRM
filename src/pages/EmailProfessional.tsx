@@ -635,7 +635,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     // expirent et les data: URI sont supprimées par le sanitiseur HTML.
     // L'API mail télécharge la photo du profil authentifié et joint l'image en inline.
     const signature = refreshedPhotoUrl
-      ? generatedSignature.replace(/src=["']cid:agricapital-profile-photo["']/gi, 'src="' + escapeHtml(refreshedPhotoUrl) + '"')
+      ? generatedSignature.replace(/src=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["']/gi, 'src="' + escapeHtml(refreshedPhotoUrl) + '"')
       : generatedSignature.replace(/<td[^>]*>\s*<img[^>]*alt=["'][^"']*["'][^>]*>\s*<\/td>/gi, "");
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p><p>------</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
