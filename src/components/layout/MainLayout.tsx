@@ -173,16 +173,16 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
             )}
           </div>
         </div>
-        <div className="space-y-0">
-          <Button variant="ghost" title="Mon Espace" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
+        <div className={cn("space-y-0", compact && "flex flex-col items-center")}>
+          <Button variant="ghost" title="Mon Espace" className={cn("!h-8 w-full gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", compact ? "justify-center px-0" : "justify-start", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
             <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Mon Espace</span>
           </Button>
           {can("parametres.view") && (
-            <Button variant="ghost" title="Paramètres" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
+            <Button variant="ghost" title="Paramètres" className={cn("!h-8 w-full gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", compact ? "justify-center px-0" : "justify-start", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
               <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Paramètres</span>
             </Button>
           )}
-          <Button variant="ghost" title="Déconnexion" className="!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground" onClick={handleLogout}>
+          <Button variant="ghost" title="Déconnexion" className={cn("!h-8 w-full gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground", compact ? "justify-center px-0" : "justify-start")} onClick={handleLogout}>
             <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
           </Button>
         </div>
@@ -193,7 +193,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
 
   return (
     <div className={cn("flex min-h-screen min-w-0 bg-muted/35", immersive && "h-dvh overflow-hidden")}>
-      <aside className="fixed inset-y-0 left-0 z-[60] hidden h-dvh w-64 flex-shrink-0 overflow-hidden pointer-events-auto md:flex"><SidebarContent /></aside>
+      <aside className={cn("fixed inset-y-0 left-0 z-[60] hidden h-dvh flex-shrink-0 overflow-hidden pointer-events-auto transition-[width] duration-200 md:flex", sidebarPinned ? "w-64" : "w-16")}><SidebarContent compact={!sidebarPinned} /></aside>
 
       <Sheet open={open} onOpenChange={setOpen}>
         <div className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center justify-between border-b bg-background/95 px-3 backdrop-blur md:hidden">
@@ -211,7 +211,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
       </Sheet>
 
       <IncomingCallOverlay />
-      <main className={cn("min-w-0 flex-1 overflow-x-hidden pt-14 md:ml-64 md:pt-0 bg-muted/20", immersive && "flex min-h-0 flex-col overflow-hidden")}>
+      <main className={cn("min-w-0 flex-1 overflow-x-hidden pt-14 md:pt-0 bg-muted/20", sidebarPinned ? "md:ml-64" : "md:ml-16", immersive && "flex min-h-0 flex-col overflow-hidden")}>
         <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center gap-3 border-b bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
           <div className="ml-auto flex min-w-0 items-center gap-3">
             <NotificationCenter />
