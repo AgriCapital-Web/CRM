@@ -152,7 +152,7 @@ const DomainRouter = () => {
       <Route path="/budgets" element={<ProtectedRoute requiredPermission="finance.view"><AgriCapitalConnect standaloneModule="budgets" /></ProtectedRoute>} />
       <Route path="/intelligence" element={<ProtectedRoute requiredPermission="decision_center.view"><AgriCapitalConnect standaloneModule="intelligence" /></ProtectedRoute>} />
       <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />
-      <Route path="/connect" element={<ProtectedRoute><AgriCapitalConnect /></ProtectedRoute>} />
+      <Route path="/agricapital-360" element={<ProtectedRoute><AgriCapitalConnect /></ProtectedRoute>} />
       {/* /intelligence is served through the protected AgriCapital 360 full-page module route above. */}
       <Route path="/espace-travail" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/organisation" replace /></ProtectedRoute>} />
       <Route path="/espace-travail-360" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/organisation" replace /></ProtectedRoute>} />
