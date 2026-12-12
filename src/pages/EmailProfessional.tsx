@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import MailMessageBody from "@/components/workspace/MailMessageBody";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -303,6 +304,8 @@ const profilePhotoPath = (value: string) => {
 };
 
 const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
+  const [searchParams] = useSearchParams();
+  const deepLinkHandledRef = useRef(false);
   const { profile, user } = useAuth();
   const { can } = usePermissions();
   const canViewMail = can("mail_professionnel.view");
@@ -317,7 +320,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [connectOpen, setConnectOpen] = useState(false);
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
   const [mailboxId, setMailboxId] = useState("");
-  const [folder, setFolder] = useState("INBOX");
+  const [folder, setFolder] = useState(searchParams.get("folder") || "INBOX");
   const [folders, setFolders] = useState<any[]>([]);
   const [messages, setMessages] = useState<MailItem[]>([]);
   const [messageDetail, setMessageDetail] = useState<MailDetail | null>(null);
@@ -488,9 +491,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       // le choix de l'utilisateur sur cet appareil, sans lui redemander ses identifiants.
       let preferredId = "";
       try {
-        preferredId = mailboxPreferenceKey
+        preferredId = searchParams.get("mailboxId") || (mailboxPreferenceKey
           ? window.localStorage.getItem(mailboxPreferenceKey) || ""
-          : "";
+          : "");
       } catch { /* Le stockage local peut être désactivé par le navigateur. */ }
 
       const chosen = list.find((mailbox) => mailbox.id === preferredId)
@@ -509,7 +512,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       // A failed status request is not a mailbox disconnection.
       setStatusError(error?.message || "Synchronisation indisponible.");
     } finally { setStatusLoading(false); }
-  }, [api, mailboxPreferenceKey, user?.id, canViewMail]);
+  }, [api, mailboxPreferenceKey, user?.id, canViewMail, searchParams]);
 
   const loadFolders = useCallback(async () => {
     if (!mailboxId) return;
@@ -649,6 +652,21 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       if (requestId === openMessageRequestRef.current) setDetailLoading(false);
     }
   };
+
+  useEffect(() => {
+    const requestedUid = Number(searchParams.get("uid") || 0);
+    const requestedFolder = searchParams.get("folder") || "INBOX";
+    if (!requestedUid || !mailboxId || !messages.length || deepLinkHandledRef.current) return;
+    if (folder !== requestedFolder) {
+      setFolder(requestedFolder);
+      return;
+    }
+    const target = messages.find(message => Number(message.uid) === requestedUid);
+    if (target) {
+      deepLinkHandledRef.current = true;
+      void openMessage(target);
+    }
+  }, [searchParams, mailboxId, folder, messages]);
 
   const openCompose = async (reply?: MailDetail, mode: "reply" | "all" | "forward" = "reply") => {
     if (!canViewMail) { toast.error("Vous ne disposez pas de la permission de consulter la messagerie."); return; }
