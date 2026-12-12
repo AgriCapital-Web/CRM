@@ -588,8 +588,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             for (const candidate of candidates.slice(-40)) {
               try {
                 const dsnItem = await imap.fetchOne(Number(candidate.uid), { uid: true, source: true }, { uid: true });
-                if (!dsnItem?.source) continue;
-                const raw = Buffer.isBuffer(dsnItem.source) ? dsnItem.source.toString("utf8") : String(dsnItem.source);
+                if (!dsnItem || dsnItem === false) continue;
+                const source = dsnItem.source;
+                if (!source) continue;
+                const raw = Buffer.isBuffer(source) ? source.toString("utf8") : String(source);
                 if (!/message\/delivery-status|Original-Message-ID:/i.test(raw)) continue;
                 const originalId = raw.match(/Original-Message-ID:\s*<([0-9a-f-]{36})@agricapital\.ci>/i)?.[1];
                 const actionMatch = raw.match(/Action:\s*(failed|delayed|delivered|relayed|expanded)/i)?.[1]?.toLowerCase();
