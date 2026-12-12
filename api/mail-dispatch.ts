@@ -19,6 +19,20 @@ const decrypt = (row: any) => {
   return Buffer.concat([decipher.update(Buffer.from(row.password_ciphertext, "base64")), decipher.final()]).toString("utf8");
 };
 const safeHtml = (html: string) => sanitizeMailHtml(html);
+const summarizeDispatchError = (error: any) => {
+  const raw = String(error?.message || error || "Erreur de traitement");
+  const htmlTitle = raw.match(/<title[^>]*>([^<]+)<\\/title>/i)?.[1]?.trim();
+  const cloudflareCode = raw.match(/(?:Error code\\s*)?(521|522|523|524|525|526|527)\\b/i)?.[1];
+  const message = /<\\s*!doctype html|<html[\\s>]/i.test(raw)
+    ? [htmlTitle || "Réponse HTML du service distant", cloudflareCode ? "Cloudflare " + cloudflareCode : ""].filter(Boolean).join(" · ")
+    : raw.replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 350);
+  return {
+    name: String(error?.name || "Error").slice(0, 80),
+    code: String(error?.code || cloudflareCode || "").slice(0, 40),
+    status: Number(error?.status || 0) || undefined,
+    message,
+  };
+};
 const escapeHtml = (value: string) => value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const forwardDirectionInbox = async (client: any, secret: string) => {
   const { data, error } = await client.rpc("mail_claim_direction_forward_mailbox", { p_secret: secret })
@@ -116,7 +130,7 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
     } finally { transport.close(); }
     return { checked: ordered.length, forwarded, skipped, lastUid: lastProcessedUid };
   } catch (error: any) {
-    console.error("[api/mail-dispatch] Direction forwarding failed", String(error?.message || error).slice(0,500));
+    console.error("[api/mail-dispatch] Direction forwarding failed", summarizeDispatchError(error));
     return { error: String(error?.message || error).slice(0,300) };
   } finally {
     if (lock) lock.release();
@@ -193,14 +207,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const { error: finishError } = await client
           .rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "failed", p_error: String(e?.message || e).slice(0, 1800) })
           .abortSignal(AbortSignal.timeout(7_000));
-        if (finishError) console.error("[api/mail-dispatch] failed to record delivery result", finishError);
+        if (finishError) console.error("[api/mail-dispatch] failed to record delivery result", summarizeDispatchError(finishError));
         failed++;
       }
     }
     const direction = await forwardDirectionInbox(client, secret);
     return res.status(200).json({ processed: sent + failed, sent, failed, direction });
   } catch (error: any) {
-    console.error("[api/mail-dispatch]", error);
-    return res.status(500).json({ error: String(error?.message || "Erreur de traitement").slice(0, 400) });
+    const diagnostic = summarizeDispatchError(error);
+    console.error("[api/mail-dispatch]", diagnostic);
+    return res.status(diagnostic.code && /^52[1-7]$/.test(diagnostic.code) ? 503 : 500).json({ error: diagnostic.message, code: diagnostic.code || undefined });
   }
 }
