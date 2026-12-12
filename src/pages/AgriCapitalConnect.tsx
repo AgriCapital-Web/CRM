@@ -506,8 +506,8 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     await loadMeetings();
     changeTab("activities");
     if (guestInviteUrl) { try { await navigator.clipboard.writeText(guestInviteUrl); toast.success((editingMeetingId ? "Réunion modifiée" : "Réunion planifiée") + ". Nouveau lien invité externe copié (valable 24 h)."); } catch { toast.success((editingMeetingId ? "Réunion modifiée" : "Réunion planifiée") + ". Lien invité : " + guestInviteUrl); } }
-    else if (!attachmentsFailed) toast.success("Réunion planifiée avec invitations enregistrées.");
-    else if (attachmentsFailed) toast.error("La réunion est planifiée, mais certains fichiers n’ont pas été joints.");
+    else if (!attachmentsFailed) toast.success(editingMeetingId ? "Réunion modifiée et enregistrée." : "Réunion planifiée avec invitations enregistrées.");
+    else if (attachmentsFailed) toast.error("La réunion est enregistrée, mais certains documents ou rappels n’ont pas pu être actualisés.");
 
   };
 
