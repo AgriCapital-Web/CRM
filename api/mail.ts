@@ -417,7 +417,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
       const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
       if (!to.length) return res.status(400).json({ error: "Ajoutez au moins un destinataire valide." });
-      const subject = String(body.subject || "").trim().toLocaleUpperCase("fr-FR").slice(0, 500);
+      const subject = String(body.subject || "").trim().slice(0, 500);
       if (!subject) return res.status(400).json({ error: "L'objet du message est obligatoire." });
       const html = sanitize(String(body.html || ""));
       const resolvedSignature = await resolveSignaturePhoto(client, user.id, html);
