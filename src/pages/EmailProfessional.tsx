@@ -704,7 +704,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </nav>
         </aside>
 
-        <Card className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-0 shadow-none lg:col-start-2 lg:row-start-1 lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"}`}>
+        {!messageDetail && !sentDetail && <Card className="min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-0 shadow-none lg:col-start-2 lg:row-start-1 lg:border-r">
           <CardHeader className="shrink-0 border-b p-3">
             <div className="flex min-w-0 items-center justify-between gap-2">
               
@@ -723,9 +723,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               : tab === "failed" ? <div className="divide-y">{failedMessages.filter(item => [item.subject, ...(item.to_addresses || []), item.error_message || ""].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <div key={item.id} className="flex min-w-0 items-center gap-2 p-3"><button className="min-w-0 flex-1 text-left" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{(item.to_addresses || []).join(", ")} · {item.error_message || "Échec d’envoi"}</span></button><Button size="icon" variant="outline" title="Relancer" aria-label="Relancer" onClick={() => void retryMessage(item)}><Send className="h-4 w-4" /></Button></div>)}{!failedMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun échec d’envoi.</p>}</div>
               : <div className="divide-y">{visibleMessages.map((m) => <button key={m.uid} onClick={() => void openMessage(m)} className={`w-full min-w-0 p-3 text-left transition-colors hover:bg-muted/50 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{senderDisplayName(m.from)}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className="truncate text-sm font-semibold">{m.subject}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button>)}{!visibleMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie."}</p>}</div>}
           </CardContent>
-        </Card>
+        </Card>}
 
-      <section aria-label="Lecture du message" className={`min-h-0 min-w-0 w-full max-w-none flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:col-start-2 lg:row-start-1 ${messageDetail || sentDetail ? "flex" : "hidden"}`}>
+      {(messageDetail || sentDetail) && <section aria-label="Lecture du message" className="min-h-0 min-w-0 w-full max-w-none flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:col-start-2 lg:row-start-1">
       {messageDetail && <>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b pb-2 sm:flex-nowrap">
             <Button type="button" size="sm" variant="outline" className="h-8 shrink-0 px-2 text-xs" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="h-3.5 w-3.5 sm:mr-1"/><span className="hidden sm:inline">Retour à la liste</span></Button>
@@ -765,8 +765,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <div className="flex justify-end"><Button size="sm" onClick={() => void retryMessage(sentDetail)}><Send className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Relancer le message</span></Button></div>
           </>}
         </>}
-      {!messageDetail && !sentDetail && <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">Aucun message sélectionné</div>}
-      </section>
+      </section>}
       </div>}
     </div>
       <Dialog open={connectOpen} onOpenChange={setConnectOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Connecter votre boîte</DialogTitle></DialogHeader><Card className="border-0 shadow-none"><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
