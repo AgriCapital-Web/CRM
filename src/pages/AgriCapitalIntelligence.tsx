@@ -272,7 +272,7 @@ function IntelligenceContent({ embedded = false }: { embedded?: boolean }) {
     if (e) toast.error("Révocation impossible : " + e.message); else { toast.success("Délégation révoquée."); void load(); }
   };
 
-  const Metric = ({ title: metricTitle, value, icon: Icon, detail }: { title: string; value: string; icon: any; detail: string }) => <Card><CardContent className="p-4"><div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs text-muted-foreground">{metricTitle}</p><p className="mt-1 text-xl font-semibold break-words">{value}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div><Icon className="h-5 w-5 shrink-0 text-primary" /></div></CardContent></Card>;
+  const Metric = ({ title: metricTitle, value, icon: Icon }: { title: string; value: string; icon: any; detail?: string }) => <Card className="min-w-0 border-border/70 shadow-sm"><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3"><div className="min-w-0"><p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs">{metricTitle}</p><p className="mt-1 truncate text-lg font-semibold leading-tight tabular-nums sm:text-xl">{value}</p></div><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4"/></span></CardContent></Card>;
 
   if (!accessChecked || !accessAllowed) return embedded ? <div className="p-6 text-sm text-muted-foreground">Vérification des autorisations…</div> : <MainLayout><div className="p-6 text-sm text-muted-foreground">Vérification des autorisations…</div></MainLayout>;
 
@@ -280,13 +280,13 @@ function IntelligenceContent({ embedded = false }: { embedded?: boolean }) {
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><div className="flex items-center gap-2"><Activity className="h-6 w-6 text-primary"/><h1 className="text-2xl font-bold">AgriCapital Intelligence</h1></div></div><Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}/>Actualiser</Button></div>
     {error && <Alert variant="destructive"><AlertTriangle className="h-4 w-4"/><AlertTitle>Une source n’a pas pu être lue</AlertTitle><AlertDescription>{error}. Les indicateurs concernés peuvent être incomplets.</AlertDescription></Alert>}
     <Alert><ShieldCheck className="h-4 w-4"/><AlertTitle>Décision assistée, jamais automatique</AlertTitle><AlertDescription>Aide à l’analyse : aucun engagement n’est exécuté automatiquement. Tout taux doit être sourcé et daté.</AlertDescription></Alert>
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
       <Metric title="Flux entrants validés" value={money(metrics.inflow)} icon={ArrowDownRight} detail="Écritures reconnues comme entrées"/>
       <Metric title="Flux sortants validés" value={money(metrics.outflow)} icon={ArrowUpRight} detail="Écritures reconnues comme sorties"/>
       <Metric title="Flux net calculé" value={money(metrics.net)} icon={Wallet} detail="Entrées moins sorties reconnues"/>
       <Metric title="Décisions à traiter" value={String(metrics.proposalsOpen)} icon={ClipboardList} detail={`${metrics.tasksOpen} tâches ouvertes · ${metrics.projectsOpen} projets actifs`}/>
       <Metric title="Clients chargés" value={count(metrics.activeClients)} icon={Users} detail={`${count(metrics.hectaresClients)} ha déclarés sur les clients chargés`}/>
-      <Metric title="Superficies disponibles" value={`${count(metrics.hectaresLand)} ha`} icon={Sprout} detail="Surface non plantée disponible, dédupliquée et plafonnée à la part AgriCapital pour les parcelles partagées"/><Metric title="Propriétaires fonciers" value={count(landOwners.length)} icon={Users} detail="Fiches propriétaires fonciers chargées"/>
+      <Metric title="Superficies disponibles" value={`${count(metrics.hectaresLand)} ha`} icon={Sprout} detail="Superficie disponible"/><Metric title="Propriétaires fonciers" value={count(landOwners.length)} icon={Users} detail="Fiches propriétaires fonciers chargées"/>
       <Metric title="Budgets chargés" value={count(budgets.length)} icon={Banknote} detail="Lignes lues depuis le module budgétaire"/>
       <Metric title="Revues de performance" value={count(reviews.length)} icon={Activity} detail="Revues RH disponibles dans la base"/>
     </div>
