@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import MailMessageBody from "@/components/workspace/MailMessageBody";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,10 +11,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Pin } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Pin, Undo2, Redo2 } from "lucide-react";
 import { toast } from "sonner";
 
-type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
+type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
 type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[] };
 type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null; downloadUrl?: string | null };
@@ -22,24 +22,38 @@ type MailDetail = { uid: number; subject: string; from: string; to: string; cc: 
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: string; position: string; email: string; phone: string; photoUrl: string }) => (
-  <div className="grid w-full max-w-[560px] grid-cols-[48px_minmax(0,1fr)_56px] items-center gap-2 rounded-lg border border-emerald-100 bg-white px-2 py-2 text-slate-800 shadow-sm sm:grid-cols-[58px_minmax(0,1fr)_72px] sm:gap-3 sm:px-3">
-    {photoUrl ? <img src={photoUrl} alt="Photo du signataire" className="h-12 w-12 rounded-full border-2 border-emerald-100 object-cover sm:h-14 sm:w-14" /> : <div className="grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-800 sm:h-14 sm:w-14">{name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
-    <div className="min-w-0 border-l-[3px] border-emerald-700 pl-2 sm:pl-3">
-      <p className="truncate text-[12px] font-bold leading-4 text-emerald-900 sm:text-sm">{name || "Nom et prénom"}</p>
-      <p className="truncate text-[10px] leading-4 text-slate-500 sm:text-xs">{position || "Fonction"} · AGRICAPITAL SARL</p>
-      {email && <p className="truncate text-[10px] leading-4 text-emerald-800 sm:text-xs">{email}</p>}
-      {phone && <p className="truncate text-[10px] leading-4 text-slate-600 sm:text-xs">{phone}</p>}
-      <p className="truncate text-[10px] leading-4 text-slate-600 sm:text-xs">Service client : +225 05 64 55 17 17</p>
+  <div className="flex w-full max-w-[370px] min-w-0 items-center gap-2 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center">
+      {photoUrl ? <img src={photoUrl} alt="Photo du signataire" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-11 w-11 rounded-full object-cover" /> : <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
     </div>
-    <img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" className="h-9 w-14 self-end justify-self-end object-contain sm:h-12 sm:w-[68px]" />
+    <div className="min-w-0 flex-1 pl-0 text-left">
+      <p className="truncate text-xs font-bold leading-4 text-emerald-900">{name || "Nom et prénom"}</p>
+      <p className="truncate text-[10px] leading-4 text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
+      {email && <p className="truncate text-[10px] leading-4 text-emerald-800">{email}</p>}
+      {phone && <p className="truncate text-[10px] leading-4 text-slate-600">{phone}</p>}
+      <p className="truncate text-[10px] leading-4 text-slate-600">Service client : +225 05 64 55 17 17</p>
+    </div>
+    <div className="flex w-[58px] shrink-0 items-center justify-center">
+      <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-9 w-[58px] object-contain" />
+    </div>
   </div>
 );
 const profileMailName = (person: any) => {
-  const firstNames = String(person?.prenoms || "").trim().split(/\s+/).filter(Boolean);
-  const fullParts = String(person?.nom_complet || "").trim().split(/\s+/).filter(Boolean);
-  const lastFirstName = firstNames.at(-1) || fullParts.at(-2) || fullParts.at(-1) || "AgriCapital";
-  const surname = String(person?.nom || (fullParts.length > 1 ? fullParts.at(-1) : "") || "").trim().toLocaleUpperCase("fr-FR");
-  return surname ? lastFirstName + " " + surname : String(person?.nom_complet || lastFirstName);
+  const clean = (value: unknown) => String(value || "").replace(/\s+/g, " ").trim();
+  const firstNames = clean(person?.prenoms || person?.first_names || person?.given_name).split(" ").filter(Boolean);
+  const surnameField = clean(person?.nom || person?.surname || person?.last_name);
+  const fullName = clean(person?.nom_complet || person?.full_name || person?.name);
+  const lastGivenName = firstNames.at(-1) || "";
+  if (surnameField && lastGivenName) return lastGivenName + " " + surnameField.toLocaleUpperCase("fr-FR");
+  if (surnameField) return surnameField.toLocaleUpperCase("fr-FR");
+  const parts = fullName.split(" ").filter(Boolean);
+  if (parts.length < 2) return fullName || "AgriCapital";
+  const isUpper = (part: string) => part === part.toLocaleUpperCase("fr-FR") && /\p{L}/u.test(part);
+  const firstIsSurname = isUpper(parts[0]);
+  const lastIsSurname = isUpper(parts[parts.length - 1]);
+  const surname = firstIsSurname && !lastIsSurname ? parts[0] : lastIsSurname ? parts[parts.length - 1] : firstIsSurname ? parts[0] : parts[parts.length - 1];
+  const givenNames = surname === parts[0] ? parts.slice(1) : parts.slice(0, -1);
+  return [givenNames.at(-1) || "", surname.toLocaleUpperCase("fr-FR")].filter(Boolean).join(" ");
 };
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
 const senderDisplayName = (value: string) => value.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>/)?.[1]?.trim() || addressOnly(value).split("@")[0] || value;
@@ -50,18 +64,18 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
   const [draft, setDraft] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const tokens = value.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean);
+  const tokens = value.split(/[;,\\n]+/).map(v => v.trim()).filter(Boolean);
   const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 8);
 
   useEffect(() => {
     if (editingIndex !== null) inputRef.current?.focus();
   }, [editingIndex]);
 
-  const commit = (raw: string) => {
-    const candidates = raw.split(/[;,\n]+/).map(part => addressOnly(part).trim().toLocaleLowerCase("fr-FR")).filter(isValidAddress);
-    if (!candidates.length) return false;
-    const existing = tokens.map(addressOnly).map(v => v.toLocaleLowerCase("fr-FR"));
-    const next = [...tokens];
+  const commit = (raw: string, replaceIndex: number | null = editingIndex) => {
+    const candidates = raw.split(/[;,\\n]+/).map(part => addressOnly(part).trim().toLocaleLowerCase("fr-FR")).filter(isValidAddress);
+    if (!candidates.length || (replaceIndex !== null && candidates.length !== 1)) return false;
+    const next = replaceIndex === null ? [...tokens] : tokens.filter((_, index) => index !== replaceIndex);
+    const existing = next.map(addressOnly).map(item => item.toLocaleLowerCase("fr-FR"));
     for (const address of candidates) {
       if (!existing.includes(address)) {
         next.push(address);
@@ -74,21 +88,51 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
     return true;
   };
 
-  const cancelEdit = () => {
-    setDraft("");
-    setEditingIndex(null);
-  };
-
-  const removeToken = (index: number) => {
-    onChange(tokens.filter((_, tokenIndex) => tokenIndex !== index).join(", "));
-  };
-
+  const cancelEdit = () => { setDraft(""); setEditingIndex(null); };
+  const removeToken = (index: number) => onChange(tokens.filter((_, tokenIndex) => tokenIndex !== index).join(", "));
   const startEdit = (index: number) => {
-    const address = addressOnly(tokens[index]).toLocaleLowerCase("fr-FR");
-    onChange(tokens.filter((_, tokenIndex) => tokenIndex !== index).join(", "));
     setEditingIndex(index);
-    setDraft(address);
+    setDraft(addressOnly(tokens[index]).toLocaleLowerCase("fr-FR"));
   };
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
+    if (event.key === "Enter" || event.key === "," || (event.key === " " && isValidAddress(draft.trim()))) {
+      event.preventDefault();
+      if (draft.trim() && !commit(matches[0]?.email && !isValidAddress(draft.trim()) ? matches[0].email : draft, replaceIndex)) {
+        toast.error(replaceIndex !== null ? "Saisissez une seule adresse e-mail valide." : "Saisissez une adresse e-mail valide.");
+      }
+    } else if (event.key === "Escape" && replaceIndex !== null) {
+      event.preventDefault();
+      cancelEdit();
+    } else if (event.key === "Backspace" && !draft && replaceIndex === null && tokens.length) {
+      removeToken(tokens.length - 1);
+    }
+  };
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
+    const pasted = event.clipboardData.getData("text");
+    if (/[;,\\n]/.test(pasted)) {
+      event.preventDefault();
+      if (replaceIndex !== null) {
+        const first = pasted.split(/[;,\\n]+/).map(part => part.trim()).find(Boolean) || "";
+        if (!commit(first, replaceIndex)) toast.error("Pour modifier une adresse, collez une seule adresse valide.");
+      } else {
+        const parts = pasted.split(/[;,\\n]+/).map(part => part.trim()).filter(Boolean);
+        const valid = parts.filter(isValidAddress).map(part => addressOnly(part).toLocaleLowerCase("fr-FR"));
+        if (valid.length) commit(valid.join(", "), null);
+      }
+    }
+  };
+  const handleBlur = (replaceIndex: number | null) => {
+    if (!draft.trim()) { if (replaceIndex !== null) cancelEdit(); return; }
+    if (!commit(draft, replaceIndex) && replaceIndex !== null) cancelEdit();
+    else if (replaceIndex === null) setDraft("");
+  };
+  const renderInput = (replaceIndex: number | null) => <Input ref={inputRef} value={draft} autoComplete="off" autoCapitalize="none" spellCheck={false}
+    onChange={event => setDraft(event.target.value.toLocaleLowerCase("fr-FR"))}
+    onKeyDown={event => handleKeyDown(event, replaceIndex)}
+    onPaste={event => handlePaste(event, replaceIndex)}
+    onBlur={() => handleBlur(replaceIndex)}
+    placeholder={replaceIndex !== null ? "Modifier l’adresse…" : tokens.length ? "Ajouter…" : placeholder}
+    className="h-7 min-w-[72px] flex-1 border-0 bg-transparent px-1 text-xs lowercase shadow-none focus-visible:ring-0" />;
 
   return <div className={compact ? "relative flex min-w-0 items-center gap-1 rounded-md border bg-background px-1.5 focus-within:ring-2 focus-within:ring-primary" : "relative space-y-1"}>
     <Label className={compact ? "w-7 shrink-0 text-[11px] lowercase text-muted-foreground" : "lowercase"}>{label.toLocaleLowerCase("fr-FR")}</Label>
@@ -97,48 +141,18 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
         const address = addressOnly(token).toLocaleLowerCase("fr-FR");
         const contact = contacts.find(person => person.email?.toLocaleLowerCase("fr-FR") === address);
         const external = !address.endsWith("@agricapital.ci");
+        if (editingIndex === index) return <span key={address + index} className="flex min-w-[150px] flex-1">{renderInput(index)}</span>;
         return <Badge key={address + index} variant="outline" onDoubleClick={() => startEdit(index)} title="Double-cliquez pour modifier cette adresse" className={`max-w-full cursor-text ${contact && !external ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950" : ""}`}>
           <span className="max-w-[180px] truncate text-[11px] lowercase">{address}</span>
           {external && <span className="ml-1 whitespace-nowrap text-[9px] font-normal text-muted-foreground">externe</span>}
           <button type="button" aria-label={"Retirer " + address} className="ml-1 rounded-full" onClick={() => removeToken(index)}>×</button>
         </Badge>;
       })}
-      <Input ref={inputRef} value={draft} autoComplete="off" autoCapitalize="none" spellCheck={false}
-        onChange={event => setDraft(event.target.value.toLocaleLowerCase("fr-FR"))}
-        onKeyDown={event => {
-          if (event.key === "Enter" || event.key === "," || (event.key === " " && isValidAddress(draft.trim()))) {
-            event.preventDefault();
-            if (draft.trim() && !commit(matches[0]?.email && !isValidAddress(draft.trim()) ? matches[0].email : draft)) {
-              toast.error("Saisissez une adresse e-mail valide.");
-            }
-          } else if (event.key === "Escape" && editingIndex !== null) {
-            event.preventDefault();
-            cancelEdit();
-          } else if (event.key === "Backspace" && !draft && tokens.length) {
-            removeToken(tokens.length - 1);
-          }
-        }}
-        onPaste={event => {
-          const pasted = event.clipboardData.getData("text");
-          if (/[;,\n]/.test(pasted)) {
-            event.preventDefault();
-            const parts = pasted.split(/[;,\n]+/);
-            const last = parts.pop() || "";
-            commit([...parts, last].filter(Boolean).join(", "));
-          }
-        }}
-        onBlur={() => {
-          if (draft.trim() && !commit(draft)) {
-            setDraft("");
-            setEditingIndex(null);
-          }
-        }}
-        placeholder={tokens.length ? "Ajouter…" : placeholder}
-        className="h-7 min-w-[72px] flex-1 border-0 bg-transparent px-1 text-xs lowercase shadow-none focus-visible:ring-0" />
+      {editingIndex === null && renderInput(null)}
     </div>
-    {draft.trim() && matches.length > 0 && <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border bg-popover p-1 shadow-xl">{matches.map(person => {
+    {editingIndex === null && draft.trim() && matches.length > 0 && <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border bg-popover p-1 shadow-xl">{matches.map(person => {
       const external = !String(person.email || "").toLocaleLowerCase("fr-FR").endsWith("@agricapital.ci");
-      return <button key={person.id} type="button" onMouseDown={event => event.preventDefault()} onClick={() => person.email && commit(person.email)} className="flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-muted">
+      return <button key={person.id} type="button" onMouseDown={event => event.preventDefault()} onClick={() => person.email && commit(person.email, null)} className="flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-muted">
         <span className="min-w-0"><strong className="block truncate text-emerald-700 dark:text-emerald-300">{profileMailName(person)}</strong><span className="block truncate text-xs lowercase text-muted-foreground">{person.email?.toLocaleLowerCase("fr-FR")}</span></span>
         <span className="shrink-0 text-[10px] text-muted-foreground">{external ? "externe" : person.poste || "AgriCapital"}</span>
       </button>;
@@ -223,6 +237,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const canManageSignatures = can("mail_professionnel.manage_signatures");
   const canManageFolders = can("mail_professionnel.manage_folders");
   const editorRef = useRef<HTMLDivElement>(null);
+  const editorSelectionRef = useRef<Range | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
   const [connectOpen, setConnectOpen] = useState(false);
@@ -281,18 +296,19 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || "Collaborateur AgriCapital");
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
-    const logoUrl = "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
-    const photo = currentProfile?.photo_url ? '<img src="cid:agricapital-profile-photo" alt="' + safe(name) + '" width="58" height="58" style="display:block;width:58px;height:58px;object-fit:cover;border-radius:50%;border:2px solid #e5eee8">' : "";
-    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="72" style="display:block;width:72px;max-width:72px;height:auto">';
-    return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;max-width:500px"><tbody><tr>' +
-      (photo ? '<td style="padding:2px 12px 2px 0;vertical-align:middle">' + photo + '</td>' : '') +
-      '<td style="border-left:3px solid #087443;padding:2px 12px;vertical-align:middle">' +
-      '<strong style="display:block;font-size:14px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
-      '<span style="display:block;font-size:12px;line-height:1.5;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
-      (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:12px;line-height:1.5;color:#075b37;text-decoration:none">' + safe(email) + '</a>' : '') +
-      (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
-      '<a href="tel:+2250564551717" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
-      '</td><td style="padding:2px 0 2px 8px;vertical-align:middle">' + logo + '</td></tr></tbody></table>';
+    const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
+    const photoSource = currentProfile?.photo_url ? (profilePhotoPath(String(currentProfile.photo_url)) ? "cid:agricapital-profile-photo" : String(currentProfile.photo_url).trim()) : "";
+    const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;">' : "";
+    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
+    return '<table role="presentation" width="360" cellpadding="0" cellspacing="0" border="0" style="width:360px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
+      (photo ? '<td width="54" style="width:54px;padding:2px 7px 2px 0;vertical-align:middle;white-space:nowrap">' + photo + '</td>' : '') +
+      '<td style="padding:2px 7px;vertical-align:middle;overflow-wrap:anywhere">' +
+      '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
+      '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
+      (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:11px;line-height:1.4;color:#075b37;text-decoration:none;overflow-wrap:anywhere">' + safe(email) + '</a>' : '') +
+      (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
+      '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
+      '</td><td width="66" style="width:66px;padding:2px 0 2px 4px;vertical-align:middle;text-align:right;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
   const signatureInitializedProfileRef = useRef("");
@@ -310,7 +326,12 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!selectedMailbox) return;
     if (signatureMailboxInitializedRef.current === selectedMailbox.id) return;
     signatureMailboxInitializedRef.current = selectedMailbox.id;
-    setSignatureEmail(String(selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
+    setSignatureName(String(selectedMailbox.signature_name || profileMailName(currentProfile || {})));
+    const storedPosition = String(selectedMailbox.signature_position || (currentProfile as any)?.poste || (currentProfile as any)?.fonction || "Collaborateur AgriCapital");
+    const normalizedName = String(selectedMailbox.signature_name || profileMailName(currentProfile || {})).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
+    setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : storedPosition);
+    setSignaturePhone(String(selectedMailbox.signature_phone || (currentProfile as any)?.telephone || (currentProfile as any)?.telephone_mobile || (currentProfile as any)?.phone || ""));
+    setSignatureEmail(String(selectedMailbox.signature_email || selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
   }, [selectedMailbox?.id]);
 
   const refreshSignaturePhotoUrl = useCallback(async () => {
@@ -544,7 +565,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       .replace(/src=(["'])cid:agricapital-profile-photo\1/gi, 'src="cid:agricapital-profile-photo"')
       .replace(/src=(["'])[^"']*(?:\/photos-profils\/|photos-profils\/)[^"']*\1/gi, 'src="cid:agricapital-profile-photo"');
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
-    setBodyHtml(`<p></p>${quote}${signature}`);
+    setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p><p>------</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
   const editScheduled = (item: any) => {
@@ -609,7 +630,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!canManageMailboxes) { toast.error("Vous ne disposez pas de la permission de gérer les boîtes e-mail."); return; }
     setConnecting(true);
     try {
-      const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml: generatedSignature });
+      const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml: generatedSignature, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
       setConnectionPassword("");
       setMailboxes((current) => [result.mailbox, ...current.filter((m) => m.id !== result.mailbox.id)]);
       setMailboxId(result.mailbox.id);
@@ -627,8 +648,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!canManageSignatures) { toast.error("Vous ne disposez pas de la permission de modifier les signatures."); return; }
     if (!mailboxId) return;
     try {
-      await api("update-signature", { mailboxId, signatureHtml: nextSignatureHtml });
-      setMailboxes((current) => current.map((m) => m.id === mailboxId ? { ...m, signature_html: nextSignatureHtml } : m));
+      await api("update-signature", { mailboxId, signatureHtml: nextSignatureHtml, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
+      setMailboxes((current) => current.map((m) => m.id === mailboxId ? { ...m, signature_html: nextSignatureHtml, signature_name: signatureName, signature_position: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signature_phone: signaturePhone, signature_email: signatureEmail } : m));
       toast.success("Signature mise à jour.");
     } catch (error: any) { toast.error(error.message); }
   };
@@ -641,10 +662,26 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     promotions: messages.filter(item => classifyMail(item) === "promotions").length,
     urgent: messages.filter(item => classifyMail(item) === "urgent").length,
   }), [messages]);
+  const rememberEditorSelection = () => {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer)) editorSelectionRef.current = range.cloneRange();
+  };
   const runEditorCommand = (command: string, value?: string) => {
-    editorRef.current?.focus();
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+    const selection = window.getSelection();
+    const savedRange = editorSelectionRef.current;
+    if (savedRange && editor.contains(savedRange.commonAncestorContainer) && selection) {
+      selection.removeAllRanges();
+      selection.addRange(savedRange);
+    }
     document.execCommand(command, false, value);
-    setBodyHtml(editorRef.current?.innerHTML || "");
+    rememberEditorSelection();
+    setBodyHtml(editor.innerHTML);
   };
   const selectDraft = (draft: any) => {
     if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de modifier les brouillons."); return; }
@@ -725,7 +762,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const content = (
     <>
     <div data-workspace-ui="true" className="mail-workspace flex h-full w-full max-w-none min-h-0 min-w-0 flex-1 self-stretch flex-col gap-1 overflow-hidden bg-background p-1.5 sm:gap-2 sm:p-2">
-      <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 rounded-md border bg-card px-2 py-1.5">
+      <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 rounded-md border bg-card px-2 py-1.5">
         <div className="flex min-w-0 items-center gap-2">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); setTab("inbox"); }}>
             <SelectTrigger aria-label="Changer de boîte e-mail" title={selectedMailbox?.email_address || "Boîte e-mail"} className="h-8 w-8 min-w-0 rounded-full p-0 [&>svg]:hidden">{signaturePhotoUrl || currentProfile?.photo_url ? <img src={signaturePhotoUrl || currentProfile.photo_url} alt="" className="h-7 w-7 rounded-full object-cover"/> : <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AC</span>}</SelectTrigger>
@@ -733,7 +770,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </Select>}
           <span className="truncate text-sm font-medium">Messagerie</span>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1">
+          <div className="relative min-w-[120px] flex-1 basis-[150px]"><Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" /><Input className="h-8 pl-7 text-xs" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+          {tab === "inbox" && ([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="icon" className="h-8 w-8 shrink-0" variant={mailCategory === item.id ? "secondary" : "ghost"} title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "primary" ? <Inbox className="h-4 w-4"/> : item.id === "notifications" ? <Bell className="h-4 w-4"/> : item.id === "promotions" ? <Tag className="h-4 w-4"/> : <AlertCircle className="h-4 w-4"/>}</Button>)}
+          <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
           <Button type="button" size="sm" className="h-8 gap-1.5 px-2.5" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => mailboxes.length > 0 ? openCompose() : setConnectOpen(true)}>
             <PenSquare className="h-4 w-4"/><span className="hidden sm:inline">Nouveau mail</span>
           </Button>
@@ -774,10 +814,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <CardHeader className="shrink-0 border-b p-3">
             <div className="flex min-w-0 items-center justify-between gap-2">
               
-              <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                <div className="relative min-w-0 flex-1"><Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" /><Input className="h-7 min-h-0 pl-7 text-xs" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>{tab === "inbox" && ([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="icon" className="h-7 w-7 shrink-0 p-0" variant={mailCategory === item.id ? "secondary" : "ghost"} title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "primary" ? <Inbox className="h-3.5 w-3.5"/> : item.id === "notifications" ? <Bell className="h-3.5 w-3.5"/> : item.id === "promotions" ? <Tag className="h-3.5 w-3.5"/> : <AlertCircle className="h-3.5 w-3.5"/>}</Button>)}
+              <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
                 {folders.some((item) => item.path === folder && folderLabel(item) === "Corbeille") && tab === "inbox" && <Button size="icon" variant="destructive" title="Vider la corbeille" aria-label="Vider la corbeille" onClick={() => void emptyTrash()}><Trash2 className="h-4 w-4" /></Button>}
-                <Button size="icon" variant="outline" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
               </div>
             </div>
           </CardHeader>
@@ -841,7 +879,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et connecter la boîte</span></Button>
       </form></CardContent></Card></DialogContent></Dialog>
 
-      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
         {selectedMailbox && <div className="space-y-4">
           <div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p></div>
           <div className="space-y-1"><Label>Signature professionnelle</Label><p className="text-xs text-muted-foreground">Renseignez les informations ci-dessous. La signature est mise en forme automatiquement, sans code ni HTML.</p></div>
@@ -856,17 +894,15 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </div>
           <Button aria-label="Enregistrer la signature" onClick={() => void updateSignature()} disabled={!canManageSignatures}><Save className="h-4 w-4 sm:mr-2" /><span>Enregistrer la signature</span></Button>
         </div>}
-        <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => { setConnectionEmail(e.target.value); if (!selectedMailbox) setSignatureEmail(e.target.value); }} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><Button type="submit" disabled={connecting} aria-label="Tester et ajouter">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et ajouter</span></Button></form>
+        <div className="border-t pt-4"><Button type="button" variant="outline" onClick={() => { setSettingsOpen(false); setConnectOpen(true); }}><ShieldCheck className="mr-2 h-4 w-4" />Ajouter une autre boîte professionnelle</Button></div>
       </DialogContent></Dialog>
 
-      {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex items-center justify-between gap-2 border-b px-4 py-3"><p className="truncate text-sm font-semibold">{scheduledId ? "Modifier un message en attente" : draftId ? "Modifier le brouillon" : "Nouveau message"}</p><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
-        <div className="grid min-w-0 grid-cols-1 gap-1.5 md:grid-cols-[1.1fr_1fr_1fr_1.25fr]">
-          <RecipientField compact label="à" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" />
-          <RecipientField compact label="cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" />
-          <RecipientField compact label="cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Copie cachée" />
-          <div className="flex min-w-0 items-center gap-1 rounded-md border px-1.5"><Label className="w-9 shrink-0 text-[11px] text-muted-foreground">objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Objet du message" className="h-8 min-w-0 border-0 px-1 text-xs shadow-none focus-visible:ring-0" /></div>
-        </div>
+      {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex flex-col gap-2 border-b px-3 py-2 sm:flex-row sm:items-center"><div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-3"><RecipientField compact label="à" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" /><RecipientField compact label="cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" /><RecipientField compact label="cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Copie cachée" /></div><div className="flex shrink-0 justify-end gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
+        <div className="flex min-w-0 items-center gap-1 rounded-md border px-1.5"><Label className="w-9 shrink-0 text-[11px] text-muted-foreground">objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Objet du message" className="h-8 min-w-0 border-0 px-1 text-xs shadow-none focus-visible:ring-0" /></div>
         <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-t-lg border border-b-0 bg-muted/30 px-1 py-1 [scrollbar-width:none]">
+          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Annuler (Ctrl+Z)" onClick={() => runEditorCommand("undo")}><Undo2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Rétablir (Ctrl+Y)" onClick={() => runEditorCommand("redo")}><Redo2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Réinsérer la signature" onClick={() => { const editor = editorRef.current; if (!editor) return; editor.focus(); if (editor.innerHTML.includes("Logo AgriCapital") || editor.innerHTML.includes("agricapital-profile-photo")) { toast.info("La signature est déjà présente."); return; } document.execCommand("insertHTML", false, generatedSignature); setBodyHtml(editor.innerHTML); }}><Mail className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Gras" onClick={() => runEditorCommand("bold")}><Bold className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Italique" onClick={() => runEditorCommand("italic")}><Italic className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Souligné" onClick={() => runEditorCommand("underline")}><Underline className="h-4 w-4" /></Button>
@@ -879,7 +915,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un tableau" onClick={() => runEditorCommand("insertHTML", "<table><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>")}><Table2 className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un emoji" onClick={() => runEditorCommand("insertText", "🙂")}><Smile className="h-4 w-4" /></Button>
           <select aria-label="Style de paragraphe" title="Paragraphe" defaultValue="P" className="h-7 w-[82px] shrink-0 rounded border bg-background px-1 text-[11px]" onChange={(event) => runEditorCommand("formatBlock", event.target.value)}><option value="P">Paragraphe</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option><option value="BLOCKQUOTE">Citation</option></select>
         </div>
-        <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-64 rounded-b-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-primary" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+        <div ref={editorRef} contentEditable suppressContentEditableWarning onMouseUp={rememberEditorSelection} onKeyUp={rememberEditorSelection} onBlur={rememberEditorSelection} onInput={(e) => { setBodyHtml(e.currentTarget.innerHTML); rememberEditorSelection(); }} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) { window.requestAnimationFrame(() => { setBodyHtml(e.currentTarget?.innerHTML || editorRef.current?.innerHTML || ""); rememberEditorSelection(); }); } }} className="min-h-64 p-3 text-sm outline-none focus:ring-0" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length} pièce(s) jointe(s) · 10 Mo maximum</span></div>
         {storedAttachments.map((f: any, i: number) => <div key={"stored-" + i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.filename || "Pièce jointe"}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setStoredAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         {attachments.map((f, i) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded border p-2 text-xs">{droppedImagePreviews[attachmentKey(f)] && <img src={droppedImagePreviews[attachmentKey(f)]} alt={f.name} className="h-10 w-10 shrink-0 rounded object-cover"/>}<span className="min-w-0 flex-1 truncate">{f.name}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
