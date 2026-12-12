@@ -186,7 +186,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         failed++;
       }
     }
-    const direction = await forwardDirectionInbox(client, secret);\n    return res.status(200).json({ processed: sent + failed, sent, failed, direction });
+    const direction = await forwardDirectionInbox(client, secret);
+    return res.status(200).json({ processed: sent + failed, sent, failed, direction });
   } catch (error: any) {
     console.error("[api/mail-dispatch]", error);
     return res.status(500).json({ error: String(error?.message || "Erreur de traitement").slice(0, 400) });
