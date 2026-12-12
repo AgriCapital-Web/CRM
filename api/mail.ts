@@ -210,7 +210,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const requiredPermission: Record<string, string> = {
       status: "mail_professionnel.view", folders: "mail_professionnel.view",
       list: "mail_professionnel.view", read: "mail_professionnel.view",
-      "mark-read": "mail_professionnel.view", drafts: "mail_professionnel.view",
+      "mark-read": "mail_professionnel.view", flag: "mail_professionnel.view", drafts: "mail_professionnel.view",
       sent: "mail_professionnel.view", failed: "mail_professionnel.view",
       connect: "mail_professionnel.manage_mailboxes",
       "update-signature": "mail_professionnel.manage_signatures",
@@ -478,12 +478,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const folder = String(req.query.folder || "INBOX").replace(/[\r\n]/g, "").slice(0, 120);
       const lock = await imap.getMailboxLock(folder);
       try {
-        if (["move", "delete", "mark-read"].includes(action)) {
+        if (["move", "delete", "mark-read", "flag"].includes(action)) {
           const uid = Number(req.query.uid);
           if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
           if (action === "mark-read") {
             await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
             return res.status(200).json({ ok: true });
+          }
+          if (action === "flag") {
+            const flagged = body.flagged === true;
+            if (flagged) await imap.messageFlagsAdd(uid, ["\\Flagged"], { uid: true });
+            else await imap.messageFlagsRemove(uid, ["\\Flagged"], { uid: true });
+            return res.status(200).json({ ok: true, flagged });
           }
           const boxes = await imap.list({ listOnly: true });
           const trash = boxes.find((box: any) => box.specialUse === "\\Trash") || boxes.find((box: any) => /^(trash|corbeille|deleted items)$/i.test(String(box.name || box.path)));
