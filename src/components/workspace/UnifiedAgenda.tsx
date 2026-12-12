@@ -12,14 +12,14 @@ import { Switch } from "@/components/ui/switch";
 import { Bell, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, RefreshCw, Trash2, UserX, Video, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
-type MeetingItem = { id: string; title: string; description: string | null; agenda: string | null; starts_at: string; ends_at: string; status: string; provider: string; join_url: string | null; created_by_profile_id?: string };
+type MeetingItem = { id: string; title: string; description: string | null; agenda: string | null; starts_at: string; ends_at: string; status: string; provider: string; join_url: string | null; created_by_profile_id?: string; participants?: { profile_id: string; participant_role: string | null }[]; attachments?: { id: string; file_name: string; url?: string | null }[] };
 type Kind = "event" | "task" | "meeting" | "availability" | "payment";
 type Item = {
   id: string; rawId: string; kind: Kind; title: string; description: string | null; subtype: string;
   starts_at: string; ends_at: string; all_day: boolean; location: string | null; status: string;
   recurrence_rule?: string | null; owner?: string | null; assignee?: string | null; join_url?: string | null;
   source?: "workspace_event" | "workspace_task" | "workspace_availability" | "internal_meeting" | "payment";
-  meetingDescription?: string | null; visibility?: string | null; reminder_offset_minutes?: number | null;
+  meetingDescription?: string | null; visibility?: string | null; reminder_offset_minutes?: number | null; meetingParticipants?: MeetingItem["participants"]; meetingAttachments?: MeetingItem["attachments"];
 };
 type ViewMode = "day" | "week" | "month" | "list" | "quarter" | "semester" | "year";
 
@@ -193,7 +193,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       ...meetings.filter(m => m.status !== "cancelled").map(m => ({
         id: "m-" + m.id, rawId: m.id, kind: "meeting" as Kind, title: m.title, description: m.agenda || m.description, subtype: "meeting",
         starts_at: m.starts_at, ends_at: m.ends_at, all_day: false, location: null, status: m.status, join_url: m.join_url,
-        owner: m.created_by_profile_id, source: "internal_meeting" as const, meetingDescription: m.description,
+        owner: m.created_by_profile_id, source: "internal_meeting" as const, meetingDescription: m.description, meetingParticipants: m.participants || [], meetingAttachments: m.attachments || [],
       })),
     ];
     setRows(items);
@@ -618,6 +618,8 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
             {selected.location && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-muted-foreground" />{selected.location}</p>}
             {selected.join_url && <a className="flex items-center gap-2 text-primary underline" href={selected.join_url} target="_blank" rel="noreferrer"><Video className="h-4 w-4" />Rejoindre la réunion</a>}
             {selected.description && <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-2">{selected.description}</p>}
+            {selected.meetingParticipants && selected.meetingParticipants.length > 0 && <div className="space-y-1"><p className="text-xs font-semibold text-muted-foreground">Participants</p><div className="flex flex-wrap gap-1">{selected.meetingParticipants.map(person => <span key={person.profile_id} className="rounded-full bg-muted px-2 py-1 text-xs">{collaborators.find(item => item.id === person.profile_id)?.nom_complet || "Collaborateur"}{person.participant_role === "moderator" ? " · Co-hôte" : ""}</span>)}</div></div>}
+            {selected.meetingAttachments && selected.meetingAttachments.length > 0 && <div className="space-y-1"><p className="text-xs font-semibold text-muted-foreground">Documents</p>{selected.meetingAttachments.map(file => <a key={file.id} href={file.url || "#"} target="_blank" rel="noreferrer" className="block truncate text-xs text-primary underline">{file.file_name}</a>)}</div>}
             {selected.recurrence_rule && selected.recurrence_rule !== "none" && <p className="text-xs text-muted-foreground">{REPEATS.find(([v]) => v === selected.recurrence_rule)?.[1]}</p>}
           </div>
           <div className="flex flex-wrap justify-end gap-2 pt-2">
