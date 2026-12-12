@@ -588,7 +588,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             for (const candidate of candidates.slice(-40)) {
               try {
                 const dsnItem = await imap.fetchOne(Number(candidate.uid), { uid: true, source: true }, { uid: true });
-                if (!dsnItem || dsnItem === false) continue;
+                if (!dsnItem) continue;
                 const source = dsnItem.source;
                 if (!source) continue;
                 const raw = Buffer.isBuffer(source) ? source.toString("utf8") : String(source);
