@@ -210,7 +210,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const requiredPermission: Record<string, string> = {
       status: "mail_professionnel.view", folders: "mail_professionnel.view",
       list: "mail_professionnel.view", read: "mail_professionnel.view",
-      "mark-read": "mail_professionnel.view", drafts: "mail_professionnel.view",
+      "mark-read": "mail_professionnel.view", flag: "mail_professionnel.view", drafts: "mail_professionnel.view",
       sent: "mail_professionnel.view", failed: "mail_professionnel.view",
       connect: "mail_professionnel.manage_mailboxes",
       "update-signature": "mail_professionnel.manage_signatures",
@@ -391,7 +391,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
       const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
-      const subject = String(body.subject || "").trim().toLocaleUpperCase("fr-FR").slice(0, 500);
+      const subject = String(body.subject || "").trim().slice(0, 500);
       if (!to.length || !subject) return res.status(400).json({ error: "Un destinataire et un objet sont obligatoires." });
       const { data: row, error: lookupError } = await client.from("mail_scheduled_messages").select("id,send_at")
         .eq("id", String(body.id || "")).eq("owner_user_id", user.id).eq("status", "scheduled").gt("send_at", new Date().toISOString()).maybeSingle();
@@ -417,7 +417,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
       const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
       if (!to.length) return res.status(400).json({ error: "Ajoutez au moins un destinataire valide." });
-      const subject = String(body.subject || "").trim().toLocaleUpperCase("fr-FR").slice(0, 500);
+      const subject = String(body.subject || "").trim().slice(0, 500);
       if (!subject) return res.status(400).json({ error: "L'objet du message est obligatoire." });
       const html = sanitize(String(body.html || ""));
       const resolvedSignature = await resolveSignaturePhoto(client, user.id, html);
@@ -478,12 +478,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const folder = String(req.query.folder || "INBOX").replace(/[\r\n]/g, "").slice(0, 120);
       const lock = await imap.getMailboxLock(folder);
       try {
-        if (["move", "delete", "mark-read"].includes(action)) {
+        if (["move", "delete", "mark-read", "flag"].includes(action)) {
           const uid = Number(req.query.uid);
           if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
           if (action === "mark-read") {
             await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
             return res.status(200).json({ ok: true });
+          }
+          if (action === "flag") {
+            const flagged = body.flagged === true;
+            if (flagged) await imap.messageFlagsAdd(uid, ["\\Flagged"], { uid: true });
+            else await imap.messageFlagsRemove(uid, ["\\Flagged"], { uid: true });
+            return res.status(200).json({ ok: true, flagged });
           }
           const boxes = await imap.list({ listOnly: true });
           const trash = boxes.find((box: any) => box.specialUse === "\\Trash") || boxes.find((box: any) => /^(trash|corbeille|deleted items)$/i.test(String(box.name || box.path)));
