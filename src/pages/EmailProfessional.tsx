@@ -92,12 +92,12 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
 
   return <div className={compact ? "relative flex min-w-0 items-center gap-1 rounded-md border bg-background px-1.5 focus-within:ring-2 focus-within:ring-primary" : "relative space-y-1"}>
     <Label className={compact ? "w-7 shrink-0 text-[11px] lowercase text-muted-foreground" : "lowercase"}>{label.toLocaleLowerCase("fr-FR")}</Label>
-    <div className={\`flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 \${compact ? "min-h-8 py-0" : "min-h-10 gap-1.5 py-1.5"} focus-within:ring-2 focus-within:ring-primary\`}>
+    <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 ${compact ? "min-h-8 py-0" : "min-h-10 gap-1.5 py-1.5"} focus-within:ring-2 focus-within:ring-primary`}>
       {tokens.map((token, index) => {
         const address = addressOnly(token).toLocaleLowerCase("fr-FR");
         const contact = contacts.find(person => person.email?.toLocaleLowerCase("fr-FR") === address);
         const external = !address.endsWith("@agricapital.ci");
-        return <Badge key={address + index} variant="outline" onDoubleClick={() => startEdit(index)} title="Double-cliquez pour modifier cette adresse" className={\`max-w-full cursor-text \${contact && !external ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950" : ""}\`}>
+        return <Badge key={address + index} variant="outline" onDoubleClick={() => startEdit(index)} title="Double-cliquez pour modifier cette adresse" className={`max-w-full cursor-text ${contact && !external ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950" : ""}`}>
           <span className="max-w-[180px] truncate text-[11px] lowercase">{address}</span>
           {external && <span className="ml-1 whitespace-nowrap text-[9px] font-normal text-muted-foreground">externe</span>}
           <button type="button" aria-label={"Retirer " + address} className="ml-1 rounded-full" onClick={() => removeToken(index)}>×</button>
