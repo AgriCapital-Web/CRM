@@ -67,15 +67,18 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
     try {
       for (const uid of ordered) {
         const item = await imap.fetchOne(uid, { uid: true, source: true, internalDate: true }, { uid: true });
-        if (!item?.source) {
+        if (item === false || !item || !item.source) {
           await markDirectionUid(uid, "ignored");
           lastProcessedUid = uid; skipped++; continue;
         }
         const parsed = await simpleParser(item.source);
-        const sender = String(parsed.from?.text || "");
+        const addressText = (value: any) => (Array.isArray(value) ? value : value ? [value] : [])
+          .map((entry: any) => String(entry?.text || (entry?.value || []).map((part: any) => part?.address || "").filter(Boolean).join(", ")))
+          .filter(Boolean).join(", ");
+        const sender = addressText(parsed.from);
         const subject = String(parsed.subject || "(Sans objet)");
         const recipientText = [
-          parsed.to?.text || "", parsed.cc?.text || "", parsed.headers.get("delivered-to") || "",
+          addressText(parsed.to), addressText(parsed.cc), parsed.headers.get("delivered-to") || "",
           parsed.headers.get("x-original-to") || "", parsed.headers.get("envelope-to") || "",
           parsed.headers.get("resent-to") || "",
         ].join(" ").toLowerCase();
@@ -101,7 +104,7 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
         await transport.sendMail({
           from: { name: "Direction AgriCapital", address: mailbox.email_address },
           to: [members[0]], bcc: members.slice(1),
-          replyTo: parsed.replyTo?.text || sender || undefined,
+          replyTo: addressText(parsed.replyTo) || sender || undefined,
           subject: "[Transmis – Direction] " + subject,
           html: forwardedHtml,
           text: "Message transmis automatiquement par Direction AgriCapital.\n\nDe : " + sender + "\nÀ : " + recipientText + "\nObjet : " + subject + "\n\n" + String(parsed.text || ""),
