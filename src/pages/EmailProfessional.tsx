@@ -15,7 +15,7 @@ import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, C
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
-type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[] };
+type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[]; directionForwarded?: boolean };
 type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null; downloadUrl?: string | null };
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
@@ -163,6 +163,48 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
 const MAX_MAIL_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_MAIL_TOTAL_BYTES = 500 * 1024 * 1024;
 const formatMailFileSize = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+const LOCAL_MAIL_DRAFT_DB = "agricapital-mail-drafts";
+const LOCAL_MAIL_DRAFT_STORE = "drafts";
+const openLocalMailDraftDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
+  if (typeof indexedDB === "undefined") return reject(new Error("Le stockage local des brouillons n'est pas disponible."));
+  const request = indexedDB.open(LOCAL_MAIL_DRAFT_DB, 1);
+  request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(LOCAL_MAIL_DRAFT_STORE)) request.result.createObjectStore(LOCAL_MAIL_DRAFT_STORE, { keyPath: "id" }); };
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error || new Error("Ouverture du stockage local impossible."));
+});
+const saveLocalMailDraft = async (draft: any) => {
+  const db = await openLocalMailDraftDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(LOCAL_MAIL_DRAFT_STORE, "readwrite");
+    tx.objectStore(LOCAL_MAIL_DRAFT_STORE).put({ ...draft, localOnly: true, updated_at: new Date().toISOString() });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Enregistrement local impossible."));
+  });
+  db.close();
+};
+const listLocalMailDrafts = async (): Promise<any[]> => {
+  try {
+    const db = await openLocalMailDraftDb();
+    const rows = await new Promise<any[]>((resolve, reject) => {
+      const request = db.transaction(LOCAL_MAIL_DRAFT_STORE, "readonly").objectStore(LOCAL_MAIL_DRAFT_STORE).getAll();
+      request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return rows.sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+  } catch { return []; }
+};
+const deleteLocalMailDraft = async (id: string) => {
+  const db = await openLocalMailDraftDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(LOCAL_MAIL_DRAFT_STORE, "readwrite");
+    tx.objectStore(LOCAL_MAIL_DRAFT_STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Suppression locale impossible."));
+  });
+  db.close();
+};
+
 
 // Optimisation PNG sans perte : on ne remplace l’original que si le PNG ré-encodé
 // conserve les pixels et occupe réellement moins d’espace. Tous les autres formats
@@ -300,6 +342,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [storedAttachments, setStoredAttachments] = useState<any[]>([]);
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [localDraftId, setLocalDraftId] = useState<string | null>(null);
   const [scheduledId, setScheduledId] = useState<string | null>(null);
   const [directory, setDirectory] = useState<DirectoryContact[]>([]);
   const [connectionEmail, setConnectionEmail] = useState("");
@@ -323,7 +366,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
     const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
-    const photoSource = currentProfile?.photo_url ? (profilePhotoPath(String(currentProfile.photo_url)) ? "cid:agricapital-profile-photo" : String(currentProfile.photo_url).trim()) : "";
+    const photoSource = signaturePhotoUrl || (currentProfile?.photo_url && !profilePhotoPath(String(currentProfile.photo_url)) ? String(currentProfile.photo_url).trim() : currentProfile?.photo_url ? "cid:agricapital-profile-photo" : "");
     const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;">' : "";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
     return '<table role="presentation" width="360" cellpadding="0" cellspacing="0" border="0" style="width:360px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
@@ -335,7 +378,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
       '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
       '</td><td width="66" style="width:66px;padding:2px 0 2px 4px;vertical-align:middle;text-align:right;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
-  }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
+  }, [signatureName, signaturePosition, signaturePhone, signatureEmail, signaturePhotoUrl, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
   const signatureInitializedProfileRef = useRef("");
   useEffect(() => {
@@ -468,7 +511,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       const result = await api("folders", undefined, { mailboxId });
       setFolders(result.folders || []);
     } catch (error: any) { toast.error(error.message); }
-  }, [api, mailboxId]);
+  }, [api, mailboxId, localDraftId]);
 
   const loadInbox = useCallback(async () => {
     if (!mailboxId) return;
@@ -483,16 +526,42 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, [api, mailboxId, folder]);
 
   const loadQueues = useCallback(async () => {
+    let localDrafts = await listLocalMailDrafts();
+    setDrafts(localDrafts);
+    if (mailboxId && typeof navigator !== "undefined" && navigator.onLine && localDrafts.length) {
+      for (const draft of localDrafts) {
+        try {
+          const uploaded = Array.isArray(draft.localFiles) && draft.localFiles.length
+            ? await uploadFilesToStorage(draft.localFiles, mailboxId, draft.attachments || [])
+            : [];
+          const synced = await api("save-draft", {
+            mailboxId, to: (draft.to_addresses || []).join(", "), cc: (draft.cc_addresses || []).join(", "),
+            bcc: (draft.bcc_addresses || []).join(", "), subject: draft.subject || "", html: draft.html_body || "",
+            text: draft.text_body || "", attachments: [...(draft.attachments || []), ...uploaded],
+          });
+          if (localDraftId === draft.id) {
+            setDraftId(synced.draft?.id || null);
+            setLocalDraftId(null);
+            setAttachments([]);
+            setStoredAttachments([...(draft.attachments || []), ...uploaded]);
+          }
+          await deleteLocalMailDraft(draft.id);
+        } catch { /* Le brouillon local reste disponible et sera retenté à la prochaine reconnexion. */ }
+      }
+      localDrafts = await listLocalMailDrafts();
+      setDrafts(localDrafts);
+    }
     try {
       const [s, d, sent, failed] = await Promise.all([api("scheduled"), api("drafts"), api("sent"), api("failed")]);
       setScheduled(s.messages || []);
-      setDrafts(d.drafts || []);
+      setDrafts([...localDrafts, ...(d.drafts || [])]);
       setSentMessages(sent.messages || []);
       setFailedMessages(failed.messages || []);
     } catch (error: any) { toast.error(error.message); }
-  }, [api]);
+  }, [api, mailboxId]);
 
   useEffect(() => { void loadStatus(); }, [loadStatus]);
+  useEffect(() => { const handleOnline = () => { void loadQueues(); }; window.addEventListener("online", handleOnline); return () => window.removeEventListener("online", handleOnline); }, [loadQueues]);
   useEffect(() => { openMessageRequestRef.current += 1; setMessageDetail(null); setSentDetail(null); setDetailLoading(false); setSelectedUid(null); }, [mailboxId, folder, tab]);
   useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
 
@@ -541,6 +610,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         const name = String(person.nom_complet || [person.prenoms, person.nom].filter(Boolean).join(" ") || email).trim();
         unique.set(email, { id: String(person.id || email), nom_complet: name, prenoms: person.prenoms || null, nom: person.nom || null, email, poste: person.poste || null });
       }
+      unique.set("direction@agricapital.ci", { id: "distribution-direction", nom_complet: "Direction AgriCapital", prenoms: "Direction", nom: "AgriCapital", email: "direction@agricapital.ci", poste: "Distribution interne" });
       setDirectory(Array.from(unique.values()));
       for (const result of [collaborators, profiles, clients, leads, prospects, landowners]) {
         if (result.error) console.warn("Annuaire de messagerie partiellement disponible", { code: result.error.code });
@@ -575,9 +645,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   const openCompose = async (reply?: MailDetail, mode: "reply" | "all" | "forward" = "reply") => {
-    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission d’envoyer des e-mails."); return; }
-    try { await refreshSignaturePhotoUrl(); } catch { /* L'envoi utilisera le CID et la photo récupérée côté serveur. */ }
-    setDraftId(null); setScheduledId(null);
+    if (!canViewMail) { toast.error("Vous ne disposez pas de la permission de consulter la messagerie."); return; }
+    let refreshedPhotoUrl = "";
+    try { refreshedPhotoUrl = await refreshSignaturePhotoUrl(); } catch { /* L'API retentera la récupération de la photo au moment de l'envoi. */ }
+    setDraftId(null); setLocalDraftId(null); setScheduledId(null);
     const ownAddress = selectedMailbox?.email_address?.toLowerCase();
     setTo(reply && mode !== "forward" ? reply.from : "");
     setCc(reply && mode === "all" ? [reply.to, reply.cc].filter(Boolean).join(", ").split(/[;,]/).map((v: string) => v.trim()).filter(v => v && !v.toLowerCase().includes(ownAddress || "\u0000")).join(", ") : "");
@@ -587,16 +658,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     // Conserver un CID stable dans le HTML envoyé : les URL signées du bucket privé
     // expirent et les data: URI sont supprimées par le sanitiseur HTML.
     // L'API mail télécharge la photo du profil authentifié et joint l'image en inline.
-    const signature = generatedSignature
-      .replace(/src=(["'])cid:agricapital-profile-photo\1/gi, 'src="cid:agricapital-profile-photo"')
-      .replace(/src=(["'])[^"']*(?:\/photos-profils\/|photos-profils\/)[^"']*\1/gi, 'src="cid:agricapital-profile-photo"');
+    const signature = refreshedPhotoUrl
+      ? generatedSignature.replace(/src=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["']/gi, 'src="' + escapeHtml(refreshedPhotoUrl) + '"')
+      : generatedSignature.replace(/<td[^>]*>\s*<img[^>]*alt=["'][^"']*["'][^>]*>\s*<\/td>/gi, "");
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p><p>------</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
   const editScheduled = (item: any) => {
     if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de modifier les messages."); return; }
-    setScheduledId(item.id); setDraftId(null);
+    setScheduledId(item.id); setDraftId(null); setLocalDraftId(null);
     setTo((item.to_addresses || []).join(", ")); setCc((item.cc_addresses || []).join(", "));
     setBcc((item.bcc_addresses || []).join(", ")); setSubject(item.subject || "");
     setBodyHtml(item.html_body || ""); setAttachments([]); setStoredAttachments(item.attachments || []); setSendAt("");
@@ -605,26 +676,60 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   const saveDraft = async () => {
-    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de gérer les brouillons."); return; }
-    if (!mailboxId) return;
     setSavingDraft(true);
+    const snapshot = {
+      id: localDraftId || "local-" + Date.now(), mailbox_id: mailboxId || null,
+      to_addresses: to.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean),
+      cc_addresses: cc.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean),
+      bcc_addresses: bcc.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean),
+      subject, html_body: bodyHtml, text_body: editorRef.current?.innerText || "",
+      attachments: storedAttachments, localFiles: attachments,
+    };
     try {
-      const uploaded = await uploadFilesToStorage(attachments, mailboxId, storedAttachments);
+      let uploaded: any[] = [];
+      if (attachments.length && mailboxId) {
+        try { uploaded = await uploadFilesToStorage(attachments, mailboxId, storedAttachments); }
+        catch {
+          await saveLocalMailDraft(snapshot);
+          setLocalDraftId(snapshot.id);
+          setDrafts(current => [snapshot, ...current.filter(d => d.id !== snapshot.id)]);
+          toast.success("Brouillon conservé sur cet appareil. Les pièces jointes seront synchronisées dès que possible.");
+          return;
+        }
+      }
+      if (attachments.length && !mailboxId) {
+        await saveLocalMailDraft(snapshot);
+        setLocalDraftId(snapshot.id);
+        setDrafts(current => [snapshot, ...current.filter(d => d.id !== snapshot.id)]);
+        toast.success("Brouillon conservé sur cet appareil. Connectez une boîte pour synchroniser les pièces jointes.");
+        return;
+      }
       if (scheduledId) {
         await api("cancel-scheduled", { id: scheduledId });
         setScheduledId(null);
       }
       const result = await api("save-draft", {
-        id: draftId || undefined, mailboxId, to, cc, bcc, subject, html: bodyHtml,
+        id: draftId || undefined, mailboxId: mailboxId || null, to, cc, bcc, subject, html: bodyHtml,
         text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...uploaded],
       });
+      if (localDraftId) await deleteLocalMailDraft(localDraftId);
+      setLocalDraftId(null);
       setDraftId(result.draft?.id || draftId);
       setAttachments([]);
       setStoredAttachments([...storedAttachments, ...uploaded]);
       toast.success("Brouillon enregistré.");
       await loadQueues();
-    } catch (error: any) { toast.error(error.message); }
-    finally { setSavingDraft(false); }
+    } catch (error: any) {
+      try {
+        await saveLocalMailDraft(snapshot);
+        setLocalDraftId(snapshot.id);
+        setDraftId(null);
+        setDrafts(current => [snapshot, ...current.filter(d => d.id !== snapshot.id)]);
+        toast.success("Brouillon sauvegardé localement. Il sera synchronisé lorsque la connexion sera rétablie.");
+      } catch {
+        toast.error("Impossible de conserver le brouillon sur cet appareil : " + (error?.message || "erreur inconnue"));
+      }
+    } finally { setSavingDraft(false); }
   };
 
   const sendMail = async () => {
@@ -645,6 +750,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         toast.success("Message placé en attente. Vous pouvez l’annuler pendant cinq minutes.");
       }
       if (draftId) { await api("delete-draft", { id: draftId }); setDraftId(null); }
+      if (localDraftId) { await deleteLocalMailDraft(localDraftId); setLocalDraftId(null); }
       setScheduledId(null); setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setStoredAttachments([]); setSendAt("");
       await loadQueues();
     } catch (error: any) { toast.error(error.message); }
@@ -709,14 +815,22 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     rememberEditorSelection();
     setBodyHtml(editor.innerHTML);
   };
-  const selectDraft = (draft: any) => {
-    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de modifier les brouillons."); return; }
+  const selectDraft = async (draft: any) => {
+    let freshPhotoUrl = signaturePhotoUrl;
+    if (String(draft.html_body || "").includes("photos-profils") || String(draft.html_body || "").includes("cid:agricapital-profile-photo")) {
+      try { freshPhotoUrl = await refreshSignaturePhotoUrl(); } catch { freshPhotoUrl = ""; }
+    }
     setScheduledId(null);
-    setDraftId(draft.id);
+    setDraftId(draft.localOnly ? null : draft.id);
+    setLocalDraftId(draft.localOnly ? draft.id : null);
     if (draft.mailbox_id) setMailboxId(draft.mailbox_id);
     setTo((draft.to_addresses || []).join(", ")); setCc((draft.cc_addresses || []).join(", "));
     setBcc((draft.bcc_addresses || []).join(", ")); setSubject(draft.subject || "");
-    setBodyHtml(draft.html_body || ""); setAttachments([]); setStoredAttachments(draft.attachments || []);
+    const savedHtml = String(draft.html_body || "");
+    const editorHtml = freshPhotoUrl ? savedHtml.replace(/src=(["'])(?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)\1/gi, 'src="' + freshPhotoUrl + '"') : savedHtml.replace(/<td[^>]*>\s*<img[^>]*alt=["'][^"']*["'][^>]*>\s*<\/td>/gi, "");
+    setBodyHtml(editorHtml);
+    setAttachments(Array.isArray(draft.localFiles) ? draft.localFiles : []);
+    setStoredAttachments(draft.attachments || []);
     setComposeOpen(true);
   };
   const cancelScheduled = async (id: string) => {
@@ -851,7 +965,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               : tab === "scheduled" ? <div className="divide-y">{scheduled.map((item) => <div key={item.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words font-semibold">{item.subject || "(Sans objet)"}</p><p className="truncate text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")} · {formatDate(item.send_at)}</p><Badge variant="outline">En attente d’envoi</Badge></div><div className="flex shrink-0 gap-1"><Button size="icon" variant="outline" title="Modifier" aria-label="Modifier" onClick={() => editScheduled(item)}><PenSquare className="h-4 w-4" /></Button><Button size="icon" variant="ghost" title="Annuler" aria-label="Annuler" onClick={() => void cancelScheduled(item.id)}><X className="h-4 w-4" /></Button></div></div>)}{!scheduled.length && <p className="p-5 text-sm text-muted-foreground">Aucun message en attente.</p>}</div>
               : tab === "sent" ? <div className="divide-y">{sentMessages.filter(item => [item.subject, ...(item.to_addresses || []), ...(item.cc_addresses || []), ...(item.bcc_addresses || [])].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button key={item.id} className="flex w-full min-w-0 items-center justify-between gap-3 p-3 text-left hover:bg-muted/50" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")}{item.cc_addresses?.length ? " · Cc : " + item.cc_addresses.join(", ") : ""}</span></span><span className="shrink-0 text-right"><span className="block text-[10px] text-muted-foreground">{formatDate(item.sent_at)}</span><Badge variant="outline">Transmis</Badge></span></button>)}{!sentMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun message envoyé depuis le CRM.</p>}</div>
               : tab === "failed" ? <div className="divide-y">{failedMessages.filter(item => [item.subject, ...(item.to_addresses || []), item.error_message || ""].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <div key={item.id} className="flex min-w-0 items-center gap-2 p-3"><button className="min-w-0 flex-1 text-left" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{(item.to_addresses || []).join(", ")} · {item.error_message || "Échec d’envoi"}</span></button><Button size="icon" variant="outline" title="Relancer" aria-label="Relancer" onClick={() => void retryMessage(item)}><Send className="h-4 w-4" /></Button></div>)}{!failedMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun échec d’envoi.</p>}</div>
-              : <div className="divide-y">{visibleMessages.map((m) => <div key={m.uid} className={`flex min-w-0 items-center gap-1 border-b px-2 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><button type="button" onClick={() => void openMessage(m)} className="min-w-0 flex-1 p-2 text-left transition-colors hover:bg-muted/50"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{senderDisplayName(m.from)}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className="truncate text-sm font-semibold">{m.subject}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer l’épingle" : "Épingler le message"} aria-label={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer l’épingle" : "Épingler le message"} onClick={() => void toggleMessagePin(m)}><Pin className={`h-4 w-4 ${(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button></div>)}{!visibleMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie."}</p>}</div>}
+              : <div className="divide-y">{visibleMessages.map((m) => <div key={m.uid} className={`flex min-w-0 items-center gap-1 border-b px-2 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><button type="button" onClick={() => void openMessage(m)} className="min-w-0 flex-1 p-2 text-left transition-colors hover:bg-muted/50"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{senderDisplayName(m.from)}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className="flex min-w-0 items-center gap-2 truncate text-sm font-semibold">{m.subject}{m.directionForwarded && <Badge variant="outline" className="shrink-0 border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">Transmis</Badge>}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer l’épingle" : "Épingler le message"} aria-label={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer l’épingle" : "Épingler le message"} onClick={() => void toggleMessagePin(m)}><Pin className={`h-4 w-4 ${(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button></div>)}{!visibleMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie."}</p>}</div>}
           </CardContent>
         </Card>}
 
@@ -945,7 +1059,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length + storedAttachments.length} pièce(s) jointe(s) · {formatMailFileSize(attachments.reduce((sum, file) => sum + file.size, 0) + storedAttachments.reduce((sum, file) => sum + Number(file.size || 0), 0))} · 50 Mo par fichier actuellement · 500 Mo cumulés</span></div>
         {storedAttachments.map((f: any, i: number) => <div key={"stored-" + i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.filename || "Pièce jointe"} · {formatMailFileSize(Number(f.size || 0))}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setStoredAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         {attachments.map((f, i) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded border p-2 text-xs">{droppedImagePreviews[attachmentKey(f)] && <img src={droppedImagePreviews[attachmentKey(f)]} alt={f.name} className="h-10 w-10 shrink-0 rounded object-cover"/>}<span className="min-w-0 flex-1 truncate">{f.name} · {formatMailFileSize(f.size)}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" aria-label="Enregistrer le brouillon" onClick={() => void saveDraft()} disabled={savingDraft}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillon</span></Button><Button type="button" aria-label={scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer"} onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : sendAt ? <CalendarClock className="h-4 w-4 sm:mr-2" /> : <Send className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer · 5 min"}</span></Button></div></div>
+        <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" aria-label="Enregistrer le brouillon" onClick={() => void saveDraft()} disabled={savingDraft}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillon</span></Button><Button type="button" aria-label={scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer"} onClick={() => void sendMail()} disabled={savingDraft || !canSendMail || !mailboxId || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : sendAt ? <CalendarClock className="h-4 w-4 sm:mr-2" /> : <Send className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer · 5 min"}</span></Button></div></div>
       </div>}</div>}
     </>);
   if (!canViewMail) return embedded ? <Card><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card> : <MainLayout><Card className="m-6"><CardHeader><CardTitle>Accès restreint</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">La permission de consulter Mail professionnel n’est pas accordée à votre compte.</CardContent></Card></MainLayout>;

@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
+import { ImapFlow } from "imapflow";
+import { simpleParser } from "mailparser";
 import { sanitizeMailHtml } from "./sanitize-mail-html.js";
 import { createDecipheriv } from "node:crypto";
 
@@ -17,6 +19,109 @@ const decrypt = (row: any) => {
   return Buffer.concat([decipher.update(Buffer.from(row.password_ciphertext, "base64")), decipher.final()]).toString("utf8");
 };
 const safeHtml = (html: string) => sanitizeMailHtml(html);
+const escapeHtml = (value: string) => value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const forwardDirectionInbox = async (client: any, secret: string) => {
+  const { data, error } = await client.rpc("mail_claim_direction_forward_mailbox", { p_secret: secret })
+    .abortSignal(AbortSignal.timeout(10_000));
+  if (error) throw error;
+  const mailbox = Array.isArray(data) ? data[0] : null;
+  if (!mailbox) return { checked: 0, forwarded: 0, skipped: 0 };
+  let imap: ImapFlow | null = null;
+  let lock: any = null;
+  try {
+    const password = decrypt(mailbox);
+    const hosts = Array.from(new Set([mailbox.imap_host, "mail.agricapital.ci", process.env.MAIL_CONNECT_HOST || "91.204.209.51"].filter(Boolean)));
+    let lastConnectionError: any = null;
+    for (const host of hosts) {
+      const candidate = new ImapFlow({
+        host, port: Number(mailbox.imap_port || 993), secure: true,
+        auth: { user: mailbox.email_address, pass: password }, logger: false,
+        connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000,
+        tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci", minVersion: "TLSv1.2" },
+      });
+      try { await candidate.connect(); imap = candidate; break; }
+      catch (error: any) { lastConnectionError = error; try { candidate.close(); } catch { /* continue with alternate host */ } }
+    }
+    if (!imap) throw lastConnectionError || new Error("Connexion IMAP Direction impossible.");
+    lock = await imap.getMailboxLock("INBOX");
+    const startUid = Math.max(1, Number(mailbox.last_uid || 0) + 1);
+    const uids = await imap.search({ uid: String(startUid) + ":*" }, { uid: true });
+    const ordered = (Array.isArray(uids) ? uids : []).map(Number).filter(uid => Number.isInteger(uid) && uid >= startUid).sort((a,b)=>a-b).slice(0, 20);
+    const members = Array.from(new Set((mailbox.member_emails || []).map((value: any) => String(value).trim().toLowerCase()).filter((value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))));
+    const alias = String(mailbox.alias_email || "direction@agricapital.ci").toLowerCase();
+    const markDirectionUid = async (uid: number, status: string, subject = "", sender = "", advance = true) => {
+      const { error: markError } = await client.rpc("mail_direction_forward_mark", {
+        p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: status,
+        p_subject: subject, p_sender: sender, p_advance: advance,
+      });
+      if (markError) throw markError;
+    };
+
+    let forwarded = 0, skipped = 0, lastProcessedUid = Number(mailbox.last_uid || 0);
+    const transport = nodemailer.createTransport({
+      host: process.env.MAIL_CONNECT_HOST || "91.204.209.51", port: Number(mailbox.smtp_port || 465), secure: Boolean(mailbox.smtp_secure),
+      requireTLS: Number(mailbox.smtp_port) === 587, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 25000,
+      auth: { user: mailbox.email_address, pass: password },
+      tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci", minVersion: "TLSv1.2" },
+    });
+    try {
+      for (const uid of ordered) {
+        const item = await imap.fetchOne(uid, { uid: true, source: true, internalDate: true }, { uid: true });
+        if (!item?.source) {
+          await markDirectionUid(uid, "ignored");
+          lastProcessedUid = uid; skipped++; continue;
+        }
+        const parsed = await simpleParser(item.source);
+        const sender = String(parsed.from?.text || "");
+        const subject = String(parsed.subject || "(Sans objet)");
+        const recipientText = [
+          parsed.to?.text || "", parsed.cc?.text || "", parsed.headers.get("delivered-to") || "",
+          parsed.headers.get("x-original-to") || "", parsed.headers.get("envelope-to") || "",
+          parsed.headers.get("resent-to") || "",
+        ].join(" ").toLowerCase();
+        const receivedAt = item.internalDate ? new Date(item.internalDate) : parsed.date ? new Date(parsed.date) : new Date();
+        if (receivedAt < new Date(mailbox.enabled_at) || !recipientText.includes(alias)) {
+          await markDirectionUid(uid, "ignored", subject, sender);
+          lastProcessedUid = uid; skipped++; continue;
+        }
+        if (!members.length) throw new Error("La liste des destinataires de Direction est vide.");
+        const originalHtml = typeof parsed.html === "string" ? parsed.html : parsed.textAsHtml || "<pre>" + escapeHtml(String(parsed.text || "")) + "</pre>";
+        const forwardedHtml = safeHtml(
+          '<div style="font-family:Arial,sans-serif"><p><strong>Message transmis automatiquement par Direction AgriCapital.</strong></p><hr>' +
+          '<p><strong>De :</strong> ' + escapeHtml(sender) + '<br><strong>À :</strong> ' + escapeHtml(recipientText) +
+          '<br><strong>Date :</strong> ' + escapeHtml(receivedAt.toLocaleString("fr-FR")) +
+          '<br><strong>Objet :</strong> ' + escapeHtml(subject) + '</p><hr>' + originalHtml + '</div>'
+        );
+        const forwardedAttachments = (parsed.attachments || []).map((attachment: any) => ({
+          filename: String(attachment.filename || "piece-jointe").replace(/[\r\n]/g,"").slice(0,180),
+          content: attachment.content,
+          contentType: attachment.contentType || "application/octet-stream",
+          ...(attachment.contentId ? { cid: String(attachment.contentId).replace(/[<>]/g,""), contentDisposition: "inline" } : {}),
+        }));
+        await transport.sendMail({
+          from: { name: "Direction AgriCapital", address: mailbox.email_address },
+          to: [members[0]], bcc: members.slice(1),
+          replyTo: parsed.replyTo?.text || sender || undefined,
+          subject: "[Transmis – Direction] " + subject,
+          html: forwardedHtml,
+          text: "Message transmis automatiquement par Direction AgriCapital.\n\nDe : " + sender + "\nÀ : " + recipientText + "\nObjet : " + subject + "\n\n" + String(parsed.text || ""),
+          attachments: forwardedAttachments,
+        });
+        await markDirectionUid(uid, "forwarded", subject, sender);
+        lastProcessedUid = uid; forwarded++;
+      }
+    } finally { transport.close(); }
+    return { checked: ordered.length, forwarded, skipped, lastUid: lastProcessedUid };
+  } catch (error: any) {
+    console.error("[api/mail-dispatch] Direction forwarding failed", String(error?.message || error).slice(0,500));
+    return { error: String(error?.message || error).slice(0,300) };
+  } finally {
+    if (lock) lock.release();
+    if (imap) { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch { /* close best-effort */ } } }
+    try { await client.rpc("mail_direction_forward_release", { p_secret: secret, p_mailbox_id: mailbox.id }); } catch { /* Libérer le verrou au prochain cycle si la base est momentanément indisponible. */ }
+  }
+};
+
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -89,7 +194,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         failed++;
       }
     }
-    return res.status(200).json({ processed: sent + failed, sent, failed });
+    const direction = await forwardDirectionInbox(client, secret);
+    return res.status(200).json({ processed: sent + failed, sent, failed, direction });
   } catch (error: any) {
     console.error("[api/mail-dispatch]", error);
     return res.status(500).json({ error: String(error?.message || "Erreur de traitement").slice(0, 400) });
