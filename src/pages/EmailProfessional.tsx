@@ -648,26 +648,60 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   const saveDraft = async () => {
-    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de gérer les brouillons."); return; }
-    if (!mailboxId) return;
     setSavingDraft(true);
+    const snapshot = {
+      id: localDraftId || "local-" + Date.now(), mailbox_id: mailboxId || null,
+      to_addresses: to.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean),
+      cc_addresses: cc.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean),
+      bcc_addresses: bcc.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean),
+      subject, html_body: bodyHtml, text_body: editorRef.current?.innerText || "",
+      attachments: storedAttachments, localFiles: attachments,
+    };
     try {
-      const uploaded = await uploadFilesToStorage(attachments, mailboxId, storedAttachments);
+      let uploaded: any[] = [];
+      if (attachments.length && mailboxId) {
+        try { uploaded = await uploadFilesToStorage(attachments, mailboxId, storedAttachments); }
+        catch {
+          await saveLocalMailDraft(snapshot);
+          setLocalDraftId(snapshot.id);
+          setDrafts(current => [snapshot, ...current.filter(d => d.id !== snapshot.id)]);
+          toast.success("Brouillon conservé sur cet appareil. Les pièces jointes seront synchronisées dès que possible.");
+          return;
+        }
+      }
+      if (attachments.length && !mailboxId) {
+        await saveLocalMailDraft(snapshot);
+        setLocalDraftId(snapshot.id);
+        setDrafts(current => [snapshot, ...current.filter(d => d.id !== snapshot.id)]);
+        toast.success("Brouillon conservé sur cet appareil. Connectez une boîte pour synchroniser les pièces jointes.");
+        return;
+      }
       if (scheduledId) {
         await api("cancel-scheduled", { id: scheduledId });
         setScheduledId(null);
       }
       const result = await api("save-draft", {
-        id: draftId || undefined, mailboxId, to, cc, bcc, subject, html: bodyHtml,
+        id: draftId || undefined, mailboxId: mailboxId || null, to, cc, bcc, subject, html: bodyHtml,
         text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...uploaded],
       });
+      if (localDraftId) await deleteLocalMailDraft(localDraftId);
+      setLocalDraftId(null);
       setDraftId(result.draft?.id || draftId);
       setAttachments([]);
       setStoredAttachments([...storedAttachments, ...uploaded]);
       toast.success("Brouillon enregistré.");
       await loadQueues();
-    } catch (error: any) { toast.error(error.message); }
-    finally { setSavingDraft(false); }
+    } catch (error: any) {
+      try {
+        await saveLocalMailDraft(snapshot);
+        setLocalDraftId(snapshot.id);
+        setDraftId(null);
+        setDrafts(current => [snapshot, ...current.filter(d => d.id !== snapshot.id)]);
+        toast.success("Brouillon sauvegardé localement. Il sera synchronisé lorsque la connexion sera rétablie.");
+      } catch {
+        toast.error("Impossible de conserver le brouillon sur cet appareil : " + (error?.message || "erreur inconnue"));
+      }
+    } finally { setSavingDraft(false); }
   };
 
   const sendMail = async () => {
@@ -753,13 +787,17 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setBodyHtml(editor.innerHTML);
   };
   const selectDraft = (draft: any) => {
-    if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de modifier les brouillons."); return; }
     setScheduledId(null);
-    setDraftId(draft.id);
+    setDraftId(draft.localOnly ? null : draft.id);
+    setLocalDraftId(draft.localOnly ? draft.id : null);
     if (draft.mailbox_id) setMailboxId(draft.mailbox_id);
     setTo((draft.to_addresses || []).join(", ")); setCc((draft.cc_addresses || []).join(", "));
     setBcc((draft.bcc_addresses || []).join(", ")); setSubject(draft.subject || "");
-    setBodyHtml(draft.html_body || ""); setAttachments([]); setStoredAttachments(draft.attachments || []);
+    const savedHtml = String(draft.html_body || "");
+    const editorHtml = signaturePhotoUrl ? savedHtml.replace(/src=(["'])(?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)\1/gi, 'src="' + signaturePhotoUrl + '"') : savedHtml;
+    setBodyHtml(editorHtml);
+    setAttachments(Array.isArray(draft.localFiles) ? draft.localFiles : []);
+    setStoredAttachments(draft.attachments || []);
     setComposeOpen(true);
   };
   const cancelScheduled = async (id: string) => {
