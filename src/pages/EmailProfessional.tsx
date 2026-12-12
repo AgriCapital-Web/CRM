@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import MailMessageBody from "@/components/workspace/MailMessageBody";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -84,7 +84,7 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
     setEditingIndex(index);
     setDraft(addressOnly(tokens[index]).toLocaleLowerCase("fr-FR"));
   };
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
     if (event.key === "Enter" || event.key === "," || (event.key === " " && isValidAddress(draft.trim()))) {
       event.preventDefault();
       if (draft.trim() && !commit(matches[0]?.email && !isValidAddress(draft.trim()) ? matches[0].email : draft, replaceIndex)) {
@@ -97,7 +97,7 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
       removeToken(tokens.length - 1);
     }
   };
-  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
     const pasted = event.clipboardData.getData("text");
     if (/[;,\\n]/.test(pasted)) {
       event.preventDefault();
