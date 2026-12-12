@@ -391,7 +391,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
       const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
-      const subject = String(body.subject || "").trim().toLocaleUpperCase("fr-FR").slice(0, 500);
+      const subject = String(body.subject || "").trim().slice(0, 500);
       if (!to.length || !subject) return res.status(400).json({ error: "Un destinataire et un objet sont obligatoires." });
       const { data: row, error: lookupError } = await client.from("mail_scheduled_messages").select("id,send_at")
         .eq("id", String(body.id || "")).eq("owner_user_id", user.id).eq("status", "scheduled").gt("send_at", new Date().toISOString()).maybeSingle();
