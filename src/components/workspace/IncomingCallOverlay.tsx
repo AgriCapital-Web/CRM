@@ -39,6 +39,28 @@ export default function IncomingCallOverlay() {
     return () => { window.removeEventListener("agricapital:incoming-call", onCall); window.removeEventListener("pointerdown", unlockAudio); window.removeEventListener("touchstart", unlockAudio); window.removeEventListener("keydown", unlockAudio); void audioContextRef.current?.close().catch(() => undefined); audioContextRef.current = null; };
   }, []);
 
+  // Écoute les notifications ciblées du collaborateur, pas toute la table des messages.
+  // Cela évite d'ouvrir un abonnement Realtime global à chaque utilisateur du CRM.
+  useEffect(() => {
+    const userId = (profile as any)?.user_id;
+    if (!userId) return;
+    const channel = supabase.channel("agricapital-incoming-call-notifications:" + userId)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (payload: any) => {
+        const row = payload.new || {};
+        if (row.type !== "internal_call_incoming") return;
+        const data = row.data || {};
+        const roomId = data.call_room_id;
+        if (!roomId || handled.current.has(roomId)) return;
+        const callerName = data.caller_name || String(row.title || "").replace(/^.*Appel (?:audio|vidéo) de /i, "") || "Collaborateur";
+        window.dispatchEvent(new CustomEvent("agricapital:incoming-call", { detail: {
+          roomId, conversationId: data.conversation_id,
+          callType: data.call_type === "video" ? "video" : "audio",
+          callerName
+        }}));
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [profile?.user_id]);
+
   useEffect(() => {
     if (!call) return;
     const channel = supabase.channel("agricapital-meeting:" + call.roomId, { config: { broadcast: { self: false } } });
@@ -46,19 +68,27 @@ export default function IncomingCallOverlay() {
     channel.on("broadcast", { event: "signal" }, ({ payload }: any) => {
       if (payload?.kind === "cancel" || payload?.kind === "reject" || payload?.kind === "hangup") setCall(null);
     }).subscribe();
-    const ring = () => {
+    const ring = async () => {
       try {
-        const ctx = audioContextRef.current;
-        if (ctx?.state === "running") {
-          [0, 0.4].forEach(offset => {
-            const o = ctx.createOscillator(); const g = ctx.createGain();
-            o.type = "sine"; o.frequency.value = offset ? 480 : 440; g.gain.value = 0.12;
-            o.connect(g); g.connect(ctx.destination);
-            o.start(ctx.currentTime + offset); o.stop(ctx.currentTime + offset + 0.35);
+        const ctx = audioContextRef.current || new AudioContext();
+        audioContextRef.current = ctx;
+        if (ctx.state === "suspended") await ctx.resume();
+        if (ctx.state === "running") {
+          [0, 0.42].forEach(offset => {
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+            oscillator.type = "square";
+            oscillator.frequency.setValueAtTime(offset ? 620 : 480, ctx.currentTime + offset);
+            gain.gain.setValueAtTime(0.0001, ctx.currentTime + offset);
+            gain.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + offset + 0.04);
+            gain.gain.setValueAtTime(0.2, ctx.currentTime + offset + 0.22);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + offset + 0.34);
+            oscillator.connect(gain); gain.connect(ctx.destination);
+            oscillator.start(ctx.currentTime + offset); oscillator.stop(ctx.currentTime + offset + 0.36);
           });
         }
-      } catch { /* Le navigateur peut bloquer le son en arrière-plan. */ }
-      navigator.vibrate?.([400, 200, 400]);
+      } catch { /* Le navigateur peut bloquer l'audio ; la vibration reste active. */ }
+      navigator.vibrate?.([500, 180, 500, 180, 500]);
     };
     ring();
     const interval = window.setInterval(ring, 2000);
@@ -68,7 +98,7 @@ export default function IncomingCallOverlay() {
     const timeout = window.setTimeout(() => {
       void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profile?.id || "callee", kind: "reject" } });
       setCall(null);
-    }, 45000);
+    }, 90000);
     return () => { window.clearInterval(interval); window.clearTimeout(timeout); navigator.vibrate?.(0);  void supabase.removeChannel(channel); channelRef.current = null; };
   }, [call]);
 
