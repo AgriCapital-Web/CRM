@@ -124,7 +124,7 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
   const normalized: Array<{ filename: string; contentType: string; size: number; storagePath?: string; content?: Buffer; cid?: string }> = [];
   let total = 0;
   for (const item of items) {
-    const filename = String(item.filename || "").replace(/[\\r\\n]/g, "").slice(0, 180);
+    const filename = String(item.filename || "").replace(/[\\r\n]/g, "").slice(0, 180);
     if (!filename) throw new Error("Une pièce jointe n’a pas de nom de fichier valide.");
     const contentType = String(item.contentType || "application/octet-stream").slice(0, 160);
     const cid = item.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(item.cid) ? item.cid : undefined;
@@ -176,7 +176,7 @@ const appendAttachmentLinks = (html: string, attachments: AttachmentInput[]) => 
 const appendAttachmentText = (text: string, attachments: AttachmentInput[]) => {
   const linked = attachments.filter(item => item.downloadUrl);
   if (!linked.length) return text;
-  return `${text || ""}\\n\\nPièces jointes à télécharger :\\n${linked.map(item => `- ${item.filename} (${(Number(item.size || 0) / 1048576).toFixed(1)} Mo) : ${item.downloadUrl}`).join("\\n")}\\n\\nLiens temporaires sécurisés.`;
+  return `${text || ""}\n\nPièces jointes à télécharger :\n${linked.map(item => `- ${item.filename} (${(Number(item.size || 0) / 1048576).toFixed(1)} Mo) : ${item.downloadUrl}`).join("\n")}\n\nLiens temporaires sécurisés.`;
 };
 
 const sanitizeStoredAttachments = (items: any[] = [], keepLegacyContent = false) => items.map(item => {
@@ -580,7 +580,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
           const parsedAttachments = [];
           for (const attachment of parsed.attachments || []) {
-            const filename = String(attachment.filename || "piece-jointe").replace(/[\\r\\n]/g, "").slice(0, 180);
+            const filename = String(attachment.filename || "piece-jointe").replace(/[\\r\n]/g, "").slice(0, 180);
             const content = attachment.content;
             let downloadUrl: string | null = null;
             if (content?.length && content.length <= MAX_ATTACHMENT_BYTES) {
