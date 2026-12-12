@@ -22,19 +22,19 @@ type MailDetail = { uid: number; subject: string; from: string; to: string; cc: 
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: string; position: string; email: string; phone: string; photoUrl: string }) => (
-  <div className="flex w-full max-w-[600px] min-w-0 items-center gap-3 overflow-hidden rounded-lg border border-emerald-100 bg-white px-3 py-2 text-slate-800 shadow-sm">
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center">
-      {photoUrl ? <img src={photoUrl} alt="Photo du signataire" className="h-14 w-14 rounded-full border-2 border-emerald-100 object-cover" /> : <div className="grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
+  <div className="flex w-full max-w-[370px] min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-emerald-100 bg-white px-2 py-2 text-slate-800 shadow-sm">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center">
+      {photoUrl ? <img src={photoUrl} alt="Photo du signataire" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-11 w-11 rounded-full border-2 border-emerald-100 object-cover" /> : <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
     </div>
-    <div className="min-w-0 flex-1 border-l-[3px] border-emerald-700 pl-3 text-left">
-      <p className="truncate text-sm font-bold leading-5 text-emerald-900">{name || "Nom et prénom"}</p>
-      <p className="truncate text-xs leading-4 text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
-      {email && <p className="truncate text-xs leading-4 text-emerald-800">{email}</p>}
-      {phone && <p className="truncate text-xs leading-4 text-slate-600">{phone}</p>}
-      <p className="truncate text-xs leading-4 text-slate-600">Service client : +225 05 64 55 17 17</p>
+    <div className="min-w-0 flex-1 border-l-[3px] border-emerald-700 pl-2 text-left">
+      <p className="truncate text-xs font-bold leading-4 text-emerald-900">{name || "Nom et prénom"}</p>
+      <p className="truncate text-[10px] leading-4 text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
+      {email && <p className="truncate text-[10px] leading-4 text-emerald-800">{email}</p>}
+      {phone && <p className="truncate text-[10px] leading-4 text-slate-600">{phone}</p>}
+      <p className="truncate text-[10px] leading-4 text-slate-600">Service client : +225 05 64 55 17 17</p>
     </div>
-    <div className="flex w-[88px] shrink-0 items-center justify-center">
-      <img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" className="h-12 w-[88px] object-contain" />
+    <div className="flex w-[58px] shrink-0 items-center justify-center">
+      <img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-9 w-[58px] object-contain" />
     </div>
   </div>
 );
@@ -287,16 +287,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const phone = signaturePhone.trim();
     const logoUrl = "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
     const photo = currentProfile?.photo_url ? '<img src="cid:agricapital-profile-photo" alt="' + safe(name) + '" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #e5eee8">' : "";
-    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="88" height="52" style="display:block;width:88px;height:52px;object-fit:contain">';
-    return '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
-      (photo ? '<td width="82" style="width:82px;padding:4px 12px 4px 0;vertical-align:middle;white-space:nowrap">' + photo + '</td>' : '') +
-      '<td style="border-left:3px solid #087443;padding:4px 12px;vertical-align:middle;overflow-wrap:anywhere">' +
-      '<strong style="display:block;font-size:14px;line-height:1.4;color:#075b37">' + safe(name) + '</strong>' +
-      '<span style="display:block;font-size:12px;line-height:1.5;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
-      (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:12px;line-height:1.5;color:#075b37;text-decoration:none">' + safe(email) + '</a>' : '') +
-      (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
-      '<a href="tel:+2250564551717" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
-      '</td><td width="104" style="width:104px;padding:4px 0 4px 8px;vertical-align:middle;text-align:right;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
+    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
+    return '<table role="presentation" width="360" cellpadding="0" cellspacing="0" border="0" style="width:360px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
+      (photo ? '<td width="54" style="width:54px;padding:2px 7px 2px 0;vertical-align:middle;white-space:nowrap">' + photo.replace(/width="64" height="64"/, 'width="44" height="44"').replace(/width:64px;height:64px/, 'width:44px;height:44px') + '</td>' : '') +
+      '<td style="border-left:3px solid #087443;padding:2px 7px;vertical-align:middle;overflow-wrap:anywhere">' +
+      '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
+      '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
+      (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:11px;line-height:1.4;color:#075b37;text-decoration:none;overflow-wrap:anywhere">' + safe(email) + '</a>' : '') +
+      (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
+      '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
+      '</td><td width="66" style="width:66px;padding:2px 0 2px 4px;vertical-align:middle;text-align:right;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
   const signatureInitializedProfileRef = useRef("");
@@ -553,7 +553,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       .replace(/src=(["'])cid:agricapital-profile-photo\1/gi, 'src="cid:agricapital-profile-photo"')
       .replace(/src=(["'])[^"']*(?:\/photos-profils\/|photos-profils\/)[^"']*\1/gi, 'src="cid:agricapital-profile-photo"');
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
-    setBodyHtml(`<p></p>${quote}${signature}`);
+    setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p><p>------</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
   const editScheduled = (item: any) => {
