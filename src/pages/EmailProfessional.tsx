@@ -22,16 +22,16 @@ type MailDetail = { uid: number; subject: string; from: string; to: string; cc: 
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: string; position: string; email: string; phone: string; photoUrl: string }) => (
-  <div className="flex w-full max-w-[560px] flex-wrap items-center gap-3 rounded-xl border border-emerald-100 bg-white p-3 text-slate-800 shadow-sm sm:flex-nowrap sm:gap-4">
-    {photoUrl ? <img src={photoUrl} alt="Photo du signataire" className="h-14 w-14 shrink-0 rounded-full border-2 border-emerald-100 object-cover" /> : <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-800">{name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
-    <div className="min-w-0 flex-1 border-l-[3px] border-emerald-700 pl-3">
-      <p className="truncate text-sm font-bold text-emerald-900">{name || "Nom et prénom"}</p>
-      <p className="text-xs text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
-      {email && <p className="break-all text-xs text-emerald-800">{email}</p>}
-      {phone && <p className="text-xs text-slate-600">{phone}</p>}
-      <p className="text-xs text-slate-600">Service client : +225 05 64 55 17 17</p>
+  <div className="grid w-full max-w-[560px] grid-cols-[48px_minmax(0,1fr)_56px] items-center gap-2 rounded-lg border border-emerald-100 bg-white px-2 py-2 text-slate-800 shadow-sm sm:grid-cols-[58px_minmax(0,1fr)_72px] sm:gap-3 sm:px-3">
+    {photoUrl ? <img src={photoUrl} alt="Photo du signataire" className="h-12 w-12 rounded-full border-2 border-emerald-100 object-cover sm:h-14 sm:w-14" /> : <div className="grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-800 sm:h-14 sm:w-14">{name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
+    <div className="min-w-0 border-l-[3px] border-emerald-700 pl-2 sm:pl-3">
+      <p className="truncate text-[12px] font-bold leading-4 text-emerald-900 sm:text-sm">{name || "Nom et prénom"}</p>
+      <p className="truncate text-[10px] leading-4 text-slate-500 sm:text-xs">{position || "Fonction"} · AGRICAPITAL SARL</p>
+      {email && <p className="truncate text-[10px] leading-4 text-emerald-800 sm:text-xs">{email}</p>}
+      {phone && <p className="truncate text-[10px] leading-4 text-slate-600 sm:text-xs">{phone}</p>}
+      <p className="truncate text-[10px] leading-4 text-slate-600 sm:text-xs">Service client : +225 05 64 55 17 17</p>
     </div>
-    <img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" className="ml-auto max-h-12 w-16 shrink-0 object-contain sm:ml-0" />
+    <img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" className="h-9 w-14 self-end justify-self-end object-contain sm:h-12 sm:w-[68px]" />
   </div>
 );
 const profileMailName = (person: any) => {
@@ -234,17 +234,24 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       '<a href="tel:+2250564551717" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
       '</td><td style="padding:2px 0 2px 8px;vertical-align:middle">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
+  const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
+  const signatureInitializedProfileRef = useRef("");
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || !signatureProfileKey || signatureInitializedProfileRef.current === signatureProfileKey) return;
+    signatureInitializedProfileRef.current = signatureProfileKey;
     const nextName = profileMailName(profile);
     const normalizedName = nextName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     setSignatureName(nextName);
     setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : String((profile as any)?.poste || (profile as any)?.fonction || "Collaborateur AgriCapital"));
     setSignaturePhone(String((profile as any)?.telephone || (profile as any)?.telephone_mobile || (profile as any)?.phone || ""));
-  }, [profile]);
+  }, [signatureProfileKey]);
+  const signatureMailboxInitializedRef = useRef("");
   useEffect(() => {
-    setSignatureEmail(String(selectedMailbox?.email_address || (profile as any)?.email_professionnel || (profile as any)?.email || ""));
-  }, [selectedMailbox?.id, selectedMailbox?.email_address, profile]);
+    if (!selectedMailbox) return;
+    if (signatureMailboxInitializedRef.current === selectedMailbox.id) return;
+    signatureMailboxInitializedRef.current = selectedMailbox.id;
+    setSignatureEmail(String(selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
+  }, [selectedMailbox?.id]);
 
   const refreshSignaturePhotoUrl = useCallback(async () => {
     const raw = String(currentProfile?.photo_url || "").trim();
