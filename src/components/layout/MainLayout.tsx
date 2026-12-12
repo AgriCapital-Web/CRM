@@ -18,7 +18,7 @@ import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { invalidateOnlineReadCacheForPath } from "@/lib/offlineHttp";
 import { APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
 import {
-  LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History,
+  LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History, Pin, PinOff,
   BarChart3, Ticket, Wallet, FileText, Settings, UserCircle, Wifi, WifiOff, RefreshCw, Signal,
   LandPlot, Layers, Target, CloudUpload, MessageSquare, Download, RotateCw
 } from "lucide-react";
@@ -34,6 +34,8 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
   const queryClient = useQueryClient();
   const refreshCurrentPage = () => { invalidateOnlineReadCacheForPath(location.pathname); void queryClient.refetchQueries({ type: "active" }); };
   const [open, setOpen] = useState(false);
+  const [sidebarPinned, setSidebarPinned] = useState(() => localStorage.getItem("agricapital-main-sidebar-pinned") === "true");
+  useEffect(() => { localStorage.setItem("agricapital-main-sidebar-pinned", String(sidebarPinned)); }, [sidebarPinned]);
   useEffect(() => {
     document.body.classList.add("agricapital-has-sidebar");
     const previousRestoration = window.history.scrollRestoration;
@@ -110,7 +112,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
       </DropdownMenuContent>
     </DropdownMenu>
   );
-  const SidebarContent = () => (
+  const SidebarContent = ({ compact = false }: { compact?: boolean }) => (
     <div
       className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[#00643C] text-primary-foreground shadow-xl"
       onWheelCapture={(event) => {
@@ -121,12 +123,13 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
         scrollArea.scrollTop += event.deltaY;
       }}
     >
-      <div className="shrink-0 border-b border-primary-foreground/10 px-4 py-3 bg-white/95 backdrop-blur">
-        <button onClick={() => navigate('/dashboard')} className="flex w-full items-center justify-center">
-          <img src={logoAgriCapital} alt="Logo officiel AgriCapital" className="w-full max-w-[220px] h-auto object-contain" />
+      <div className={cn("shrink-0 border-b border-primary-foreground/10 bg-white/95 backdrop-blur", compact ? "px-1 py-2" : "px-4 py-3")}>
+        <button onClick={() => navigate('/dashboard')} className="flex w-full items-center justify-center" aria-label="Tableau de bord AgriCapital">
+          {compact ? <Sprout className="h-7 w-7 text-[#00643C]"/> : <img src={logoAgriCapital} alt="Logo officiel AgriCapital" className="w-full max-w-[220px] h-auto object-contain" />}
           <span className="sr-only">AgriCapital 360 — La plateforme métier intelligente d’AgriCapital</span>
         </button>
-        <p className="mt-2 text-center text-[10px] leading-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>
+        {!compact && <p className="mt-2 text-center text-[10px] leading-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>}
+        <div className={cn("mt-2 flex", compact ? "justify-center" : "justify-end")}><Button type="button" size="icon" variant="ghost" className="h-7 w-7 text-[#00643C] hover:bg-[#00643C]/10" title={compact ? "Épingler le menu" : "Désépingler le menu"} aria-label={compact ? "Épingler le menu" : "Désépingler le menu"} onClick={() => setSidebarPinned(value => !value)}>{compact ? <Pin className="h-4 w-4"/> : <PinOff className="h-4 w-4"/>}</Button></div>
       </div>
 
       <nav data-sidebar-scroll aria-label="Navigation principale" className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-2 py-1 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
@@ -138,18 +141,18 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
         )}
         {navigationGroups.map((group) => (
           <div key={group.label} className="mb-1">
-            <p className="px-2 pb-0 pt-2 text-[9px] font-bold tracking-[0.16em] text-[#E89C31]/90 max-md:hidden">{group.label}</p>
+            {!compact && <p className="px-2 pb-0 pt-2 text-[9px] font-bold tracking-[0.16em] text-[#E89C31]/90 max-md:hidden">{group.label}</p>}
             {group.items.map((item) => {
               const active = location.pathname === item.path.split("?")[0];
               return (
                 <div key={item.path} className="w-full shrink-0">
                   <Button asChild variant="ghost" className={cn(
-                    "h-8 w-full min-w-0 justify-start gap-2 rounded-md px-2 mb-0 text-primary-foreground/75 hover:bg-[#E89C31]/15 hover:text-white transition-colors",
+                    "h-8 w-full min-w-0 gap-2 rounded-md px-2 mb-0 text-primary-foreground/75 hover:bg-[#E89C31]/15 hover:text-white transition-colors", compact ? "justify-center px-0" : "justify-start",
                     active && "bg-[#E89C31] text-[#123B2A] font-semibold shadow-sm hover:bg-[#E89C31] hover:text-[#123B2A]"
                   )} title={item.label}>
-                    <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className="flex h-8 w-full min-w-0 items-center gap-2" aria-label={item.label}>
+                    <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className={cn("flex h-8 w-full min-w-0 items-center gap-2", compact && "justify-center")} aria-label={item.label}>
                       <item.icon className="h-[18px] w-[18px] flex-shrink-0" />
-                      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium">{item.label}</span>
+                      {!compact && <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium">{item.label}</span>}
                     </Link>
                   </Button>
                 </div>
@@ -160,7 +163,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
       </nav>
 
       <div className="shrink-0 border-t border-primary-foreground/10 p-3">
-        <div className="mb-2 rounded-md bg-primary-foreground/10 px-3 py-2">
+        {!compact && <div className="mb-2 rounded-md bg-primary-foreground/10 px-3 py-2">
           <div className="flex items-center justify-between gap-2">
             <NetworkIndicator />
             {queueCount > 0 && (
@@ -169,28 +172,28 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
               </button>
             )}
           </div>
-        </div>
-        <div className="space-y-0">
-          <Button variant="ghost" title="Mon Espace" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
-            <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Mon Espace</span>
+        </div>}
+        <div className={cn("space-y-0", compact && "flex flex-col items-center")}>
+          <Button variant="ghost" title="Mon Espace" className={cn("!h-8 w-full gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", compact ? "justify-center px-0" : "justify-start", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
+            <UserCircle className="h-4 w-4 shrink-0" />{!compact && <span className="text-sm font-medium">Mon Espace</span>}
           </Button>
           {can("parametres.view") && (
-            <Button variant="ghost" title="Paramètres" className={cn("!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
-              <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Paramètres</span>
+            <Button variant="ghost" title="Paramètres" className={cn("!h-8 w-full gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", compact ? "justify-center px-0" : "justify-start", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
+              <Settings className="h-4 w-4 shrink-0" />{!compact && <span className="text-sm font-medium">Paramètres</span>}
             </Button>
           )}
-          <Button variant="ghost" title="Déconnexion" className="!h-8 w-full justify-start gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground" onClick={handleLogout}>
-            <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
+          <Button variant="ghost" title="Déconnexion" className={cn("!h-8 w-full gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground", compact ? "justify-center px-0" : "justify-start")} onClick={handleLogout}>
+            <LogOut className="h-4 w-4 shrink-0" />{!compact && <span className="text-sm font-medium">Déconnexion</span>}
           </Button>
         </div>
-        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version {APP_BUILD_VERSION}</p>
+        {!compact && <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version {APP_BUILD_VERSION}</p>}
       </div>
     </div>
   );
 
   return (
     <div className={cn("flex min-h-screen min-w-0 bg-muted/35", immersive && "h-dvh overflow-hidden")}>
-      <aside className="fixed inset-y-0 left-0 z-[60] hidden h-dvh w-64 flex-shrink-0 overflow-hidden pointer-events-auto md:flex"><SidebarContent /></aside>
+      <aside className={cn("fixed inset-y-0 left-0 z-[60] hidden h-dvh flex-shrink-0 overflow-hidden pointer-events-auto transition-[width] duration-200 md:flex", sidebarPinned ? "w-64" : "w-16")}><SidebarContent compact={!sidebarPinned} /></aside>
 
       <Sheet open={open} onOpenChange={setOpen}>
         <div className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center justify-between border-b bg-background/95 px-3 backdrop-blur md:hidden">
@@ -208,7 +211,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
       </Sheet>
 
       <IncomingCallOverlay />
-      <main className={cn("min-w-0 flex-1 overflow-x-hidden pt-14 md:ml-64 md:pt-0 bg-muted/20", immersive && "flex min-h-0 flex-col overflow-hidden")}>
+      <main className={cn("min-w-0 flex-1 overflow-x-hidden pt-14 md:pt-0 bg-muted/20", sidebarPinned ? "md:ml-64" : "md:ml-16", immersive && "flex min-h-0 flex-col overflow-hidden")}>
         <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center gap-3 border-b bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
           <div className="ml-auto flex min-w-0 items-center gap-3">
             <NotificationCenter />
