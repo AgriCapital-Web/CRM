@@ -23,7 +23,7 @@ type FilePayload = { filename: string; contentType: string; size: number; storag
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: string; position: string; email: string; phone: string; photoUrl: string }) => (
   <div className="flex w-full max-w-[560px] flex-wrap items-center gap-3 rounded-xl border border-emerald-100 bg-white p-3 text-slate-800 shadow-sm sm:flex-nowrap sm:gap-4">
-    {photoUrl ? <img src={photoUrl} alt="Photo du signataire" className="h-14 w-14 shrink-0 rounded-full border-2 border-emerald-100 object-cover" /> : <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
+    {photoUrl ? <img src={photoUrl} alt="Photo du signataire" className="h-14 w-14 shrink-0 rounded-full border-2 border-emerald-100 object-cover" /> : <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-800">{name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
     <div className="min-w-0 flex-1 border-l-[3px] border-emerald-700 pl-3">
       <p className="truncate text-sm font-bold text-emerald-900">{name || "Nom et prénom"}</p>
       <p className="text-xs text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
@@ -217,7 +217,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const generatedSignature = useMemo(() => {
     const safe = (value: string) => escapeHtml(value.trim());
     const name = signatureName || profileMailName(currentProfile || {});
-    const normalizedName = name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\\s+/g, " ").trim();
+    const normalizedName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || "Collaborateur AgriCapital");
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
@@ -237,7 +237,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   useEffect(() => {
     if (!profile) return;
     const nextName = profileMailName(profile);
-    const normalizedName = nextName.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\\s+/g, " ").trim();
+    const normalizedName = nextName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     setSignatureName(nextName);
     setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : String((profile as any)?.poste || (profile as any)?.fonction || "Collaborateur AgriCapital"));
     setSignaturePhone(String((profile as any)?.telephone || (profile as any)?.telephone_mobile || (profile as any)?.phone || ""));
@@ -466,7 +466,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setDraftId(null); setScheduledId(null);
     const ownAddress = selectedMailbox?.email_address?.toLowerCase();
     setTo(reply && mode !== "forward" ? reply.from : "");
-    setCc(reply && mode === "all" ? [reply.to, reply.cc].filter(Boolean).join(", ").split(/[;,]/).map((v: string) => v.trim()).filter(v => v && !v.toLowerCase().includes(ownAddress || "\\u0000")).join(", ") : "");
+    setCc(reply && mode === "all" ? [reply.to, reply.cc].filter(Boolean).join(", ").split(/[;,]/).map((v: string) => v.trim()).filter(v => v && !v.toLowerCase().includes(ownAddress || "\u0000")).join(", ") : "");
     setBcc("");
     const prefix = mode === "forward" ? "TR" : "Re";
     setSubject(reply ? (/^(re|tr|fwd):/i.test(reply.subject) ? reply.subject : `${prefix}: ${reply.subject}`) : "");
@@ -781,7 +781,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </div>
           <Button aria-label="Enregistrer la signature" onClick={() => void updateSignature()} disabled={!canManageSignatures}><Save className="h-4 w-4 sm:mr-2" /><span>Enregistrer la signature</span></Button>
         </div>}
-        <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><Button type="submit" disabled={connecting} aria-label="Tester et ajouter">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et ajouter</span></Button></form>
+        <form onSubmit={connectMailbox} className="mt-4 space-y-3 border-t pt-4"><p className="text-sm font-medium">Ajouter une autre boîte</p><div className="grid gap-2 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => { setConnectionEmail(e.target.value); if (!selectedMailbox) setSignatureEmail(e.target.value); }} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} placeholder="Mot de passe de la boîte" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><Button type="submit" disabled={connecting} aria-label="Tester et ajouter">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et ajouter</span></Button></form>
       </DialogContent></Dialog>
 
       {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex items-center justify-between gap-2 border-b px-4 py-3"><p className="truncate text-sm font-semibold">{scheduledId ? "Modifier un message en attente" : draftId ? "Modifier le brouillon" : "Nouveau message"}</p><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
