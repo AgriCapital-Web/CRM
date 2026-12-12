@@ -46,9 +46,17 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
     lock = await imap.getMailboxLock("INBOX");
     const startUid = Math.max(1, Number(mailbox.last_uid || 0) + 1);
     const uids = await imap.search({ uid: String(startUid) + ":*" }, { uid: true });
-    const ordered = (Array.isArray(uids) ? uids : []).map(Number).filter(uid => Number.isInteger(uid) && uid >= startUid).sort((a,b)=>a-b);
+    const ordered = (Array.isArray(uids) ? uids : []).map(Number).filter(uid => Number.isInteger(uid) && uid >= startUid).sort((a,b)=>a-b).slice(0, 20);
     const members = Array.from(new Set((mailbox.member_emails || []).map((value: any) => String(value).trim().toLowerCase()).filter((value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))));
     const alias = String(mailbox.alias_email || "direction@agricapital.ci").toLowerCase();
+    const markDirectionUid = async (uid: number, status: string, subject = "", sender = "", advance = true) => {
+      const { error: markError } = await client.rpc("mail_direction_forward_mark", {
+        p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: status,
+        p_subject: subject, p_sender: sender, p_advance: advance,
+      });
+      if (markError) throw markError;
+    };
+
     let forwarded = 0, skipped = 0, lastProcessedUid = Number(mailbox.last_uid || 0);
     const transport = nodemailer.createTransport({
       host: process.env.MAIL_CONNECT_HOST || "91.204.209.51", port: Number(mailbox.smtp_port || 465), secure: Boolean(mailbox.smtp_secure),
@@ -60,7 +68,7 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
       for (const uid of ordered) {
         const item = await imap.fetchOne(uid, { uid: true, source: true, internalDate: true }, { uid: true });
         if (!item?.source) {
-          await client.rpc("mail_direction_forward_mark", { p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "ignored", p_subject: "", p_sender: "", p_advance: true });
+          await markDirectionUid(uid, "ignored");
           lastProcessedUid = uid; skipped++; continue;
         }
         const parsed = await simpleParser(item.source);
@@ -73,7 +81,7 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
         ].join(" ").toLowerCase();
         const receivedAt = item.internalDate ? new Date(item.internalDate) : parsed.date ? new Date(parsed.date) : new Date();
         if (receivedAt < new Date(mailbox.enabled_at) || !recipientText.includes(alias)) {
-          await client.rpc("mail_direction_forward_mark", { p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "ignored", p_subject: subject, p_sender: sender, p_advance: true });
+          await markDirectionUid(uid, "ignored", subject, sender);
           lastProcessedUid = uid; skipped++; continue;
         }
         if (!members.length) throw new Error("La liste des destinataires de Direction est vide.");
@@ -99,7 +107,7 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
           text: "Message transmis automatiquement par Direction AgriCapital.\n\nDe : " + sender + "\nÀ : " + recipientText + "\nObjet : " + subject + "\n\n" + String(parsed.text || ""),
           attachments: forwardedAttachments,
         });
-        await client.rpc("mail_direction_forward_mark", { p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "forwarded", p_subject: subject, p_sender: sender, p_advance: true });
+        await markDirectionUid(uid, "forwarded", subject, sender);
         lastProcessedUid = uid; forwarded++;
       }
     } finally { transport.close(); }
