@@ -13,13 +13,15 @@ Deno.serve(async (req) => {
   // service-role privileges. It must only be callable by the scheduled job.
   const suppliedSecret = req.headers.get("x-agricapital-automation-secret");
   let internalAuthorized = false;
+  let vaultSecret: string | null = null;
   if (suppliedSecret) {
     const configuredSecret = Deno.env.get("NOTIFICATION_CRON_SECRET");
     if (configuredSecret && suppliedSecret === configuredSecret) {
       internalAuthorized = true;
     } else {
       const { data: expectedSecret, error: secretError } = await admin.rpc("notification_get_internal_secret");
-      internalAuthorized = !secretError && typeof expectedSecret === "string" && suppliedSecret === expectedSecret;
+      vaultSecret = !secretError && typeof expectedSecret === "string" ? expectedSecret : null;
+      internalAuthorized = Boolean(vaultSecret && suppliedSecret === vaultSecret);
     }
   }
   if (!internalAuthorized) {
@@ -56,8 +58,14 @@ Deno.serve(async (req) => {
     // Distribuer également les notifications de l'espace collaboratif.
     // Le service utilise le même secret interne stocké dans Vault.
     let workspacePush: Record<string, unknown> = { ok: false, skipped: "secret_indisponible" };
-    const { data: workspacePushSecret, error: workspacePushSecretError } = await admin.rpc("notification_get_internal_secret");
-    if (!workspacePushSecretError && workspacePushSecret) {
+    // Reuse the Vault secret already fetched for cron authentication. This avoids
+    // a second PostgREST round-trip on every minute while preserving the same check.
+    let workspacePushSecret = vaultSecret;
+    if (!workspacePushSecret) {
+      const { data, error } = await admin.rpc("notification_get_internal_secret");
+      workspacePushSecret = !error && typeof data === "string" ? data : null;
+    }
+    if (workspacePushSecret) {
       try {
         const pushResponse = await fetch(url + "/functions/v1/workspace-push-dispatch", {
           method: "POST",
