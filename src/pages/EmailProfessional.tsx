@@ -22,9 +22,9 @@ type MailDetail = { uid: number; subject: string; from: string; to: string; cc: 
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: string; position: string; email: string; phone: string; photoUrl: string }) => (
-  <div className="flex w-full max-w-[370px] min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-emerald-100 bg-white px-2 py-2 text-slate-800 shadow-sm">
+  <div className="flex w-full max-w-[370px] min-w-0 items-center gap-2 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
     <div className="flex h-11 w-11 shrink-0 items-center justify-center">
-      {photoUrl ? <img src={photoUrl} alt="Photo du signataire" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-11 w-11 rounded-full border-2 border-emerald-100 object-cover" /> : <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
+      {photoUrl ? <img src={photoUrl} alt="Photo du signataire" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-11 w-11 rounded-full object-cover" /> : <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
     </div>
     <div className="min-w-0 flex-1 border-l-[3px] border-emerald-700 pl-2 text-left">
       <p className="truncate text-xs font-bold leading-4 text-emerald-900">{name || "Nom et prénom"}</p>
@@ -34,7 +34,7 @@ const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: st
       <p className="truncate text-[10px] leading-4 text-slate-600">Service client : +225 05 64 55 17 17</p>
     </div>
     <div className="flex w-[58px] shrink-0 items-center justify-center">
-      <img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-9 w-[58px] object-contain" />
+      <img src="${window.location.origin}/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-9 w-[58px] object-contain" />
     </div>
   </div>
 );
@@ -295,7 +295,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || "Collaborateur AgriCapital");
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
-    const logoUrl = "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
+    const logoUrl = "${window.location.origin}/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
     const photoSource = currentProfile?.photo_url ? (profilePhotoPath(String(currentProfile.photo_url)) ? "cid:agricapital-profile-photo" : String(currentProfile.photo_url).trim()) : "";
     const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;border:2px solid #e5eee8">' : "";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
@@ -894,7 +894,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un tableau" onClick={() => runEditorCommand("insertHTML", "<table><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>")}><Table2 className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un emoji" onClick={() => runEditorCommand("insertText", "🙂")}><Smile className="h-4 w-4" /></Button>
           <select aria-label="Style de paragraphe" title="Paragraphe" defaultValue="P" className="h-7 w-[82px] shrink-0 rounded border bg-background px-1 text-[11px]" onChange={(event) => runEditorCommand("formatBlock", event.target.value)}><option value="P">Paragraphe</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option><option value="BLOCKQUOTE">Citation</option></select>
         </div>
-        <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-64 rounded-b-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-primary" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+        <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-64 p-3 text-sm outline-none focus:ring-0" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length} pièce(s) jointe(s) · 10 Mo maximum</span></div>
         {storedAttachments.map((f: any, i: number) => <div key={"stored-" + i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.filename || "Pièce jointe"}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setStoredAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         {attachments.map((f, i) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded border p-2 text-xs">{droppedImagePreviews[attachmentKey(f)] && <img src={droppedImagePreviews[attachmentKey(f)]} alt={f.name} className="h-10 w-10 shrink-0 rounded object-cover"/>}<span className="min-w-0 flex-1 truncate">{f.name}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
