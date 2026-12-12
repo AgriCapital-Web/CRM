@@ -163,6 +163,48 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
 const MAX_MAIL_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_MAIL_TOTAL_BYTES = 500 * 1024 * 1024;
 const formatMailFileSize = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+const LOCAL_MAIL_DRAFT_DB = "agricapital-mail-drafts";
+const LOCAL_MAIL_DRAFT_STORE = "drafts";
+const openLocalMailDraftDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
+  if (typeof indexedDB === "undefined") return reject(new Error("Le stockage local des brouillons n'est pas disponible."));
+  const request = indexedDB.open(LOCAL_MAIL_DRAFT_DB, 1);
+  request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(LOCAL_MAIL_DRAFT_STORE)) request.result.createObjectStore(LOCAL_MAIL_DRAFT_STORE, { keyPath: "id" }); };
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error || new Error("Ouverture du stockage local impossible."));
+});
+const saveLocalMailDraft = async (draft: any) => {
+  const db = await openLocalMailDraftDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(LOCAL_MAIL_DRAFT_STORE, "readwrite");
+    tx.objectStore(LOCAL_MAIL_DRAFT_STORE).put({ ...draft, localOnly: true, updated_at: new Date().toISOString() });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Enregistrement local impossible."));
+  });
+  db.close();
+};
+const listLocalMailDrafts = async (): Promise<any[]> => {
+  try {
+    const db = await openLocalMailDraftDb();
+    const rows = await new Promise<any[]>((resolve, reject) => {
+      const request = db.transaction(LOCAL_MAIL_DRAFT_STORE, "readonly").objectStore(LOCAL_MAIL_DRAFT_STORE).getAll();
+      request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return rows.sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+  } catch { return []; }
+};
+const deleteLocalMailDraft = async (id: string) => {
+  const db = await openLocalMailDraftDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(LOCAL_MAIL_DRAFT_STORE, "readwrite");
+    tx.objectStore(LOCAL_MAIL_DRAFT_STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Suppression locale impossible."));
+  });
+  db.close();
+};
+
 
 // Optimisation PNG sans perte : on ne remplace l’original que si le PNG ré-encodé
 // conserve les pixels et occupe réellement moins d’espace. Tous les autres formats
@@ -300,6 +342,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [storedAttachments, setStoredAttachments] = useState<any[]>([]);
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [localDraftId, setLocalDraftId] = useState<string | null>(null);
   const [scheduledId, setScheduledId] = useState<string | null>(null);
   const [directory, setDirectory] = useState<DirectoryContact[]>([]);
   const [connectionEmail, setConnectionEmail] = useState("");
@@ -323,7 +366,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
     const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
-    const photoSource = currentProfile?.photo_url ? (profilePhotoPath(String(currentProfile.photo_url)) ? "cid:agricapital-profile-photo" : String(currentProfile.photo_url).trim()) : "";
+    const photoSource = signaturePhotoUrl;
     const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;">' : "";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
     return '<table role="presentation" width="360" cellpadding="0" cellspacing="0" border="0" style="width:360px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
@@ -335,7 +378,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
       '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
       '</td><td width="66" style="width:66px;padding:2px 0 2px 4px;vertical-align:middle;text-align:right;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
-  }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
+  }, [signatureName, signaturePosition, signaturePhone, signatureEmail, signaturePhotoUrl, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
   const signatureInitializedProfileRef = useRef("");
   useEffect(() => {
@@ -486,7 +529,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     try {
       const [s, d, sent, failed] = await Promise.all([api("scheduled"), api("drafts"), api("sent"), api("failed")]);
       setScheduled(s.messages || []);
-      setDrafts(d.drafts || []);
+      const localDrafts = await listLocalMailDrafts();
+      setDrafts([...localDrafts, ...(d.drafts || [])]);
       setSentMessages(sent.messages || []);
       setFailedMessages(failed.messages || []);
     } catch (error: any) { toast.error(error.message); }
@@ -541,6 +585,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         const name = String(person.nom_complet || [person.prenoms, person.nom].filter(Boolean).join(" ") || email).trim();
         unique.set(email, { id: String(person.id || email), nom_complet: name, prenoms: person.prenoms || null, nom: person.nom || null, email, poste: person.poste || null });
       }
+      unique.set("direction@agricapital.ci", { id: "distribution-direction", nom_complet: "Direction AgriCapital", prenoms: "Direction", nom: "AgriCapital", email: "direction@agricapital.ci", poste: "Distribution interne" });
       setDirectory(Array.from(unique.values()));
       for (const result of [collaborators, profiles, clients, leads, prospects, landowners]) {
         if (result.error) console.warn("Annuaire de messagerie partiellement disponible", { code: result.error.code });
@@ -587,9 +632,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     // Conserver un CID stable dans le HTML envoyé : les URL signées du bucket privé
     // expirent et les data: URI sont supprimées par le sanitiseur HTML.
     // L'API mail télécharge la photo du profil authentifié et joint l'image en inline.
-    const signature = generatedSignature
-      .replace(/src=(["'])cid:agricapital-profile-photo\1/gi, 'src="cid:agricapital-profile-photo"')
-      .replace(/src=(["'])[^"']*(?:\/photos-profils\/|photos-profils\/)[^"']*\1/gi, 'src="cid:agricapital-profile-photo"');
+    const signature = generatedSignature;
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p><p>------</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
