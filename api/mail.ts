@@ -573,6 +573,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           }
           await client.from("mailbox_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", mailbox.id);
           const orderedMessages = messages.reverse();
+          if (folder.toUpperCase() === "INBOX" && mailbox.email_address.toLowerCase() === "inocent.koffi@agricapital.ci" && orderedMessages.length) {
+            const uids = orderedMessages.map((message) => message.uid);
+            const { data: forwardedRows, error: forwardedError } = await client.from("mail_direction_forward_log")
+              .select("uid").eq("mailbox_id", mailbox.id).eq("status", "forwarded").in("uid", uids);
+            if (forwardedError) console.warn("[api/mail] statut de transfert Direction indisponible", forwardedError.code);
+            const forwardedUids = new Set((forwardedRows || []).map((row: any) => Number(row.uid)));
+            for (const message of orderedMessages) (message as any).directionForwarded = forwardedUids.has(Number(message.uid));
+          }
           if (folder.toUpperCase() === "INBOX") {
             const { error: notificationError } = await client.rpc("mailbox_record_incoming_notifications", {
               p_mailbox_id: mailbox.id,
