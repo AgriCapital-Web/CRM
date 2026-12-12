@@ -60,7 +60,7 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
   };
   return <div className={compact ? "flex min-w-0 items-center gap-1 rounded-md border bg-background px-1.5 focus-within:ring-2 focus-within:ring-primary" : "space-y-1"}>
     <Label className={compact ? "w-7 shrink-0 text-[11px] text-muted-foreground" : ""}>{label}</Label>
-    <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 ${compact ? "min-h-8 py-0" : "min-h-10 gap-1.5 py-1.5"} focus-within:ring-2 focus-within:ring-primary">
+    <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 ${compact ? "min-h-8 py-0" : "min-h-10 gap-1.5 py-1.5"} focus-within:ring-2 focus-within:ring-primary`}>
       {tokens.map((token, index) => {
         const address = addressOnly(token).toLowerCase();
         const contact = contacts.find(person => person.email?.toLowerCase() === address);
