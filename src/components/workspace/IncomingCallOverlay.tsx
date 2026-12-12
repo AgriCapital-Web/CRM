@@ -39,32 +39,28 @@ export default function IncomingCallOverlay() {
     return () => { window.removeEventListener("agricapital:incoming-call", onCall); window.removeEventListener("pointerdown", unlockAudio); window.removeEventListener("touchstart", unlockAudio); window.removeEventListener("keydown", unlockAudio); void audioContextRef.current?.close().catch(() => undefined); audioContextRef.current = null; };
   }, []);
 
-  // Écoute globale des appels entrants : le composant est monté dans MainLayout,
-  // donc l'appel sonne même si le collaborateur consulte une autre rubrique du CRM.
+  // Écoute les notifications ciblées du collaborateur, pas toute la table des messages.
+  // Cela évite d'ouvrir un abonnement Realtime global à chaque utilisateur du CRM.
   useEffect(() => {
-    const profileId = profile?.id;
-    if (!profileId) return;
+    const userId = (profile as any)?.user_id;
+    if (!userId) return;
     let active = true;
-    const channel = supabase.channel("agricapital-global-incoming-calls:" + profileId)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "internal_messages" }, async (payload: any) => {
+    const channel = supabase.channel("agricapital-incoming-call-notifications:" + userId)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (payload: any) => {
         const row = payload.new || {};
-        const body = String(row.body || "");
-        const roomId = body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1];
-        if (!roomId || !row.conversation_id || !row.sender_profile_id || row.sender_profile_id === profileId || handled.current.has(roomId)) return;
-        const { data: membership, error: membershipError } = await (supabase as any)
-          .from("internal_conversation_members").select("id")
-          .eq("conversation_id", row.conversation_id).eq("profile_id", profileId).maybeSingle();
-        if (!active || membershipError || !membership) return;
-        const { data: caller } = await (supabase as any).from("profiles").select("nom_complet").eq("id", row.sender_profile_id).maybeSingle();
-        if (!active) return;
+        if (row.type !== "internal_call_incoming") return;
+        const data = row.data || {};
+        const roomId = data.call_room_id;
+        if (!roomId || handled.current.has(roomId)) return;
+        const callerName = data.caller_name || String(row.title || "").replace(/^.*Appel (?:audio|vidéo) de /i, "") || "Collaborateur";
         window.dispatchEvent(new CustomEvent("agricapital:incoming-call", { detail: {
-          roomId, conversationId: row.conversation_id,
-          callType: body.match(/AGRICAPITAL_CALL_TYPE:(audio|video)/)?.[1] || "audio",
-          callerName: caller?.nom_complet || "Collaborateur"
+          roomId, conversationId: data.conversation_id,
+          callType: data.call_type === "video" ? "video" : "audio",
+          callerName
         }}));
       }).subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
-  }, [profile?.id]);
+  }, [profile?.user_id]);
 
   useEffect(() => {
     if (!call) return;
