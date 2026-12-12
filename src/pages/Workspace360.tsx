@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { CalendarDays, CheckSquare, BriefcaseBusiness, Network, Bell, RefreshCw, Plus, Clock, Users, Pencil, Video, UserRound, CheckCircle2, MessageCircle, Send } from "lucide-react";
+import { CalendarDays, CheckSquare, Network, RefreshCw, Plus, Clock, Users, Pencil, Video, UserRound, CheckCircle2, MessageCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 
 type Tab = "agenda" | "tasks" | "job" | "org";
