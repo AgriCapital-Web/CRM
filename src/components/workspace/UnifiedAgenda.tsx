@@ -483,12 +483,12 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-0.5 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
           <button type="button" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
-             className={`mb-0.5 flex h-6 w-6 items-center justify-center rounded-full text-[10px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
+             className={`mb-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[9px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
           <div className="flex min-w-0 flex-col gap-px px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
-            {list.slice(0, 2).map(item => <button key={item.id} type="button" onClick={event => { event.stopPropagation(); setSelected(item); }} title={item.title} className={`flex h-[11px] min-w-0 items-center gap-0.5 overflow-hidden rounded-[2px] border-l-2 px-0.5 text-left text-[7px] font-medium leading-[9px] ${styleForItem(item)}`}>
+            {list.slice(0, 2).map(item => <button key={item.id} type="button" onClick={event => { event.stopPropagation(); setSelected(item); }} title={item.title} className={`flex h-[9px] min-w-0 items-center gap-0.5 overflow-hidden rounded-[2px] border-l-2 px-0.5 text-left text-[6px] font-medium leading-[8px] ${styleForItem(item)}`}>
               <span className="min-w-0 flex-1 truncate">{item.title}</span>
             </button>)}
-            {list.length > 2 && <button type="button" onClick={event => { event.stopPropagation(); setCursor(d); setView("day"); }} className="truncate text-left text-[7px] font-semibold leading-[9px] text-primary">+{list.length - 2} autres</button>}
+            {list.length > 2 && <button type="button" onClick={event => { event.stopPropagation(); setCursor(d); setView("day"); }} className="truncate text-left text-[6px] font-semibold leading-[8px] text-primary">+{list.length - 2} autres</button>}
           </div>
           <div className="hidden space-y-px overflow-hidden sm:block">
             {list.slice(0, 2).map(i => <Chip key={i.id} it={i} compact />)}
