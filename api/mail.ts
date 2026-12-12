@@ -11,7 +11,7 @@ const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SU
 const MAIL_HOST = "mail.agricapital.ci";
 const MAIL_CONNECT_HOST = process.env.MAIL_CONNECT_HOST || "91.204.209.51";
 const MAIL_TLS_SERVERNAME = process.env.MAIL_TLS_SERVERNAME || MAIL_HOST;
-const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
 const MAX_TOTAL_ATTACHMENT_BYTES = 500 * 1024 * 1024;
 const MAX_DIRECT_EMAIL_ATTACHMENT_BYTES = 6 * 1024 * 1024;
 const SIGNED_ATTACHMENT_URL_TTL = 30 * 24 * 60 * 60;
@@ -137,7 +137,7 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
     if (!content && !storagePath) throw new Error("Une pièce jointe ne possède plus de contenu accessible.");
     const size = content?.length || Number(item.size || 0);
     if (!Number.isFinite(size) || size <= 0) throw new Error(`La taille du fichier « ${filename} » est invalide.`);
-    if (size > MAX_ATTACHMENT_BYTES) throw new Error(`Le fichier « ${filename} » dépasse la limite de 100 Mo par fichier.`);
+    if (size > MAX_ATTACHMENT_BYTES) throw new Error(`Le fichier « ${filename} » dépasse la limite actuelle de 50 Mo par fichier.`);
     total += size;
     if (total > MAX_TOTAL_ATTACHMENT_BYTES) throw new Error("La taille cumulée des pièces jointes dépasse 500 Mo.");
     normalized.push({ filename, contentType, size, storagePath, content, ...(cid ? { cid } : {}) });
