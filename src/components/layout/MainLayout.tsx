@@ -67,7 +67,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     { icon: Wallet, label: "Portefeuilles", path: "/portefeuilles", permission: PERMISSIONS.VIEW_PORTEFEUILLES },
     { icon: Users, label: "Équipes", path: "/parametres?tab=equipes", permission: PERMISSIONS.VIEW_PARAMETRES },
     { icon: Ticket, label: "Support", path: "/support", permission: PERMISSIONS.VIEW_TICKETS },
-    { icon: Layers, label: "AgriCapital 360", path: "/connect" },
+    { icon: Layers, label: "AgriCapital 360", path: "/agricapital-360" },
     { icon: CloudUpload, label: "Synchronisation", path: "/synchronisation", permission: PERMISSIONS.VIEW_DASHBOARD },
   ];
 
@@ -75,7 +75,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     ? (can("finance.view") || can("finance.payroll"))
     : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : !item.permission || can(item.permission));
   const navigationGroups = [
-    { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/connect"].includes(item.path)) },
+    { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/agricapital-360"].includes(item.path)) },
     { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
     { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/plantations", "/terrain"].includes(item.path)) },
     { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/demandes-depenses", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
@@ -128,8 +128,10 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
           {compact ? <Sprout className="h-7 w-7 text-[#00643C]"/> : <img src={logoAgriCapital} alt="Logo officiel AgriCapital" className="w-full max-w-[220px] h-auto object-contain" />}
           <span className="sr-only">AgriCapital 360 — La plateforme métier intelligente d’AgriCapital</span>
         </button>
-        {!compact && <p className="mt-2 text-center text-[10px] leading-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>}
-        <div className={cn("mt-2 flex", compact ? "justify-center" : "justify-end")}><Button type="button" size="icon" variant="ghost" className="h-7 w-7 text-[#00643C] hover:bg-[#00643C]/10" title={compact ? "Épingler le menu" : "Désépingler le menu"} aria-label={compact ? "Épingler le menu" : "Désépingler le menu"} onClick={() => setSidebarPinned(value => !value)}>{compact ? <Pin className="h-4 w-4"/> : <PinOff className="h-4 w-4"/>}</Button></div>
+        <div className={cn("mt-2 flex items-center", compact ? "justify-center" : "justify-between gap-2")}>
+          {!compact && <p className="min-w-0 flex-1 text-left text-[10px] leading-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>}
+          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-[#00643C] hover:bg-[#00643C]/10" title={compact ? "Épingler le menu" : "Désépingler le menu"} aria-label={compact ? "Épingler le menu" : "Désépingler le menu"} onClick={() => setSidebarPinned(value => !value)}>{compact ? <Pin className="h-4 w-4"/> : <PinOff className="h-4 w-4"/>}</Button>
+        </div>
       </div>
 
       <nav data-sidebar-scroll aria-label="Navigation principale" className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-2 py-1 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
