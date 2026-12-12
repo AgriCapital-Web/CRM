@@ -160,24 +160,51 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
   </div>;
 }
 
-const uploadFilesToStorage = async (files: File[], mailboxId: string): Promise<FilePayload[]> => {
-  const maxBytes = 10 * 1024 * 1024;
-  const oversized = files.find((file) => file.size > maxBytes);
-  if (oversized) throw new Error(`Le fichier « ${oversized.name} » dépasse la limite de 10 Mo par fichier.`);
-  const total = files.reduce((sum, file) => sum + file.size, 0);
-  if (total > maxBytes) throw new Error("La taille cumulée de toutes les pièces jointes ne doit pas dépasser 10 Mo.");
+const MAX_MAIL_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_MAIL_TOTAL_BYTES = 500 * 1024 * 1024;
+const formatMailFileSize = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+
+// Optimisation PNG sans perte : on ne remplace l’original que si le PNG ré-encodé
+// conserve les pixels et occupe réellement moins d’espace. Tous les autres formats
+// restent strictement inchangés.
+const optimizeMailFileLosslessly = async (file: File): Promise<File> => {
+  if (file.type !== "image/png" || file.size < 256 * 1024 || typeof createImageBitmap !== "function") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d", { alpha: true });
+      if (!context) return file;
+      context.drawImage(bitmap, 0, 0);
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+      if (!blob || blob.size >= file.size) return file;
+      return new File([blob], file.name, { type: "image/png", lastModified: file.lastModified });
+    } finally { bitmap.close(); }
+  } catch { return file; }
+};
+
+const uploadFilesToStorage = async (files: File[], mailboxId: string, existingAttachments: any[] = []): Promise<FilePayload[]> => {
+  const oversized = files.find(file => file.size > MAX_MAIL_FILE_BYTES);
+  if (oversized) throw new Error(`Le fichier « ${oversized.name} » dépasse la limite de 100 Mo par fichier.`);
+  const existingTotal = existingAttachments.reduce((sum, item) => sum + Number(item?.size || 0), 0);
+  const newTotal = files.reduce((sum, file) => sum + file.size, 0);
+  if (existingTotal + newTotal > MAX_MAIL_TOTAL_BYTES) throw new Error("La taille cumulée de toutes les pièces jointes ne doit pas dépasser 500 Mo.");
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Votre session a expiré. Reconnectez-vous.");
   const uploaded: FilePayload[] = [];
   try {
-    for (const file of files) {
+    for (const originalFile of files) {
+      const file = await optimizeMailFileLosslessly(originalFile);
       const safeName = file.name.replace(/[^\\p{L}\\p{N}._-]+/gu, "-").slice(0, 120) || "piece-jointe";
       const storagePath = `${user.id}/${mailboxId}/${crypto.randomUUID()}-${safeName}`;
       const { error } = await supabase.storage.from("mail-attachments").upload(storagePath, file, {
         contentType: file.type || "application/octet-stream", upsert: false,
+        cacheControl: "3600",
       });
       if (error) throw error;
-      uploaded.push({ filename: file.name, contentType: file.type || "application/octet-stream", size: file.size, storagePath });
+      uploaded.push({ filename: originalFile.name, contentType: originalFile.type || "application/octet-stream", size: file.size, storagePath });
     }
     return uploaded;
   } catch (error) {
@@ -185,7 +212,6 @@ const uploadFilesToStorage = async (files: File[], mailboxId: string): Promise<F
     throw error;
   }
 };
-
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
 const classifyMail = (item: MailItem): MailCategory => {
@@ -583,7 +609,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!mailboxId) return;
     setSavingDraft(true);
     try {
-      const uploaded = await uploadFilesToStorage(attachments, mailboxId);
+      const uploaded = await uploadFilesToStorage(attachments, mailboxId, storedAttachments);
       if (scheduledId) {
         await api("cancel-scheduled", { id: scheduledId });
         setScheduledId(null);
@@ -916,7 +942,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <select aria-label="Style de paragraphe" title="Paragraphe" defaultValue="P" className="h-7 w-[82px] shrink-0 rounded border bg-background px-1 text-[11px]" onChange={(event) => runEditorCommand("formatBlock", event.target.value)}><option value="P">Paragraphe</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option><option value="BLOCKQUOTE">Citation</option></select>
         </div>
         <div ref={editorRef} contentEditable suppressContentEditableWarning onMouseUp={rememberEditorSelection} onKeyUp={rememberEditorSelection} onBlur={rememberEditorSelection} onInput={(e) => { setBodyHtml(e.currentTarget.innerHTML); rememberEditorSelection(); }} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) { window.requestAnimationFrame(() => { setBodyHtml(e.currentTarget?.innerHTML || editorRef.current?.innerHTML || ""); rememberEditorSelection(); }); } }} className="min-h-64 p-3 text-sm outline-none focus:ring-0" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
-        <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length} pièce(s) jointe(s) · 10 Mo maximum</span></div>
+        <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length + storedAttachments.length} pièce(s) jointe(s) · 100 Mo par fichier · 500 Mo cumulés</span></div>
         {storedAttachments.map((f: any, i: number) => <div key={"stored-" + i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.filename || "Pièce jointe"}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setStoredAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         {attachments.map((f, i) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded border p-2 text-xs">{droppedImagePreviews[attachmentKey(f)] && <img src={droppedImagePreviews[attachmentKey(f)]} alt={f.name} className="h-10 w-10 shrink-0 rounded object-cover"/>}<span className="min-w-0 flex-1 truncate">{f.name}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" aria-label="Enregistrer le brouillon" onClick={() => void saveDraft()} disabled={savingDraft}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillon</span></Button><Button type="button" aria-label={scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer"} onClick={() => void sendMail()} disabled={savingDraft || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : sendAt ? <CalendarClock className="h-4 w-4 sm:mr-2" /> : <Send className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer · 5 min"}</span></Button></div></div>
