@@ -175,7 +175,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const canManageSignatures = can("mail_professionnel.manage_signatures");
   const canManageFolders = can("mail_professionnel.manage_folders");
   const editorRef = useRef<HTMLDivElement>(null);
-  const signatureEditorRef = useRef<HTMLDivElement>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
   const [connectOpen, setConnectOpen] = useState(false);
@@ -221,23 +220,48 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [smtpPort, setSmtpPort] = useState("465");
   const [signatureHtml, setSignatureHtml] = useState("");
   const [signaturePhotoUrl, setSignaturePhotoUrl] = useState("");
+  const [signatureName, setSignatureName] = useState("");
+  const [signaturePosition, setSignaturePosition] = useState("");
+  const [signaturePhone, setSignaturePhone] = useState("");
+  const [signatureEmail, setSignatureEmail] = useState("");
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
   const orderedFolders = useMemo(() => [...folders].sort((a, b) => String(a.path || "").localeCompare(String(b.path || ""), "fr")), [folders]);
   const currentProfile = profile as any;
   const generatedSignature = useMemo(() => {
-    const fullName = profileMailName(currentProfile || {});
-    const address = String(connectionEmail || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
-    const phone = String(currentProfile?.telephone || currentProfile?.telephone_mobile || currentProfile?.phone || "").trim();
-    const position = String(currentProfile?.poste || currentProfile?.fonction || "Équipe AgriCapital").trim();
-    const safe = (value: string) => escapeHtml(value);
-    const avatar = currentProfile?.photo_url ? '<tr><td style="padding:8px 0 0;vertical-align:top"><img src="cid:agricapital-profile-photo" alt="' + safe(fullName) + '" width="58" height="58" style="width:58px;height:58px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td></tr>' : '';
-    const logo = '<tr><td style="padding:0 0 8px;vertical-align:top"><img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" width="82" style="width:82px;max-width:82px;height:auto;display:block"></td></tr>';
-    return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;max-width:440px"><tbody>' + logo + avatar + '<tr><td style="border-left:3px solid #087443;padding:4px 0 4px 10px;vertical-align:top"><strong style="font-size:14px;line-height:1.3;color:#075b37">' + safe(fullName) + '</strong><br><span style="font-size:12px;color:#64756b">' + safe(position) + '</span><br><strong style="font-size:12px;color:#075b37">AGRICAPITAL SARL</strong><br>' + (address ? '<a href="mailto:' + safe(address) + '" style="font-size:12px;color:#075b37;text-decoration:none">' + safe(address) + '</a><br>' : '') + (phone ? '<span style="font-size:12px;color:#475569">' + safe(phone) + '</span><br>' : '') + '<a href="https://www.agricapital.ci" style="font-size:12px;color:#075b37;text-decoration:none">www.agricapital.ci</a></td></tr></tbody></table>';
-  }, [currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, currentProfile?.telephone, currentProfile?.telephone_mobile, currentProfile?.phone, currentProfile?.poste, currentProfile?.fonction, currentProfile?.photo_url, connectionEmail]);
-  const signaturePreviewHtml = useMemo(() => ensureBrandedSignature(signatureHtml || generatedSignature, Boolean(currentProfile?.photo_url))
-    .replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=")
-    .replace(/src=(["'])[^"']*\/photos-profils\/[^"']*\1/gi, `src="${signaturePhotoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="}"`),
-    [signatureHtml, generatedSignature, signaturePhotoUrl]);
+    const safe = (value: string) => escapeHtml(value.trim());
+    const name = signatureName || profileMailName(currentProfile || {});
+    const normalizedName = name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\\s+/g, " ").trim();
+    const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || "Collaborateur AgriCapital");
+    const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
+    const phone = signaturePhone.trim();
+    const logoUrl = "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
+    const photo = currentProfile?.photo_url ? '<img src="cid:agricapital-profile-photo" alt="' + safe(name) + '" width="58" height="58" style="display:block;width:58px;height:58px;object-fit:cover;border-radius:50%;border:2px solid #e5eee8">' : "";
+    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="72" style="display:block;width:72px;max-width:72px;height:auto">';
+    return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;max-width:500px"><tbody><tr>' +
+      (photo ? '<td style="padding:2px 12px 2px 0;vertical-align:middle">' + photo + '</td>' : '') +
+      '<td style="border-left:3px solid #087443;padding:2px 12px;vertical-align:middle">' +
+      '<strong style="display:block;font-size:14px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
+      '<span style="display:block;font-size:12px;line-height:1.5;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
+      (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:12px;line-height:1.5;color:#075b37;text-decoration:none">' + safe(email) + '</a>' : '') +
+      (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
+      '<a href="tel:+2250564551717" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
+      '</td><td style="padding:2px 0 2px 8px;vertical-align:middle">' + logo + '</td></tr></tbody></table>';
+  }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
+  const signaturePreviewHtml = useMemo(() => generatedSignature
+    .replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="),
+    [generatedSignature, signaturePhotoUrl]);
+
+  useEffect(() => {
+    if (!profile) return;
+    const nextName = profileMailName(profile);
+    const normalizedName = nextName.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\\s+/g, " ").trim();
+    setSignatureName(nextName);
+    setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : String((profile as any)?.poste || (profile as any)?.fonction || "Collaborateur AgriCapital"));
+    setSignaturePhone(String((profile as any)?.telephone || (profile as any)?.telephone_mobile || (profile as any)?.phone || ""));
+  }, [profile]);
+  useEffect(() => {
+    setSignatureEmail(String(selectedMailbox?.email_address || (profile as any)?.email_professionnel || (profile as any)?.email || ""));
+  }, [selectedMailbox?.id, selectedMailbox?.email_address, profile]);
 
   const refreshSignaturePhotoUrl = useCallback(async () => {
     const raw = String(currentProfile?.photo_url || "").trim();
@@ -403,11 +427,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, [mailboxId, tab, folder, api]);
   useEffect(() => { if (selectedMailbox) setSignatureHtml(selectedMailbox.signature_html || ""); }, [selectedMailbox?.id]);
   useEffect(() => {
-    if (settingsOpen && signatureEditorRef.current && signatureEditorRef.current.innerHTML !== signatureHtml) {
-      signatureEditorRef.current.innerHTML = signatureHtml || generatedSignature;
-    }
-  }, [settingsOpen, selectedMailbox?.id, generatedSignature]);
-  useEffect(() => {
     if (profile) setConnectionName(profileMailName(profile));
   }, [profile]);
   useEffect(() => {
@@ -476,7 +495,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     // Conserver un CID stable dans le HTML envoyé : les URL signées du bucket privé
     // expirent et les data: URI sont supprimées par le sanitiseur HTML.
     // L'API mail télécharge la photo du profil authentifié et joint l'image en inline.
-    const signature = ensureBrandedSignature(selectedMailbox?.signature_html || signatureHtml || generatedSignature, Boolean(currentProfile?.photo_url))
+    const signature = generatedSignature
       .replace(/src=(["'])cid:agricapital-profile-photo\1/gi, 'src="cid:agricapital-profile-photo"')
       .replace(/src=(["'])[^"']*(?:\/photos-profils\/|photos-profils\/)[^"']*\1/gi, 'src="cid:agricapital-profile-photo"');
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
@@ -558,13 +577,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     finally { setConnecting(false); }
   };
 
-  const runSignatureCommand = (command: string, value?: string) => {
-    signatureEditorRef.current?.focus();
-    document.execCommand(command, false, value);
-    setSignatureHtml(signatureEditorRef.current?.innerHTML || "");
-  };
   const updateSignature = async () => {
-    const nextSignatureHtml = signatureEditorRef.current?.innerHTML || signatureHtml || generatedSignature;
+    const nextSignatureHtml = generatedSignature;
     setSignatureHtml(nextSignatureHtml);
     if (!canManageSignatures) { toast.error("Vous ne disposez pas de la permission de modifier les signatures."); return; }
     if (!mailboxId) return;
