@@ -454,14 +454,13 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
       <MainLayout immersive>
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <Tabs value={tab} onValueChange={changeTab} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <div className="z-20 flex min-w-0 shrink-0 flex-col gap-2 border-b bg-background/95 px-2 py-2 backdrop-blur sm:px-4">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">360</span>
-                  <span className="truncate">AgriCapital 360</span>
-                </span>
-              </div>
-              <TabsList aria-label="Modules AgriCapital 360" className="flex h-auto w-full min-w-0 max-w-full touch-pan-x flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap bg-transparent p-0 [scrollbar-width:none]">
+            <div className="z-20 flex min-w-0 shrink-0 flex-col gap-2 border-b bg-background/95 px-2 py-2 backdrop-blur sm:flex-row sm:items-center sm:gap-3 sm:px-4">
+              <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">360</span>
+                <span className="truncate">AgriCapital 360</span>
+              </span>
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+              <TabsList aria-label="Modules AgriCapital 360" className="flex h-auto min-w-0 max-w-full flex-1 touch-pan-x flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap bg-transparent p-0 [scrollbar-width:none]">
               
               {canViewMessaging && <>
                 <TabsTrigger value="activities" aria-label="Agenda" title="Agenda" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Clock3 className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm" >Agenda</span></TabsTrigger>
@@ -475,8 +474,8 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
               {can("documents.view") && <TabsTrigger value="documents" aria-label="Drive" title="Drive" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Files className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Drive</span></TabsTrigger>}
               {can("finance.view") && <TabsTrigger value="budgets" aria-label="Planification et budgets" title="Budgets" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Files className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm" >Budgets</span></TabsTrigger>}
               {can("decision_center.view") && <TabsTrigger value="intelligence" aria-label="Centre de décision" title="Décision" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm" >Décision</span></TabsTrigger>}
-            </TabsList></div>
-            {canViewMail && <TabsContent value="mail" className="m-0 min-h-0 min-w-0 flex-1 overflow-hidden"><EmailProfessional embedded /></TabsContent>}
+            </TabsList><div id="mail-header-actions" className={`flex shrink-0 items-center justify-end gap-1.5 ${tab === "mail" ? "flex" : "hidden"}`} /></div></div>
+            {canViewMail && <TabsContent value="mail" className="m-0 flex min-h-0 min-w-0 w-full max-w-none flex-1 overflow-hidden"><EmailProfessional embedded /></TabsContent>}
 
             <TabsContent value="activities" className="m-0 min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto p-2 sm:p-4">
 
