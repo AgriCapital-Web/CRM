@@ -44,7 +44,6 @@ export default function IncomingCallOverlay() {
   useEffect(() => {
     const userId = (profile as any)?.user_id;
     if (!userId) return;
-    let active = true;
     const channel = supabase.channel("agricapital-incoming-call-notifications:" + userId)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (payload: any) => {
         const row = payload.new || {};
@@ -59,7 +58,7 @@ export default function IncomingCallOverlay() {
           callerName
         }}));
       }).subscribe();
-    return () => { active = false; void supabase.removeChannel(channel); };
+    return () => { void supabase.removeChannel(channel); };
   }, [profile?.user_id]);
 
   useEffect(() => {
