@@ -39,11 +39,21 @@ const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: st
   </div>
 );
 const profileMailName = (person: any) => {
-  const firstNames = String(person?.prenoms || "").trim().split(/\s+/).filter(Boolean);
-  const fullParts = String(person?.nom_complet || "").trim().split(/\s+/).filter(Boolean);
-  const lastFirstName = firstNames.at(-1) || fullParts.at(-2) || fullParts.at(-1) || "AgriCapital";
-  const surname = String(person?.nom || (fullParts.length > 1 ? fullParts.at(-1) : "") || "").trim().toLocaleUpperCase("fr-FR");
-  return surname ? lastFirstName + " " + surname : String(person?.nom_complet || lastFirstName);
+  const clean = (value: unknown) => String(value || "").replace(/\\s+/g, " ").trim();
+  const firstNames = clean(person?.prenoms || person?.first_names || person?.given_name).split(" ").filter(Boolean);
+  const surnameField = clean(person?.nom || person?.surname || person?.last_name);
+  const fullName = clean(person?.nom_complet || person?.full_name || person?.name);
+  const lastGivenName = firstNames.at(-1) || "";
+  if (surnameField && lastGivenName) return lastGivenName + " " + surnameField.toLocaleUpperCase("fr-FR");
+  if (surnameField) return surnameField.toLocaleUpperCase("fr-FR");
+  const parts = fullName.split(" ").filter(Boolean);
+  if (parts.length < 2) return fullName || "AgriCapital";
+  const isUpper = (part: string) => part === part.toLocaleUpperCase("fr-FR") && /\\p{L}/u.test(part);
+  const firstIsSurname = isUpper(parts[0]);
+  const lastIsSurname = isUpper(parts[parts.length - 1]);
+  const surname = firstIsSurname && !lastIsSurname ? parts[0] : lastIsSurname ? parts[parts.length - 1] : firstIsSurname ? parts[0] : parts[parts.length - 1];
+  const givenNames = surname === parts[0] ? parts.slice(1) : parts.slice(0, -1);
+  return [givenNames.at(-1) || "", surname.toLocaleUpperCase("fr-FR")].filter(Boolean).join(" ");
 };
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
 const senderDisplayName = (value: string) => value.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>/)?.[1]?.trim() || addressOnly(value).split("@")[0] || value;
@@ -869,13 +879,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="border-t pt-4"><Button type="button" variant="outline" onClick={() => { setSettingsOpen(false); setConnectOpen(true); }}><ShieldCheck className="mr-2 h-4 w-4" />Ajouter une autre boîte professionnelle</Button></div>
       </DialogContent></Dialog>
 
-      {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex items-center justify-between gap-2 border-b px-4 py-3"><p className="truncate text-sm font-semibold">{scheduledId ? "Modifier un message en attente" : draftId ? "Modifier le brouillon" : "Nouveau message"}</p><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
-        <div className="grid min-w-0 grid-cols-1 gap-1.5 md:grid-cols-[1.1fr_1fr_1fr_1.25fr]">
-          <RecipientField compact label="à" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" />
-          <RecipientField compact label="cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" />
-          <RecipientField compact label="cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Copie cachée" />
-          <div className="flex min-w-0 items-center gap-1 rounded-md border px-1.5"><Label className="w-9 shrink-0 text-[11px] text-muted-foreground">objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Objet du message" className="h-8 min-w-0 border-0 px-1 text-xs shadow-none focus-visible:ring-0" /></div>
-        </div>
+      {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex flex-col gap-2 border-b px-3 py-2 sm:flex-row sm:items-center"><div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-3"><RecipientField compact label="à" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" /><RecipientField compact label="cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" /><RecipientField compact label="cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Copie cachée" /></div><div className="flex shrink-0 justify-end gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
+        <div className="flex min-w-0 items-center gap-1 rounded-md border px-1.5"><Label className="w-9 shrink-0 text-[11px] text-muted-foreground">objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Objet du message" className="h-8 min-w-0 border-0 px-1 text-xs shadow-none focus-visible:ring-0" /></div>
         <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-t-lg border border-b-0 bg-muted/30 px-1 py-1 [scrollbar-width:none]">
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Gras" onClick={() => runEditorCommand("bold")}><Bold className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Italique" onClick={() => runEditorCommand("italic")}><Italic className="h-4 w-4" /></Button>
