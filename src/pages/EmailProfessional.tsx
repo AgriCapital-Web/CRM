@@ -39,7 +39,7 @@ const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: st
   </div>
 );
 const profileMailName = (person: any) => {
-  const clean = (value: unknown) => String(value || "").replace(/\\s+/g, " ").trim();
+  const clean = (value: unknown) => String(value || "").replace(/\s+/g, " ").trim();
   const firstNames = clean(person?.prenoms || person?.first_names || person?.given_name).split(" ").filter(Boolean);
   const surnameField = clean(person?.nom || person?.surname || person?.last_name);
   const fullName = clean(person?.nom_complet || person?.full_name || person?.name);
@@ -48,7 +48,7 @@ const profileMailName = (person: any) => {
   if (surnameField) return surnameField.toLocaleUpperCase("fr-FR");
   const parts = fullName.split(" ").filter(Boolean);
   if (parts.length < 2) return fullName || "AgriCapital";
-  const isUpper = (part: string) => part === part.toLocaleUpperCase("fr-FR") && /\\p{L}/u.test(part);
+  const isUpper = (part: string) => part === part.toLocaleUpperCase("fr-FR") && /\p{L}/u.test(part);
   const firstIsSurname = isUpper(parts[0]);
   const lastIsSurname = isUpper(parts[parts.length - 1]);
   const surname = firstIsSurname && !lastIsSurname ? parts[0] : lastIsSurname ? parts[parts.length - 1] : firstIsSurname ? parts[0] : parts[parts.length - 1];
@@ -327,7 +327,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     signatureMailboxInitializedRef.current = selectedMailbox.id;
     setSignatureName(String(selectedMailbox.signature_name || profileMailName(currentProfile || {})));
     const storedPosition = String(selectedMailbox.signature_position || (currentProfile as any)?.poste || (currentProfile as any)?.fonction || "Collaborateur AgriCapital");
-    const normalizedName = String(selectedMailbox.signature_name || profileMailName(currentProfile || {})).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\\s+/g, " ").trim();
+    const normalizedName = String(selectedMailbox.signature_name || profileMailName(currentProfile || {})).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : storedPosition);
     setSignaturePhone(String(selectedMailbox.signature_phone || (currentProfile as any)?.telephone || (currentProfile as any)?.telephone_mobile || (currentProfile as any)?.phone || ""));
     setSignatureEmail(String(selectedMailbox.signature_email || selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
