@@ -1052,7 +1052,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
         {selectedMailbox && <div className="space-y-4">
           <div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p></div>
-          <div className="space-y-1"><Label>Signature professionnelle</Label><p className="text-xs text-muted-foreground">Renseignez les informations ci-dessous. La signature est mise en forme automatiquement, sans code ni HTML.</p></div>
+          <div className="space-y-1"><Label>Signature professionnelle</Label><p className="text-xs text-muted-foreground">Renseignez les informations ci-dessous. La signature est mise en forme automatiquement.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label>Dernier prénom et NOM</Label><Input value={signatureName} onChange={event => setSignatureName(event.target.value)} placeholder="Inocent KOFFI" /></div>
             <div className="space-y-1"><Label>Poste</Label><Input value={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} readOnly={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI"} onChange={event => setSignaturePosition(event.target.value)} placeholder="Votre fonction" /></div>
