@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import MailMessageBody from "@/components/workspace/MailMessageBody";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -183,6 +184,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [mailboxId, setMailboxId] = useState("");
   const [folder, setFolder] = useState("INBOX");
   const [foldersPinned, setFoldersPinned] = useState(() => localStorage.getItem("agricapital-mail-folders-pinned") === "true");
+  const [mailHeaderTarget, setMailHeaderTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => { setMailHeaderTarget(document.getElementById("mail-header-actions")); }, []);
   useEffect(() => { localStorage.setItem("agricapital-mail-folders-pinned", String(foldersPinned)); }, [foldersPinned]);
   const [folders, setFolders] = useState<any[]>([]);
   const [messages, setMessages] = useState<MailItem[]>([]);
@@ -660,27 +663,20 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const content = (
     <>
-    <div data-workspace-ui="true" className="mail-workspace flex h-full w-full min-h-0 min-w-0 flex-col gap-1 overflow-hidden bg-background p-1.5 sm:gap-2 sm:p-2">
-      <header className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          
-          
-        </div>
-        <div className="flex min-w-0 items-center gap-1.5">
+    <div data-workspace-ui="true" className="mail-workspace flex h-full w-full max-w-none min-h-0 min-w-0 flex-1 self-stretch flex-col gap-1 overflow-hidden bg-background p-1.5 sm:gap-2 sm:p-2">
+      {mailHeaderTarget && createPortal(
+        <div className="flex shrink-0 items-center gap-1.5">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); setTab("inbox"); }}>
             <SelectTrigger aria-label="Changer de boîte e-mail" title={selectedMailbox?.email_address || "Boîte e-mail"} className="h-8 w-8 min-w-0 rounded-full p-0 [&>svg]:hidden">{signaturePhotoUrl || currentProfile?.photo_url ? <img src={signaturePhotoUrl || currentProfile.photo_url} alt="" className="h-7 w-7 rounded-full object-cover"/> : <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AC</span>}</SelectTrigger>
             <SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent>
           </Select>}
-          {mailboxes.length > 0 && <><Button type="button" size="icon" variant="outline" className="h-8 w-8 shrink-0" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => openCompose()}><PenSquare className="h-4 w-4"/></Button><Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}>
-            <Settings className="h-4 w-4" />
-          </Button></>}
-        </div>
-      </header>
-
-      {statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
+          {mailboxes.length > 0 && <><Button type="button" size="icon" variant="outline" className="h-8 w-8 shrink-0" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => openCompose()}><PenSquare className="h-4 w-4"/></Button><Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}><Settings className="h-4 w-4"/></Button></>}
+        </div>,
+        mailHeaderTarget
+      )}{statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
       {mailboxes.length === 0 ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
         {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setConnectOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
-      </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)]`}>
+      </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)]`}>
         <aside className={`min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 transition-[width] duration-200 lg:flex lg:overflow-y-auto lg:border-b-0 lg:border-r ${messageDetail || sentDetail ? "hidden lg:flex" : "flex"} ${foldersPinned ? "lg:w-48" : "lg:w-16"}`}>
           <div className="hidden h-8 shrink-0 items-center justify-end lg:flex"><Button type="button" size="icon" variant="ghost" className="h-7 w-7" title={foldersPinned ? "Désépingler les dossiers" : "Épingler les dossiers"} aria-label={foldersPinned ? "Désépingler les dossiers" : "Épingler les dossiers"} onClick={() => setFoldersPinned(value => !value)}>{foldersPinned ? <PinOff className="h-4 w-4"/> : <Pin className="h-4 w-4"/>}</Button></div>
           <nav aria-label="Dossiers de messagerie" className="flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
@@ -729,26 +725,23 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </CardContent>
         </Card>
 
-      <section aria-label="Lecture du message" className={`min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:flex ${messageDetail || sentDetail ? "flex" : "hidden"}`}>
+      <section aria-label="Lecture du message" className={`min-h-0 min-w-0 w-full max-w-none flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:flex ${messageDetail || sentDetail ? "flex" : "hidden"}`}>
       {messageDetail && <>
-          {messageDetail && <>
-            <div className="mb-2 flex justify-start"><Button type="button" size="sm" variant="outline" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="h-4 w-4"/><span className="hidden sm:inline">Retour à la liste</span></Button></div><div className="space-y-1"><h2 className="text-lg sm:text-xl font-bold break-words">{messageDetail.subject || "(Sans objet)"}</h2></div>
-            <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
-              <div className="min-w-0 space-y-1 text-sm">
-                <details className="mail-sender-details relative"><summary className="max-w-full cursor-pointer list-none truncate text-sm font-semibold">{senderDisplayName(messageDetail.from)}</summary><div className="mail-sender-popover absolute left-0 top-full z-30 mt-1 w-[min(88vw,340px)] rounded-lg border bg-popover p-3 text-xs shadow-xl"><p className="break-all">{messageDetail.from}</p><p className="mt-1 break-all">À : {messageDetail.to || "—"}</p>{messageDetail.cc && <p className="mt-1 break-all">Cc : {messageDetail.cc}</p>}<p className="mt-1 text-muted-foreground">{formatDate(messageDetail.date)}</p></div></details>
-                
-                
-                
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <Button size="sm" variant="outline" aria-label="Répondre" onClick={() => openCompose(messageDetail, "reply")}><Reply className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Répondre</span></Button>
-                <Button size="sm" variant="outline" aria-label="Répondre à tous" onClick={() => openCompose(messageDetail, "all")}><ReplyAll className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">À tous</span></Button>
-                <Button size="sm" variant="outline" aria-label="Transférer" onClick={() => openCompose(messageDetail, "forward")}><Forward className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Transférer</span></Button>
-                
-                <Select onValueChange={moveMessage}><SelectTrigger aria-label="Déplacer vers" className="h-9 w-10 px-2 sm:w-[145px]"><MoveRight className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline"><SelectValue placeholder="Déplacer vers" /></span></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select>
-                <Button size="sm" variant="destructive" aria-label="Supprimer" onClick={() => void deleteMessage()}><Trash2 className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Supprimer</span></Button>
-              </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b pb-2 sm:flex-nowrap">
+            <Button type="button" size="sm" variant="outline" className="h-8 shrink-0 px-2 text-xs" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="h-3.5 w-3.5 sm:mr-1"/><span className="hidden sm:inline">Retour à la liste</span></Button>
+            <details className="mail-sender-details relative min-w-0 flex-1">
+              <summary className="max-w-full cursor-pointer list-none truncate text-xs font-semibold sm:text-sm">{senderDisplayName(messageDetail.from)}</summary>
+              <div className="mail-sender-popover absolute left-0 top-full z-30 mt-1 w-[min(88vw,340px)] rounded-lg border bg-popover p-3 text-xs shadow-xl"><p className="break-all">{messageDetail.from}</p><p className="mt-1 break-all">À : {messageDetail.to || "—"}</p>{messageDetail.cc && <p className="mt-1 break-all">Cc : {messageDetail.cc}</p>}<p className="mt-1 text-muted-foreground">{formatDate(messageDetail.date)}</p></div>
+            </details>
+            <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1">
+              <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Répondre" onClick={() => openCompose(messageDetail, "reply")}><Reply className="h-3.5 w-3.5"/><span className="hidden lg:inline">Répondre</span></Button>
+              <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Répondre à tous" onClick={() => openCompose(messageDetail, "all")}><ReplyAll className="h-3.5 w-3.5"/><span className="hidden md:inline">À tous</span></Button>
+              <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Transférer" onClick={() => openCompose(messageDetail, "forward")}><Forward className="h-3.5 w-3.5"/><span className="hidden md:inline">Transférer</span></Button>
+              <Select onValueChange={moveMessage}><SelectTrigger aria-label="Déplacer vers" className="h-8 w-9 px-2 lg:w-[118px]"><MoveRight className="h-3.5 w-3.5 lg:mr-1"/><span className="hidden md:inline"><SelectValue placeholder="Déplacer" /></span></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select>
+              <Button size="sm" variant="destructive" className="h-8 w-9 px-2 lg:w-auto lg:px-2" aria-label="Supprimer" onClick={() => void deleteMessage()}><Trash2 className="h-3.5 w-3.5 md:mr-1"/><span className="hidden md:inline">Supprimer</span></Button>
             </div>
+          </div>
+          <h2 className="break-words text-base font-bold leading-tight sm:text-lg">{messageDetail.subject || "(Sans objet)"}</h2>
             <div className="relative w-full shrink-0">
               {detailLoading && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/95 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin text-primary" /><span>Chargement du message…</span></div>}
               {!detailLoading && !messageDetail.html && <div className="p-4 text-sm text-muted-foreground">{messageDetail.text || "Ce message ne contient pas de contenu affichable."}</div>}
@@ -756,7 +749,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             </div>
             {messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.downloadUrl || (a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""); return <div key={i} className="min-w-0 rounded-lg border p-2"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} download={a.filename} target="_blank" rel="noreferrer" className="text-primary"><Download className="h-4 w-4" /></a>}</div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="mt-2 max-h-48 max-w-full rounded object-contain" />}{src && a.contentType.startsWith("audio/") && <audio className="mt-2 w-full" controls src={src} />}{src && a.contentType.startsWith("video/") && <video className="mt-2 max-h-56 w-full rounded" controls src={src} />}{src && a.contentType === "application/pdf" && <iframe title={a.filename} src={src} className="mt-2 h-64 w-full rounded border" />}</div>; })}</div></div>}
           </>}
-        </>}
       {sentDetail && <><Button className="self-start" size="sm" variant="outline" onClick={() => setSentDetail(null)}><MoveRight className="h-4 w-4" /><span className="hidden sm:inline">Retour à la liste</span></Button>
           {sentDetail && <>
             <h2 className="break-words text-lg font-semibold sm:text-xl">{sentDetail.subject || "(Sans objet)"}</h2>
