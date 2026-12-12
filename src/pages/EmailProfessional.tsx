@@ -704,7 +704,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </nav>
         </aside>
 
-        <Card className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-0 shadow-none lg:col-start-2 lg:row-start-1 lg:flex lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"}`}>
+        <Card className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-0 shadow-none lg:col-start-2 lg:row-start-1 lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"}`}>
           <CardHeader className="shrink-0 border-b p-3">
             <div className="flex min-w-0 items-center justify-between gap-2">
               
