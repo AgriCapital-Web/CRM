@@ -488,6 +488,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
             {list.slice(0, 2).map(item => <button key={item.id} type="button" onClick={event => { event.stopPropagation(); setSelected(item); }} title={item.title} className={`flex h-2 min-w-0 items-center gap-0.5 overflow-hidden rounded-[2px] border-l-2 px-0.5 text-left text-[6px] font-medium leading-[7px] ${styleForItem(item)}`}>
               <span className="min-w-0 flex-1 truncate">{item.title}</span>
             </button>)}
+            {list.length > 0 && <div className="flex h-[3px] min-w-0 w-full gap-px overflow-hidden" aria-hidden="true">{list.map(item => <span key={item.id} title={labelForItem(item) + " : " + item.title} className={`min-w-0 flex-1 rounded-full ${dotForItem(item)}`} />)}</div>}
             {list.length > 2 && <button type="button" onClick={event => { event.stopPropagation(); setCursor(d); setView("day"); }} className="truncate text-left text-[6px] font-semibold leading-[7px] text-primary">+{list.length - 2} autres</button>}
           </div>
           <div className="hidden space-y-px overflow-hidden sm:block">
