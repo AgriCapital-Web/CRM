@@ -118,7 +118,7 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
   } finally {
     if (lock) lock.release();
     if (imap) { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch { /* close best-effort */ } } }
-    await client.rpc("mail_direction_forward_release", { p_secret: secret, p_mailbox_id: mailbox.id }).catch(() => undefined);
+    try { await client.rpc("mail_direction_forward_release", { p_secret: secret, p_mailbox_id: mailbox.id }); } catch { /* Libérer le verrou au prochain cycle si la base est momentanément indisponible. */ }
   }
 };
 
