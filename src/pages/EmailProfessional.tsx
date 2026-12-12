@@ -366,7 +366,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
     const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
-    const photoSource = signaturePhotoUrl;
+    const photoSource = signaturePhotoUrl || (currentProfile?.photo_url && !profilePhotoPath(String(currentProfile.photo_url)) ? String(currentProfile.photo_url).trim() : currentProfile?.photo_url ? "cid:agricapital-profile-photo" : "");
     const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;">' : "";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
     return '<table role="presentation" width="360" cellpadding="0" cellspacing="0" border="0" style="width:360px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
@@ -621,8 +621,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const openCompose = async (reply?: MailDetail, mode: "reply" | "all" | "forward" = "reply") => {
     if (!canSendMail) { toast.error("Vous ne disposez pas de la permission d’envoyer des e-mails."); return; }
-    try { await refreshSignaturePhotoUrl(); } catch { /* L'envoi utilisera le CID et la photo récupérée côté serveur. */ }
-    setDraftId(null); setScheduledId(null);
+    let refreshedPhotoUrl = "";
+    try { refreshedPhotoUrl = await refreshSignaturePhotoUrl(); } catch { /* L'API retentera la récupération de la photo au moment de l'envoi. */ }
+    setDraftId(null); setLocalDraftId(null); setScheduledId(null);
     const ownAddress = selectedMailbox?.email_address?.toLowerCase();
     setTo(reply && mode !== "forward" ? reply.from : "");
     setCc(reply && mode === "all" ? [reply.to, reply.cc].filter(Boolean).join(", ").split(/[;,]/).map((v: string) => v.trim()).filter(v => v && !v.toLowerCase().includes(ownAddress || "\u0000")).join(", ") : "");
@@ -632,7 +633,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     // Conserver un CID stable dans le HTML envoyé : les URL signées du bucket privé
     // expirent et les data: URI sont supprimées par le sanitiseur HTML.
     // L'API mail télécharge la photo du profil authentifié et joint l'image en inline.
-    const signature = generatedSignature;
+    const signature = refreshedPhotoUrl
+      ? generatedSignature.replace(/src=["']cid:agricapital-profile-photo["']/gi, 'src="' + escapeHtml(refreshedPhotoUrl) + '"')
+      : generatedSignature.replace(/<td[^>]*>\s*<img[^>]*alt=["'][^"']*["'][^>]*>\s*<\/td>/gi, "");
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p><p>------</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
