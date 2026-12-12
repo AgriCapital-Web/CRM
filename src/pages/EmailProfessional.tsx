@@ -237,6 +237,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const canManageSignatures = can("mail_professionnel.manage_signatures");
   const canManageFolders = can("mail_professionnel.manage_folders");
   const editorRef = useRef<HTMLDivElement>(null);
+  const editorSelectionRef = useRef<Range | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
   const [connectOpen, setConnectOpen] = useState(false);
@@ -661,10 +662,26 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     promotions: messages.filter(item => classifyMail(item) === "promotions").length,
     urgent: messages.filter(item => classifyMail(item) === "urgent").length,
   }), [messages]);
+  const rememberEditorSelection = () => {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer)) editorSelectionRef.current = range.cloneRange();
+  };
   const runEditorCommand = (command: string, value?: string) => {
-    editorRef.current?.focus();
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+    const selection = window.getSelection();
+    const savedRange = editorSelectionRef.current;
+    if (savedRange && editor.contains(savedRange.commonAncestorContainer) && selection) {
+      selection.removeAllRanges();
+      selection.addRange(savedRange);
+    }
     document.execCommand(command, false, value);
-    setBodyHtml(editorRef.current?.innerHTML || "");
+    rememberEditorSelection();
+    setBodyHtml(editor.innerHTML);
   };
   const selectDraft = (draft: any) => {
     if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de modifier les brouillons."); return; }
@@ -898,7 +915,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un tableau" onClick={() => runEditorCommand("insertHTML", "<table><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>")}><Table2 className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un emoji" onClick={() => runEditorCommand("insertText", "🙂")}><Smile className="h-4 w-4" /></Button>
           <select aria-label="Style de paragraphe" title="Paragraphe" defaultValue="P" className="h-7 w-[82px] shrink-0 rounded border bg-background px-1 text-[11px]" onChange={(event) => runEditorCommand("formatBlock", event.target.value)}><option value="P">Paragraphe</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option><option value="BLOCKQUOTE">Citation</option></select>
         </div>
-        <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-64 p-3 text-sm outline-none focus:ring-0" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+        <div ref={editorRef} contentEditable suppressContentEditableWarning onMouseUp={rememberEditorSelection} onKeyUp={rememberEditorSelection} onBlur={rememberEditorSelection} onInput={(e) => { setBodyHtml(e.currentTarget.innerHTML); rememberEditorSelection(); }} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) { window.requestAnimationFrame(() => { setBodyHtml(e.currentTarget?.innerHTML || editorRef.current?.innerHTML || ""); rememberEditorSelection(); }); } }} className="min-h-64 p-3 text-sm outline-none focus:ring-0" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length} pièce(s) jointe(s) · 10 Mo maximum</span></div>
         {storedAttachments.map((f: any, i: number) => <div key={"stored-" + i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.filename || "Pièce jointe"}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setStoredAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         {attachments.map((f, i) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded border p-2 text-xs">{droppedImagePreviews[attachmentKey(f)] && <img src={droppedImagePreviews[attachmentKey(f)]} alt={f.name} className="h-10 w-10 shrink-0 rounded object-cover"/>}<span className="min-w-0 flex-1 truncate">{f.name}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
