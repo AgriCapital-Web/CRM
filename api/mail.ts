@@ -173,10 +173,10 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
       prepared.push({ filename: item.filename, contentType: item.contentType, size: item.size, storagePath: path, downloadUrl });
       continue;
     }
-    const response = await fetch(signed.signedUrl);
+    const response = await fetch(downloadUrl);
     if (!response.ok) throw new Error(`Impossible de récupérer le fichier « ${item.filename} ».`);
     const content = Buffer.from(await response.arrayBuffer());
-    if (!content.length || content.length > MAX_ATTACHMENT_BYTES) throw new Error(`Le fichier « ${item.filename} » dépasse la limite de 100 Mo par fichier.`);
+    if (!content.length || content.length > MAX_ATTACHMENT_BYTES) throw new Error(`Le fichier « ${item.filename} » dépasse la limite actuelle de 50 Mo par fichier.`);
     prepared.push({ filename: item.filename, contentType: item.contentType, contentBase64: content.toString("base64"), size: content.length, storagePath: path });
   }
   return prepared;
