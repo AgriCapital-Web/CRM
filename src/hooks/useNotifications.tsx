@@ -30,6 +30,27 @@ export const useNotifications = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const seenIds = useRef<Set<string>>(new Set());
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    const unlockAudio = () => {
+      try {
+        if (!audioContextRef.current) {
+          const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+          if (AudioContextClass) audioContextRef.current = new AudioContextClass();
+        }
+        if (audioContextRef.current?.state === "suspended") void audioContextRef.current.resume().catch(() => undefined);
+      } catch { /* Le navigateur peut ne pas proposer de contexte audio. */ }
+    };
+    window.addEventListener("pointerdown", unlockAudio, { once: true });
+    window.addEventListener("keydown", unlockAudio, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
+      if (audioContextRef.current) void audioContextRef.current.close().catch(() => undefined);
+      audioContextRef.current = null;
+    };
+  }, []);
 
   // Keep the installed PWA icon badge synchronized with the unread notification count.
   useEffect(() => {
@@ -113,9 +134,9 @@ export const useNotifications = () => {
             // Signal bref à l'arrivée d'une notification lorsque l'application est active.
             try {
               if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate([100, 50, 100]);
-              const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-              if (AudioContextClass) {
-                const audio = new AudioContextClass();
+              const audio = audioContextRef.current;
+              if (audio) {
+                if (audio.state === "suspended") void audio.resume().catch(() => undefined);
                 const oscillator = audio.createOscillator();
                 const gain = audio.createGain();
                 oscillator.type = "sine";
@@ -125,8 +146,6 @@ export const useNotifications = () => {
                 gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.16);
                 oscillator.connect(gain); gain.connect(audio.destination);
                 oscillator.start(); oscillator.stop(audio.currentTime + 0.17);
-                oscillator.onended = () => { void audio.close(); };
-                if (audio.state === "suspended") void audio.resume();
               }
             } catch { /* Le navigateur peut bloquer le son ou la vibration sans geste utilisateur. */ }
           }
