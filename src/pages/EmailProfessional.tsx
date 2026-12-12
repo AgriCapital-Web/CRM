@@ -526,10 +526,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, [api, mailboxId, folder]);
 
   const loadQueues = useCallback(async () => {
+    const localDrafts = await listLocalMailDrafts();
+    setDrafts(localDrafts);
     try {
       const [s, d, sent, failed] = await Promise.all([api("scheduled"), api("drafts"), api("sent"), api("failed")]);
       setScheduled(s.messages || []);
-      const localDrafts = await listLocalMailDrafts();
       setDrafts([...localDrafts, ...(d.drafts || [])]);
       setSentMessages(sent.messages || []);
       setFailedMessages(failed.messages || []);
@@ -725,6 +726,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         toast.success("Message placé en attente. Vous pouvez l’annuler pendant cinq minutes.");
       }
       if (draftId) { await api("delete-draft", { id: draftId }); setDraftId(null); }
+      if (localDraftId) { await deleteLocalMailDraft(localDraftId); setLocalDraftId(null); }
       setScheduledId(null); setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setStoredAttachments([]); setSendAt("");
       await loadQueues();
     } catch (error: any) { toast.error(error.message); }
