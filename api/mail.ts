@@ -11,9 +11,9 @@ const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SU
 const MAIL_HOST = "mail.agricapital.ci";
 const MAIL_CONNECT_HOST = process.env.MAIL_CONNECT_HOST || "91.204.209.51";
 const MAIL_TLS_SERVERNAME = process.env.MAIL_TLS_SERVERNAME || MAIL_HOST;
-const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
-const MAX_TOTAL_ATTACHMENT_BYTES = 500 * 1024 * 1024;
-const MAX_DIRECT_EMAIL_ATTACHMENT_BYTES = 6 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+const MAX_TOTAL_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+const MAX_DIRECT_EMAIL_ATTACHMENT_BYTES = 15 * 1024 * 1024;
 const SIGNED_ATTACHMENT_URL_TTL = 30 * 24 * 60 * 60;
 
 type Mailbox = {
@@ -148,9 +148,9 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
     if (!content && !storagePath) throw new Error("Une pièce jointe ne possède plus de contenu accessible.");
     const size = content?.length || Number(item.size || 0);
     if (!Number.isFinite(size) || size <= 0) throw new Error(`La taille du fichier « ${filename} » est invalide.`);
-    if (size > MAX_ATTACHMENT_BYTES) throw new Error(`Le fichier « ${filename} » dépasse la limite actuelle de 50 Mo par fichier.`);
+    if (size > MAX_ATTACHMENT_BYTES) throw new Error(`Le fichier « ${filename} » dépasse la limite de 15 Mo par fichier.`);
     total += size;
-    if (total > MAX_TOTAL_ATTACHMENT_BYTES) throw new Error("La taille cumulée des pièces jointes dépasse 500 Mo.");
+    if (total > MAX_TOTAL_ATTACHMENT_BYTES) throw new Error("La taille cumulée des pièces jointes dépasse 15 Mo.");
     normalized.push({ filename, contentType, size, storagePath, content, ...(cid ? { cid } : {}) });
   }
 
@@ -183,17 +183,8 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
 };
 
 const escapeMailText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const appendAttachmentLinks = (html: string, attachments: AttachmentInput[]) => {
-  const linked = attachments.filter(item => item.downloadUrl && !item.contentBase64);
-  if (!linked.length) return html;
-  const rows = linked.map(item => `<li style="margin:6px 0"><a href="${escapeMailText(String(item.downloadUrl))}" target="_blank" rel="noopener noreferrer">${escapeMailText(item.filename)}</a> <span style="color:#64748b">(${(Number(item.size || 0) / 1048576).toFixed(1)} Mo)</span></li>`).join("");
-  return `${html}<div class="agricapital-attachment-links" style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0"><p><strong>Pièces jointes à télécharger</strong></p><ul>${rows}</ul><p style="font-size:12px;color:#64748b">Les fichiers sont hébergés de manière sécurisée. Les liens sont temporaires.</p></div>`;
-};
-const appendAttachmentText = (text: string, attachments: AttachmentInput[]) => {
-  const linked = attachments.filter(item => item.downloadUrl);
-  if (!linked.length) return text;
-  return `${text || ""}\n\nPièces jointes à télécharger :\n${linked.map(item => `- ${item.filename} (${(Number(item.size || 0) / 1048576).toFixed(1)} Mo) : ${item.downloadUrl}`).join("\n")}\n\nLiens temporaires sécurisés.`;
-};
+const appendAttachmentLinks = (html: string, _attachments: AttachmentInput[]) => html;
+const appendAttachmentText = (text: string, _attachments: AttachmentInput[]) => text;
 
 const sanitizeStoredAttachments = (items: any[] = [], keepLegacyContent = false) => items.map(item => {
   if (keepLegacyContent && !item?.storagePath) return item;
@@ -615,6 +606,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
           const parsedAttachments = [];
           for (const attachment of parsed.attachments || []) {
+            if (attachment.contentDisposition === "inline" && attachment.contentId) continue;
             const filename = String(attachment.filename || "piece-jointe").replace(/[\\r\n]/g, "").slice(0, 180);
             const content = attachment.content;
             let downloadUrl: string | null = null;

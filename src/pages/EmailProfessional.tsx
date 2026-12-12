@@ -167,8 +167,8 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
   </div>;
 }
 
-const MAX_MAIL_FILE_BYTES = 50 * 1024 * 1024;
-const MAX_MAIL_TOTAL_BYTES = 500 * 1024 * 1024;
+const MAX_MAIL_FILE_BYTES = 15 * 1024 * 1024;
+const MAX_MAIL_TOTAL_BYTES = 15 * 1024 * 1024;
 const formatMailFileSize = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 const LOCAL_MAIL_DRAFT_DB = "agricapital-mail-drafts";
 const LOCAL_MAIL_DRAFT_STORE = "drafts";
@@ -236,10 +236,10 @@ const optimizeMailFileLosslessly = async (file: File): Promise<File> => {
 
 const uploadFilesToStorage = async (files: File[], mailboxId: string, existingAttachments: any[] = []): Promise<FilePayload[]> => {
   const oversized = files.find(file => file.size > MAX_MAIL_FILE_BYTES);
-  if (oversized) throw new Error(`Le fichier « ${oversized.name} » dépasse la limite actuelle de 50 Mo par fichier.`);
+  if (oversized) throw new Error(`Le fichier « ${oversized.name} » dépasse la limite de 15 Mo par fichier.`);
   const existingTotal = existingAttachments.reduce((sum, item) => sum + Number(item?.size || 0), 0);
   const newTotal = files.reduce((sum, file) => sum + file.size, 0);
-  if (existingTotal + newTotal > MAX_MAIL_TOTAL_BYTES) throw new Error("La taille cumulée de toutes les pièces jointes ne doit pas dépasser 500 Mo.");
+  if (existingTotal + newTotal > MAX_MAIL_TOTAL_BYTES) throw new Error("La taille cumulée de toutes les pièces jointes ne doit pas dépasser 15 Mo.");
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Votre session a expiré. Reconnectez-vous.");
   const uploaded: FilePayload[] = [];
@@ -379,14 +379,14 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;">' : "";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
     return '<table role="presentation" width="360" cellpadding="0" cellspacing="0" border="0" style="width:360px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
-      (photo ? '<td width="54" style="width:54px;padding:2px 7px 2px 0;vertical-align:middle;white-space:nowrap">' + photo + '</td>' : '') +
-      '<td style="padding:2px 7px;vertical-align:middle;overflow-wrap:anywhere">' +
+      (photo ? '<td width="50" style="width:50px;padding:2px 3px 2px 0;vertical-align:middle;white-space:nowrap">' + photo + '</td>' : '') +
+      '<td style="padding:2px 2px;vertical-align:middle;overflow-wrap:anywhere">' +
       '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
       '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
       (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:11px;line-height:1.4;color:#075b37;text-decoration:none;overflow-wrap:anywhere">' + safe(email) + '</a>' : '') +
       (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
       '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
-      '</td><td width="66" style="width:66px;padding:2px 0 2px 4px;vertical-align:middle;text-align:right;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
+      '</td><td width="54" style="width:54px;padding:2px 0 2px 0;vertical-align:middle;text-align:right;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, signaturePhotoUrl, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
   const signatureInitializedProfileRef = useRef("");
@@ -686,7 +686,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       ? generatedSignature.replace(/src=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["']/gi, 'src="' + escapeHtml(refreshedPhotoUrl) + '"')
       : generatedSignature.replace(/<td[^>]*>\s*<img[^>]*alt=["'][^"']*["'][^>]*>\s*<\/td>/gi, "");
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
-    setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p><p>------</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
+    setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
   const editScheduled = (item: any) => {
@@ -871,7 +871,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
   const retryMessage = async (message: any) => {
     if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de relancer un e-mail."); return; }
-    if (message.status === "sent" && !window.confirm("Le serveur SMTP a accepté le premier envoi, sans confirmer la réception finale. Une relance peut créer un doublon si le message a été livré. Continuer ?")) return;
+    if (message.status === "sent" && !window.confirm("Le premier envoi a été transmis au serveur de messagerie, mais la réception finale n’est pas confirmée. Une relance peut créer un doublon. Continuer ?")) return;
     try {
       await api("retry", { id: message.id });
       await loadQueues();
@@ -1031,7 +1031,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               {sentDetail.cc_addresses?.length > 0 && <p className="break-all"><strong>Cc :</strong> {sentDetail.cc_addresses.join(", ")}</p>}
               {sentDetail.bcc_addresses?.length > 0 && <p className="break-all"><strong>Cci :</strong> {sentDetail.bcc_addresses.join(", ")}</p>}
               <p className="text-xs text-muted-foreground">{formatDate(sentDetail.sent_at || sentDetail.created_at)}</p>
-              <Badge variant={sentDetail.status === "sent" ? "outline" : "destructive"}>{sentDetail.status === "sent" ? "Accepté par le serveur SMTP" : "Échec d’envoi"}</Badge>
+              <Badge variant={sentDetail.status === "sent" ? "outline" : "destructive"}>{sentDetail.status === "sent" ? "Transmis" : "Échec d’envoi"}</Badge>
               {sentDetail.error_message && <p className="break-words text-xs text-destructive">{sentDetail.error_message}</p>}
             </div>
             <MailMessageBody title="Contenu du message envoyé" html={sentDetail.html_body || ""} />

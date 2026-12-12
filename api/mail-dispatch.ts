@@ -185,19 +185,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           } finally { if (sendTimer) clearTimeout(sendTimer); }
         };
         try {
-          try {
-            await sendWithTimeout({ ...baseMessage, attachments });
-          } catch (sendError: any) {
-            const reason = String(sendError?.message || sendError || "");
-            const linked = (item.attachments || []).filter((a: any) => a?.downloadUrl);
-            const sizeRejected = /552|message too large|message size|size limit|maximum message size|exceeds.*size|too big|over.*limit/i.test(reason);
-            if (!sizeRejected || !linked.length) throw sendError;
-            const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-            const linksHtml = linked.map((a: any) => `<li><a href="${escape(String(a.downloadUrl))}">${escape(String(a.filename || "Pièce jointe"))}</a></li>`).join("");
-            const fallbackHtml = safeHtml(`${item.html_body || ""}<div><p><strong>Pièces jointes à télécharger</strong></p><ul>${linksHtml}</ul><p>Liens temporaires sécurisés.</p></div>`);
-            const fallbackText = `${item.text_body || ""}\n\nPièces jointes à télécharger :\n${linked.map((a: any) => `- ${a.filename}: ${a.downloadUrl}`).join("\n")}`;
-            await sendWithTimeout({ ...baseMessage, html: fallbackHtml, text: fallbackText, attachments: [] });
-          }
+          // Une pièce jointe reste un fichier joint au message. Aucun lien temporaire n'est substitué.
+          await sendWithTimeout({ ...baseMessage, attachments });
         } finally { transport.close(); }
         const { error: finishError } = await client
           .rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "sent", p_error: null })
