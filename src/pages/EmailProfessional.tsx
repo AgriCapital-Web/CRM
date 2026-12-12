@@ -661,7 +661,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
   const editScheduled = (item: any) => {
     if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de modifier les messages."); return; }
-    setScheduledId(item.id); setDraftId(null);
+    setScheduledId(item.id); setDraftId(null); setLocalDraftId(null);
     setTo((item.to_addresses || []).join(", ")); setCc((item.cc_addresses || []).join(", "));
     setBcc((item.bcc_addresses || []).join(", ")); setSubject(item.subject || "");
     setBodyHtml(item.html_body || ""); setAttachments([]); setStoredAttachments(item.attachments || []); setSendAt("");
