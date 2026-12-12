@@ -146,15 +146,20 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
   const canAttachDirectly = total <= MAX_DIRECT_EMAIL_ATTACHMENT_BYTES;
   const prepared: AttachmentInput[] = [];
   for (const item of normalized) {
+    const path = item.storagePath;
+    let downloadUrl: string | undefined;
+    if (path) {
+      const { data: signed, error: signedError } = await client.storage.from("mail-attachments").createSignedUrl(path, SIGNED_ATTACHMENT_URL_TTL);
+      if (signedError || !signed?.signedUrl) throw new Error(`Le fichier « ${item.filename} » n’est plus accessible. Ajoutez-le de nouveau.`);
+      downloadUrl = signed.signedUrl;
+    }
     if (item.content) {
-      prepared.push({ filename: item.filename, contentType: item.contentType, contentBase64: item.content.toString("base64"), size: item.size, ...(item.cid ? { cid: item.cid } : {}) });
+      prepared.push({ filename: item.filename, contentType: item.contentType, contentBase64: item.content.toString("base64"), size: item.size, ...(path ? { storagePath: path } : {}), ...(downloadUrl ? { downloadUrl } : {}), ...(item.cid ? { cid: item.cid } : {}) });
       continue;
     }
-    const path = item.storagePath!;
-    const { data: signed, error: signedError } = await client.storage.from("mail-attachments").createSignedUrl(path, SIGNED_ATTACHMENT_URL_TTL);
-    if (signedError || !signed?.signedUrl) throw new Error(`Le fichier « ${item.filename} » n’est plus accessible. Ajoutez-le de nouveau.`);
+    if (!path || !downloadUrl) throw new Error("Une pièce jointe ne possède plus de lien de téléchargement valide.");
     if (!canAttachDirectly) {
-      prepared.push({ filename: item.filename, contentType: item.contentType, size: item.size, storagePath: path, downloadUrl: signed.signedUrl });
+      prepared.push({ filename: item.filename, contentType: item.contentType, size: item.size, storagePath: path, downloadUrl });
       continue;
     }
     const response = await fetch(signed.signedUrl);
@@ -168,7 +173,7 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
 
 const escapeMailText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const appendAttachmentLinks = (html: string, attachments: AttachmentInput[]) => {
-  const linked = attachments.filter(item => item.downloadUrl);
+  const linked = attachments.filter(item => item.downloadUrl && !item.contentBase64);
   if (!linked.length) return html;
   const rows = linked.map(item => `<li style="margin:6px 0"><a href="${escapeMailText(String(item.downloadUrl))}" target="_blank" rel="noopener noreferrer">${escapeMailText(item.filename)}</a> <span style="color:#64748b">(${(Number(item.size || 0) / 1048576).toFixed(1)} Mo)</span></li>`).join("");
   return `${html}<div class="agricapital-attachment-links" style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0"><p><strong>Pièces jointes à télécharger</strong></p><ul>${rows}</ul><p style="font-size:12px;color:#64748b">Les fichiers sont hébergés de manière sécurisée. Les liens sont temporaires.</p></div>`;
