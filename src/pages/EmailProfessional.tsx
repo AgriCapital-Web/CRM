@@ -54,18 +54,18 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
   const [draft, setDraft] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const tokens = value.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean);
+  const tokens = value.split(/[;,\\n]+/).map(v => v.trim()).filter(Boolean);
   const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 8);
 
   useEffect(() => {
     if (editingIndex !== null) inputRef.current?.focus();
   }, [editingIndex]);
 
-  const commit = (raw: string) => {
-    const candidates = raw.split(/[;,\n]+/).map(part => addressOnly(part).trim().toLocaleLowerCase("fr-FR")).filter(isValidAddress);
-    if (!candidates.length) return false;
-    const existing = tokens.map(addressOnly).map(v => v.toLocaleLowerCase("fr-FR"));
-    const next = [...tokens];
+  const commit = (raw: string, replaceIndex: number | null = editingIndex) => {
+    const candidates = raw.split(/[;,\\n]+/).map(part => addressOnly(part).trim().toLocaleLowerCase("fr-FR")).filter(isValidAddress);
+    if (!candidates.length || (replaceIndex !== null && candidates.length !== 1)) return false;
+    const next = replaceIndex === null ? [...tokens] : tokens.filter((_, index) => index !== replaceIndex);
+    const existing = next.map(addressOnly).map(item => item.toLocaleLowerCase("fr-FR"));
     for (const address of candidates) {
       if (!existing.includes(address)) {
         next.push(address);
@@ -78,21 +78,51 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
     return true;
   };
 
-  const cancelEdit = () => {
-    setDraft("");
-    setEditingIndex(null);
-  };
-
-  const removeToken = (index: number) => {
-    onChange(tokens.filter((_, tokenIndex) => tokenIndex !== index).join(", "));
-  };
-
+  const cancelEdit = () => { setDraft(""); setEditingIndex(null); };
+  const removeToken = (index: number) => onChange(tokens.filter((_, tokenIndex) => tokenIndex !== index).join(", "));
   const startEdit = (index: number) => {
-    const address = addressOnly(tokens[index]).toLocaleLowerCase("fr-FR");
-    onChange(tokens.filter((_, tokenIndex) => tokenIndex !== index).join(", "));
     setEditingIndex(index);
-    setDraft(address);
+    setDraft(addressOnly(tokens[index]).toLocaleLowerCase("fr-FR"));
   };
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
+    if (event.key === "Enter" || event.key === "," || (event.key === " " && isValidAddress(draft.trim()))) {
+      event.preventDefault();
+      if (draft.trim() && !commit(matches[0]?.email && !isValidAddress(draft.trim()) ? matches[0].email : draft, replaceIndex)) {
+        toast.error(replaceIndex !== null ? "Saisissez une seule adresse e-mail valide." : "Saisissez une adresse e-mail valide.");
+      }
+    } else if (event.key === "Escape" && replaceIndex !== null) {
+      event.preventDefault();
+      cancelEdit();
+    } else if (event.key === "Backspace" && !draft && replaceIndex === null && tokens.length) {
+      removeToken(tokens.length - 1);
+    }
+  };
+  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
+    const pasted = event.clipboardData.getData("text");
+    if (/[;,\\n]/.test(pasted)) {
+      event.preventDefault();
+      if (replaceIndex !== null) {
+        const first = pasted.split(/[;,\\n]+/).map(part => part.trim()).find(Boolean) || "";
+        if (!commit(first, replaceIndex)) toast.error("Pour modifier une adresse, collez une seule adresse valide.");
+      } else {
+        const parts = pasted.split(/[;,\\n]+/).map(part => part.trim()).filter(Boolean);
+        const valid = parts.filter(isValidAddress).map(part => addressOnly(part).toLocaleLowerCase("fr-FR"));
+        if (valid.length) commit(valid.join(", "), null);
+      }
+    }
+  };
+  const handleBlur = (replaceIndex: number | null) => {
+    if (!draft.trim()) { if (replaceIndex !== null) cancelEdit(); return; }
+    if (!commit(draft, replaceIndex) && replaceIndex !== null) cancelEdit();
+    else if (replaceIndex === null) setDraft("");
+  };
+  const renderInput = (replaceIndex: number | null) => <Input ref={inputRef} value={draft} autoComplete="off" autoCapitalize="none" spellCheck={false}
+    onChange={event => setDraft(event.target.value.toLocaleLowerCase("fr-FR"))}
+    onKeyDown={event => handleKeyDown(event, replaceIndex)}
+    onPaste={event => handlePaste(event, replaceIndex)}
+    onBlur={() => handleBlur(replaceIndex)}
+    placeholder={replaceIndex !== null ? "Modifier l’adresse…" : tokens.length ? "Ajouter…" : placeholder}
+    className="h-7 min-w-[72px] flex-1 border-0 bg-transparent px-1 text-xs lowercase shadow-none focus-visible:ring-0" />;
 
   return <div className={compact ? "relative flex min-w-0 items-center gap-1 rounded-md border bg-background px-1.5 focus-within:ring-2 focus-within:ring-primary" : "relative space-y-1"}>
     <Label className={compact ? "w-7 shrink-0 text-[11px] lowercase text-muted-foreground" : "lowercase"}>{label.toLocaleLowerCase("fr-FR")}</Label>
@@ -101,48 +131,18 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
         const address = addressOnly(token).toLocaleLowerCase("fr-FR");
         const contact = contacts.find(person => person.email?.toLocaleLowerCase("fr-FR") === address);
         const external = !address.endsWith("@agricapital.ci");
+        if (editingIndex === index) return <span key={address + index} className="flex min-w-[150px] flex-1">{renderInput(index)}</span>;
         return <Badge key={address + index} variant="outline" onDoubleClick={() => startEdit(index)} title="Double-cliquez pour modifier cette adresse" className={`max-w-full cursor-text ${contact && !external ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950" : ""}`}>
           <span className="max-w-[180px] truncate text-[11px] lowercase">{address}</span>
           {external && <span className="ml-1 whitespace-nowrap text-[9px] font-normal text-muted-foreground">externe</span>}
           <button type="button" aria-label={"Retirer " + address} className="ml-1 rounded-full" onClick={() => removeToken(index)}>×</button>
         </Badge>;
       })}
-      <Input ref={inputRef} value={draft} autoComplete="off" autoCapitalize="none" spellCheck={false}
-        onChange={event => setDraft(event.target.value.toLocaleLowerCase("fr-FR"))}
-        onKeyDown={event => {
-          if (event.key === "Enter" || event.key === "," || (event.key === " " && isValidAddress(draft.trim()))) {
-            event.preventDefault();
-            if (draft.trim() && !commit(matches[0]?.email && !isValidAddress(draft.trim()) ? matches[0].email : draft)) {
-              toast.error("Saisissez une adresse e-mail valide.");
-            }
-          } else if (event.key === "Escape" && editingIndex !== null) {
-            event.preventDefault();
-            cancelEdit();
-          } else if (event.key === "Backspace" && !draft && tokens.length) {
-            removeToken(tokens.length - 1);
-          }
-        }}
-        onPaste={event => {
-          const pasted = event.clipboardData.getData("text");
-          if (/[;,\n]/.test(pasted)) {
-            event.preventDefault();
-            const parts = pasted.split(/[;,\n]+/);
-            const last = parts.pop() || "";
-            commit([...parts, last].filter(Boolean).join(", "));
-          }
-        }}
-        onBlur={() => {
-          if (draft.trim() && !commit(draft)) {
-            setDraft("");
-            setEditingIndex(null);
-          }
-        }}
-        placeholder={tokens.length ? "Ajouter…" : placeholder}
-        className="h-7 min-w-[72px] flex-1 border-0 bg-transparent px-1 text-xs lowercase shadow-none focus-visible:ring-0" />
+      {editingIndex === null && renderInput(null)}
     </div>
-    {draft.trim() && matches.length > 0 && <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border bg-popover p-1 shadow-xl">{matches.map(person => {
+    {editingIndex === null && draft.trim() && matches.length > 0 && <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border bg-popover p-1 shadow-xl">{matches.map(person => {
       const external = !String(person.email || "").toLocaleLowerCase("fr-FR").endsWith("@agricapital.ci");
-      return <button key={person.id} type="button" onMouseDown={event => event.preventDefault()} onClick={() => person.email && commit(person.email)} className="flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-muted">
+      return <button key={person.id} type="button" onMouseDown={event => event.preventDefault()} onClick={() => person.email && commit(person.email, null)} className="flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-muted">
         <span className="min-w-0"><strong className="block truncate text-emerald-700 dark:text-emerald-300">{profileMailName(person)}</strong><span className="block truncate text-xs lowercase text-muted-foreground">{person.email?.toLocaleLowerCase("fr-FR")}</span></span>
         <span className="shrink-0 text-[10px] text-muted-foreground">{external ? "externe" : person.poste || "AgriCapital"}</span>
       </button>;
