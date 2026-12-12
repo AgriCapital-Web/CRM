@@ -55,7 +55,6 @@ export default function IncomingCallOverlay() {
           .from("internal_conversation_members").select("id")
           .eq("conversation_id", row.conversation_id).eq("profile_id", profileId).maybeSingle();
         if (!active || membershipError || !membership) return;
-        handled.current.add(roomId);
         const { data: caller } = await (supabase as any).from("profiles").select("nom_complet").eq("id", row.sender_profile_id).maybeSingle();
         if (!active) return;
         window.dispatchEvent(new CustomEvent("agricapital:incoming-call", { detail: {
