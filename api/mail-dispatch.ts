@@ -40,7 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           auth: { user: item.email_address, pass: password },
           tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci", minVersion: "TLSv1.2" },
         });
-        const attachments = (item.attachments || []).map((a: any) => ({
+        const attachments = (item.attachments || []).filter((a: any) => a?.contentBase64).map((a: any) => ({
           filename: String(a.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180),
           content: Buffer.from(String(a.contentBase64 || ""), "base64"),
           contentType: a.contentType || "application/octet-stream",
