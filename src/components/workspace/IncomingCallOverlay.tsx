@@ -49,26 +49,45 @@ export default function IncomingCallOverlay() {
     const ring = () => {
       try {
         const ctx = audioContextRef.current;
-        if (ctx?.state === "running") {
-          [0, 0.4].forEach(offset => {
-            const o = ctx.createOscillator(); const g = ctx.createGain();
-            o.type = "sine"; o.frequency.value = offset ? 480 : 440; g.gain.value = 0.12;
-            o.connect(g); g.connect(ctx.destination);
-            o.start(ctx.currentTime + offset); o.stop(ctx.currentTime + offset + 0.35);
-          });
+        if (ctx) {
+          const playTone = (frequency: number, startAt: number, duration: number) => {
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+            oscillator.type = "square";
+            oscillator.frequency.setValueAtTime(frequency, startAt);
+            gain.gain.setValueAtTime(0.0001, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.24, startAt + 0.025);
+            gain.gain.setValueAtTime(0.24, startAt + duration - 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+            oscillator.connect(gain);
+            gain.connect(ctx.destination);
+            oscillator.start(startAt);
+            oscillator.stop(startAt + duration + 0.02);
+          };
+          const start = ctx.currentTime + 0.04;
+          if (ctx.state === "suspended") {
+            void ctx.resume().then(() => {
+              const resumedStart = ctx.currentTime + 0.04;
+              playTone(480, resumedStart, 0.32);
+              playTone(620, resumedStart + 0.42, 0.32);
+            }).catch(() => undefined);
+          } else if (ctx.state === "running") {
+            playTone(480, start, 0.32);
+            playTone(620, start + 0.42, 0.32);
+          }
         }
-      } catch { /* Le navigateur peut bloquer le son en arrière-plan. */ }
-      navigator.vibrate?.([400, 200, 400]);
+      } catch (error) { console.warn("[Appel entrant] Sonnerie indisponible", error); }
+      navigator.vibrate?.([350, 180, 350, 700]);
     };
     ring();
-    const interval = window.setInterval(ring, 2000);
+    const interval = window.setInterval(ring, 2400);
     if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
       try { new Notification("Appel de " + call.callerName, { body: call.callType === "video" ? "Appel vidéo" : "Appel audio", tag: call.roomId, requireInteraction: true } as NotificationOptions); } catch { /* service worker push prend le relais */ }
     }
     const timeout = window.setTimeout(() => {
       void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profile?.id || "callee", kind: "reject" } });
       setCall(null);
-    }, 45000);
+    }, 90000);
     return () => { window.clearInterval(interval); window.clearTimeout(timeout); navigator.vibrate?.(0);  void supabase.removeChannel(channel); channelRef.current = null; };
   }, [call]);
 

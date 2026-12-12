@@ -105,11 +105,11 @@ self.addEventListener("push", (event) => {
       body: payload.body || payload.message || "",
       icon: payload.icon || "/icons/icon-crm-square.svg?v=20261208-v219",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
-      tag: isIncomingCall ? "agricapital-incoming-call" : "agricapital-notification-" + id,
+      tag: isIncomingCall ? "agricapital-incoming-call-" + (payload.data?.call_room_id || id) : "agricapital-notification-" + id,
       renotify: isIncomingCall,
       requireInteraction: isIncomingCall,
       silent: false,
-      vibrate: isIncomingCall ? [200, 100, 200, 100, 200] : [120, 60, 120],
+      vibrate: isIncomingCall ? [350, 150, 350, 150, 350, 500, 350] : [120, 60, 120],
       data: { ...(payload.data || {}), url: payload.url || payload.data?.route || "/" },
     });
   })());
