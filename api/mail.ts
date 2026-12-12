@@ -109,6 +109,17 @@ const emails = (value: unknown): string[] => {
     return (raw.match(/<([^<>]+)>/)?.[1] || raw).trim().toLowerCase();
   }).filter((v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))));
 };
+const expandDistributionRecipients = async (client: any, to: string[], cc: string[], bcc: string[]) => {
+  const aliases = Array.from(new Set([...to, ...cc, ...bcc]));
+  if (!aliases.length) return { to, cc, bcc };
+  const { data, error } = await client.from("mail_distribution_lists")
+    .select("alias_email,member_emails").eq("enabled", true).in("alias_email", aliases);
+  if (error) throw error;
+  const visible = new Set([...to, ...cc].map((address) => address.toLowerCase()));
+  const hidden = emails([...bcc, ...(data || []).flatMap((list: any) => list.member_emails || [])])
+    .filter((address) => !visible.has(address));
+  return { to, cc, bcc: hidden };
+};
 const senderNameFor = (profile: any) => {
   const firstNames = String(profile?.prenoms || "").trim().split(/\s+/).filter(Boolean);
   const lastFirstName = firstNames.at(-1) || String(profile?.nom_complet || "AgriCapital").trim().split(/\s+/).slice(-2, -1)[0] || "AgriCapital";
@@ -248,7 +259,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       sent: "mail_professionnel.view", failed: "mail_professionnel.view",
       connect: "mail_professionnel.manage_mailboxes",
       "update-signature": "mail_professionnel.manage_signatures",
-      "save-draft": "mail_professionnel.send", "delete-draft": "mail_professionnel.send",
+      "save-draft": "mail_professionnel.view", "delete-draft": "mail_professionnel.view",
       scheduled: "mail_professionnel.view", "cancel-scheduled": "mail_professionnel.send",
       "update-scheduled": "mail_professionnel.send", schedule: "mail_professionnel.send",
       send: "mail_professionnel.send", retry: "mail_professionnel.send",
@@ -346,8 +357,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "save-draft") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
-      const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
-      const payload = { owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: emails(body.to), cc_addresses: emails(body.cc), bcc_addresses: emails(body.bcc),
+      const requestedMailboxId = String(body.mailboxId || "").trim();
+      const mailbox = requestedMailboxId ? await getMailbox(client, user.id, requestedMailboxId) : null;
+      const payload = { owner_user_id: user.id, mailbox_id: mailbox?.id || null, to_addresses: emails(body.to), cc_addresses: emails(body.cc), bcc_addresses: emails(body.bcc),
         subject: String(body.subject || "").slice(0, 500), html_body: sanitize(String(body.html || "")), text_body: String(body.text || "").slice(0, 100000),
         attachments: await prepareAttachments(client, user.id, Array.isArray(body.attachments) ? body.attachments : []), updated_at: new Date().toISOString() };
       const query = body.id ? client.from("mail_drafts").update(payload).eq("id", String(body.id)).eq("owner_user_id", user.id) : client.from("mail_drafts").insert(payload);
@@ -426,7 +438,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (action === "update-scheduled") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
-      const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
+      const rawTo = emails(body.to), rawCc = emails(body.cc), rawBcc = emails(body.bcc);
+      const { to, cc, bcc } = await expandDistributionRecipients(client, rawTo, rawCc, rawBcc);
       const subject = String(body.subject || "").trim().slice(0, 500);
       if (!to.length || !subject) return res.status(400).json({ error: "Un destinataire et un objet sont obligatoires." });
       const { data: row, error: lookupError } = await client.from("mail_scheduled_messages").select("id,send_at")
@@ -453,7 +466,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (action === "schedule" || action === "send") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const mailbox = await getMailbox(client, user.id, String(body.mailboxId || ""));
-      const to = emails(body.to), cc = emails(body.cc), bcc = emails(body.bcc);
+      const rawTo = emails(body.to), rawCc = emails(body.cc), rawBcc = emails(body.bcc);
+      const { to, cc, bcc } = await expandDistributionRecipients(client, rawTo, rawCc, rawBcc);
       if (!to.length) return res.status(400).json({ error: "Ajoutez au moins un destinataire valide." });
       const subject = String(body.subject || "").trim().slice(0, 500);
       if (!subject) return res.status(400).json({ error: "L'objet du message est obligatoire." });
