@@ -1,0 +1,43 @@
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { createClient } from "@supabase/supabase-js";
+
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
+const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || "";
+const bearer = (req: VercelRequest) => {
+  const value = String(req.headers.authorization || "");
+  return value.startsWith("Bearer ") ? value.slice(7) : "";
+};
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  const token = bearer(req);
+  if (!token) return res.status(401).json({ error: "Session requise." });
+  const mailboxId = String(req.query.mailboxId || "");
+  const path = String(req.query.path || "");
+  if (!/^[0-9a-f-]{36}$/i.test(mailboxId) || !path || path.length > 1024) return res.status(400).json({ error: "Pièce jointe invalide." });
+
+  const client = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  try {
+    const { data: auth, error: authError } = await client.auth.getUser(token);
+    if (authError || !auth.user) return res.status(401).json({ error: "Session invalide." });
+    const expectedPrefix = `${auth.user.id}/${mailboxId}/received/`;
+    if (!path.startsWith(expectedPrefix) || path.includes("..")) return res.status(403).json({ error: "Accès refusé à cette pièce jointe." });
+    const { data: mailbox, error: mailboxError } = await client.from("mailbox_connections").select("id")
+      .eq("id", mailboxId).eq("owner_user_id", auth.user.id).maybeSingle();
+    if (mailboxError) throw mailboxError;
+    if (!mailbox) return res.status(404).json({ error: "Boîte e-mail introuvable." });
+    const { data: file, error: fileError } = await client.storage.from("mail-attachments").download(path);
+    if (fileError || !file) return res.status(404).json({ error: "Cette pièce jointe n’est plus disponible." });
+    const filename = path.split("/").pop()?.replace(/^[0-9a-f]{16}-/i, "").replace(/[\r\n"]/g, "") || "piece-jointe";
+    res.setHeader("Content-Type", file.type || "application/octet-stream");
+    res.setHeader("Content-Length", String(file.size));
+    res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(filename)}`);
+    return res.status(200).send(Buffer.from(await file.arrayBuffer()));
+  } catch (error: any) {
+    console.error("[api/mail-attachment]", String(error?.message || error).slice(0, 300));
+    return res.status(500).json({ error: "Impossible de récupérer cette pièce jointe." });
+  }
+}

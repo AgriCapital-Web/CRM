@@ -557,7 +557,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (action === "list") {
           const status = await imap.status(folder, { messages: true });
           const messageCount = status && typeof status === "object" ? Number(status.messages || 0) : 0;
-          const start = Math.max(1, messageCount - 39);
+          const start = Math.max(1, messageCount - 199);
           const messages: any[] = [];
           if (messageCount > 0) {
             for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true })) {
@@ -571,7 +571,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             }
           }
           await client.from("mailbox_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", mailbox.id);
-          const orderedMessages = messages.reverse();
+          const orderedMessages = messages.filter((message: any) => !(message.flags || []).some((flag: string) => String(flag).toLowerCase().endsWith("deleted"))).reverse();
           if (folder.toUpperCase() === "INBOX" && mailbox.email_address.toLowerCase() === "inocent.koffi@agricapital.ci" && orderedMessages.length) {
             const uids = orderedMessages.map((message) => message.uid);
             const { data: forwardedRows, error: forwardedError } = await client.from("mail_direction_forward_log")
@@ -617,8 +617,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 contentType: attachment.contentType || "application/octet-stream", upsert: false,
               });
               if (!uploadError) {
-                const { data: signed, error: signedError } = await client.storage.from("mail-attachments").createSignedUrl(path, 3600);
-                if (!signedError) downloadUrl = signed?.signedUrl || null;
+                downloadUrl = `/api/mail-attachment?mailboxId=${encodeURIComponent(mailbox.id)}&path=${encodeURIComponent(path)}`;
               }
             }
             parsedAttachments.push({
