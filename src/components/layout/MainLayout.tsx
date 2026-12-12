@@ -73,7 +73,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
 
   const visibleMenuItems = menuItems.filter(item => item.path === "/finance"
     ? (can("finance.view") || can("finance.payroll"))
-    : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : can(item.permission));
+    : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : !item.permission || can(item.permission));
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/connect"].includes(item.path)) },
     { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
