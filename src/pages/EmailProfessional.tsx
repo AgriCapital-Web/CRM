@@ -26,7 +26,7 @@ const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: st
     <div className="flex h-11 w-11 shrink-0 items-center justify-center">
       {photoUrl ? <img src={photoUrl} alt="Photo du signataire" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-11 w-11 rounded-full object-cover" /> : <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
     </div>
-    <div className="min-w-0 flex-1 border-l-[3px] border-emerald-700 pl-2 text-left">
+    <div className="min-w-0 flex-1 pl-0 text-left">
       <p className="truncate text-xs font-bold leading-4 text-emerald-900">{name || "Nom et prénom"}</p>
       <p className="truncate text-[10px] leading-4 text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
       {email && <p className="truncate text-[10px] leading-4 text-emerald-800">{email}</p>}
@@ -34,7 +34,7 @@ const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: st
       <p className="truncate text-[10px] leading-4 text-slate-600">Service client : +225 05 64 55 17 17</p>
     </div>
     <div className="flex w-[58px] shrink-0 items-center justify-center">
-      <img src="${window.location.origin}/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-9 w-[58px] object-contain" />
+      <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-9 w-[58px] object-contain" />
     </div>
   </div>
 );
@@ -295,13 +295,13 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || "Collaborateur AgriCapital");
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
-    const logoUrl = "${window.location.origin}/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
+    const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
     const photoSource = currentProfile?.photo_url ? (profilePhotoPath(String(currentProfile.photo_url)) ? "cid:agricapital-profile-photo" : String(currentProfile.photo_url).trim()) : "";
-    const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;border:2px solid #e5eee8">' : "";
+    const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;">' : "";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
     return '<table role="presentation" width="360" cellpadding="0" cellspacing="0" border="0" style="width:360px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
       (photo ? '<td width="54" style="width:54px;padding:2px 7px 2px 0;vertical-align:middle;white-space:nowrap">' + photo + '</td>' : '') +
-      '<td style="border-left:3px solid #087443;padding:2px 7px;vertical-align:middle;overflow-wrap:anywhere">' +
+      '<td style="padding:2px 7px;vertical-align:middle;overflow-wrap:anywhere">' +
       '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
       '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
       (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:11px;line-height:1.4;color:#075b37;text-decoration:none;overflow-wrap:anywhere">' + safe(email) + '</a>' : '') +
