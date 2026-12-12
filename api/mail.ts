@@ -11,14 +11,17 @@ const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SU
 const MAIL_HOST = "mail.agricapital.ci";
 const MAIL_CONNECT_HOST = process.env.MAIL_CONNECT_HOST || "91.204.209.51";
 const MAIL_TLS_SERVERNAME = process.env.MAIL_TLS_SERVERNAME || MAIL_HOST;
-const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+const MAX_TOTAL_ATTACHMENT_BYTES = 500 * 1024 * 1024;
+const MAX_DIRECT_EMAIL_ATTACHMENT_BYTES = 6 * 1024 * 1024;
+const SIGNED_ATTACHMENT_URL_TTL = 30 * 24 * 60 * 60;
 
 type Mailbox = {
   id: string; owner_user_id: string; email_address: string; display_name: string;
   imap_host: string; imap_port: number; smtp_host: string; smtp_port: number; smtp_secure: boolean;
   password_ciphertext: string; password_iv: string; password_tag: string; signature_html: string;
 };
-type AttachmentInput = { filename: string; contentType?: string; contentBase64?: string; storagePath?: string; signedUrl?: string; size?: number; cid?: string };
+type AttachmentInput = { filename: string; contentType?: string; contentBase64?: string; storagePath?: string; signedUrl?: string; downloadUrl?: string; size?: number; cid?: string };
 
 const sanitize = (html: string) => sanitizeMailHtml(html);
 const parseBody = (body: unknown): any => {
@@ -118,41 +121,72 @@ const getSenderName = async (client: any, userId: string) => {
   return senderNameFor(data);
 };
 const prepareAttachments = async (client: any, userId: string, items: AttachmentInput[] = []) => {
+  const normalized: Array<{ filename: string; contentType: string; size: number; storagePath?: string; content?: Buffer; cid?: string }> = [];
   let total = 0;
-  const prepared: AttachmentInput[] = [];
   for (const item of items) {
-    const filename = String(item.filename || "").replace(/[\\r\\n]/g, "").slice(0, 180);
+    const filename = String(item.filename || "").replace(/[\\r\n]/g, "").slice(0, 180);
     if (!filename) throw new Error("Une pièce jointe n’a pas de nom de fichier valide.");
     const contentType = String(item.contentType || "application/octet-stream").slice(0, 160);
     const cid = item.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(item.cid) ? item.cid : undefined;
-    let content: Buffer;
-    if (item.contentBase64) {
-      content = Buffer.from(String(item.contentBase64), "base64");
-    } else if (item.storagePath) {
-      const path = String(item.storagePath);
-      if (!path.startsWith(`${userId}/`) || path.includes("..") || path.startsWith("/")) throw new Error("Une pièce jointe ne correspond pas à votre espace de stockage.");
-      const { data, error } = await client.storage.from("mail-attachments").createSignedUrl(path, 3600);
-      if (error || !data?.signedUrl) throw new Error("Une pièce jointe n’est plus accessible. Ajoutez-la de nouveau.");
-      const response = await fetch(data.signedUrl);
-      if (!response.ok) throw new Error("Impossible de récupérer une pièce jointe téléversée.");
-      content = Buffer.from(await response.arrayBuffer());
-    } else {
-      throw new Error("Une pièce jointe ne possède plus de contenu accessible.");
+    let content: Buffer | undefined;
+    if (item.contentBase64) content = Buffer.from(String(item.contentBase64), "base64");
+    const storagePath = item.storagePath ? String(item.storagePath) : undefined;
+    if (storagePath && (!storagePath.startsWith(`${userId}/`) || storagePath.includes("..") || storagePath.startsWith("/"))) {
+      throw new Error("Une pièce jointe ne correspond pas à votre espace de stockage.");
     }
-    total += content.length;
-    if (!content.length || total > MAX_ATTACHMENT_BYTES) throw new Error("Les pièces jointes ne doivent pas dépasser 10 Mo au total.");
-    prepared.push({
-      filename, contentType, contentBase64: content.toString("base64"), size: content.length,
-      ...(item.storagePath ? { storagePath: item.storagePath } : {}),
-      ...(cid ? { cid } : {}),
-    });
+    if (!content && !storagePath) throw new Error("Une pièce jointe ne possède plus de contenu accessible.");
+    const size = content?.length || Number(item.size || 0);
+    if (!Number.isFinite(size) || size <= 0) throw new Error(`La taille du fichier « ${filename} » est invalide.`);
+    if (size > MAX_ATTACHMENT_BYTES) throw new Error(`Le fichier « ${filename} » dépasse la limite actuelle de 50 Mo par fichier.`);
+    total += size;
+    if (total > MAX_TOTAL_ATTACHMENT_BYTES) throw new Error("La taille cumulée des pièces jointes dépasse 500 Mo.");
+    normalized.push({ filename, contentType, size, storagePath, content, ...(cid ? { cid } : {}) });
+  }
+
+  const canAttachDirectly = total <= MAX_DIRECT_EMAIL_ATTACHMENT_BYTES;
+  const prepared: AttachmentInput[] = [];
+  for (const item of normalized) {
+    const path = item.storagePath;
+    let downloadUrl: string | undefined;
+    if (path) {
+      const { data: signed, error: signedError } = await client.storage.from("mail-attachments").createSignedUrl(path, SIGNED_ATTACHMENT_URL_TTL);
+      if (signedError || !signed?.signedUrl) throw new Error(`Le fichier « ${item.filename} » n’est plus accessible. Ajoutez-le de nouveau.`);
+      downloadUrl = signed.signedUrl;
+    }
+    if (item.content) {
+      prepared.push({ filename: item.filename, contentType: item.contentType, contentBase64: item.content.toString("base64"), size: item.size, ...(path ? { storagePath: path } : {}), ...(downloadUrl ? { downloadUrl } : {}), ...(item.cid ? { cid: item.cid } : {}) });
+      continue;
+    }
+    if (!path || !downloadUrl) throw new Error("Une pièce jointe ne possède plus de lien de téléchargement valide.");
+    if (!canAttachDirectly) {
+      prepared.push({ filename: item.filename, contentType: item.contentType, size: item.size, storagePath: path, downloadUrl });
+      continue;
+    }
+    const response = await fetch(signed.signedUrl);
+    if (!response.ok) throw new Error(`Impossible de récupérer le fichier « ${item.filename} ».`);
+    const content = Buffer.from(await response.arrayBuffer());
+    if (!content.length || content.length > MAX_ATTACHMENT_BYTES) throw new Error(`Le fichier « ${item.filename} » dépasse la limite de 100 Mo par fichier.`);
+    prepared.push({ filename: item.filename, contentType: item.contentType, contentBase64: content.toString("base64"), size: content.length, storagePath: path });
   }
   return prepared;
 };
 
+const escapeMailText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const appendAttachmentLinks = (html: string, attachments: AttachmentInput[]) => {
+  const linked = attachments.filter(item => item.downloadUrl && !item.contentBase64);
+  if (!linked.length) return html;
+  const rows = linked.map(item => `<li style="margin:6px 0"><a href="${escapeMailText(String(item.downloadUrl))}" target="_blank" rel="noopener noreferrer">${escapeMailText(item.filename)}</a> <span style="color:#64748b">(${(Number(item.size || 0) / 1048576).toFixed(1)} Mo)</span></li>`).join("");
+  return `${html}<div class="agricapital-attachment-links" style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0"><p><strong>Pièces jointes à télécharger</strong></p><ul>${rows}</ul><p style="font-size:12px;color:#64748b">Les fichiers sont hébergés de manière sécurisée. Les liens sont temporaires.</p></div>`;
+};
+const appendAttachmentText = (text: string, attachments: AttachmentInput[]) => {
+  const linked = attachments.filter(item => item.downloadUrl);
+  if (!linked.length) return text;
+  return `${text || ""}\n\nPièces jointes à télécharger :\n${linked.map(item => `- ${item.filename} (${(Number(item.size || 0) / 1048576).toFixed(1)} Mo) : ${item.downloadUrl}`).join("\n")}\n\nLiens temporaires sécurisés.`;
+};
+
 const sanitizeStoredAttachments = (items: any[] = [], keepLegacyContent = false) => items.map(item => {
   if (keepLegacyContent && !item?.storagePath) return item;
-  const { contentBase64, signedUrl, ...metadata } = item || {};
+  const { contentBase64, signedUrl, downloadUrl, ...metadata } = item || {};
   return metadata;
 });
 
@@ -365,10 +399,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (retryLookupError) throw retryLookupError;
       if (activeRetry) return res.status(409).json({ error: "Une relance de ce message est déjà en attente." });
       const attachments = await prepareAttachments(client, user.id, Array.isArray(original.attachments) ? original.attachments : []);
+      const retryHtml = appendAttachmentLinks(String(original.html_body || ""), attachments);
+      const retryText = appendAttachmentText(String(original.text_body || ""), attachments);
       const { data: retry, error } = await client.from("mail_scheduled_messages").insert({
         owner_user_id: user.id, mailbox_id: original.mailbox_id, to_addresses: original.to_addresses,
         cc_addresses: original.cc_addresses, bcc_addresses: original.bcc_addresses, subject: original.subject,
-        html_body: original.html_body, text_body: original.text_body, attachments,
+        html_body: retryHtml, text_body: retryText, attachments,
         send_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(), status: "scheduled", retry_of: original.id,
       }).select("id,send_at,status").single();
       if (error) {
@@ -403,9 +439,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ...(Array.isArray(body.attachments) ? body.attachments : []).filter((item: any) => item?.cid !== "agricapital-profile-photo"),
         ...(resolved.attachment ? [resolved.attachment] : []),
       ]);
+      const deliveredHtml = sanitize(appendAttachmentLinks(resolved.html, attachments));
+      const deliveredText = appendAttachmentText(String(body.text || "").slice(0, 100000), attachments);
       const { error } = await client.from("mail_scheduled_messages").update({
         mailbox_id: mailbox.id, to_addresses: to, cc_addresses: cc, bcc_addresses: bcc, subject,
-        html_body: sanitize(resolved.html), text_body: String(body.text || "").slice(0, 100000),
+        html_body: deliveredHtml, text_body: deliveredText,
         attachments, updated_at: new Date().toISOString(),
       }).eq("id", row.id).eq("owner_user_id", user.id).eq("status", "scheduled").gt("send_at", new Date().toISOString());
       if (error) throw error;
@@ -421,12 +459,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!subject) return res.status(400).json({ error: "L'objet du message est obligatoire." });
       const html = sanitize(String(body.html || ""));
       const resolvedSignature = await resolveSignaturePhoto(client, user.id, html);
-      const finalHtml = sanitize(resolvedSignature.html);
       const attachmentInputs = await prepareAttachments(client, user.id, [
         ...(Array.isArray(body.attachments) ? body.attachments : []).filter((item: any) => item?.cid !== "agricapital-profile-photo"),
         ...(resolvedSignature.attachment ? [resolvedSignature.attachment] : []),
       ]);
-      const textBody = String(body.text || "").slice(0, 100000);
+      const finalHtml = sanitize(appendAttachmentLinks(resolvedSignature.html, attachmentInputs));
+      const textBody = appendAttachmentText(String(body.text || "").slice(0, 100000), attachmentInputs);
       const sendAt = action === "send" ? new Date(Date.now() + 5 * 60 * 1000) : new Date(String(body.sendAt || ""));
       if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
       const displayName = await getSenderName(client, user.id);
@@ -547,7 +585,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
           const parsedAttachments = [];
           for (const attachment of parsed.attachments || []) {
-            const filename = String(attachment.filename || "piece-jointe").replace(/[\\r\\n]/g, "").slice(0, 180);
+            const filename = String(attachment.filename || "piece-jointe").replace(/[\\r\n]/g, "").slice(0, 180);
             const content = attachment.content;
             let downloadUrl: string | null = null;
             if (content?.length && content.length <= MAX_ATTACHMENT_BYTES) {

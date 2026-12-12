@@ -40,29 +40,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           auth: { user: item.email_address, pass: password },
           tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci", minVersion: "TLSv1.2" },
         });
-        const attachments = (item.attachments || []).map((a: any) => ({
+        const attachments = (item.attachments || []).filter((a: any) => a?.contentBase64).map((a: any) => ({
           filename: String(a.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180),
           content: Buffer.from(String(a.contentBase64 || ""), "base64"),
           contentType: a.contentType || "application/octet-stream",
           ...(a.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(String(a.cid)) ? { cid: String(a.cid), contentDisposition: "inline" } : {}),
         }));
-        let sendTimer: ReturnType<typeof setTimeout> | undefined;
-        try {
-          await Promise.race([
-              transport.sendMail({
-                from: { name: item.display_name || "AgriCapital", address: item.email_address },
-                to: item.to_addresses || [], cc: item.cc_addresses || [], bcc: item.bcc_addresses || [],
-                subject: item.subject, html: safeHtml(item.html_body || ""), text: item.text_body || undefined,
-                attachments, messageId: `<${item.id}@agricapital.ci>`,
-              }),
-              new Promise<never>((_, reject) => {
-                sendTimer = setTimeout(() => reject(new Error("Délai SMTP dépassé après 25 secondes.")), 25_000);
-              }),
+        const baseMessage = {
+          from: { name: item.display_name || "AgriCapital", address: item.email_address },
+          to: item.to_addresses || [], cc: item.cc_addresses || [], bcc: item.bcc_addresses || [],
+          subject: item.subject, html: safeHtml(item.html_body || ""), text: item.text_body || undefined,
+          messageId: `<${item.id}@agricapital.ci>`,
+        };
+        const sendWithTimeout = async (payload: any) => {
+          let sendTimer: ReturnType<typeof setTimeout> | undefined;
+          try {
+            await Promise.race([
+              transport.sendMail(payload),
+              new Promise<never>((_, reject) => { sendTimer = setTimeout(() => reject(new Error("Délai SMTP dépassé après 25 secondes.")), 25_000); }),
             ]);
-          } finally {
-            if (sendTimer) clearTimeout(sendTimer);
-            transport.close();
+          } finally { if (sendTimer) clearTimeout(sendTimer); }
+        };
+        try {
+          try {
+            await sendWithTimeout({ ...baseMessage, attachments });
+          } catch (sendError: any) {
+            const reason = String(sendError?.message || sendError || "");
+            const linked = (item.attachments || []).filter((a: any) => a?.downloadUrl);
+            const sizeRejected = /552|message too large|message size|size limit|maximum message size|exceeds.*size|too big|over.*limit/i.test(reason);
+            if (!sizeRejected || !linked.length) throw sendError;
+            const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            const linksHtml = linked.map((a: any) => `<li><a href="${escape(String(a.downloadUrl))}">${escape(String(a.filename || "Pièce jointe"))}</a></li>`).join("");
+            const fallbackHtml = safeHtml(`${item.html_body || ""}<div><p><strong>Pièces jointes à télécharger</strong></p><ul>${linksHtml}</ul><p>Liens temporaires sécurisés.</p></div>`);
+            const fallbackText = `${item.text_body || ""}\n\nPièces jointes à télécharger :\n${linked.map((a: any) => `- ${a.filename}: ${a.downloadUrl}`).join("\n")}`;
+            await sendWithTimeout({ ...baseMessage, html: fallbackHtml, text: fallbackText, attachments: [] });
           }
+        } finally { transport.close(); }
         const { error: finishError } = await client
           .rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "sent", p_error: null })
           .abortSignal(AbortSignal.timeout(7_000));
