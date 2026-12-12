@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2 } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Pin, PinOff } from "lucide-react";
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
@@ -182,6 +182,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
   const [mailboxId, setMailboxId] = useState("");
   const [folder, setFolder] = useState("INBOX");
+  const [foldersPinned, setFoldersPinned] = useState(() => localStorage.getItem("agricapital-mail-folders-pinned") === "true");
+  useEffect(() => { localStorage.setItem("agricapital-mail-folders-pinned", String(foldersPinned)); }, [foldersPinned]);
   const [folders, setFolders] = useState<any[]>([]);
   const [messages, setMessages] = useState<MailItem[]>([]);
   const [messageDetail, setMessageDetail] = useState<MailDetail | null>(null);
@@ -678,30 +680,29 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       {statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
       {mailboxes.length === 0 ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
         {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setConnectOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
-      </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[176px_minmax(240px,0.8fr)_minmax(0,1.6fr)]`}>
-        <aside className={`min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 lg:flex lg:overflow-y-auto lg:border-b-0 lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"}`}>
-          
+      </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)]`}>
+        <aside className={`min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 transition-[width] duration-200 lg:flex lg:overflow-y-auto lg:border-b-0 lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"} ${foldersPinned ? "lg:w-48" : "lg:w-16"}`}>
+          <div className="hidden h-8 shrink-0 items-center justify-end lg:flex"><Button type="button" size="icon" variant="ghost" className="h-7 w-7" title={foldersPinned ? "Désépingler les dossiers" : "Épingler les dossiers"} aria-label={foldersPinned ? "Désépingler les dossiers" : "Épingler les dossiers"} onClick={() => setFoldersPinned(value => !value)}>{foldersPinned ? <PinOff className="h-4 w-4"/> : <Pin className="h-4 w-4"/>}</Button></div>
           <nav aria-label="Dossiers de messagerie" className="flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
             <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Boîte" aria-label="Boîte" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
-              <Inbox className="h-4 w-4" /><span className="hidden lg:inline">Boîte</span>
+              <Inbox className="h-4 w-4" />{foldersPinned && <span className="hidden lg:inline">Boîte</span>}
             </Button>
             <Button variant={tab === "sent" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Envoyés" aria-label="Envoyés" onClick={() => { setTab("sent"); void loadQueues(); }}>
-              <Send className="h-4 w-4" /><span className="hidden lg:inline">Envoyés</span><Badge className="hidden lg:inline-flex" variant="outline">{sentMessages.length}</Badge>
+              <Send className="h-4 w-4" />{foldersPinned && <><span className="hidden lg:inline">Envoyés</span><Badge className="hidden lg:inline-flex" variant="outline">{sentMessages.length}</Badge></>}
             </Button>
             <Button variant={tab === "drafts" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Brouillons" aria-label="Brouillons" onClick={() => { setTab("drafts"); void loadQueues(); }}>
-              <FileText className="h-4 w-4" /><span className="hidden lg:inline">Brouillons</span><Badge className="hidden lg:inline-flex" variant="outline">{drafts.length}</Badge>
+              <FileText className="h-4 w-4" />{foldersPinned && <><span className="hidden lg:inline">Brouillons</span><Badge className="hidden lg:inline-flex" variant="outline">{drafts.length}</Badge></>}
             </Button>
             <Button variant={tab === "scheduled" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="En attente" aria-label="En attente" onClick={() => { setTab("scheduled"); void loadQueues(); }}>
-              <Clock3 className="h-4 w-4" /><span className="hidden lg:inline">En attente</span><Badge className="hidden lg:inline-flex" variant="outline">{scheduled.length}</Badge>
+              <Clock3 className="h-4 w-4" />{foldersPinned && <><span className="hidden lg:inline">En attente</span><Badge className="hidden lg:inline-flex" variant="outline">{scheduled.length}</Badge></>}
             </Button>
             <Button variant={tab === "failed" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Échecs" aria-label="Échecs" onClick={() => { setTab("failed"); void loadQueues(); }}>
-              <AlertCircle className="h-4 w-4" /><span className="hidden lg:inline">Échecs</span><Badge className="hidden lg:inline-flex" variant="outline">{failedMessages.length}</Badge>
+              <AlertCircle className="h-4 w-4" />{foldersPinned && <><span className="hidden lg:inline">Échecs</span><Badge className="hidden lg:inline-flex" variant="outline">{failedMessages.length}</Badge></>}
             </Button>
             {orderedFolders.filter(f => !["Boîte", "Boîte", "Envoyés", "Brouillons"].includes(folderLabel(f))).map(f => (
               <Button key={f.path} variant={tab === "inbox" && folder === f.path ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title={folderLabel(f)} aria-label={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}>
                 {folderLabel(f) === "Corbeille" ? <Trash2 className="h-4 w-4" /> : folderLabel(f) === "Indésirables" ? <AlertCircle className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
-                <span className="hidden lg:inline">{folderLabel(f)}</span>
-                <Badge className="hidden lg:inline-flex" variant="outline">{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>
+                {foldersPinned && <><span className="hidden lg:inline">{folderLabel(f)}</span><Badge className="hidden lg:inline-flex" variant="outline">{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge></>}
               </Button>
             ))}
           </nav>
@@ -731,7 +732,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       <section aria-label="Lecture du message" className={`min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:flex ${messageDetail || sentDetail ? "flex" : "hidden"}`}>
       {messageDetail && <>
           {messageDetail && <>
-            <div className="mb-2 flex justify-start lg:hidden"><Button type="button" size="sm" variant="outline" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="mr-2 h-4 w-4"/>Retour à la liste</Button></div><div className="space-y-1"><h2 className="text-lg sm:text-xl font-bold break-words">{messageDetail.subject || "(Sans objet)"}</h2></div>
+            <div className="mb-2 flex justify-start"><Button type="button" size="sm" variant="outline" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="h-4 w-4"/><span className="hidden sm:inline">Retour à la liste</span></Button></div><div className="space-y-1"><h2 className="text-lg sm:text-xl font-bold break-words">{messageDetail.subject || "(Sans objet)"}</h2></div>
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
               <div className="min-w-0 space-y-1 text-sm">
                 <details className="mail-sender-details relative"><summary className="max-w-full cursor-pointer list-none truncate text-sm font-semibold">{senderDisplayName(messageDetail.from)}</summary><div className="mail-sender-popover absolute left-0 top-full z-30 mt-1 w-[min(88vw,340px)] rounded-lg border bg-popover p-3 text-xs shadow-xl"><p className="break-all">{messageDetail.from}</p><p className="mt-1 break-all">À : {messageDetail.to || "—"}</p>{messageDetail.cc && <p className="mt-1 break-all">Cc : {messageDetail.cc}</p>}<p className="mt-1 text-muted-foreground">{formatDate(messageDetail.date)}</p></div></details>
@@ -756,7 +757,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             {messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.downloadUrl || (a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""); return <div key={i} className="min-w-0 rounded-lg border p-2"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} download={a.filename} target="_blank" rel="noreferrer" className="text-primary"><Download className="h-4 w-4" /></a>}</div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="mt-2 max-h-48 max-w-full rounded object-contain" />}{src && a.contentType.startsWith("audio/") && <audio className="mt-2 w-full" controls src={src} />}{src && a.contentType.startsWith("video/") && <video className="mt-2 max-h-56 w-full rounded" controls src={src} />}{src && a.contentType === "application/pdf" && <iframe title={a.filename} src={src} className="mt-2 h-64 w-full rounded border" />}</div>; })}</div></div>}
           </>}
         </>}
-      {sentDetail && <><Button className="self-start lg:hidden" size="sm" variant="outline" onClick={() => setSentDetail(null)}><MoveRight className="mr-2 h-4 w-4" />Retour à la liste</Button>
+      {sentDetail && <><Button className="self-start" size="sm" variant="outline" onClick={() => setSentDetail(null)}><MoveRight className="h-4 w-4" /><span className="hidden sm:inline">Retour à la liste</span></Button>
           {sentDetail && <>
             <h2 className="break-words text-lg font-semibold sm:text-xl">{sentDetail.subject || "(Sans objet)"}</h2>
             <div className="space-y-1 rounded-lg border bg-muted/20 p-3 text-sm">
