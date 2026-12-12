@@ -147,7 +147,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
               return (
                 <div key={item.path} className="w-full shrink-0">
                   <Button asChild variant="ghost" className={cn(
-                    "h-8 w-full min-w-0 justify-start gap-2 rounded-md px-2 mb-0 text-primary-foreground/75 hover:bg-[#E89C31]/15 hover:text-white transition-colors",
+                    "h-8 w-full min-w-0 gap-2 rounded-md px-2 mb-0 text-primary-foreground/75 hover:bg-[#E89C31]/15 hover:text-white transition-colors", compact ? "justify-center px-0" : "justify-start",
                     active && "bg-[#E89C31] text-[#123B2A] font-semibold shadow-sm hover:bg-[#E89C31] hover:text-[#123B2A]"
                   )} title={item.label}>
                     <Link to={item.path} onClick={() => { if (open) setOpen(false); }} aria-current={active ? "page" : undefined} className={cn("flex h-8 w-full min-w-0 items-center gap-2", compact && "justify-center")} aria-label={item.label}>
@@ -163,7 +163,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
       </nav>
 
       <div className="shrink-0 border-t border-primary-foreground/10 p-3">
-        <div className="mb-2 rounded-md bg-primary-foreground/10 px-3 py-2">
+        {!compact && <div className="mb-2 rounded-md bg-primary-foreground/10 px-3 py-2">
           <div className="flex items-center justify-between gap-2">
             <NetworkIndicator />
             {queueCount > 0 && (
@@ -172,21 +172,21 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
               </button>
             )}
           </div>
-        </div>
+        </div>}
         <div className={cn("space-y-0", compact && "flex flex-col items-center")}>
           <Button variant="ghost" title="Mon Espace" className={cn("!h-8 w-full gap-2 rounded-md px-2 text-white/85 hover:bg-[#E89C31]/15 hover:text-white", compact ? "justify-center px-0" : "justify-start", location.pathname === "/profil" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/profil"); setOpen(false); }}>
-            <UserCircle className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Mon Espace</span>
+            <UserCircle className="h-4 w-4 shrink-0" />{!compact && <span className="text-sm font-medium">Mon Espace</span>}
           </Button>
           {can("parametres.view") && (
             <Button variant="ghost" title="Paramètres" className={cn("!h-8 w-full gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground", compact ? "justify-center px-0" : "justify-start", location.pathname === "/parametres" && "bg-[#E89C31]/20 text-white")} onClick={() => { navigate("/parametres"); setOpen(false); }}>
-              <Settings className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Paramètres</span>
+              <Settings className="h-4 w-4 shrink-0" />{!compact && <span className="text-sm font-medium">Paramètres</span>}
             </Button>
           )}
           <Button variant="ghost" title="Déconnexion" className={cn("!h-8 w-full gap-2 rounded-md px-2 text-primary-foreground/80 hover:bg-destructive hover:text-destructive-foreground", compact ? "justify-center px-0" : "justify-start")} onClick={handleLogout}>
-            <LogOut className="h-4 w-4 shrink-0" /><span className="text-sm font-medium">Déconnexion</span>
+            <LogOut className="h-4 w-4 shrink-0" />{!compact && <span className="text-sm font-medium">Déconnexion</span>}
           </Button>
         </div>
-        <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version {APP_BUILD_VERSION}</p>
+        {!compact && <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version {APP_BUILD_VERSION}</p>}
       </div>
     </div>
   );
