@@ -394,10 +394,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (retryLookupError) throw retryLookupError;
       if (activeRetry) return res.status(409).json({ error: "Une relance de ce message est déjà en attente." });
       const attachments = await prepareAttachments(client, user.id, Array.isArray(original.attachments) ? original.attachments : []);
+      const retryHtml = appendAttachmentLinks(String(original.html_body || ""), attachments);
+      const retryText = appendAttachmentText(String(original.text_body || ""), attachments);
       const { data: retry, error } = await client.from("mail_scheduled_messages").insert({
         owner_user_id: user.id, mailbox_id: original.mailbox_id, to_addresses: original.to_addresses,
         cc_addresses: original.cc_addresses, bcc_addresses: original.bcc_addresses, subject: original.subject,
-        html_body: original.html_body, text_body: original.text_body, attachments,
+        html_body: retryHtml, text_body: retryText, attachments,
         send_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(), status: "scheduled", retry_of: original.id,
       }).select("id,send_at,status").single();
       if (error) {
