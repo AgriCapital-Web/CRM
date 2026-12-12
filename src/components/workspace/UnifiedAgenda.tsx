@@ -62,7 +62,7 @@ const time = (iso: string) => fr(new Date(iso), { hour: "2-digit", minute: "2-di
 const monthsInView = (v: ViewMode) => v === "quarter" ? 3 : v === "semester" ? 6 : v === "year" ? 12 : 1;
 const periodStartMonth = (d: Date, v: ViewMode) => v === "quarter" ? Math.floor(d.getMonth()/3)*3 : v === "semester" ? Math.floor(d.getMonth()/6)*6 : v === "year" ? 0 : d.getMonth();
 
-export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, onMeetingChanged, canManageAll = false }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void; onMeetingChanged?: () => Promise<void> | void; canManageAll?: boolean }) {
+export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, onEditMeeting, onMeetingChanged, canManageAll = false }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void; onEditMeeting?: (meetingId: string) => void; onMeetingChanged?: () => Promise<void> | void; canManageAll?: boolean }) {
   const [view, setView] = useState<ViewMode>("month");
   const userSelectedView = useRef(false);
   const [cursor, setCursor] = useState(() => new Date());
@@ -360,6 +360,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
 
   const editSelected = () => {
     if (!selected || selected.kind === "payment") return;
+    if (selected.source === "internal_meeting" && onEditMeeting) { const id = selected.rawId; setSelected(null); onEditMeeting(id); return; }
     const canEdit = selected.owner === profileId || (selected.kind === "task" && selected.assignee === profileId) || (canManageAll && selected.source === "internal_meeting");
     if (!canEdit) return toast.error("Vous ne disposez pas des droits pour modifier cet élément.");
     const start = new Date(selected.starts_at);
@@ -476,18 +477,18 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const days = Array.from({ length: 42 }, (_, i) => plusDays(start, i));
     return <div className="overflow-hidden rounded-lg border">
       <div className="grid grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-1 text-center text-[9px] font-medium uppercase text-muted-foreground sm:py-1.5 sm:text-[11px]">{d}</div>)}</div>
-      <div className="grid h-[15rem] grid-cols-7 sm:h-[18rem] lg:h-[20rem]" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
+      <div className="grid h-[18rem] grid-cols-7 sm:h-[18rem] lg:h-[20rem]" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
         const list = itemsOn(d); const inMonth = d.getMonth() === cursor.getMonth();
         return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
           className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-0.5 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
           <button type="button" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
              className={`mb-0.5 flex h-6 w-6 items-center justify-center rounded-full text-[10px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
-          <div className="flex min-h-3 flex-wrap items-center justify-center gap-1.5 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i)).join(", ")}>
-            {[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].slice(0, 5).map(item =>
-              <span key={item.kind + ":" + item.subtype} className={`h-2 w-2 shrink-0 rounded-full ring-1 ring-background ${dotForItem(item)}`} />
-            )}
-            {list.length > 5 && <span className="text-[8px] leading-none text-muted-foreground">+{list.length - 5}</span>}
+          <div className="flex min-w-0 flex-col gap-px px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
+            {list.slice(0, 2).map(item => <button key={item.id} type="button" onClick={event => { event.stopPropagation(); setSelected(item); }} title={item.title} className={`flex h-[11px] min-w-0 items-center gap-0.5 overflow-hidden rounded-[2px] border-l-2 px-0.5 text-left text-[7px] font-medium leading-[9px] ${styleForItem(item)}`}>
+              <span className="min-w-0 flex-1 truncate">{item.title}</span>
+            </button>)}
+            {list.length > 2 && <button type="button" onClick={event => { event.stopPropagation(); setCursor(d); setView("day"); }} className="truncate text-left text-[7px] font-semibold leading-[9px] text-primary">+{list.length - 2} autres</button>}
           </div>
           <div className="hidden space-y-px overflow-hidden sm:block">
             {list.slice(0, 2).map(i => <Chip key={i.id} it={i} compact />)}

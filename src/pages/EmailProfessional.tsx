@@ -23,7 +23,7 @@ type MailDetail = { uid: number; subject: string; from: string; to: string; cc: 
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: string; position: string; email: string; phone: string; photoUrl: string }) => (
-  <div className="flex w-full max-w-[370px] min-w-0 items-center gap-2 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
+  <div className="flex w-full max-w-[370px] min-w-0 items-center gap-1 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
     <div className="flex h-11 w-11 shrink-0 items-center justify-center">
       {photoUrl ? <img src={photoUrl} alt="Photo du signataire" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-11 w-11 rounded-full object-cover" /> : <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
     </div>
@@ -34,8 +34,8 @@ const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: st
       {phone && <p className="truncate text-[10px] leading-4 text-slate-600">{phone}</p>}
       <p className="truncate text-[10px] leading-4 text-slate-600">Service client : +225 05 64 55 17 17</p>
     </div>
-    <div className="flex w-[58px] shrink-0 items-center justify-center">
-      <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-9 w-[58px] object-contain" />
+    <div className="flex w-[46px] shrink-0 items-center justify-start">
+      <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-8 w-[46px] object-contain" />
     </div>
   </div>
 );
@@ -141,9 +141,9 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
     placeholder={replaceIndex !== null ? "Modifier l’adresse…" : tokens.length ? "Ajouter…" : placeholder}
     className="h-7 min-w-[72px] flex-1 border-0 bg-transparent px-1 text-xs lowercase shadow-none focus-visible:ring-0" />;
 
-  return <div className={compact ? "relative flex min-w-0 items-center gap-1 rounded-md border bg-background px-1.5 focus-within:ring-2 focus-within:ring-primary" : "relative space-y-1"}>
-    <Label className={compact ? "w-7 shrink-0 text-[11px] lowercase text-muted-foreground" : "lowercase"}>{label.toLocaleLowerCase("fr-FR")}</Label>
-    <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 ${compact ? "min-h-8 py-0" : "min-h-10 gap-1.5 py-1.5"} focus-within:ring-2 focus-within:ring-primary`}>
+  return <div className={compact ? "relative flex min-w-0 items-center gap-1" : "relative space-y-1"}>
+    <Label className={compact ? "w-7 shrink-0 text-[10px] lowercase text-muted-foreground" : "lowercase"}>{label.toLocaleLowerCase("fr-FR")}</Label>
+    <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 ${compact ? "h-8 min-h-8 py-0" : "min-h-10 gap-1.5 py-1.5"} focus-within:ring-2 focus-within:ring-primary`}>
       {tokens.map((token, index) => {
         const address = addressOnly(token).toLocaleLowerCase("fr-FR");
         const contact = contacts.find(person => person.email?.toLocaleLowerCase("fr-FR") === address);
@@ -377,16 +377,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
     const photoSource = signaturePhotoUrl || (currentProfile?.photo_url && !profilePhotoPath(String(currentProfile.photo_url)) ? String(currentProfile.photo_url).trim() : currentProfile?.photo_url ? "cid:agricapital-profile-photo" : "");
     const photo = photoSource ? '<img src="' + safe(photoSource) + '" alt="' + safe(name) + '" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:50%;">' : "";
-    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="58" height="36" style="display:block;width:58px;height:36px;object-fit:contain">';
-    return '<table role="presentation" width="360" cellpadding="0" cellspacing="0" border="0" style="width:360px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
+    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="46" height="32" style="display:block;width:46px;height:32px;object-fit:contain">';
+    return '<table role="presentation" width="350" cellpadding="0" cellspacing="0" border="0" style="width:350px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
       (photo ? '<td width="50" style="width:50px;padding:2px 3px 2px 0;vertical-align:middle;white-space:nowrap">' + photo + '</td>' : '') +
-      '<td style="padding:2px 2px;vertical-align:middle;overflow-wrap:anywhere">' +
+      '<td style="padding:2px 0;vertical-align:middle;overflow-wrap:anywhere">' +
       '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
       '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
       (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:11px;line-height:1.4;color:#075b37;text-decoration:none;overflow-wrap:anywhere">' + safe(email) + '</a>' : '') +
       (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
       '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
-      '</td><td width="54" style="width:54px;padding:2px 0 2px 0;vertical-align:middle;text-align:right;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
+      '</td><td width="46" style="width:46px;padding:2px 0 2px 1px;vertical-align:middle;text-align:left;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, signaturePhotoUrl, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
   const signatureInitializedProfileRef = useRef("");
@@ -1089,8 +1089,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="border-t pt-4"><Button type="button" variant="outline" onClick={() => { setSettingsOpen(false); setConnectOpen(true); }}><ShieldCheck className="mr-2 h-4 w-4" />Ajouter une autre boîte professionnelle</Button></div>
       </DialogContent></Dialog>
 
-      {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex flex-col gap-2 border-b px-3 py-2 sm:flex-row sm:items-center"><div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-3"><RecipientField compact label="à" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" /><RecipientField compact label="cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" /><RecipientField compact label="cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Copie cachée" /></div><div className="flex shrink-0 justify-end gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
-        <div className="flex min-w-0 items-center gap-1 rounded-md border px-1.5"><Label className="w-9 shrink-0 text-[11px] text-muted-foreground">objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Objet du message" className="h-8 min-w-0 border-0 px-1 text-xs shadow-none focus-visible:ring-0" /></div>
+      {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex flex-col gap-1.5 border-b px-3 py-2 sm:flex-row sm:items-center"><div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2"><RecipientField compact label="à" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" /><RecipientField compact label="cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" /></div><div className="flex shrink-0 justify-end gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
+        <div className="grid min-w-0 grid-cols-2 gap-1.5"><RecipientField compact label="cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Copie cachée" /><div className="flex h-8 min-w-0 items-center gap-1 rounded-md border bg-background px-1.5"><Label className="w-7 shrink-0 text-[10px] lowercase text-muted-foreground">objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Objet du message" className="h-7 min-w-0 border-0 px-1 text-xs shadow-none focus-visible:ring-0" /></div></div>
         <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-t-lg border border-b-0 bg-muted/30 px-1 py-1 [scrollbar-width:none]">
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Annuler (Ctrl+Z)" onClick={() => runEditorCommand("undo")}><Undo2 className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Rétablir (Ctrl+Y)" onClick={() => runEditorCommand("redo")}><Redo2 className="h-4 w-4" /></Button>
