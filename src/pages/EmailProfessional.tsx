@@ -511,7 +511,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       const result = await api("folders", undefined, { mailboxId });
       setFolders(result.folders || []);
     } catch (error: any) { toast.error(error.message); }
-  }, [api, mailboxId]);
+  }, [api, mailboxId, localDraftId]);
 
   const loadInbox = useCallback(async () => {
     if (!mailboxId) return;
@@ -534,11 +534,17 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           const uploaded = Array.isArray(draft.localFiles) && draft.localFiles.length
             ? await uploadFilesToStorage(draft.localFiles, mailboxId, draft.attachments || [])
             : [];
-          await api("save-draft", {
+          const synced = await api("save-draft", {
             mailboxId, to: (draft.to_addresses || []).join(", "), cc: (draft.cc_addresses || []).join(", "),
             bcc: (draft.bcc_addresses || []).join(", "), subject: draft.subject || "", html: draft.html_body || "",
             text: draft.text_body || "", attachments: [...(draft.attachments || []), ...uploaded],
           });
+          if (localDraftId === draft.id) {
+            setDraftId(synced.draft?.id || null);
+            setLocalDraftId(null);
+            setAttachments([]);
+            setStoredAttachments([...(draft.attachments || []), ...uploaded]);
+          }
           await deleteLocalMailDraft(draft.id);
         } catch { /* Le brouillon local reste disponible et sera retenté à la prochaine reconnexion. */ }
       }
