@@ -26,7 +26,7 @@ async function fetchEffectivePermissions(userId: string): Promise<PermissionMatr
   try {
     const { data, error } = await withTimeout<any>(
       (supabase as any).rpc("crm_current_user_permissions"),
-      10000
+      20000
     );
     if (error) throw error;
 
@@ -70,8 +70,15 @@ function useEffectivePermissionSnapshot() {
       return fetchEffectivePermissions(user.id);
     },
     enabled: Boolean(user?.id),
-    retry: 3,
-    retryDelay: attempt => Math.min(500 * 2 ** attempt, 2000),
+    // Supabase Free peut redémarrer temporairement son instance. Garder
+    // la vérification serveur et réessayer assez longtemps pour attendre son retour,
+    // sans remplacer les autorisations par une matrice locale.
+    retry: (failureCount, error: any) => {
+      const status = Number(error?.status || error?.context?.status || 0);
+      if ([400, 401, 403, 404].includes(status)) return false;
+      return failureCount < 8;
+    },
+    retryDelay: attempt => Math.min(1000 * 2 ** attempt, 15000),
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     // Les autorisations ne changent pas à chaque focus de fenêtre. Éviter de
