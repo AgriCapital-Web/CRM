@@ -613,10 +613,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     } catch (error: any) { toast.error(error.message); }
   };
   const toggleMessagePin = async (item: MailItem) => {
-    const flagged = !(item.flags || []).some(flag => String(flag).toLowerCase() === "\\\\flagged");
+    const flagged = !(item.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged"));
     try {
       await api("flag", { flagged }, { mailboxId, folder, uid: String(item.uid) });
-      setMessages(current => current.map(message => message.uid === item.uid ? { ...message, flags: flagged ? [...(message.flags || []).filter(flag => flag !== "\\\\Flagged"), "\\\\Flagged"] : (message.flags || []).filter(flag => flag !== "\\\\Flagged") } : message));
+      setMessages(current => current.map(message => message.uid === item.uid ? { ...message, flags: flagged ? [...(message.flags || []).filter(flag => !String(flag).toLowerCase().endsWith("flagged")), "\\\\Flagged"] : (message.flags || []).filter(flag => flag !== "\\\\Flagged") } : message));
       toast.success(flagged ? "Message épinglé." : "Épinglage retiré.");
     } catch (error: any) { toast.error(error.message || "Impossible de modifier l’épinglage."); }
   };
