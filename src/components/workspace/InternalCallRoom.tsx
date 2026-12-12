@@ -163,7 +163,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
               const ring = () => { if (!callAcceptedRef.current) void channel.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "ring" } }); };
               ring();
               ringTimer = window.setInterval(ring, 2500);
-              noAnswerTimer = window.setTimeout(() => { if (!callAcceptedRef.current) { stopOutgoing(); setStatus(peerLabel + " ne répond pas."); } }, 45000);
+              noAnswerTimer = window.setTimeout(() => { if (!callAcceptedRef.current) { stopOutgoing(); setStatus(peerLabel + " ne répond pas."); } }, 90000);
             } else if (autoAccept) {
               setStatus("Connexion avec " + peerLabel + "…");
               void acceptRef.current?.();
@@ -223,7 +223,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       setIncomingCall(false);
       setStatus("L’appel entrant a expiré sans réponse.");
       void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "reject" } });
-    }, 45000);
+    }, 90000);
     return () => { window.clearInterval(interval); window.clearTimeout(timeout); void context?.close().catch(() => undefined); };
   }, [incomingCall]);
 
