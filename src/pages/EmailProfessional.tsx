@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { createPortal } from "react-dom";
 import MailMessageBody from "@/components/workspace/MailMessageBody";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -183,8 +182,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
   const [mailboxId, setMailboxId] = useState("");
   const [folder, setFolder] = useState("INBOX");
-  const [mailHeaderTarget, setMailHeaderTarget] = useState<HTMLElement | null>(null);
-  useEffect(() => { setMailHeaderTarget(document.getElementById("mail-header-actions")); }, []);
   const [folders, setFolders] = useState<any[]>([]);
   const [messages, setMessages] = useState<MailItem[]>([]);
   const [messageDetail, setMessageDetail] = useState<MailDetail | null>(null);
@@ -707,7 +704,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </nav>
         </aside>
 
-        <Card className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-0 shadow-none lg:flex lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"}`}>
+        <Card className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-0 shadow-none lg:col-start-2 lg:row-start-1 lg:flex lg:border-r ${messageDetail || sentDetail ? "hidden" : "flex"}`}>
           <CardHeader className="shrink-0 border-b p-3">
             <div className="flex min-w-0 items-center justify-between gap-2">
               
@@ -728,7 +725,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </CardContent>
         </Card>
 
-      <section aria-label="Lecture du message" className={`min-h-0 min-w-0 w-full max-w-none flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 ${messageDetail || sentDetail ? "flex" : "hidden"}`}>
+      <section aria-label="Lecture du message" className={`min-h-0 min-w-0 w-full max-w-none flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:col-start-2 lg:row-start-1 ${messageDetail || sentDetail ? "flex" : "hidden"}`}>
       {messageDetail && <>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b pb-2 sm:flex-nowrap">
             <Button type="button" size="sm" variant="outline" className="h-8 shrink-0 px-2 text-xs" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="h-3.5 w-3.5 sm:mr-1"/><span className="hidden sm:inline">Retour à la liste</span></Button>
