@@ -915,22 +915,21 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const content = (
     <>
     <div data-workspace-ui="true" className="mail-workspace flex h-full w-full max-w-none min-h-0 min-w-0 flex-1 self-stretch flex-col gap-1 overflow-hidden bg-background p-1.5 sm:gap-2 sm:p-2">
-      <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 rounded-md border bg-card px-2 py-1.5">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 shrink-0 flex-nowrap items-center gap-1 rounded-md border bg-card px-1.5 py-1.5 sm:gap-2 sm:px-2">
+        <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); setTab("inbox"); }}>
-            <SelectTrigger aria-label="Changer de boîte e-mail" title={selectedMailbox?.email_address || "Boîte e-mail"} className="h-8 w-8 min-w-0 rounded-full p-0 [&>svg]:hidden">{signaturePhotoUrl || currentProfile?.photo_url ? <img src={signaturePhotoUrl || currentProfile.photo_url} alt="" className="h-7 w-7 rounded-full object-cover"/> : <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AC</span>}</SelectTrigger>
+            <SelectTrigger aria-label="Changer de boîte e-mail" title={selectedMailbox?.email_address || "Boîte e-mail"} className="h-7 w-7 min-w-0 shrink-0 rounded-full p-0 [&>svg]:hidden sm:h-8 sm:w-8">{signaturePhotoUrl || currentProfile?.photo_url ? <img src={signaturePhotoUrl || currentProfile.photo_url} alt="" className="h-7 w-7 rounded-full object-cover"/> : <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AC</span>}</SelectTrigger>
             <SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent>
           </Select>}
-          <span className="truncate text-sm font-medium">Messagerie</span>
         </div>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1">
-          <div className="relative min-w-[120px] flex-1 basis-[150px]"><Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" /><Input className="h-8 pl-7 text-xs" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-          {tab === "inbox" && ([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="icon" className="h-8 w-8 shrink-0" variant={mailCategory === item.id ? "secondary" : "ghost"} title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "primary" ? <Inbox className="h-4 w-4"/> : item.id === "notifications" ? <Bell className="h-4 w-4"/> : item.id === "promotions" ? <Tag className="h-4 w-4"/> : <AlertCircle className="h-4 w-4"/>}</Button>)}
-          <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
-          <Button type="button" size="sm" className="h-8 gap-1.5 px-2.5" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => mailboxes.length > 0 ? openCompose() : setConnectOpen(true)}>
+        <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-0.5 sm:gap-1">
+          <div className="relative min-w-0 flex-1 basis-0"><Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" /><Input className="h-7 min-w-0 px-1.5 pl-7 text-[11px] sm:h-8 sm:px-3 sm:pl-7 sm:text-xs" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+          {tab === "inbox" && ([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="icon" className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" variant={mailCategory === item.id ? "secondary" : "ghost"} title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "primary" ? <Inbox className="h-4 w-4"/> : item.id === "notifications" ? <Bell className="h-4 w-4"/> : item.id === "promotions" ? <Tag className="h-4 w-4"/> : <AlertCircle className="h-4 w-4"/>}</Button>)}
+          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
+          <Button type="button" size="sm" className="h-7 w-7 shrink-0 px-0 sm:h-8 sm:w-auto sm:px-2.5" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => mailboxes.length > 0 ? openCompose() : setConnectOpen(true)}>
             <PenSquare className="h-4 w-4"/><span className="hidden sm:inline">Nouveau mail</span>
           </Button>
-          <Button type="button" size="icon" variant="outline" className="h-8 w-8 shrink-0" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}><Settings className="h-4 w-4"/></Button>
+          <Button type="button" size="icon" variant="outline" className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}><Settings className="h-4 w-4"/></Button>
         </div>
       </div>{statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
       {mailboxes.length === 0 ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
