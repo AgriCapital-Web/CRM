@@ -345,8 +345,12 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     if (!canSendMessages) { toast.error("Vous ne disposez pas de la permission de lancer un appel interne."); return; }
     if (!profileId || !selected) { toast.error("Ouvrez une conversation avant de lancer un appel."); return; }
     const roomToken = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
-    const { error } = await (supabase as any).from("internal_messages").insert({ conversation_id: selected, sender_profile_id: profileId, body: `Appel AgriCapital ${type === "video" ? "vidéo" : "audio"} — AGRICAPITAL_CALL_ROOM:${roomToken} AGRICAPITAL_CALL_TYPE:${type}` });
-    if (error) { console.error(error); toast.error("L’invitation à l’appel n’a pas pu être envoyée."); return; }
+    const { data: callMessage, error } = await (supabase as any).from("internal_messages").insert({ conversation_id: selected, sender_profile_id: profileId, body: `Appel AgriCapital ${type === "video" ? "vidéo" : "audio"} — AGRICAPITAL_CALL_ROOM:${roomToken} AGRICAPITAL_CALL_TYPE:${type}` }).select("id").single();
+    if (error || !callMessage?.id) { console.error(error); toast.error("L’invitation à l’appel n’a pas pu être envoyée."); return; }
+    // Déclencher le Web Push immédiatement, sans attendre le passage du cron (1 minute).
+    void supabase.functions.invoke("internal-call-push", { body: { message_id: callMessage.id } })
+      .then(({ error: pushError }) => { if (pushError) console.warn("[Appel] Push immédiat non confirmé ; la file de secours prendra le relais.", pushError); })
+      .catch(error => console.warn("[Appel] Push immédiat indisponible ; la file de secours prendra le relais.", error));
     setCallType(type); setIncomingCallMode(false); setCallAutoAccept(false); setCallPeer(conversationLabel(selectedConversation)); setCallRoomId(roomToken); setCallOpen(true); await loadMessages(selected);
   };
 
