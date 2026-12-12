@@ -50,13 +50,14 @@ serve(async(req)=>{
     if(action==="list"){
       let query=supabase.from("portail_messages")
         .select("id,client_id,plantation_id,auteur_user_id,auteur_type,auteur_nom,message,lu,recu_at,lu_at,created_at,piece_jointe_url,piece_jointe_nom,piece_jointe_type,piece_jointe_taille,piece_jointe_bucket")
-        .eq("client_id",session.clientId).order("created_at",{ascending:true}).limit(500);
+        .eq("client_id",session.clientId).order("created_at",{ascending:false}).limit(500);
       if(body.plantation_id){
         query=query.or(`plantation_id.is.null,plantation_id.eq.${body.plantation_id}`);
       }
       const {data,error}=await query;
       if(error) throw error;
-      const messagesWithUrls=await Promise.all((data||[]).map(async(m:any)=>{
+      const orderedMessages = (data || []).reverse();
+      const messagesWithUrls=await Promise.all(orderedMessages.map(async(m:any)=>{
         if(!m.piece_jointe_url||!m.piece_jointe_bucket) return m;
         const {data:signed}=await supabase.storage.from(m.piece_jointe_bucket).createSignedUrl(m.piece_jointe_url,300);
         return {...m,piece_jointe_url:signed?.signedUrl||null};
