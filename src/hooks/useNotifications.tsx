@@ -110,6 +110,25 @@ export const useNotifications = () => {
             // the background. Realtime only displays the in-app toast, so one
             // event can never create both a browser notification and a toast-driven push.
             toast({ title: newNotification.title, description: newNotification.message });
+            // Signal bref à l'arrivée d'une notification lorsque l'application est active.
+            try {
+              if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate([100, 50, 100]);
+              const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+              if (AudioContextClass) {
+                const audio = new AudioContextClass();
+                const oscillator = audio.createOscillator();
+                const gain = audio.createGain();
+                oscillator.type = "sine";
+                oscillator.frequency.value = 740;
+                gain.gain.setValueAtTime(0.0001, audio.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.045, audio.currentTime + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.16);
+                oscillator.connect(gain); gain.connect(audio.destination);
+                oscillator.start(); oscillator.stop(audio.currentTime + 0.17);
+                oscillator.onended = () => { void audio.close(); };
+                if (audio.state === "suspended") void audio.resume();
+              }
+            } catch { /* Le navigateur peut bloquer le son ou la vibration sans geste utilisateur. */ }
           }
         }
       )
