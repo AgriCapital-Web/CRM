@@ -248,10 +248,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (authError || !authData.user) return res.status(401).json({ error: "Session invalide." });
     const user = authData.user;
     const body = parseBody(req.body);
-    stage = "permission-check";
-    const { data: effectivePermissions, error: permissionError } = await client.rpc("crm_current_user_permissions");
-    if (permissionError) throw permissionError;
-    const granted = new Set<string>(Array.isArray(effectivePermissions) ? effectivePermissions : []);
     const requiredPermission: Record<string, string> = {
       status: "mail_professionnel.view", folders: "mail_professionnel.view",
       list: "mail_professionnel.view", read: "mail_professionnel.view",
@@ -269,6 +265,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const required = requiredPermission[action];
     if (!required) return res.status(400).json({ error: "Action de messagerie inconnue." });
     const isSuperAdmin = String(user.email || "").toLowerCase() === "innocentkoffi1@gmail.com";
+    stage = "mailbox-access";
     const { data: assignedMailboxes, error: mailboxAccessError } = await client
       .from("mailbox_connections")
       .select("id")
@@ -276,7 +273,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .limit(1);
     if (mailboxAccessError) throw mailboxAccessError;
     const hasAssignedMailbox = (assignedMailboxes || []).length > 0;
-    const hasExplicitPermission = granted.has("mail_professionnel.view") && granted.has(required);
+    let hasExplicitPermission = false;
+    // Les propriétaires d'une boîte ont déjà accès à leurs opérations Mail selon
+    // la règle existante : ne pas lancer le RPC global de permissions pour eux.
+    if (!isSuperAdmin && !hasAssignedMailbox) {
+      stage = "permission-rpc";
+      const { data: effectivePermissions, error: permissionError } = await client
+        .rpc("crm_current_user_permissions")
+        .abortSignal(AbortSignal.timeout(12000));
+      if (permissionError) throw permissionError;
+      const granted = new Set<string>(Array.isArray(effectivePermissions) ? effectivePermissions : []);
+      hasExplicitPermission = granted.has("mail_professionnel.view") && granted.has(required);
+    }
 
     if (!isSuperAdmin && !hasAssignedMailbox && !hasExplicitPermission) {
       return res.status(403).json({ error: "Permission insuffisante pour cette opération de Mail professionnel." });

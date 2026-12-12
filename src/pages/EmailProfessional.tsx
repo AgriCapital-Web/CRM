@@ -59,12 +59,17 @@ const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() ||
 const senderDisplayName = (value: string) => value.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>/)?.[1]?.trim() || addressOnly(value).split("@")[0] || value;
 const attachmentKey = (file: File) => file.name + "|" + file.size + "|" + file.lastModified;
 const isValidAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addressOnly(value));
+const extractEmailAddresses = (value: string) => Array.from(new Set(
+  (value.match(/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+/gi) || [])
+    .map(address => address.trim().toLocaleLowerCase("fr-FR"))
+    .filter(isValidAddress)
+));
 const hasExternalAddress = (value: string) => { const addresses: string[] = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []; return addresses.some((address: string) => !address.toLowerCase().endsWith("@agricapital.ci")); };
 function RecipientField({ label, value, onChange, contacts, placeholder, compact = false }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string; compact?: boolean }) {
   const [draft, setDraft] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const tokens = value.split(/[;,\\n]+/).map(v => v.trim()).filter(Boolean);
+  const tokens = value.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean);
   const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 8);
 
   useEffect(() => {
@@ -72,7 +77,7 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
   }, [editingIndex]);
 
   const commit = (raw: string, replaceIndex: number | null = editingIndex) => {
-    const candidates = raw.split(/[;,\\n]+/).map(part => addressOnly(part).trim().toLocaleLowerCase("fr-FR")).filter(isValidAddress);
+    const candidates = extractEmailAddresses(raw);
     if (!candidates.length || (replaceIndex !== null && candidates.length !== 1)) return false;
     const next = replaceIndex === null ? [...tokens] : tokens.filter((_, index) => index !== replaceIndex);
     const existing = next.map(addressOnly).map(item => item.toLocaleLowerCase("fr-FR"));
@@ -95,10 +100,10 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
     setDraft(addressOnly(tokens[index]).toLocaleLowerCase("fr-FR"));
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
-    if (event.key === "Enter" || event.key === "," || (event.key === " " && isValidAddress(draft.trim()))) {
+    if (event.key === "Enter" || event.key === "," || event.key === ";" || (event.key === " " && extractEmailAddresses(draft).length > 0)) {
       event.preventDefault();
-      if (draft.trim() && !commit(matches[0]?.email && !isValidAddress(draft.trim()) ? matches[0].email : draft, replaceIndex)) {
-        toast.error(replaceIndex !== null ? "Saisissez une seule adresse e-mail valide." : "Saisissez une adresse e-mail valide.");
+      if (draft.trim() && !commit(matches[0]?.email && extractEmailAddresses(draft).length === 0 ? matches[0].email : draft, replaceIndex)) {
+        toast.error(replaceIndex !== null ? "Saisissez une seule adresse e-mail valide." : "Saisissez une ou plusieurs adresses e-mail valides.");
       }
     } else if (event.key === "Escape" && replaceIndex !== null) {
       event.preventDefault();
@@ -108,26 +113,27 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
     }
   };
   const handlePaste = (event: ClipboardEvent<HTMLInputElement>, replaceIndex: number | null) => {
+    event.preventDefault();
     const pasted = event.clipboardData.getData("text");
-    if (/[;,\\n]/.test(pasted)) {
-      event.preventDefault();
-      if (replaceIndex !== null) {
-        const first = pasted.split(/[;,\\n]+/).map(part => part.trim()).find(Boolean) || "";
-        if (!commit(first, replaceIndex)) toast.error("Pour modifier une adresse, collez une seule adresse valide.");
-      } else {
-        const parts = pasted.split(/[;,\\n]+/).map(part => part.trim()).filter(Boolean);
-        const valid = parts.filter(isValidAddress).map(part => addressOnly(part).toLocaleLowerCase("fr-FR"));
-        if (valid.length) commit(valid.join(", "), null);
-      }
+    const addresses = extractEmailAddresses(pasted);
+    if (!addresses.length) {
+      toast.error("Aucune adresse e-mail valide n’a été détectée dans le texte collé.");
+      return;
     }
+    if (replaceIndex !== null && addresses.length !== 1) {
+      toast.error("Pour modifier une adresse, collez une seule adresse e-mail.");
+      return;
+    }
+    commit(addresses.join(", "), replaceIndex);
   };
   const handleBlur = (replaceIndex: number | null) => {
     if (!draft.trim()) { if (replaceIndex !== null) cancelEdit(); return; }
-    if (!commit(draft, replaceIndex) && replaceIndex !== null) cancelEdit();
-    else if (replaceIndex === null) setDraft("");
+    if (!commit(draft, replaceIndex)) {
+      toast.error(replaceIndex !== null ? "Adresse e-mail invalide. Corrigez-la avant de quitter ce champ." : "Adresse e-mail invalide. Vérifiez le texte saisi.");
+    }
   };
   const renderInput = (replaceIndex: number | null) => <Input ref={inputRef} value={draft} autoComplete="off" autoCapitalize="none" spellCheck={false}
-    onChange={event => setDraft(event.target.value.toLocaleLowerCase("fr-FR"))}
+    onChange={event => setDraft(event.target.value)}
     onKeyDown={event => handleKeyDown(event, replaceIndex)}
     onPaste={event => handlePaste(event, replaceIndex)}
     onBlur={() => handleBlur(replaceIndex)}
@@ -735,10 +741,17 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const sendMail = async () => {
     if (!canSendMail) return toast.error("Vous ne disposez pas de la permission d’envoyer des e-mails.");
     if (!mailboxId) return toast.error("Aucune boîte e-mail n'est connectée.");
+    const toAddresses = extractEmailAddresses(to);
+    const ccAddresses = extractEmailAddresses(cc);
+    const bccAddresses = extractEmailAddresses(bcc);
+    if (!toAddresses.length) return toast.error("Ajoutez au moins une adresse e-mail valide dans le champ Destinataire.");
+    if ((cc.trim() && !ccAddresses.length) || (bcc.trim() && !bccAddresses.length)) {
+      return toast.error("Vérifiez les adresses e-mail des champs Copie et Copie cachée.");
+    }
     setSavingDraft(true);
     try {
       const uploaded = await uploadFilesToStorage(attachments, mailboxId);
-      const payload = { mailboxId, to, cc, bcc, subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...uploaded] };
+      const payload = { mailboxId, to: toAddresses.join(", "), cc: ccAddresses.join(", "), bcc: bccAddresses.join(", "), subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...uploaded] };
       if (scheduledId) {
         await api("update-scheduled", { ...payload, id: scheduledId });
         toast.success("Message programmé modifié.");
