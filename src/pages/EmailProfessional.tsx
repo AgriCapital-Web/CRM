@@ -48,39 +48,99 @@ const isValidAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr
 const hasExternalAddress = (value: string) => { const addresses: string[] = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []; return addresses.some((address: string) => !address.toLowerCase().endsWith("@agricapital.ci")); };
 function RecipientField({ label, value, onChange, contacts, placeholder, compact = false }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string; compact?: boolean }) {
   const [draft, setDraft] = useState("");
-  const tokens = value.split(/[;,\\n]/).map(v => v.trim()).filter(Boolean);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const tokens = value.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean);
   const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 8);
-  const add = (raw: string) => {
-    const candidates = raw.split(/[;,\\n]/).map(part => addressOnly(part).toLowerCase()).filter(isValidAddress);
-    const existing = tokens.map(addressOnly).map(v => v.toLowerCase());
+
+  useEffect(() => {
+    if (editingIndex !== null) inputRef.current?.focus();
+  }, [editingIndex]);
+
+  const commit = (raw: string) => {
+    const candidates = raw.split(/[;,\n]+/).map(part => addressOnly(part).trim().toLocaleLowerCase("fr-FR")).filter(isValidAddress);
+    if (!candidates.length) return false;
+    const existing = tokens.map(addressOnly).map(v => v.toLocaleLowerCase("fr-FR"));
     const next = [...tokens];
-    for (const address of candidates) if (!existing.includes(address)) { next.push(address); existing.push(address); }
-    if (next.length !== tokens.length) onChange(next.join(", "));
+    for (const address of candidates) {
+      if (!existing.includes(address)) {
+        next.push(address);
+        existing.push(address);
+      }
+    }
+    onChange(next.join(", "));
     setDraft("");
+    setEditingIndex(null);
+    return true;
   };
+
+  const cancelEdit = () => {
+    setDraft("");
+    setEditingIndex(null);
+  };
+
+  const removeToken = (index: number) => {
+    onChange(tokens.filter((_, tokenIndex) => tokenIndex !== index).join(", "));
+  };
+
+  const startEdit = (index: number) => {
+    const address = addressOnly(tokens[index]).toLocaleLowerCase("fr-FR");
+    onChange(tokens.filter((_, tokenIndex) => tokenIndex !== index).join(", "));
+    setEditingIndex(index);
+    setDraft(address);
+  };
+
   return <div className={compact ? "relative flex min-w-0 items-center gap-1 rounded-md border bg-background px-1.5 focus-within:ring-2 focus-within:ring-primary" : "relative space-y-1"}>
     <Label className={compact ? "w-7 shrink-0 text-[11px] lowercase text-muted-foreground" : "lowercase"}>{label.toLocaleLowerCase("fr-FR")}</Label>
-    <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 ${compact ? "min-h-8 py-0" : "min-h-10 gap-1.5 py-1.5"} focus-within:ring-2 focus-within:ring-primary`}>
+    <div className={\`flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 \${compact ? "min-h-8 py-0" : "min-h-10 gap-1.5 py-1.5"} focus-within:ring-2 focus-within:ring-primary\`}>
       {tokens.map((token, index) => {
-        const address = addressOnly(token).toLowerCase();
-        const contact = contacts.find(person => person.email?.toLowerCase() === address);
+        const address = addressOnly(token).toLocaleLowerCase("fr-FR");
+        const contact = contacts.find(person => person.email?.toLocaleLowerCase("fr-FR") === address);
         const external = !address.endsWith("@agricapital.ci");
-        return <Badge key={address + index} variant="outline" className={contact && !external ? "border-emerald-300 bg-emerald-50 font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "max-w-full"}>
-          <span className="max-w-[120px] truncate text-[11px]">{contact ? profileMailName(contact) : address}</span>
-          {external && <span className="ml-1 whitespace-nowrap text-[9px] font-normal text-muted-foreground">Domaine externe</span>}
-          <button type="button" aria-label={"Retirer " + address} className="ml-1 rounded-full" onClick={() => onChange(tokens.filter((_, i) => i !== index).join(", "))}>×</button>
+        return <Badge key={address + index} variant="outline" onDoubleClick={() => startEdit(index)} title="Double-cliquez pour modifier cette adresse" className={\`max-w-full cursor-text \${contact && !external ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950" : ""}\`}>
+          <span className="max-w-[180px] truncate text-[11px] lowercase">{address}</span>
+          {external && <span className="ml-1 whitespace-nowrap text-[9px] font-normal text-muted-foreground">externe</span>}
+          <button type="button" aria-label={"Retirer " + address} className="ml-1 rounded-full" onClick={() => removeToken(index)}>×</button>
         </Badge>;
       })}
-      <Input value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => {
-        if (event.key === "Enter" || event.key === ",") { event.preventDefault(); add(matches[0]?.email || draft); }
-        if (event.key === "Backspace" && !draft && tokens.length) onChange(tokens.slice(0, -1).join(", "));
-      }} onBlur={() => { if (draft.trim()) add(draft); }} placeholder={tokens.length ? "Ajouter…" : placeholder} className="h-7 min-w-[72px] flex-1 border-0 bg-transparent px-1 text-xs shadow-none focus-visible:ring-0" />
+      <Input ref={inputRef} value={draft} autoComplete="off" autoCapitalize="none" spellCheck={false}
+        onChange={event => setDraft(event.target.value.toLocaleLowerCase("fr-FR"))}
+        onKeyDown={event => {
+          if (event.key === "Enter" || event.key === "," || (event.key === " " && isValidAddress(draft.trim()))) {
+            event.preventDefault();
+            if (draft.trim() && !commit(matches[0]?.email && !isValidAddress(draft.trim()) ? matches[0].email : draft)) {
+              toast.error("Saisissez une adresse e-mail valide.");
+            }
+          } else if (event.key === "Escape" && editingIndex !== null) {
+            event.preventDefault();
+            cancelEdit();
+          } else if (event.key === "Backspace" && !draft && tokens.length) {
+            removeToken(tokens.length - 1);
+          }
+        }}
+        onPaste={event => {
+          const pasted = event.clipboardData.getData("text");
+          if (/[;,\n]/.test(pasted)) {
+            event.preventDefault();
+            const parts = pasted.split(/[;,\n]+/);
+            const last = parts.pop() || "";
+            commit([...parts, last].filter(Boolean).join(", "));
+          }
+        }}
+        onBlur={() => {
+          if (draft.trim() && !commit(draft)) {
+            setDraft("");
+            setEditingIndex(null);
+          }
+        }}
+        placeholder={tokens.length ? "Ajouter…" : placeholder}
+        className="h-7 min-w-[72px] flex-1 border-0 bg-transparent px-1 text-xs lowercase shadow-none focus-visible:ring-0" />
     </div>
     {draft.trim() && matches.length > 0 && <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border bg-popover p-1 shadow-xl">{matches.map(person => {
-      const external = !String(person.email || "").toLowerCase().endsWith("@agricapital.ci");
-      return <button key={person.id} type="button" onMouseDown={event => event.preventDefault()} onClick={() => person.email && add(person.email)} className="flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-muted">
-        <span className="min-w-0"><strong className="block truncate text-emerald-700 dark:text-emerald-300">{profileMailName(person)}</strong><span className="block truncate text-xs text-muted-foreground">{person.email}</span></span>
-        <span className="shrink-0 text-[10px] text-muted-foreground">{external ? "Domaine externe" : person.poste || "AgriCapital"}</span>
+      const external = !String(person.email || "").toLocaleLowerCase("fr-FR").endsWith("@agricapital.ci");
+      return <button key={person.id} type="button" onMouseDown={event => event.preventDefault()} onClick={() => person.email && commit(person.email)} className="flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-muted">
+        <span className="min-w-0"><strong className="block truncate text-emerald-700 dark:text-emerald-300">{profileMailName(person)}</strong><span className="block truncate text-xs lowercase text-muted-foreground">{person.email?.toLocaleLowerCase("fr-FR")}</span></span>
+        <span className="shrink-0 text-[10px] text-muted-foreground">{external ? "externe" : person.poste || "AgriCapital"}</span>
       </button>;
     })}</div>}
   </div>;
