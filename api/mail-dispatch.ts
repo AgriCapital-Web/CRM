@@ -21,11 +21,12 @@ const decrypt = (row: any) => {
 const safeHtml = (html: string) => sanitizeMailHtml(html);
 const summarizeDispatchError = (error: any) => {
   const raw = String(error?.message || error || "Erreur de traitement");
-  const htmlTitle = raw.match(/<title[^>]*>([^<]+)<\\/title>/i)?.[1]?.trim();
-  const cloudflareCode = raw.match(/(?:Error code\\s*)?(521|522|523|524|525|526|527)\\b/i)?.[1];
-  const message = /<\\s*!doctype html|<html[\\s>]/i.test(raw)
+  const htmlTitle = raw.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim();
+  const cloudflareCode = raw.match(/(?:Error code\s*)?(521|522|523|524|525|526|527)\b/i)?.[1]
+    || ([521, 522, 523, 524, 525, 526, 527].includes(Number(error?.status)) ? String(error.status) : "");
+  const message = /<\s*!doctype html|<html[\s>]/i.test(raw)
     ? [htmlTitle || "Réponse HTML du service distant", cloudflareCode ? "Cloudflare " + cloudflareCode : ""].filter(Boolean).join(" · ")
-    : raw.replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 350);
+    : raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 350);
   return {
     name: String(error?.name || "Error").slice(0, 80),
     code: String(error?.code || cloudflareCode || "").slice(0, 40),
