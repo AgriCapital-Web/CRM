@@ -526,8 +526,25 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, [api, mailboxId, folder]);
 
   const loadQueues = useCallback(async () => {
-    const localDrafts = await listLocalMailDrafts();
+    let localDrafts = await listLocalMailDrafts();
     setDrafts(localDrafts);
+    if (mailboxId && typeof navigator !== "undefined" && navigator.onLine && localDrafts.length) {
+      for (const draft of localDrafts) {
+        try {
+          const uploaded = Array.isArray(draft.localFiles) && draft.localFiles.length
+            ? await uploadFilesToStorage(draft.localFiles, mailboxId, draft.attachments || [])
+            : [];
+          await api("save-draft", {
+            mailboxId, to: (draft.to_addresses || []).join(", "), cc: (draft.cc_addresses || []).join(", "),
+            bcc: (draft.bcc_addresses || []).join(", "), subject: draft.subject || "", html: draft.html_body || "",
+            text: draft.text_body || "", attachments: [...(draft.attachments || []), ...uploaded],
+          });
+          await deleteLocalMailDraft(draft.id);
+        } catch { /* Le brouillon local reste disponible et sera retenté à la prochaine reconnexion. */ }
+      }
+      localDrafts = await listLocalMailDrafts();
+      setDrafts(localDrafts);
+    }
     try {
       const [s, d, sent, failed] = await Promise.all([api("scheduled"), api("drafts"), api("sent"), api("failed")]);
       setScheduled(s.messages || []);
@@ -535,9 +552,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       setSentMessages(sent.messages || []);
       setFailedMessages(failed.messages || []);
     } catch (error: any) { toast.error(error.message); }
-  }, [api]);
+  }, [api, mailboxId]);
 
   useEffect(() => { void loadStatus(); }, [loadStatus]);
+  useEffect(() => { const handleOnline = () => { void loadQueues(); }; window.addEventListener("online", handleOnline); return () => window.removeEventListener("online", handleOnline); }, [loadQueues]);
   useEffect(() => { openMessageRequestRef.current += 1; setMessageDetail(null); setSentDetail(null); setDetailLoading(false); setSelectedUid(null); }, [mailboxId, folder, tab]);
   useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
 
