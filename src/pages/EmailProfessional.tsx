@@ -791,7 +791,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     rememberEditorSelection();
     setBodyHtml(editor.innerHTML);
   };
-  const selectDraft = (draft: any) => {
+  const selectDraft = async (draft: any) => {
+    let freshPhotoUrl = signaturePhotoUrl;
+    if (String(draft.html_body || "").includes("photos-profils") || String(draft.html_body || "").includes("cid:agricapital-profile-photo")) {
+      try { freshPhotoUrl = await refreshSignaturePhotoUrl(); } catch { freshPhotoUrl = ""; }
+    }
     setScheduledId(null);
     setDraftId(draft.localOnly ? null : draft.id);
     setLocalDraftId(draft.localOnly ? draft.id : null);
@@ -799,7 +803,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setTo((draft.to_addresses || []).join(", ")); setCc((draft.cc_addresses || []).join(", "));
     setBcc((draft.bcc_addresses || []).join(", ")); setSubject(draft.subject || "");
     const savedHtml = String(draft.html_body || "");
-    const editorHtml = signaturePhotoUrl ? savedHtml.replace(/src=(["'])(?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)\1/gi, 'src="' + signaturePhotoUrl + '"') : savedHtml;
+    const editorHtml = freshPhotoUrl ? savedHtml.replace(/src=(["'])(?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)\1/gi, 'src="' + freshPhotoUrl + '"') : savedHtml.replace(/<td[^>]*>\s*<img[^>]*alt=["'][^"']*["'][^>]*>\s*<\/td>/gi, "");
     setBodyHtml(editorHtml);
     setAttachments(Array.isArray(draft.localFiles) ? draft.localFiles : []);
     setStoredAttachments(draft.attachments || []);
