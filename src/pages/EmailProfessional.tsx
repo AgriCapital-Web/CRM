@@ -731,24 +731,21 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
       <section aria-label="Lecture du message" className={`min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:flex ${messageDetail || sentDetail ? "flex" : "hidden"}`}>
       {messageDetail && <>
-          {messageDetail && <>
-            <div className="mb-2 flex justify-start"><Button type="button" size="sm" variant="outline" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="h-4 w-4"/><span className="hidden sm:inline">Retour à la liste</span></Button></div><div className="space-y-1"><h2 className="text-lg sm:text-xl font-bold break-words">{messageDetail.subject || "(Sans objet)"}</h2></div>
-            <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/20 p-3">
-              <div className="min-w-0 space-y-1 text-sm">
-                <details className="mail-sender-details relative"><summary className="max-w-full cursor-pointer list-none truncate text-sm font-semibold">{senderDisplayName(messageDetail.from)}</summary><div className="mail-sender-popover absolute left-0 top-full z-30 mt-1 w-[min(88vw,340px)] rounded-lg border bg-popover p-3 text-xs shadow-xl"><p className="break-all">{messageDetail.from}</p><p className="mt-1 break-all">À : {messageDetail.to || "—"}</p>{messageDetail.cc && <p className="mt-1 break-all">Cc : {messageDetail.cc}</p>}<p className="mt-1 text-muted-foreground">{formatDate(messageDetail.date)}</p></div></details>
-                
-                
-                
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <Button size="sm" variant="outline" aria-label="Répondre" onClick={() => openCompose(messageDetail, "reply")}><Reply className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Répondre</span></Button>
-                <Button size="sm" variant="outline" aria-label="Répondre à tous" onClick={() => openCompose(messageDetail, "all")}><ReplyAll className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">À tous</span></Button>
-                <Button size="sm" variant="outline" aria-label="Transférer" onClick={() => openCompose(messageDetail, "forward")}><Forward className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Transférer</span></Button>
-                
-                <Select onValueChange={moveMessage}><SelectTrigger aria-label="Déplacer vers" className="h-9 w-10 px-2 sm:w-[145px]"><MoveRight className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline"><SelectValue placeholder="Déplacer vers" /></span></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select>
-                <Button size="sm" variant="destructive" aria-label="Supprimer" onClick={() => void deleteMessage()}><Trash2 className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Supprimer</span></Button>
-              </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b pb-2 sm:flex-nowrap">
+            <Button type="button" size="sm" variant="outline" className="h-8 shrink-0 px-2 text-xs" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="h-3.5 w-3.5 sm:mr-1"/><span className="hidden sm:inline">Retour à la liste</span></Button>
+            <details className="mail-sender-details relative min-w-0 flex-1">
+              <summary className="max-w-full cursor-pointer list-none truncate text-xs font-semibold sm:text-sm">{senderDisplayName(messageDetail.from)}</summary>
+              <div className="mail-sender-popover absolute left-0 top-full z-30 mt-1 w-[min(88vw,340px)] rounded-lg border bg-popover p-3 text-xs shadow-xl"><p className="break-all">{messageDetail.from}</p><p className="mt-1 break-all">À : {messageDetail.to || "—"}</p>{messageDetail.cc && <p className="mt-1 break-all">Cc : {messageDetail.cc}</p>}<p className="mt-1 text-muted-foreground">{formatDate(messageDetail.date)}</p></div>
+            </details>
+            <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1">
+              <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Répondre" onClick={() => openCompose(messageDetail, "reply")}><Reply className="h-3.5 w-3.5"/><span className="hidden md:inline">Répondre</span></Button>
+              <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Répondre à tous" onClick={() => openCompose(messageDetail, "all")}><ReplyAll className="h-3.5 w-3.5"/><span className="hidden md:inline">À tous</span></Button>
+              <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Transférer" onClick={() => openCompose(messageDetail, "forward")}><Forward className="h-3.5 w-3.5"/><span className="hidden md:inline">Transférer</span></Button>
+              <Select onValueChange={moveMessage}><SelectTrigger aria-label="Déplacer vers" className="h-8 w-9 px-2 md:w-[118px]"><MoveRight className="h-3.5 w-3.5 md:mr-1"/><span className="hidden md:inline"><SelectValue placeholder="Déplacer" /></span></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select>
+              <Button size="sm" variant="destructive" className="h-8 w-9 px-2 md:w-auto md:px-2" aria-label="Supprimer" onClick={() => void deleteMessage()}><Trash2 className="h-3.5 w-3.5 md:mr-1"/><span className="hidden md:inline">Supprimer</span></Button>
             </div>
+          </div>
+          <h2 className="break-words text-base font-bold leading-tight sm:text-lg">{messageDetail.subject || "(Sans objet)"}</h2>
             <div className="relative w-full shrink-0">
               {detailLoading && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/95 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin text-primary" /><span>Chargement du message…</span></div>}
               {!detailLoading && !messageDetail.html && <div className="p-4 text-sm text-muted-foreground">{messageDetail.text || "Ce message ne contient pas de contenu affichable."}</div>}
