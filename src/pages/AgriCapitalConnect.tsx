@@ -106,6 +106,8 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
   const [meetingOpen, setMeetingOpen] = useState(false);
   const [editingMeetingId, setEditingMeetingId] = useState<string | null>(null);
   const [removedMeetingAttachmentIds, setRemovedMeetingAttachmentIds] = useState<string[]>([]);
+  const [meetingReminderOffsets, setMeetingReminderOffsets] = useState<number[]>([15]);
+  const [customMeetingReminder, setCustomMeetingReminder] = useState("");
   const [callOpen, setCallOpen] = useState(false);
   const [callRoomId, setCallRoomId] = useState("");
   const [incomingCallMode, setIncomingCallMode] = useState(false);
@@ -384,6 +386,23 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     }
   };
 
+  const openMeetingEditor = async (meetingId: string) => {
+    if (!canManageAllMeetings) { toast.error("Vous ne disposez pas des droits pour modifier cette réunion."); return; }
+    const meeting = meetings.find(item => item.id === meetingId);
+    if (!meeting) { toast.error("Réunion indisponible."); return; }
+    const participants = meetingParticipants[meetingId] || [];
+    setEditingMeetingId(meetingId); setMeetingTitle(meeting.title || ""); setMeetingDescription(meeting.description || ""); setMeetingAgenda(meeting.agenda || "");
+    const local = (value: string) => { const d = new Date(value); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,16); };
+    setMeetingStart(local(meeting.starts_at)); setMeetingEnd(local(meeting.ends_at));
+    setMeetingMembers(participants.filter(item => item.participant_role !== "moderator").map(item => item.profile_id).filter(id => id !== profileId));
+    setMeetingCoHosts(participants.filter(item => item.participant_role === "moderator").map(item => item.profile_id).filter(id => id !== profileId));
+    setMeetingRoles([]); setMeetingTeams([]); setMeetingFiles([]); setRemovedMeetingAttachmentIds([]); setMeetingAudience("selected"); setCustomMeetingReminder("");
+    setExternalGuestName(""); setExternalGuestEmail("");
+    const { data: reminders, error } = await (supabase as any).from("workspace_reminders").select("reminder_offset_minutes").eq("meeting_id", meetingId).eq("created_by_profile_id", profileId).eq("status", "pending");
+    if (error) { console.warn("Rappels de réunion indisponibles", error); setMeetingReminderOffsets([15]); }
+    else setMeetingReminderOffsets(Array.from(new Set((reminders || []).map((row: any) => Number(row.reminder_offset_minutes)).filter((value: number) => Number.isInteger(value) && value >= 0))));
+    setMeetingOpen(true);
+  };
   const createMeeting = async () => {
     if (!canCreateMeetings) { toast.error("Vous ne disposez pas de la permission de créer des réunions."); return; }
     if (!canManageParticipants && (meetingMembers.length || meetingTeams.length || meetingRoles.length || meetingCoHosts.length || externalGuestEmail.trim())) { toast.error("Vous ne disposez pas de la permission d’inviter des participants."); return; }

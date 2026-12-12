@@ -101,7 +101,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
     const { data, error } = await (supabase as any).from("portail_messages")
       .select("id,client_id,plantation_id,auteur_user_id,auteur_type,auteur_nom,message,lu,recu_at,lu_at,created_at,piece_jointe_url,piece_jointe_nom,piece_jointe_type,piece_jointe_taille,piece_jointe_bucket")
       .eq("client_id", clientId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(200);
 
     if (error) {
@@ -111,7 +111,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
       return;
     }
 
-    const baseMessages = data || [];
+    const baseMessages = (data || []).reverse();
     setMessages(baseMessages);
     setLoading(false);
 
@@ -189,9 +189,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
         filter: `client_id=eq.${clientId}`,
       }, (payload: any) => {
         if (payload.eventType === "INSERT" && payload.new?.client_id === clientId) {
-          setMessages(current => current.some(m => m.id === payload.new.id) ? current : [...current, payload.new]);
-          setLoading(false);
-          setLoadError(null);
+          void load();
         } else if (payload.eventType === "UPDATE" && payload.new?.client_id === clientId) {
           setMessages(current => current.map(m => m.id === payload.new.id ? { ...m, ...payload.new } : m));
         } else if (payload.eventType === "DELETE" && payload.old?.client_id === clientId) {
@@ -204,7 +202,10 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
         }
       });
 
-    return () => { void supabase.removeChannel(channel); };
+    const refreshWhenVisible = () => { if (document.visibilityState === "visible") void load(); };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => { window.removeEventListener("focus", refreshWhenVisible); document.removeEventListener("visibilitychange", refreshWhenVisible); void supabase.removeChannel(channel); };
   }, [clientId, load]);
 
   const chooseFile = async (file?: File) => {
