@@ -187,14 +187,19 @@ export const useNotifications = () => {
       data.source === "portail_messages" || title.includes("message") || message.includes("message");
     const conversationId = data.conversation_id || data.conversationId;
     const callRoomId = data.call_room_id || data.callRoomId;
+    // Les messages clients appartiennent au module Messagerie client,
+    // jamais au module de conversations internes.
+    if (isMessageNotification && clientId) {
+      navigate(`/messagerie?client=${encodeURIComponent(String(clientId))}`);
+      return;
+    }
     if (conversationId) {
       const params = new URLSearchParams({ module: "messages", conversation: String(conversationId) });
       if (callRoomId) params.set("call_room_id", String(callRoomId));
-      navigate(`/connect?${params.toString()}`);
-      return;
-    }
-    if (isMessageNotification && clientId) {
-      navigate(`/messagerie?client=${encodeURIComponent(String(clientId))}`);
+      const internalRoute = typeof route === "string" && route.startsWith("/") && !route.startsWith("/connect")
+        ? route
+        : `/messages?${params.toString()}`;
+      navigate(internalRoute);
       return;
     }
     if (route) navigate(ticketId ? `${route}?ticket=${ticketId}` : route);

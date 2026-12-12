@@ -30,5 +30,5 @@ export default function MailMessageBody({ html, title }: { html: string; title: 
     observer.current.observe(body);
     doc?.querySelectorAll("img").forEach(img => { if (!img.complete) img.addEventListener("load", measure, { once: true }); });
   };
-  return <iframe ref={frame} title={title} srcDoc={documentHtml} onLoad={resize} sandbox="allow-same-origin" className="block w-full min-w-0 max-w-full border-0 bg-background" style={{ height, overflow: "hidden" }} />;
+  return <iframe ref={frame} title={title} srcDoc={documentHtml} onLoad={resize} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" className="block w-full min-w-0 max-w-full border-0 bg-background" style={{ height, overflow: "hidden" }} />;
 }

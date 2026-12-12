@@ -32,7 +32,7 @@ export const NotificationCenter = () => {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[calc(100vw-1rem)] max-w-96 p-0" align="end">
+      <PopoverContent className="z-[10000] w-[calc(100vw-1rem)] max-w-96 p-0" align="end">
         <div className="flex items-center justify-between p-4 border-b">
           <div className="min-w-0"><h3 className="font-semibold">Notifications</h3>{isSupported && !pushEnabled && <Button variant="outline" size="sm" className="mt-2 h-8 text-xs" disabled={isEnabling} onClick={() => void enablePush()}><BellRing className="mr-1.5 h-3.5 w-3.5" />{isEnabling ? "Activation…" : "Activer sur cet appareil"}</Button>}{pushEnabled && <p className="mt-1 text-xs text-muted-foreground">Alertes push activées sur cet appareil</p>}</div>
           {unreadCount > 0 && (
