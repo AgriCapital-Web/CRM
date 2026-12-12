@@ -662,20 +662,25 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const content = (
     <>
     <div data-workspace-ui="true" className="mail-workspace flex h-full w-full max-w-none min-h-0 min-w-0 flex-1 self-stretch flex-col gap-1 overflow-hidden bg-background p-1.5 sm:gap-2 sm:p-2">
-      {mailHeaderTarget && createPortal(
-        <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 rounded-md border bg-card px-2 py-1.5">
+        <div className="flex min-w-0 items-center gap-2">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); setTab("inbox"); }}>
             <SelectTrigger aria-label="Changer de boîte e-mail" title={selectedMailbox?.email_address || "Boîte e-mail"} className="h-8 w-8 min-w-0 rounded-full p-0 [&>svg]:hidden">{signaturePhotoUrl || currentProfile?.photo_url ? <img src={signaturePhotoUrl || currentProfile.photo_url} alt="" className="h-7 w-7 rounded-full object-cover"/> : <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AC</span>}</SelectTrigger>
             <SelectContent>{mailboxes.map((m) => <SelectItem key={m.id} value={m.id}>{m.email_address}</SelectItem>)}</SelectContent>
           </Select>}
-          {mailboxes.length > 0 && <><Button type="button" size="icon" variant="outline" className="h-8 w-8 shrink-0" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => openCompose()}><PenSquare className="h-4 w-4"/></Button><Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}><Settings className="h-4 w-4"/></Button></>}
-        </div>,
-        mailHeaderTarget
-      )}{statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
+          <span className="truncate text-sm font-medium">Messagerie</span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button type="button" size="sm" className="h-8 gap-1.5 px-2.5" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => mailboxes.length > 0 ? openCompose() : setConnectOpen(true)}>
+            <PenSquare className="h-4 w-4"/><span className="hidden sm:inline">Nouveau mail</span>
+          </Button>
+          <Button type="button" size="icon" variant="outline" className="h-8 w-8 shrink-0" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}><Settings className="h-4 w-4"/></Button>
+        </div>
+      </div>{statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
       {mailboxes.length === 0 ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
         {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setConnectOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
-      </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)]`}>
-        <aside className={`min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 transition-[width] duration-200 lg:flex lg:overflow-y-auto lg:border-b-0 lg:border-r lg:w-48 ${messageDetail || sentDetail ? "hidden lg:flex" : "flex"}`}>
+      </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)]`}>
+        <aside className="flex min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 lg:w-48 lg:overflow-y-auto lg:border-b-0 lg:border-r">
 
           <nav aria-label="Dossiers de messagerie" className="flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
             <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Boîte" aria-label="Boîte" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
