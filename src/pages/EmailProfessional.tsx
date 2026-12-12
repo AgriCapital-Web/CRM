@@ -154,31 +154,6 @@ const profilePhotoPath = (value: string) => {
   return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^photos-profils\//, ""));
 };
 
-const brandLogoCell = '<td style="padding:0 12px 0 0;vertical-align:middle"><img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" width="76" style="width:76px;max-width:76px;height:auto;display:block"></td>';
-const profilePhotoCell = '<td style="padding:0 10px 0 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="Photo du collaborateur" width="60" height="60" style="width:60px;height:60px;object-fit:cover;border-radius:50%;display:block;border:2px solid #e6eee9"></td>';
-const ensureBrandedSignature = (html: string, includePhoto: boolean) => {
-  const source = html || "";
-  const logoTag = source.match(/<img\b(?=[^>]*alt=["']Logo AgriCapital["'])[^>]*>/i)?.[0]
-    || brandLogoCell.match(/<img\b[^>]*>/i)?.[0] || "";
-  const photoTag = source.match(/<img\b(?=[^>]*(?:cid:agricapital-profile-photo|photos-profils\/))[^>]*>/i)?.[0]
-    || (includePhoto ? profilePhotoCell.match(/<img\b[^>]*>/i)?.[0] || "" : "");
-  if (logoTag && photoTag) {
-    const rest = source.replace(logoTag, "").replace(photoTag, "")
-      .replace(/<\/?(?:table|tbody|tr|td)\b[^>]*>/gi, "").trim();
-    return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;border-collapse:collapse"><tbody><tr><td style="padding:0 0 8px">' + logoTag + '</td></tr><tr><td style="padding:0 0 8px">' + photoTag + '</td></tr><tr><td>' + rest + '</td></tr></tbody></table>';
-  }
-  let branded = source;
-  if (includePhoto && !/cid:agricapital-profile-photo|photos-profils\//i.test(branded)) {
-    branded = branded.includes("<tr") ? branded.replace(/<tr([^>]*)>/i, "<tr$1>" + profilePhotoCell) : '<table cellpadding="0" cellspacing="0"><tr>' + profilePhotoCell + '<td>' + branded + '</td></tr></table>';
-  }
-  if (!branded.includes('alt="Logo AgriCapital"')) {
-    branded = branded.includes("</td><td")
-      ? branded.replace("</td><td", "</td>" + brandLogoCell + "<td")
-      : '<table cellpadding="0" cellspacing="0"><tr><td>' + branded + '</td>' + brandLogoCell + '</tr></table>';
-  }
-  return branded;
-};
-
 const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const { profile, user } = useAuth();
   const { can } = usePermissions();
@@ -231,7 +206,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [connectionPassword, setConnectionPassword] = useState("");
   const [showConnectionPassword, setShowConnectionPassword] = useState(false);
   const [smtpPort, setSmtpPort] = useState("465");
-  const [signatureHtml, setSignatureHtml] = useState("");
   const [signaturePhotoUrl, setSignaturePhotoUrl] = useState("");
   const [signatureName, setSignatureName] = useState("");
   const [signaturePosition, setSignaturePosition] = useState("");
@@ -260,10 +234,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       '<a href="tel:+2250564551717" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
       '</td><td style="padding:2px 0 2px 8px;vertical-align:middle">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
-  const signaturePreviewHtml = useMemo(() => generatedSignature
-    .replace(/cid:agricapital-profile-photo/g, signaturePhotoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="),
-    [generatedSignature, signaturePhotoUrl]);
-
   useEffect(() => {
     if (!profile) return;
     const nextName = profileMailName(profile);
@@ -366,7 +336,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
       if (chosen) {
         setMailboxId(chosen.id);
-        setSignatureHtml(chosen.signature_html || "");
         try {
           if (mailboxPreferenceKey) window.localStorage.setItem(mailboxPreferenceKey, chosen.id);
         } catch { /* La boîte reste enregistrée côté serveur. */ }
@@ -410,9 +379,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, [api]);
 
   useEffect(() => { void loadStatus(); }, [loadStatus]);
-  useEffect(() => {
-    if (!mailboxes.length) setSignatureHtml(generatedSignature);
-  }, [generatedSignature, mailboxes.length]);
   useEffect(() => { openMessageRequestRef.current += 1; setMessageDetail(null); setSentDetail(null); setDetailLoading(false); setSelectedUid(null); }, [mailboxId, folder, tab]);
   useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
 
@@ -438,7 +404,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const interval = window.setInterval(() => { void pollInbox(); }, 60_000);
     return () => { active = false; window.clearInterval(interval); };
   }, [mailboxId, tab, folder, api]);
-  useEffect(() => { if (selectedMailbox) setSignatureHtml(selectedMailbox.signature_html || ""); }, [selectedMailbox?.id]);
   useEffect(() => {
     if (profile) setConnectionName(profileMailName(profile));
   }, [profile]);
@@ -592,7 +557,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const updateSignature = async () => {
     const nextSignatureHtml = generatedSignature;
-    setSignatureHtml(nextSignatureHtml);
     if (!canManageSignatures) { toast.error("Vous ne disposez pas de la permission de modifier les signatures."); return; }
     if (!mailboxId) return;
     try {
@@ -796,7 +760,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       </div>}
     </div>
       <Dialog open={connectOpen} onOpenChange={setConnectOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Connecter votre boîte</DialogTitle></DialogHeader><Card className="border-0 shadow-none"><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
-        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => setConnectionEmail(e.target.value)} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
+        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => { setConnectionEmail(e.target.value); if (!selectedMailbox) setSignatureEmail(e.target.value); }} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
         <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} email={signatureEmail} phone={signaturePhone} photoUrl={signaturePhotoUrl} /></div></div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et connecter la boîte</span></Button>
