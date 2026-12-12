@@ -239,7 +239,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "status") {
       const { data, error } = await client.from("mailbox_connections")
-        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,is_default,last_sync_at,last_error")
+        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,last_sync_at,last_error")
         .eq("owner_user_id", user.id).order("is_default", { ascending: false });
       if (error) throw error;
       return res.status(200).json({ mailboxes: data || [] });
@@ -291,20 +291,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const payload = {
         owner_user_id: user.id, owner_profile_id: profile?.id || null, email_address: email, display_name: displayName,
         imap_host: imapConnection.host, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: verifiedSmtpPort, smtp_secure: verifiedSmtpPort === 465,
-        ...encrypted, signature_html: sanitize(String(body.signatureHtml || "")), is_default: true, last_error: null, updated_at: new Date().toISOString(),
+        ...encrypted, signature_html: sanitize(String(body.signatureHtml || "")), signature_name: String(body.signatureName || "").trim(), signature_position: String(body.signaturePosition || "").trim(), signature_phone: String(body.signaturePhone || "").trim(), signature_email: String(body.signatureEmail || "").trim().toLowerCase(), is_default: true, last_error: null, updated_at: new Date().toISOString(),
       };
       const { error: defaultsError } = await client.from("mailbox_connections").update({ is_default: false }).eq("owner_user_id", user.id);
       if (defaultsError) throw defaultsError;
       stage = "mailbox-persistence";
       const { data, error } = await client.from("mailbox_connections").upsert(payload, { onConflict: "owner_user_id,email_address" })
-        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,is_default").single();
+        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default").single();
       if (error) throw error;
       return res.status(200).json({ mailbox: data, message: "Boîte professionnelle connectée." });
     }
 
     if (action === "update-signature") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
-      const { error } = await client.from("mailbox_connections").update({ signature_html: sanitize(String(body.signatureHtml || "")), updated_at: new Date().toISOString() })
+      const { error } = await client.from("mailbox_connections").update({ signature_html: sanitize(String(body.signatureHtml || "")), signature_name: String(body.signatureName || "").trim(), signature_position: String(body.signaturePosition || "").trim(), signature_phone: String(body.signaturePhone || "").trim(), signature_email: String(body.signatureEmail || "").trim().toLowerCase(), updated_at: new Date().toISOString() })
         .eq("id", String(body.mailboxId || "")).eq("owner_user_id", user.id);
       if (error) throw error;
       return res.status(200).json({ ok: true });
