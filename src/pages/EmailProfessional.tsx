@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2 } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Pin } from "lucide-react";
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
@@ -46,7 +46,7 @@ const senderDisplayName = (value: string) => value.match(/^\s*"?([^"<]+?)"?\s*<[
 const attachmentKey = (file: File) => file.name + "|" + file.size + "|" + file.lastModified;
 const isValidAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addressOnly(value));
 const hasExternalAddress = (value: string) => { const addresses: string[] = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []; return addresses.some((address: string) => !address.toLowerCase().endsWith("@agricapital.ci")); };
-function RecipientField({ label, value, onChange, contacts, placeholder }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string }) {
+function RecipientField({ label, value, onChange, contacts, placeholder, compact = false }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string }) {
   const [draft, setDraft] = useState("");
   const tokens = value.split(/[;,\\n]/).map(v => v.trim()).filter(Boolean);
   const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 8);
@@ -58,15 +58,15 @@ function RecipientField({ label, value, onChange, contacts, placeholder }: { lab
     if (next.length !== tokens.length) onChange(next.join(", "));
     setDraft("");
   };
-  return <div className="space-y-1">
-    <Label>{label}</Label>
-    <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 focus-within:ring-2 focus-within:ring-primary">
+  return <div className={compact ? "flex min-w-0 items-center gap-1 rounded-md border bg-background px-1.5 focus-within:ring-2 focus-within:ring-primary" : "space-y-1"}>
+    <Label className={compact ? "w-7 shrink-0 text-[11px] text-muted-foreground" : ""}>{label}</Label>
+    <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 ${compact ? "min-h-8 py-0" : "min-h-10 gap-1.5 py-1.5"} focus-within:ring-2 focus-within:ring-primary">
       {tokens.map((token, index) => {
         const address = addressOnly(token).toLowerCase();
         const contact = contacts.find(person => person.email?.toLowerCase() === address);
         const external = !address.endsWith("@agricapital.ci");
         return <Badge key={address + index} variant="outline" className={contact && !external ? "border-emerald-300 bg-emerald-50 font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "max-w-full"}>
-          <span className="max-w-[220px] truncate">{contact ? profileMailName(contact) : address}</span>
+          <span className="max-w-[120px] truncate text-[11px]">{contact ? profileMailName(contact) : address}</span>
           {external && <span className="ml-1 whitespace-nowrap text-[9px] font-normal text-muted-foreground">Domaine externe</span>}
           <button type="button" aria-label={"Retirer " + address} className="ml-1 rounded-full" onClick={() => onChange(tokens.filter((_, i) => i !== index).join(", "))}>×</button>
         </Badge>;
@@ -74,7 +74,7 @@ function RecipientField({ label, value, onChange, contacts, placeholder }: { lab
       <Input value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => {
         if (event.key === "Enter" || event.key === ",") { event.preventDefault(); add(matches[0]?.email || draft); }
         if (event.key === "Backspace" && !draft && tokens.length) onChange(tokens.slice(0, -1).join(", "));
-      }} onBlur={() => { if (draft.trim()) add(draft); }} placeholder={tokens.length ? "Ajouter…" : placeholder} className="h-7 min-w-[150px] flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0" />
+      }} onBlur={() => { if (draft.trim()) add(draft); }} placeholder={tokens.length ? "Ajouter…" : placeholder} className="h-7 min-w-[72px] flex-1 border-0 bg-transparent px-1 text-xs shadow-none focus-visible:ring-0" />
     </div>
     {draft.trim() && matches.length > 0 && <div className="max-h-48 overflow-y-auto rounded-md border bg-popover p-1 shadow-md">{matches.map(person => {
       const external = !String(person.email || "").toLowerCase().endsWith("@agricapital.ci");
@@ -612,6 +612,14 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       toast.success("Message remis en attente. Il sera transmis après le délai de sécurité.");
     } catch (error: any) { toast.error(error.message); }
   };
+  const toggleMessagePin = async (item: MailItem) => {
+    const flagged = !(item.flags || []).some(flag => String(flag).toLowerCase() === "\\\\flagged");
+    try {
+      await api("flag", { flagged }, { mailboxId, folder, uid: String(item.uid) });
+      setMessages(current => current.map(message => message.uid === item.uid ? { ...message, flags: flagged ? [...(message.flags || []).filter(flag => flag !== "\\\\Flagged"), "\\\\Flagged"] : (message.flags || []).filter(flag => flag !== "\\\\Flagged") } : message));
+      toast.success(flagged ? "Message épinglé." : "Épinglage retiré.");
+    } catch (error: any) { toast.error(error.message || "Impossible de modifier l’épinglage."); }
+  };
   const deleteMessage = async () => {
     if (!canManageFolders) { toast.error("Vous ne disposez pas de la permission de gérer les dossiers."); return; }
     if (!selectedUid) return;
@@ -723,7 +731,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </CardContent>
         </Card>}
 
-      {(messageDetail || sentDetail) && <section aria-label="Lecture du message" className="min-h-0 min-w-0 w-full max-w-none flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:col-start-2 lg:row-start-1">
+      {(messageDetail || sentDetail) && <section aria-label="Lecture du message" className="flex min-h-0 min-w-0 w-full max-w-none flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:col-start-2 lg:row-start-1">
       {messageDetail && <>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b pb-2 sm:flex-nowrap">
             <Button type="button" size="sm" variant="outline" className="h-8 shrink-0 px-2 text-xs" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="h-3.5 w-3.5 sm:mr-1"/><span className="hidden sm:inline">Retour à la liste</span></Button>
@@ -792,11 +800,13 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       </DialogContent></Dialog>
 
       {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex items-center justify-between gap-2 border-b px-4 py-3"><p className="truncate text-sm font-semibold">{scheduledId ? "Modifier un message en attente" : draftId ? "Modifier le brouillon" : "Nouveau message"}</p><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
-        <RecipientField label="À" value={to} onChange={setTo} contacts={directory} placeholder="Nom ou adresse e-mail" />
-        <RecipientField label="Cc" value={cc} onChange={setCc} contacts={directory} placeholder="Ajouter des destinataires en copie" />
-        <RecipientField label="Cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Ajouter des destinataires masqués" />
-        <div className="space-y-1"><Label>Objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Objet du message" className="font-semibold" /></div>
-        <div className="flex flex-wrap items-center gap-1 rounded-t-lg border border-b-0 bg-muted/30 p-2">
+        <div className="grid min-w-0 grid-cols-1 gap-1.5 md:grid-cols-[1.1fr_1fr_1fr_1.25fr]">
+          <RecipientField compact label="À" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" />
+          <RecipientField compact label="Cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" />
+          <RecipientField compact label="Cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Copie cachée" />
+          <div className="flex min-w-0 items-center gap-1 rounded-md border px-1.5"><Label className="w-9 shrink-0 text-[11px] text-muted-foreground">Objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Objet du message" className="h-8 min-w-0 border-0 px-1 text-xs font-semibold shadow-none focus-visible:ring-0" /></div>
+        </div>
+        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-t-lg border border-b-0 bg-muted/30 px-1 py-1 [scrollbar-width:none]">
           <Button type="button" size="icon" variant="ghost" title="Gras" onClick={() => runEditorCommand("bold")}><Bold className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" title="Italique" onClick={() => runEditorCommand("italic")}><Italic className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" title="Souligné" onClick={() => runEditorCommand("underline")}><Underline className="h-4 w-4" /></Button>
@@ -805,8 +815,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <Button type="button" size="icon" variant="ghost" title="Lien" onClick={() => { const url = window.prompt("Adresse du lien"); if (url) runEditorCommand("createLink", url); }}><Link2 className="h-4 w-4" /></Button>
           <label title="Couleur du texte" className="flex h-8 cursor-pointer items-center gap-1 rounded px-1 text-xs hover:bg-muted"><span className="font-bold">A</span><input aria-label="Couleur du texte" type="color" className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0" onChange={(event) => runEditorCommand("foreColor", event.target.value)} /></label>
           <label title="Surlignage" className="flex h-8 cursor-pointer items-center gap-1 rounded px-1 text-xs hover:bg-muted"><input aria-label="Couleur de surlignage" type="color" className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0" onChange={(event) => runEditorCommand("hiliteColor", event.target.value)} /></label>
-          <select aria-label="Taille du texte" defaultValue="3" className="h-8 rounded border bg-background px-1 text-xs" onChange={(event) => runEditorCommand("fontSize", event.target.value)}><option value="2">Petit</option><option value="3">Normal</option><option value="4">Grand</option><option value="5">Très grand</option></select>
+          <select aria-label="Taille du texte" defaultValue="3" className="h-7 w-[76px] shrink-0 rounded border bg-background px-1 text-[11px]" onChange={(event) => runEditorCommand("fontSize", event.target.value)}><option value="2">Petit</option><option value="3">Normal</option><option value="4">Grand</option><option value="5">Très grand</option></select>
           <Button type="button" size="icon" variant="ghost" title="Insérer un tableau" onClick={() => runEditorCommand("insertHTML", "<table><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>")}><Table2 className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" title="Insérer un emoji" onClick={() => runEditorCommand("insertText", "🙂")}><Smile className="h-4 w-4" /></Button>
+          <select aria-label="Style de paragraphe" title="Paragraphe" defaultValue="P" className="h-7 w-[82px] shrink-0 rounded border bg-background px-1 text-[11px]" onChange={(event) => runEditorCommand("formatBlock", event.target.value)}><option value="P">Paragraphe</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option><option value="BLOCKQUOTE">Citation</option></select>
         </div>
         <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(e) => setBodyHtml(e.currentTarget.innerHTML)} className="min-h-64 rounded-b-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-primary" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length} pièce(s) jointe(s) · 10 Mo maximum</span></div>
