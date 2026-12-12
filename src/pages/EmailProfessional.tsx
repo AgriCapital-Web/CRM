@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Pin } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Pin, Undo2, Redo2 } from "lucide-react";
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
@@ -745,7 +745,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const content = (
     <>
     <div data-workspace-ui="true" className="mail-workspace flex h-full w-full max-w-none min-h-0 min-w-0 flex-1 self-stretch flex-col gap-1 overflow-hidden bg-background p-1.5 sm:gap-2 sm:p-2">
-      <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 rounded-md border bg-card px-2 py-1.5">
+      <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 rounded-md border bg-card px-2 py-1.5">
         <div className="flex min-w-0 items-center gap-2">
           {mailboxes.length > 0 && <Select value={mailboxId} onValueChange={(id) => { setMailboxId(id); setFolder("INBOX"); setTab("inbox"); }}>
             <SelectTrigger aria-label="Changer de boîte e-mail" title={selectedMailbox?.email_address || "Boîte e-mail"} className="h-8 w-8 min-w-0 rounded-full p-0 [&>svg]:hidden">{signaturePhotoUrl || currentProfile?.photo_url ? <img src={signaturePhotoUrl || currentProfile.photo_url} alt="" className="h-7 w-7 rounded-full object-cover"/> : <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AC</span>}</SelectTrigger>
@@ -753,7 +753,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </Select>}
           <span className="truncate text-sm font-medium">Messagerie</span>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1">
+          <div className="relative min-w-[120px] flex-1 basis-[150px]"><Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" /><Input className="h-8 pl-7 text-xs" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+          {tab === "inbox" && ([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="icon" className="h-8 w-8 shrink-0" variant={mailCategory === item.id ? "secondary" : "ghost"} title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "primary" ? <Inbox className="h-4 w-4"/> : item.id === "notifications" ? <Bell className="h-4 w-4"/> : item.id === "promotions" ? <Tag className="h-4 w-4"/> : <AlertCircle className="h-4 w-4"/>}</Button>)}
+          <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
           <Button type="button" size="sm" className="h-8 gap-1.5 px-2.5" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => mailboxes.length > 0 ? openCompose() : setConnectOpen(true)}>
             <PenSquare className="h-4 w-4"/><span className="hidden sm:inline">Nouveau mail</span>
           </Button>
@@ -794,10 +797,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <CardHeader className="shrink-0 border-b p-3">
             <div className="flex min-w-0 items-center justify-between gap-2">
               
-              <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                <div className="relative min-w-0 flex-1"><Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" /><Input className="h-7 min-h-0 pl-7 text-xs" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>{tab === "inbox" && ([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="icon" className="h-7 w-7 shrink-0 p-0" variant={mailCategory === item.id ? "secondary" : "ghost"} title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "primary" ? <Inbox className="h-3.5 w-3.5"/> : item.id === "notifications" ? <Bell className="h-3.5 w-3.5"/> : item.id === "promotions" ? <Tag className="h-3.5 w-3.5"/> : <AlertCircle className="h-3.5 w-3.5"/>}</Button>)}
+              <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
                 {folders.some((item) => item.path === folder && folderLabel(item) === "Corbeille") && tab === "inbox" && <Button size="icon" variant="destructive" title="Vider la corbeille" aria-label="Vider la corbeille" onClick={() => void emptyTrash()}><Trash2 className="h-4 w-4" /></Button>}
-                <Button size="icon" variant="outline" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
               </div>
             </div>
           </CardHeader>
@@ -882,6 +883,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex flex-col gap-2 border-b px-3 py-2 sm:flex-row sm:items-center"><div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-3"><RecipientField compact label="à" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" /><RecipientField compact label="cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" /><RecipientField compact label="cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Copie cachée" /></div><div className="flex shrink-0 justify-end gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">
         <div className="flex min-w-0 items-center gap-1 rounded-md border px-1.5"><Label className="w-9 shrink-0 text-[11px] text-muted-foreground">objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Objet du message" className="h-8 min-w-0 border-0 px-1 text-xs shadow-none focus-visible:ring-0" /></div>
         <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-t-lg border border-b-0 bg-muted/30 px-1 py-1 [scrollbar-width:none]">
+          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Annuler (Ctrl+Z)" onClick={() => runEditorCommand("undo")}><Undo2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Rétablir (Ctrl+Y)" onClick={() => runEditorCommand("redo")}><Redo2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Réinsérer la signature" onClick={() => { const editor = editorRef.current; if (!editor) return; editor.focus(); if (editor.innerHTML.includes("Logo AgriCapital") || editor.innerHTML.includes("agricapital-profile-photo")) { toast.info("La signature est déjà présente."); return; } document.execCommand("insertHTML", false, generatedSignature); setBodyHtml(editor.innerHTML); }}><Mail className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Gras" onClick={() => runEditorCommand("bold")}><Bold className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Italique" onClick={() => runEditorCommand("italic")}><Italic className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Souligné" onClick={() => runEditorCommand("underline")}><Underline className="h-4 w-4" /></Button>
