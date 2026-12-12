@@ -864,7 +864,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <RecipientField compact label="à" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" />
           <RecipientField compact label="cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" />
           <RecipientField compact label="cci" value={bcc} onChange={setBcc} contacts={directory} placeholder="Copie cachée" />
-          <div className="flex min-w-0 items-center gap-1 rounded-md border px-1.5"><Label className="w-9 shrink-0 text-[11px] text-muted-foreground">objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Objet du message" className="h-8 min-w-0 border-0 px-1 text-xs font-semibold shadow-none focus-visible:ring-0" /></div>
+          <div className="flex min-w-0 items-center gap-1 rounded-md border px-1.5"><Label className="w-9 shrink-0 text-[11px] text-muted-foreground">objet</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Objet du message" className="h-8 min-w-0 border-0 px-1 text-xs shadow-none focus-visible:ring-0" /></div>
         </div>
         <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-t-lg border border-b-0 bg-muted/30 px-1 py-1 [scrollbar-width:none]">
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Gras" onClick={() => runEditorCommand("bold")}><Bold className="h-4 w-4" /></Button>
