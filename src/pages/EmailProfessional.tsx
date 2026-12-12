@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Pin } from "lucide-react";
 import { toast } from "sonner";
 
-type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
+type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
 type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[] };
 type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null; downloadUrl?: string | null };
@@ -22,16 +22,20 @@ type MailDetail = { uid: number; subject: string; from: string; to: string; cc: 
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: string; position: string; email: string; phone: string; photoUrl: string }) => (
-  <div className="grid w-full max-w-[560px] grid-cols-[48px_minmax(0,1fr)_56px] items-center gap-2 rounded-lg border border-emerald-100 bg-white px-2 py-2 text-slate-800 shadow-sm sm:grid-cols-[58px_minmax(0,1fr)_72px] sm:gap-3 sm:px-3">
-    {photoUrl ? <img src={photoUrl} alt="Photo du signataire" className="h-12 w-12 rounded-full border-2 border-emerald-100 object-cover sm:h-14 sm:w-14" /> : <div className="grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-800 sm:h-14 sm:w-14">{name.split(/\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
-    <div className="min-w-0 border-l-[3px] border-emerald-700 pl-2 sm:pl-3">
-      <p className="truncate text-[12px] font-bold leading-4 text-emerald-900 sm:text-sm">{name || "Nom et prénom"}</p>
-      <p className="truncate text-[10px] leading-4 text-slate-500 sm:text-xs">{position || "Fonction"} · AGRICAPITAL SARL</p>
-      {email && <p className="truncate text-[10px] leading-4 text-emerald-800 sm:text-xs">{email}</p>}
-      {phone && <p className="truncate text-[10px] leading-4 text-slate-600 sm:text-xs">{phone}</p>}
-      <p className="truncate text-[10px] leading-4 text-slate-600 sm:text-xs">Service client : +225 05 64 55 17 17</p>
+  <div className="flex w-full max-w-[600px] min-w-0 items-center gap-3 overflow-hidden rounded-lg border border-emerald-100 bg-white px-3 py-2 text-slate-800 shadow-sm">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center">
+      {photoUrl ? <img src={photoUrl} alt="Photo du signataire" className="h-14 w-14 rounded-full border-2 border-emerald-100 object-cover" /> : <div className="grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
     </div>
-    <img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" className="h-9 w-14 self-end justify-self-end object-contain sm:h-12 sm:w-[68px]" />
+    <div className="min-w-0 flex-1 border-l-[3px] border-emerald-700 pl-3 text-left">
+      <p className="truncate text-sm font-bold leading-5 text-emerald-900">{name || "Nom et prénom"}</p>
+      <p className="truncate text-xs leading-4 text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
+      {email && <p className="truncate text-xs leading-4 text-emerald-800">{email}</p>}
+      {phone && <p className="truncate text-xs leading-4 text-slate-600">{phone}</p>}
+      <p className="truncate text-xs leading-4 text-slate-600">Service client : +225 05 64 55 17 17</p>
+    </div>
+    <div className="flex w-[88px] shrink-0 items-center justify-center">
+      <img src="https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" className="h-12 w-[88px] object-contain" />
+    </div>
   </div>
 );
 const profileMailName = (person: any) => {
@@ -282,17 +286,17 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
     const logoUrl = "https://app.agricapital.ci/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
-    const photo = currentProfile?.photo_url ? '<img src="cid:agricapital-profile-photo" alt="' + safe(name) + '" width="58" height="58" style="display:block;width:58px;height:58px;object-fit:cover;border-radius:50%;border:2px solid #e5eee8">' : "";
-    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="72" style="display:block;width:72px;max-width:72px;height:auto">';
-    return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;max-width:500px"><tbody><tr>' +
-      (photo ? '<td style="padding:2px 12px 2px 0;vertical-align:middle">' + photo + '</td>' : '') +
-      '<td style="border-left:3px solid #087443;padding:2px 12px;vertical-align:middle">' +
-      '<strong style="display:block;font-size:14px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
+    const photo = currentProfile?.photo_url ? '<img src="cid:agricapital-profile-photo" alt="' + safe(name) + '" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #e5eee8">' : "";
+    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="88" height="52" style="display:block;width:88px;height:52px;object-fit:contain">';
+    return '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
+      (photo ? '<td width="82" style="width:82px;padding:4px 12px 4px 0;vertical-align:middle;white-space:nowrap">' + photo + '</td>' : '') +
+      '<td style="border-left:3px solid #087443;padding:4px 12px;vertical-align:middle;overflow-wrap:anywhere">' +
+      '<strong style="display:block;font-size:14px;line-height:1.4;color:#075b37">' + safe(name) + '</strong>' +
       '<span style="display:block;font-size:12px;line-height:1.5;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
       (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:12px;line-height:1.5;color:#075b37;text-decoration:none">' + safe(email) + '</a>' : '') +
       (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
       '<a href="tel:+2250564551717" style="display:block;font-size:12px;line-height:1.5;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
-      '</td><td style="padding:2px 0 2px 8px;vertical-align:middle">' + logo + '</td></tr></tbody></table>';
+      '</td><td width="104" style="width:104px;padding:4px 0 4px 8px;vertical-align:middle;text-align:right;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
   const signatureInitializedProfileRef = useRef("");
@@ -310,7 +314,12 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!selectedMailbox) return;
     if (signatureMailboxInitializedRef.current === selectedMailbox.id) return;
     signatureMailboxInitializedRef.current = selectedMailbox.id;
-    setSignatureEmail(String(selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
+    setSignatureName(String(selectedMailbox.signature_name || profileMailName(currentProfile || {})));
+    const storedPosition = String(selectedMailbox.signature_position || (currentProfile as any)?.poste || (currentProfile as any)?.fonction || "Collaborateur AgriCapital");
+    const normalizedName = String(selectedMailbox.signature_name || profileMailName(currentProfile || {})).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\\s+/g, " ").trim();
+    setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : storedPosition);
+    setSignaturePhone(String(selectedMailbox.signature_phone || (currentProfile as any)?.telephone || (currentProfile as any)?.telephone_mobile || (currentProfile as any)?.phone || ""));
+    setSignatureEmail(String(selectedMailbox.signature_email || selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
   }, [selectedMailbox?.id]);
 
   const refreshSignaturePhotoUrl = useCallback(async () => {
@@ -609,7 +618,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!canManageMailboxes) { toast.error("Vous ne disposez pas de la permission de gérer les boîtes e-mail."); return; }
     setConnecting(true);
     try {
-      const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml: generatedSignature });
+      const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml: generatedSignature, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
       setConnectionPassword("");
       setMailboxes((current) => [result.mailbox, ...current.filter((m) => m.id !== result.mailbox.id)]);
       setMailboxId(result.mailbox.id);
@@ -627,8 +636,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!canManageSignatures) { toast.error("Vous ne disposez pas de la permission de modifier les signatures."); return; }
     if (!mailboxId) return;
     try {
-      await api("update-signature", { mailboxId, signatureHtml: nextSignatureHtml });
-      setMailboxes((current) => current.map((m) => m.id === mailboxId ? { ...m, signature_html: nextSignatureHtml } : m));
+      await api("update-signature", { mailboxId, signatureHtml: nextSignatureHtml, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
+      setMailboxes((current) => current.map((m) => m.id === mailboxId ? { ...m, signature_html: nextSignatureHtml, signature_name: signatureName, signature_position: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signature_phone: signaturePhone, signature_email: signatureEmail } : m));
       toast.success("Signature mise à jour.");
     } catch (error: any) { toast.error(error.message); }
   };
