@@ -72,7 +72,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
             const linksHtml = linked.map((a: any) => `<li><a href="${escape(String(a.downloadUrl))}">${escape(String(a.filename || "Pièce jointe"))}</a></li>`).join("");
             const fallbackHtml = safeHtml(`${item.html_body || ""}<div><p><strong>Pièces jointes à télécharger</strong></p><ul>${linksHtml}</ul><p>Liens temporaires sécurisés.</p></div>`);
-            const fallbackText = `${item.text_body || ""}\\n\\nPièces jointes à télécharger :\\n${linked.map((a: any) => `- ${a.filename}: ${a.downloadUrl}`).join("\\n")}`;
+            const fallbackText = `${item.text_body || ""}\n\nPièces jointes à télécharger :\n${linked.map((a: any) => `- ${a.filename}: ${a.downloadUrl}`).join("\n")}`;
             await sendWithTimeout({ ...baseMessage, html: fallbackHtml, text: fallbackText, attachments: [] });
           }
         } finally { transport.close(); }
