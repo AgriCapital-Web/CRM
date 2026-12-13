@@ -31,6 +31,33 @@ export const useNotifications = () => {
   const navigate = useNavigate();
   const seenIds = useRef<Set<string>>(new Set());
   const audioContextRef = useRef<AudioContext | null>(null);
+  const playNotificationSignal = async () => {
+    try {
+      if (!audioContextRef.current) {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioContextClass) audioContextRef.current = new AudioContextClass();
+      }
+      const audio = audioContextRef.current;
+      if (!audio) return;
+      if (audio.state === "suspended") await audio.resume();
+      const playTone = (frequency: number, startAt: number, duration: number) => {
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.085, startAt + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+        oscillator.start(startAt);
+        oscillator.stop(startAt + duration + 0.02);
+      };
+      const start = audio.currentTime + 0.015;
+      playTone(880, start, 0.14);
+      playTone(660, start + 0.19, 0.16);
+    } catch { /* Le navigateur peut bloquer l'audio tant qu'aucune interaction n'a eu lieu. */ }
+  };
 
   useEffect(() => {
     const unlockAudio = () => {
@@ -133,21 +160,9 @@ export const useNotifications = () => {
             toast({ title: newNotification.title, description: newNotification.message });
             // Signal bref à l'arrivée d'une notification lorsque l'application est active.
             try {
-              if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate([100, 50, 100]);
-              const audio = audioContextRef.current;
-              if (audio) {
-                if (audio.state === "suspended") void audio.resume().catch(() => undefined);
-                const oscillator = audio.createOscillator();
-                const gain = audio.createGain();
-                oscillator.type = "sine";
-                oscillator.frequency.value = 740;
-                gain.gain.setValueAtTime(0.0001, audio.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.045, audio.currentTime + 0.015);
-                gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.16);
-                oscillator.connect(gain); gain.connect(audio.destination);
-                oscillator.start(); oscillator.stop(audio.currentTime + 0.17);
-              }
-            } catch { /* Le navigateur peut bloquer le son ou la vibration sans geste utilisateur. */ }
+              if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate([160, 70, 160]);
+            } catch { /* Certains navigateurs ou appareils ne prennent pas en charge la vibration. */ }
+            void playNotificationSignal();
           }
         }
       )
