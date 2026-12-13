@@ -46,9 +46,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { data: file, error: fileError } = await client.storage.from("mail-attachments").download(path);
     if (fileError || !file) return res.status(404).json({ error: "Cette pièce jointe n’est plus disponible." });
     const filename = path.split("/").pop()?.replace(/^[0-9a-f]{16}-/i, "").replace(/[\r\n"]/g, "") || "piece-jointe";
-    res.setHeader("Content-Type", file.type || "application/octet-stream");
+    const contentType = file.type || "application/octet-stream";
+    const inline = /^(application\/pdf|image\/(png|jpeg|gif|webp|avif|bmp)|audio\/(mpeg|mp3|wav|ogg|aac)|video\/(mp4|webm|ogg)|text\/plain)(\s*;|$)/i.test(contentType);
+    const fallbackName = filename.replace(/[\r\n"]/g, "").replace(/\\/g, "_").slice(0, 180);
+    res.setHeader("Content-Type", contentType);
     res.setHeader("Content-Length", String(file.size));
-    res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(filename)}`);
+    res.setHeader("Content-Disposition", (inline ? "inline" : "attachment") + "; filename=\"" + fallbackName + "\"; filename*=UTF-8''" + encodeURIComponent(filename));
     if (req.method === "HEAD") return res.status(200).end();
     const stream = Readable.fromWeb(file.stream() as any);
     stream.on("error", error => { console.error("[api/mail-attachment-stream]", String(error).slice(0, 200)); if (!res.headersSent) res.status(502).end("Erreur de lecture du fichier."); else res.destroy(error); });
