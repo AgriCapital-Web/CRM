@@ -43,18 +43,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (draftError) throw draftError;
       if (!sentReference && !draftReference) return res.status(403).json({ error: "Cette pièce jointe n’est liée à aucun message de votre boîte." });
     }
-    const { data: file, error: fileError } = await client.storage.from("mail-attachments").download(path);
-    if (fileError || !file) return res.status(404).json({ error: "Cette pièce jointe n’est plus disponible." });
-    const filename = path.split("/").pop()?.replace(/^[0-9a-f]{16}-/i, "").replace(/[\r\n"]/g, "") || "piece-jointe";
-    const contentType = file.type || "application/octet-stream";
-    const inline = /^(application\/pdf|image\/(png|jpeg|gif|webp|avif|bmp)|audio\/(mpeg|mp3|wav|ogg|aac)|video\/(mp4|webm|ogg)|text\/plain)(\s*;|$)/i.test(contentType);
-    const fallbackName = filename.replace(/[\r\n"]/g, "").replace(/\\/g, "_").slice(0, 180);
+    const { data: signed, error: signedError } = await client.storage.from("mail-attachments").createSignedUrl(path, 60);
+    if (signedError || !signed?.signedUrl) return res.status(404).json({ error: "Cette pièce jointe n’est plus disponible." });
+    const storageHeaders: Record<string, string> = {};
+    if (req.headers.range) storageHeaders.Range = String(req.headers.range);
+    if (req.headers["if-range"]) storageHeaders["If-Range"] = String(req.headers["if-range"]);
+    const fileResponse = await fetch(signed.signedUrl, { method: req.method, headers: storageHeaders, redirect: "error" });
+    if (!fileResponse.ok && fileResponse.status !== 206) return res.status(fileResponse.status === 404 ? 404 : 502).json({ error: "Cette pièce jointe n’est plus disponible." });
+    const filename = path.split("/").pop()?.replace(/^[0-9a-f]{16}-/i, "").replace(/[\\r\\n"]/g, "") || "piece-jointe";
+    const contentType = fileResponse.headers.get("content-type") || "application/octet-stream";
+    const inline = /^(application\\/pdf|image\\/(png|jpeg|gif|webp|avif|bmp)|audio\\/(mpeg|mp3|wav|ogg|aac)|video\\/(mp4|webm|ogg)|text\\/plain)(\\s*;|$)/i.test(contentType);
+    const fallbackName = filename.replace(/[\\r\\n"]/g, "").replace(/\\\\/g, "_").slice(0, 180);
     res.setHeader("Content-Type", contentType);
-    res.setHeader("Content-Length", String(file.size));
+    const length = fileResponse.headers.get("content-length");
+    const contentRange = fileResponse.headers.get("content-range");
+    if (length) res.setHeader("Content-Length", length);
+    if (contentRange) res.setHeader("Content-Range", contentRange);
+    res.setHeader("Accept-Ranges", fileResponse.headers.get("accept-ranges") || "bytes");
     res.setHeader("Content-Disposition", (inline ? "inline" : "attachment") + "; filename=\"" + fallbackName + "\"; filename*=UTF-8''" + encodeURIComponent(filename));
-    if (req.method === "HEAD") return res.status(200).end();
-    const stream = Readable.fromWeb(file.stream() as any);
+    if (req.method === "HEAD") return res.status(fileResponse.status).end();
+    if (!fileResponse.body) return res.status(502).json({ error: "Le fichier n’a pas pu être transmis." });
+    const stream = Readable.fromWeb(fileResponse.body as any);
     stream.on("error", error => { console.error("[api/mail-attachment-stream]", String(error).slice(0, 200)); if (!res.headersSent) res.status(502).end("Erreur de lecture du fichier."); else res.destroy(error); });
+    res.status(fileResponse.status);
     stream.pipe(res);
     return;
   } catch (error: any) {
