@@ -574,7 +574,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const filename = String(attachment.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180);
         const contentType = String(attachment.contentType || "application/octet-stream");
         const cid = String(attachment.contentId || "").replace(/^<|>$/g, "");
-        if (attachment.contentDisposition === "inline" && cid && /^[a-zA-Z0-9._@+-]{1,180}$/.test(cid)) {
+        if (cid && /^[a-zA-Z0-9._@+-]{1,180}$/.test(cid)) {
           attachmentInputs.push({ filename, contentType, size: content.length, contentBase64: content.toString("base64"), cid });
           continue;
         }
