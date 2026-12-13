@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { Readable } from "node:stream";
 import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
@@ -10,6 +11,9 @@ const bearer = (req: VercelRequest) => {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  if (req.method !== "GET" && req.method !== "HEAD") return res.status(405).json({ error: "Méthode non autorisée." });
   const token = bearer(req);
   if (!token) return res.status(401).json({ error: "Session requise." });
   const mailboxId = String(req.query.mailboxId || "");
@@ -45,7 +49,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader("Content-Type", file.type || "application/octet-stream");
     res.setHeader("Content-Length", String(file.size));
     res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(filename)}`);
-    return res.status(200).send(Buffer.from(await file.arrayBuffer()));
+    if (req.method === "HEAD") return res.status(200).end();
+    const stream = Readable.fromWeb(file.stream() as any);
+    stream.on("error", error => { console.error("[api/mail-attachment-stream]", String(error).slice(0, 200)); if (!res.headersSent) res.status(502).end("Erreur de lecture du fichier."); else res.destroy(error); });
+    stream.pipe(res);
+    return;
   } catch (error: any) {
     console.error("[api/mail-attachment]", String(error?.message || error).slice(0, 300));
     return res.status(500).json({ error: "Impossible de récupérer cette pièce jointe." });
