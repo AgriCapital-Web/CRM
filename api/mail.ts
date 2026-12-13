@@ -199,13 +199,13 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
 
 const escapeMailText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const appendAttachmentLinks = (html: string, attachments: AttachmentInput[]) => {
-  const links = attachments.filter(item => item.shareUrl);
+  const links = attachments.filter(item => item.shareUrl && !String(html || "").includes(String(item.shareUrl)));
   if (!links.length) return html;
   const rows = links.map(item => `<li style="margin:6px 0"><a href="${escapeMailText(String(item.shareUrl))}" target="_blank" rel="noopener noreferrer">${escapeMailText(String(item.filename || "Fichier"))}</a></li>`).join("");
   return `${html || ""}<div style="margin-top:24px;padding:14px 16px;border:1px solid #d9e3dc;border-radius:10px;background:#f7faf8"><p style="margin:0 0 8px;font-weight:600;color:#174d31">Fichiers à consulter</p><ul style="margin:0;padding-left:20px">${rows}</ul></div>`;
 };
 const appendAttachmentText = (text: string, attachments: AttachmentInput[]) => {
-  const links = attachments.filter(item => item.shareUrl);
+  const links = attachments.filter(item => item.shareUrl && !String(text || "").includes(String(item.shareUrl)));
   if (!links.length) return text;
   return `${text || ""}\\n\\nFICHIERS À CONSULTER\\n${links.map(item => `- ${item.filename}: ${item.shareUrl}`).join("\\n")}`;
 };
