@@ -148,7 +148,7 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
     const filename = String(item.filename || "").replace(/[\r\n]/g, "").slice(0, 180);
     if (!filename) throw new Error("Une pièce jointe n’a pas de nom de fichier valide.");
     const contentType = String(item.contentType || "application/octet-stream").slice(0, 160);
-    const cid = item.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(item.cid) ? item.cid : undefined;
+    const cid = item.cid && /^[a-zA-Z0-9._@+-]{1,180}$/.test(item.cid) ? item.cid : undefined;
     const content = item.contentBase64 ? Buffer.from(String(item.contentBase64), "base64") : undefined;
     const storagePath = item.storagePath ? String(item.storagePath) : undefined;
     if (storagePath && (!storagePath.startsWith(`${userId}/`) || storagePath.includes("..") || storagePath.startsWith("/"))) {
@@ -574,7 +574,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const filename = String(attachment.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180);
         const contentType = String(attachment.contentType || "application/octet-stream");
         const cid = String(attachment.contentId || "").replace(/^<|>$/g, "");
-        if (attachment.contentDisposition === "inline" && cid && /^[a-zA-Z0-9._-]{1,100}$/.test(cid)) {
+        if (attachment.contentDisposition === "inline" && cid && /^[a-zA-Z0-9._@+-]{1,180}$/.test(cid)) {
           attachmentInputs.push({ filename, contentType, size: content.length, contentBase64: content.toString("base64"), cid });
           continue;
         }
