@@ -12,13 +12,13 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Star, Undo2, Redo2 } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Star, Undo2, Redo2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
 type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[]; directionForwarded?: boolean };
 type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
-type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null; downloadUrl?: string | null };
+type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null; downloadUrl?: string | null; shareUrl?: string | null; storagePath?: string };
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
@@ -167,8 +167,8 @@ function RecipientField({ label, value, onChange, contacts, placeholder, compact
   </div>;
 }
 
-const MAX_MAIL_FILE_BYTES = 15 * 1024 * 1024;
-const MAX_MAIL_TOTAL_BYTES = 15 * 1024 * 1024;
+const MAX_MAIL_FILE_BYTES = 95 * 1024 * 1024;
+const MAX_MAIL_TOTAL_BYTES = 500 * 1024 * 1024;
 const formatMailFileSize = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 const LOCAL_MAIL_DRAFT_DB = "agricapital-mail-drafts";
 const LOCAL_MAIL_DRAFT_STORE = "drafts";
@@ -239,7 +239,7 @@ const uploadFilesToStorage = async (files: File[], mailboxId: string, existingAt
   if (oversized) throw new Error(`Le fichier « ${oversized.name} » dépasse la limite de 15 Mo par fichier.`);
   const existingTotal = existingAttachments.reduce((sum, item) => sum + Number(item?.size || 0), 0);
   const newTotal = files.reduce((sum, file) => sum + file.size, 0);
-  if (existingTotal + newTotal > MAX_MAIL_TOTAL_BYTES) throw new Error("La taille cumulée de toutes les pièces jointes ne doit pas dépasser 15 Mo.");
+  if (existingTotal + newTotal > MAX_MAIL_TOTAL_BYTES) throw new Error("La taille cumulée de tous les fichiers ne doit pas dépasser 500 Mo.");
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Votre session a expiré. Reconnectez-vous.");
   const uploaded: FilePayload[] = [];
@@ -905,14 +905,37 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     try { await api("delete", undefined, { mailboxId, folder, uid: String(item.uid) }); await Promise.all([loadInbox(), loadFolders()]); toast.success("Message déplacé dans la corbeille."); }
     catch (error: any) { toast.error(error.message || "Suppression impossible."); }
   };
-  const downloadAttachment = async (attachment: MailAttachment) => {
-    if (!attachment.downloadUrl) return;
+  const fetchAttachmentBlob = async (attachment: MailAttachment) => {
+    if (!attachment.downloadUrl) throw new Error("Fichier indisponible.");
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) throw new Error("Session expirée. Reconnectez-vous.");
+    const response = await fetch(attachment.downloadUrl, { headers: { Authorization: `Bearer ${session.access_token}` }, cache: "no-store" });
+    if (!response.ok) throw new Error("Fichier indisponible ou accès refusé.");
+    return response.blob();
+  };
+  const openAttachment = async (attachment: MailAttachment) => {
+    if (attachment.shareUrl) { window.open(attachment.shareUrl, "_blank", "noopener,noreferrer"); return; }
+    const popup = window.open("about:blank", "_blank");
+    if (!popup) { toast.error("Autorisez l’ouverture d’un nouvel onglet pour consulter ce fichier."); return; }
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch(attachment.downloadUrl, { headers: { Authorization: `Bearer ${session.access_token}` }, cache: "no-store" });
-      if (!response.ok) throw new Error("Téléchargement indisponible.");
-      const blob = await response.blob(); const url = URL.createObjectURL(blob);
+      const blob = attachment.downloadUrl
+        ? await fetchAttachmentBlob(attachment)
+        : attachment.contentBase64
+          ? new Blob([Uint8Array.from(atob(attachment.contentBase64), character => character.charCodeAt(0))], { type: attachment.contentType || "application/octet-stream" })
+          : null;
+      if (!blob) throw new Error("Fichier indisponible.");
+      const url = URL.createObjectURL(blob);
+      popup.location.replace(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+    } catch (error: any) { popup.close(); toast.error(error.message || "Ouverture impossible."); }
+  };
+  const downloadAttachment = async (attachment: MailAttachment) => {
+    if (attachment.shareUrl) { window.open(attachment.shareUrl, "_blank", "noopener,noreferrer"); return; }
+    try {
+      const blob = attachment.downloadUrl ? await fetchAttachmentBlob(attachment) : attachment.contentBase64
+        ? new Blob([Uint8Array.from(atob(attachment.contentBase64), character => character.charCodeAt(0))], { type: attachment.contentType || "application/octet-stream" }) : null;
+      if (!blob) throw new Error("Fichier indisponible.");
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a"); link.href = url; link.download = attachment.filename; document.body.appendChild(link); link.click(); link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (error: any) { toast.error(error.message || "Téléchargement impossible."); }
@@ -1024,7 +1047,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               : tab === "scheduled" ? <div className="divide-y">{scheduled.map((item) => <div key={item.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words font-semibold">{item.subject || "(Sans objet)"}</p><p className="truncate text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")} · {formatDate(item.send_at)}</p><Badge variant="outline">En attente d’envoi</Badge></div><div className="flex shrink-0 gap-1"><Button size="icon" variant="outline" title="Modifier" aria-label="Modifier" onClick={() => editScheduled(item)}><PenSquare className="h-4 w-4" /></Button><Button size="icon" variant="ghost" title="Annuler" aria-label="Annuler" onClick={() => void cancelScheduled(item.id)}><X className="h-4 w-4" /></Button></div></div>)}{!scheduled.length && <p className="p-5 text-sm text-muted-foreground">Aucun message en attente.</p>}</div>
               : tab === "sent" ? <div className="divide-y">{sentMessages.filter(item => [item.subject, ...(item.to_addresses || []), ...(item.cc_addresses || []), ...(item.bcc_addresses || [])].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button key={item.id} className="flex w-full min-w-0 flex-col items-start gap-1 p-3 text-left hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:gap-3" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><span className="block min-w-0 w-full flex-1"><strong className="block break-words text-sm">{item.subject || "(Sans objet)"}</strong><span className="block whitespace-normal break-all text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")}{item.cc_addresses?.length ? " · Cc : " + item.cc_addresses.join(", ") : ""}</span></span><span className="shrink-0 text-right"><span className="block text-[10px] text-muted-foreground">{formatDate(item.sent_at)}</span><Badge variant={item.delivery_status === "bounced" ? "destructive" : "outline"}>{item.delivery_status === "bounced" ? "Non distribué" : item.delivery_status === "delayed" ? "Retardé" : item.delivery_status === "delivered" ? "Distribué" : "Transmis"}</Badge></span></button>)}{!sentMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun message envoyé depuis le CRM.</p>}</div>
               : tab === "failed" ? <div className="divide-y">{failedMessages.filter(item => [item.subject, ...(item.to_addresses || []), item.error_message || ""].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <div key={item.id} className="flex min-w-0 items-center gap-2 p-3"><button className="min-w-0 flex-1 text-left" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{(item.to_addresses || []).join(", ")} · {item.error_message || "Échec d’envoi"}</span></button><Button size="icon" variant="outline" title="Relancer" aria-label="Relancer" onClick={() => void retryMessage(item)}><Send className="h-4 w-4" /></Button></div>)}{!failedMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun échec d’envoi.</p>}</div>
-              : <div className="divide-y">{visibleMessages.map((m) => <div key={m.uid} className={`flex min-w-0 items-center gap-1 border-b px-2 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><button type="button" onClick={() => void openMessage(m)} className="min-w-0 flex-1 p-2 text-left transition-colors hover:bg-muted/50"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{senderDisplayName(m.from)}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p className="flex min-w-0 items-center gap-2 truncate text-sm font-semibold">{m.subject}{m.directionForwarded && <Badge variant="outline" className="shrink-0 border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">Transmis</Badge>}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button><div className="flex shrink-0 items-center gap-0.5"><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} aria-label={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => void toggleMessagePin(m)}><Star className={`h-4 w-4 ${(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button>{canManageFolders && <><Select onValueChange={destination => void moveMessageFromList(m, destination)}><SelectTrigger aria-label="Déplacer le message" title="Déplacer vers" className="h-8 w-8 shrink-0 px-1"><MoveRight className="h-4 w-4" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Supprimer" aria-label="Supprimer" onClick={() => void deleteMessageFromList(m)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></>}</div></div>)}{!visibleMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie."}</p>}</div>}
+              : <div className="divide-y">{visibleMessages.map((m) => <div key={m.uid} className={`flex min-w-0 items-center gap-1 border-b px-2 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><button type="button" onClick={() => void openMessage(m)} className="min-w-0 flex-1 p-2 text-left transition-colors hover:bg-muted/50"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{senderDisplayName(m.from)}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p title={m.subject || "(Sans objet)"} className="flex min-w-0 items-center gap-2 whitespace-normal break-words text-sm font-semibold leading-snug line-clamp-2">{m.subject || "(Sans objet)"}{m.directionForwarded && <Badge variant="outline" className="shrink-0 border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">Transmis</Badge>}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button><div className="flex shrink-0 items-center gap-0.5"><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} aria-label={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => void toggleMessagePin(m)}><Star className={`h-4 w-4 ${(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button>{canManageFolders && <><Select onValueChange={destination => void moveMessageFromList(m, destination)}><SelectTrigger aria-label="Déplacer le message" title="Déplacer vers" className="h-8 w-8 shrink-0 px-1"><MoveRight className="h-4 w-4" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Supprimer" aria-label="Supprimer" onClick={() => void deleteMessageFromList(m)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></>}</div></div>)}{!visibleMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie."}</p>}</div>}
           </CardContent>
         </Card>}
 
@@ -1050,7 +1073,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               {!detailLoading && !messageDetail.html && <div className="p-4 text-sm text-muted-foreground">{messageDetail.text || "Ce message ne contient pas de contenu affichable."}</div>}
               {messageDetail.html && <MailMessageBody title="Contenu du message" html={messageDetail.html} />}
             </div>
-            {messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.downloadUrl || (a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""); return <div key={i} className="min-w-0 rounded-lg border p-2"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm">{a.filename}</span>{a.downloadUrl ? <button type="button" onClick={() => void downloadAttachment(a)} aria-label={`Télécharger ${a.filename}`} className="text-primary"><Download className="h-4 w-4" /></button> : src && <a href={src} download={a.filename} target="_blank" rel="noreferrer" className="text-primary"><Download className="h-4 w-4" /></a>}</div>{src && !a.downloadUrl && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="mt-2 max-h-48 max-w-full rounded object-contain" />}{src && !a.downloadUrl && a.contentType.startsWith("audio/") && <audio className="mt-2 w-full" controls src={src} />}{src && !a.downloadUrl && a.contentType.startsWith("video/") && <video className="mt-2 max-h-56 w-full rounded" controls src={src} />}{src && !a.downloadUrl && a.contentType === "application/pdf" && <iframe title={a.filename} src={src} className="mt-2 h-64 w-full rounded border" />}</div>; })}</div></div>}
+            {messageDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.map((a, i) => { const src = a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""; return <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><button type="button" onClick={() => void openAttachment(a)} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-primary hover:underline" title={`Ouvrir ${a.filename}`}>{a.filename}</button><div className="flex shrink-0 items-center gap-2"><Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => void openAttachment(a)} aria-label={`Ouvrir ${a.filename}`} title="Ouvrir"><ExternalLink className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => void downloadAttachment(a)} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="hidden" />}</div>; })}</div></div>}
           </>}
       {sentDetail && <><Button className="self-start" size="sm" variant="outline" onClick={() => setSentDetail(null)}><MoveRight className="h-4 w-4" /><span className="hidden sm:inline">Retour à la liste</span></Button>
           {sentDetail && <>
@@ -1065,7 +1088,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               {sentDetail.error_message && <p className="break-words text-xs text-destructive">{sentDetail.error_message}</p>}
             </div>
             <MailMessageBody title="Contenu du message envoyé" html={sentDetail.html_body || ""} />
-            {sentDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{sentDetail.attachments.map((a: any, i: number) => { const src = a.signedUrl || (a.contentBase64 ? `data:${a.contentType || "application/octet-stream"};base64,${a.contentBase64}` : ""); return <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><span className="truncate text-sm">{a.filename}</span>{src && <a href={src} target="_blank" rel="noreferrer" download={a.filename} className="text-primary" title="Télécharger"><Download className="h-4 w-4" /></a>}</div>; })}</div></div>}
+            {sentDetail.attachments?.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold">{sentDetail.attachments.some((a: any) => a.shareUrl) ? "Fichiers accessibles" : "Pièces jointes"}</p><div className="grid gap-2 sm:grid-cols-2">{sentDetail.attachments.map((a: any, i: number) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><button type="button" onClick={() => void openAttachment(a)} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-primary hover:underline" title={`Ouvrir ${a.filename}`}>{a.filename}</button>{a.shareUrl ? <a href={a.shareUrl} target="_blank" rel="noopener noreferrer" className="text-primary" title="Ouvrir le fichier"><ExternalLink className="h-4 w-4" /></a> : <Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => void downloadAttachment(a)} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button>}</div>)}</div></div>}
             <div className="flex justify-end"><Button size="sm" onClick={() => void retryMessage(sentDetail)}><Send className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Relancer le message</span></Button></div>
           </>}
         </>}
