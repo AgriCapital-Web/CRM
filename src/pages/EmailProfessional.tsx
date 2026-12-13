@@ -1101,7 +1101,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
                   {sentDetail.cc_addresses?.length > 0 && <p className="break-all"><strong>Cc :</strong> {sentDetail.cc_addresses.join(", ")}</p>}
                   {sentDetail.bcc_addresses?.length > 0 && <p className="break-all"><strong>Cci :</strong> {sentDetail.bcc_addresses.join(", ")}</p>}
                 </div>
-              </details>}
+              </details>
               <p className="text-xs text-muted-foreground">{formatDate(sentDetail.sent_at || sentDetail.created_at)}</p>
               <Badge variant={sentDetail.delivery_status === "bounced" || sentDetail.status !== "sent" ? "destructive" : "outline"}>{sentDetail.delivery_status === "bounced" ? "Non distribué" : sentDetail.delivery_status === "delayed" ? "Retardé" : sentDetail.delivery_status === "delivered" ? "Distribué" : sentDetail.status === "sent" ? "Envoyé" : "Échec d’envoi"}</Badge>
               {sentDetail.bounce_reason && <p className="break-words rounded-md bg-destructive/5 p-2 text-xs text-destructive">Motif du rejet : {sentDetail.bounce_reason}</p>}
