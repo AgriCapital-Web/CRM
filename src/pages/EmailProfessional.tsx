@@ -1104,9 +1104,14 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           {sentDetail && <>
             <h2 className="break-words text-lg font-semibold sm:text-xl">{sentDetail.subject || "(Sans objet)"}</h2>
             <div className="space-y-1 rounded-lg border bg-muted/20 p-3 text-sm">
-              <p className="break-all"><strong>À :</strong> {(sentDetail.to_addresses || []).join(", ") || "—"}</p>
-              {sentDetail.cc_addresses?.length > 0 && <p className="break-all"><strong>Cc :</strong> {sentDetail.cc_addresses.join(", ")}</p>}
-              {sentDetail.bcc_addresses?.length > 0 && <p className="break-all"><strong>Cci :</strong> {sentDetail.bcc_addresses.join(", ")}</p>}
+              <details className="group relative">
+                <summary className="cursor-pointer list-none truncate"><strong>À :</strong> {(sentDetail.to_addresses || [])[0] || "—"}{(sentDetail.to_addresses || []).length + (sentDetail.cc_addresses || []).length + (sentDetail.bcc_addresses || []).length > 1 ? " · autres destinataires" : ""}</summary>
+                <div className="absolute left-0 top-full z-30 mt-1 hidden max-w-[min(90vw,420px)] space-y-1 rounded-md border bg-popover p-3 text-xs shadow-lg group-hover:block group-open:block">
+                  {(sentDetail.to_addresses || []).length > 0 && <p className="break-all"><strong>À :</strong> {sentDetail.to_addresses.join(", ")}</p>}
+                  {sentDetail.cc_addresses?.length > 0 && <p className="break-all"><strong>Cc :</strong> {sentDetail.cc_addresses.join(", ")}</p>}
+                  {sentDetail.bcc_addresses?.length > 0 && <p className="break-all"><strong>Cci :</strong> {sentDetail.bcc_addresses.join(", ")}</p>}
+                </div>
+              </details>}
               <p className="text-xs text-muted-foreground">{formatDate(sentDetail.sent_at || sentDetail.created_at)}</p>
               <Badge variant={sentDetail.delivery_status === "bounced" || sentDetail.status !== "sent" ? "destructive" : "outline"}>{sentDetail.delivery_status === "bounced" ? "Non distribué" : sentDetail.delivery_status === "delayed" ? "Retardé" : sentDetail.delivery_status === "delivered" ? "Distribué" : sentDetail.status === "sent" ? "Envoyé" : "Échec d’envoi"}</Badge>
               {sentDetail.bounce_reason && <p className="break-words rounded-md bg-destructive/5 p-2 text-xs text-destructive">Motif du rejet : {sentDetail.bounce_reason}</p>}
