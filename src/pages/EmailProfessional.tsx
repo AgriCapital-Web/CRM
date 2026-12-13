@@ -931,6 +931,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
   const openAttachment = async (attachment: MailAttachment) => {
     if (attachment.shareUrl) { window.open(attachment.shareUrl, "_blank", "noopener,noreferrer"); return; }
+    const inlineType = /^(application\/pdf|image\/(png|jpeg|gif|webp|avif|bmp)|audio\/(mpeg|mp3|wav|ogg|aac)|video\/(mp4|webm|ogg)|text\/plain)(\s*;|$)/i.test(attachment.contentType || "");
+    if (!inlineType) { await downloadAttachment(attachment); return; }
     const popup = window.open("about:blank", "_blank");
     if (!popup) { toast.error("Autorisez l’ouverture d’un nouvel onglet pour consulter ce fichier."); return; }
     popup.document.title = attachment.filename || "Ouverture du fichier";
