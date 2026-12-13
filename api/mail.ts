@@ -174,24 +174,37 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
   const canAttachDirectly = total <= MAX_DIRECT_EMAIL_ATTACHMENT_BYTES;
   const prepared: AttachmentInput[] = [];
   for (const item of normalized) {
-    if (item.content) {
-      prepared.push({ filename: item.filename, contentType: item.contentType, contentBase64: item.content.toString("base64"), size: item.size, ...(item.storagePath ? { storagePath: item.storagePath } : {}), ...(item.cid ? { cid: item.cid } : {}) });
+    if (item.cid && item.content) {
+      prepared.push({ filename: item.filename, contentType: item.contentType, contentBase64: item.content.toString("base64"), size: item.size, ...(item.storagePath ? { storagePath: item.storagePath } : {}), cid: item.cid });
       continue;
-    }
-    if (!item.storagePath) {
-      if (item.shareUrl) { prepared.push({ filename: item.filename, contentType: item.contentType, size: item.size, shareUrl: item.shareUrl }); continue; }
-      throw new Error(`Le fichier « ${item.filename} » ne possède plus de contenu accessible.`);
     }
     if (!canAttachDirectly) {
+      if (item.shareUrl && !item.storagePath && !item.content) {
+        prepared.push({ filename: item.filename, contentType: item.contentType, size: item.size, shareUrl: item.shareUrl });
+        continue;
+      }
       if (!mailboxId) throw new Error("Boîte e-mail manquante pour créer les liens de fichiers.");
-      const shareUrl = item.shareUrl || await createPermanentAttachmentShare(client, userId, mailboxId, item);
-      prepared.push({ filename: item.filename, contentType: item.contentType, size: item.size, storagePath: item.storagePath, shareUrl });
+      let storagePath = item.storagePath;
+      if (!storagePath && item.content) {
+        const safeName = item.filename.replace(/[^a-zA-Z0-9._-]/g, "_");
+        storagePath = userId + "/" + mailboxId + "/outgoing/" + randomBytes(8).toString("hex") + "-" + safeName;
+        const { error: uploadError } = await client.storage.from("mail-attachments").upload(storagePath, item.content, { contentType: item.contentType, upsert: false });
+        if (uploadError) throw new Error("Impossible de préparer le fichier « " + item.filename + " » pour son accès sécurisé.");
+      }
+      if (!storagePath) throw new Error("Le fichier « " + item.filename + " » ne possède plus de contenu accessible.");
+      const shareUrl = item.shareUrl || await createPermanentAttachmentShare(client, userId, mailboxId, { storagePath, filename: item.filename, contentType: item.contentType, size: item.size });
+      prepared.push({ filename: item.filename, contentType: item.contentType, size: item.size, storagePath, shareUrl });
       continue;
     }
+    if (item.content) {
+      prepared.push({ filename: item.filename, contentType: item.contentType, contentBase64: item.content.toString("base64"), size: item.size, ...(item.storagePath ? { storagePath: item.storagePath } : {}) });
+      continue;
+    }
+    if (!item.storagePath) throw new Error("Le fichier « " + item.filename + " » ne possède plus de contenu accessible.");
     const { data: file, error: downloadError } = await client.storage.from("mail-attachments").download(item.storagePath);
-    if (downloadError || !file) throw new Error(`Impossible de récupérer le fichier « ${item.filename} » depuis son stockage sécurisé.`);
+    if (downloadError || !file) throw new Error("Impossible de récupérer le fichier « " + item.filename + " » depuis son stockage sécurisé.");
     const content = Buffer.from(await file.arrayBuffer());
-    if (!content.length || content.length > MAX_ATTACHMENT_BYTES) throw new Error(`Le fichier « ${item.filename} » dépasse la limite de 95 Mo.`);
+    if (!content.length || content.length > MAX_ATTACHMENT_BYTES) throw new Error("Le fichier « " + item.filename + " » dépasse la limite de 95 Mo.");
     prepared.push({ filename: item.filename, contentType: item.contentType, contentBase64: content.toString("base64"), size: content.length, storagePath: item.storagePath });
   }
   return prepared;
