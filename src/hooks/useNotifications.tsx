@@ -69,8 +69,8 @@ export const useNotifications = () => {
         if (audioContextRef.current?.state === "suspended") void audioContextRef.current.resume().catch(() => undefined);
       } catch { /* Le navigateur peut ne pas proposer de contexte audio. */ }
     };
-    window.addEventListener("pointerdown", unlockAudio, { once: true });
-    window.addEventListener("keydown", unlockAudio, { once: true });
+    window.addEventListener("pointerdown", unlockAudio, { passive: true });
+    window.addEventListener("keydown", unlockAudio);
     return () => {
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keydown", unlockAudio);
