@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { Readable } from "node:stream";
 
 const SHARE_ENDPOINT = "https://rfzfsmpsuempafhkqhra.supabase.co/functions/v1/mail-file-share";
 
@@ -21,7 +22,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (disposition) res.setHeader("Content-Disposition", disposition);
     if (length) res.setHeader("Content-Length", length);
     if (!upstream.ok) return res.status(upstream.status).send(req.method === "HEAD" ? "" : await upstream.text());
-    return res.status(200).send(req.method === "HEAD" ? "" : Buffer.from(await upstream.arrayBuffer()));
+    if (req.method === "HEAD") return res.status(200).end();
+    if (!upstream.body) return res.status(502).send("Le fichier n’a pas pu être transmis.");
+    const stream = Readable.fromWeb(upstream.body as any);
+    stream.on("error", error => { console.error("[api/mail-file-stream]", String(error).slice(0, 200)); if (!res.headersSent) res.status(502).end("Erreur de lecture du fichier."); else res.destroy(error); });
+    stream.pipe(res);
+    return;
   } catch (error: any) {
     console.error("[api/mail-file]", String(error?.message || error).slice(0, 250));
     return res.status(502).send("Le fichier ne peut pas être ouvert pour le moment.");
