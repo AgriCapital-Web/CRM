@@ -273,7 +273,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       "save-draft": "mail_professionnel.view", "delete-draft": "mail_professionnel.view",
       scheduled: "mail_professionnel.view", "cancel-scheduled": "mail_professionnel.send",
       "update-scheduled": "mail_professionnel.send", schedule: "mail_professionnel.send",
-      send: "mail_professionnel.send", retry: "mail_professionnel.send",
+      send: "mail_professionnel.send", share: "mail_professionnel.send", retry: "mail_professionnel.send",
       "empty-trash": "mail_professionnel.manage_folders", delete: "mail_professionnel.manage_folders",
       move: "mail_professionnel.manage_folders",
     };
@@ -520,6 +520,88 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const password = decryptPassword(mailbox);
     const imapConnection = await connectImap(mailbox, password);
     const imap = imapConnection.imap;
+    if (action === "share") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+      const uid = Number(body.uid);
+      if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
+      const recipients = emails(body.to);
+      if (!recipients.length) return res.status(400).json({ error: "Ajoutez au moins une adresse e-mail valide." });
+      const item = await imap.fetchOne(uid, { uid: true, envelope: true, internalDate: true, source: true }, { uid: true });
+      if (!item?.source) return res.status(404).json({ error: "Ce message n’est plus disponible." });
+      const parsed = await simpleParser(item.source);
+      const originalTo = emails(addressText(parsed.to));
+      const originalCc = emails(addressText(parsed.cc));
+      const existingRecipients = new Set([...originalTo, ...originalCc]);
+      const newRecipients = recipients.filter(address => !existingRecipients.has(address));
+      if (!newRecipients.length) return res.status(400).json({ error: "Ces adresses figurent déjà parmi les destinataires du message." });
+      const subject = String(parsed.subject || item.envelope?.subject || "(Sans objet)").slice(0, 500);
+      const originalFrom = addressText(parsed.from) || addressText(item.envelope?.from) || "Expéditeur inconnu";
+      const originalDate = parsed.date || item.internalDate || null;
+      const originalHtml = sanitize(parsed.html || parsed.textAsHtml || "<pre>" + escapeMailText(String(parsed.text || "")) + "</pre>");
+      const headerBlock = '<div style="margin:0 0 18px;padding:12px 14px;border-left:3px solid #16834b;background:#f5f8f6"><p style="margin:0 0 8px;font-weight:600;color:#174d31">Message partagé par ' + escapeMailText(mailbox.display_name || mailbox.email_address) + '</p><p style="margin:3px 0"><strong>De :</strong> ' + escapeMailText(originalFrom) + '</p><p style="margin:3px 0"><strong>Date :</strong> ' + escapeMailText(originalDate ? new Date(originalDate).toLocaleString("fr-FR") : "—") + '</p><p style="margin:3px 0"><strong>À :</strong> ' + escapeMailText(addressText(parsed.to) || "—") + '</p>' + (parsed.cc ? '<p style="margin:3px 0"><strong>Cc :</strong> ' + escapeMailText(addressText(parsed.cc)) + '</p>' : "") + '</div><hr style="border:0;border-top:1px solid #dce5df;margin:16px 0"/>';
+      const html = sanitize(headerBlock + originalHtml);
+      const textBody = "Message partagé par " + (mailbox.display_name || mailbox.email_address) + "\nDe : " + originalFrom + "\nDate : " + (originalDate ? new Date(originalDate).toLocaleString("fr-FR") : "—") + "\nÀ : " + (addressText(parsed.to) || "—") + "\nCc : " + (addressText(parsed.cc) || "—") + "\n\n------------------------------\n\n" + String(parsed.text || "").slice(0, 100000);
+      const attachmentInputs: AttachmentInput[] = [];
+      for (const attachment of parsed.attachments || []) {
+        const content = attachment.content;
+        if (!content?.length) continue;
+        if (content.length > MAX_ATTACHMENT_BYTES) throw new Error("Le fichier « " + (attachment.filename || "pièce jointe") + " » dépasse la limite de 95 Mo.");
+        const filename = String(attachment.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180);
+        const contentType = String(attachment.contentType || "application/octet-stream");
+        const cid = String(attachment.contentId || "").replace(/^<|>$/g, "");
+        if (attachment.contentDisposition === "inline" && cid && /^[a-zA-Z0-9._-]{1,100}$/.test(cid)) {
+          attachmentInputs.push({ filename, contentType, size: content.length, contentBase64: content.toString("base64"), cid });
+          continue;
+        }
+        const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const storagePath = user.id + "/" + mailbox.id + "/shared/" + uid + "/" + randomBytes(8).toString("hex") + "-" + safeName;
+        const { error: uploadError } = await client.storage.from("mail-attachments").upload(storagePath, content, { contentType, upsert: false });
+        if (uploadError) throw new Error("Impossible de préparer la pièce jointe « " + filename + " » : " + uploadError.message);
+        attachmentInputs.push({ filename, contentType, size: content.length, storagePath });
+      }
+      const preparedAttachments = await prepareAttachments(client, user.id, attachmentInputs, true, mailbox.id);
+      const deliveredHtml = sanitize(appendAttachmentLinks(html, preparedAttachments));
+      const deliveredText = appendAttachmentText(textBody, preparedAttachments);
+      const toHeader = originalTo.length ? originalTo : [mailbox.email_address];
+      const ccHeader = Array.from(new Set([...originalCc, ...newRecipients]));
+      const now = new Date().toISOString();
+      const { data: logRow, error: logError } = await client.from("mail_scheduled_messages").insert({
+        owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: toHeader, cc_addresses: ccHeader,
+        bcc_addresses: [], envelope_to_addresses: newRecipients, subject, html_body: deliveredHtml,
+        text_body: deliveredText, attachments: preparedAttachments, send_at: now, status: "processing",
+      }).select("id").single();
+      if (logError || !logRow?.id) throw logError || new Error("Impossible d’enregistrer le partage du message.");
+      const transport = makeSmtp(mailbox, password);
+      try {
+        const smtpAttachments = preparedAttachments.filter(entry => entry.contentBase64).map(entry => ({
+          filename: String(entry.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180),
+          content: Buffer.from(String(entry.contentBase64), "base64"),
+          contentType: entry.contentType || "application/octet-stream",
+          ...(entry.cid ? { cid: entry.cid, contentDisposition: "inline" } : {}),
+        }));
+        const info = await transport.sendMail({
+          from: { name: mailbox.display_name || "AgriCapital", address: mailbox.email_address },
+          to: toHeader, cc: ccHeader, bcc: [],
+          envelope: { from: mailbox.email_address, to: newRecipients },
+          subject, html: deliveredHtml, text: deliveredText, attachments: smtpAttachments,
+          messageId: "<" + logRow.id + "@agricapital.ci>",
+        });
+        const { error: finishError } = await client.from("mail_scheduled_messages").update({
+          status: "sent", sent_at: new Date().toISOString(), delivery_status: "accepted",
+          provider_message_id: String(info.messageId || ("<" + logRow.id + "@agricapital.ci>")),
+          smtp_response: String(info.response || "Accepté par le serveur SMTP").slice(0, 1000),
+          updated_at: new Date().toISOString(),
+        }).eq("id", logRow.id).eq("owner_user_id", user.id);
+        if (finishError) throw finishError;
+        return res.status(200).json({ ok: true, sharedWith: newRecipients, subject });
+      } catch (sendError: any) {
+        await client.from("mail_scheduled_messages").update({
+          status: "failed", delivery_status: "failed", error_message: String(sendError?.message || sendError).slice(0, 1800),
+          updated_at: new Date().toISOString(),
+        }).eq("id", logRow.id).eq("owner_user_id", user.id);
+        throw sendError;
+      } finally { transport.close(); }
+    }
     if (action === "empty-trash") {
       try {
         const boxes = await imap.list({ listOnly: true });
