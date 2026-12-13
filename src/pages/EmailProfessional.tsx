@@ -933,6 +933,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (attachment.shareUrl) { window.open(attachment.shareUrl, "_blank", "noopener,noreferrer"); return; }
     const popup = window.open("about:blank", "_blank");
     if (!popup) { toast.error("Autorisez l’ouverture d’un nouvel onglet pour consulter ce fichier."); return; }
+    popup.document.title = attachment.filename || "Ouverture du fichier";
+    popup.document.body.textContent = "Préparation du fichier…";
     try {
       const blob = attachment.downloadUrl
         ? await fetchAttachmentBlob(attachment)
@@ -943,7 +945,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       const url = URL.createObjectURL(blob);
       popup.location.replace(url);
       window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
-    } catch (error: any) { popup.close(); toast.error(error.message || "Ouverture impossible."); }
+    } catch (error: any) { popup.document.body.textContent = "Impossible d’ouvrir ce fichier. Vous pouvez réessayer ou le télécharger."; toast.error(error.message || "Ouverture impossible."); }
   };
   const downloadAttachment = async (attachment: MailAttachment) => {
     if (attachment.shareUrl) { window.open(attachment.shareUrl, "_blank", "noopener,noreferrer"); return; }
