@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Star, Undo2, Redo2, ExternalLink } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Star, Undo2, Redo2, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
@@ -337,6 +337,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [sentMessages, setSentMessages] = useState<any[]>([]);
   const [failedMessages, setFailedMessages] = useState<any[]>([]);
   const [sentDetail, setSentDetail] = useState<any | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareTo, setShareTo] = useState("");
+  const [sharing, setSharing] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeMinimized, setComposeMinimized] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -693,6 +696,19 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
+  };
+  const shareMessage = async () => {
+    if (!messageDetail || !mailboxId || !canSendMail) return;
+    if (!shareTo.trim()) { toast.error("Ajoutez au moins une adresse e-mail."); return; }
+    setSharing(true);
+    try {
+      const result = await api("share", { mailboxId, uid: messageDetail.uid, to: shareTo }, { mailboxId });
+      setShareOpen(false); setShareTo("");
+      await loadQueues();
+      toast.success("Copie du message partagée avec " + (result.sharedWith || []).join(", ") + ".");
+    } catch (error: any) {
+      toast.error(error.message || "Le partage du message a échoué.");
+    } finally { setSharing(false); }
   };
   const editScheduled = (item: any) => {
     if (!canSendMail) { toast.error("Vous ne disposez pas de la permission de modifier les messages."); return; }
@@ -1063,6 +1079,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={messages.find(m => m.uid === messageDetail.uid)?.flags?.some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} aria-label={messages.find(m => m.uid === messageDetail.uid)?.flags?.some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => { const item = messages.find(m => m.uid === messageDetail.uid); if (item) void toggleMessagePin(item); }}><Star className={`h-4 w-4 ${messages.find(m => m.uid === messageDetail.uid)?.flags?.some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button><Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Répondre" onClick={() => openCompose(messageDetail, "reply")}><Reply className="h-3.5 w-3.5"/><span className="hidden lg:inline">Répondre</span></Button>
               <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Répondre à tous" onClick={() => openCompose(messageDetail, "all")}><ReplyAll className="h-3.5 w-3.5"/><span className="hidden md:inline">À tous</span></Button>
               <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Transférer" onClick={() => openCompose(messageDetail, "forward")}><Forward className="h-3.5 w-3.5"/><span className="hidden md:inline">Transférer</span></Button>
+              <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" aria-label="Partager" title="Partager ce message" disabled={!canSendMail} onClick={() => { setShareTo(""); setShareOpen(true); }}><Share2 className="h-3.5 w-3.5"/><span className="hidden md:inline">Partager</span></Button>
               <Select onValueChange={moveMessage}><SelectTrigger aria-label="Déplacer vers" className="h-8 w-9 px-2 lg:w-[118px]"><MoveRight className="h-3.5 w-3.5 lg:mr-1"/><span className="hidden md:inline"><SelectValue placeholder="Déplacer" /></span></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select>
               <Button size="sm" variant="destructive" className="h-8 w-9 px-2 lg:w-auto lg:px-2" aria-label="Supprimer" onClick={() => void deleteMessage()}><Trash2 className="h-3.5 w-3.5 md:mr-1"/><span className="hidden md:inline">Supprimer</span></Button>
             </div>
@@ -1095,6 +1112,17 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       </section>}
       </div>}
     </div>
+      <Dialog open={shareOpen} onOpenChange={open => { setShareOpen(open); if (!open) setShareTo(""); }}>
+        <DialogContent className="w-[calc(100%-2rem)] sm:max-w-md">
+          <DialogHeader><DialogTitle>Partager ce message</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Les adresses ajoutées recevront une copie du message en Cc. Les destinataires initiaux ne recevront pas un nouvel envoi.</p>
+          <RecipientField label="à" value={shareTo} onChange={setShareTo} contacts={directory} placeholder="Saisir une ou plusieurs adresses" />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={() => setShareOpen(false)}>Annuler</Button>
+            <Button type="button" onClick={() => void shareMessage()} disabled={!canSendMail || !shareTo.trim() || sharing}>{sharing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 className="mr-2 h-4 w-4" />}Partager</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={connectOpen} onOpenChange={setConnectOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Connecter votre boîte</DialogTitle></DialogHeader><Card className="border-0 shadow-none"><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => { setConnectionEmail(e.target.value); if (!selectedMailbox) setSignatureEmail(e.target.value); }} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
