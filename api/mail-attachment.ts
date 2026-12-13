@@ -50,10 +50,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.headers["if-range"]) storageHeaders["If-Range"] = String(req.headers["if-range"]);
     const fileResponse = await fetch(signed.signedUrl, { method: req.method, headers: storageHeaders, redirect: "error" });
     if (!fileResponse.ok && fileResponse.status !== 206) return res.status(fileResponse.status === 404 ? 404 : 502).json({ error: "Cette pièce jointe n’est plus disponible." });
-    const filename = path.split("/").pop()?.replace(/^[0-9a-f]{16}-/i, "").replace(/[\\r\\n"]/g, "") || "piece-jointe";
+    const filename = path.split("/").pop()?.replace(/^[0-9a-f]{16}-/i, "").replace(/[\r\n"]/g, "") || "piece-jointe";
     const contentType = fileResponse.headers.get("content-type") || "application/octet-stream";
-    const inline = /^(application\\/pdf|image\\/(png|jpeg|gif|webp|avif|bmp)|audio\\/(mpeg|mp3|wav|ogg|aac)|video\\/(mp4|webm|ogg)|text\\/plain)(\\s*;|$)/i.test(contentType);
-    const fallbackName = filename.replace(/[\\r\\n"]/g, "").replace(/\\\\/g, "_").slice(0, 180);
+    const inline = /^(application\/pdf|image\/(png|jpeg|gif|webp|avif|bmp)|audio\/(mpeg|mp3|wav|ogg|aac)|video\/(mp4|webm|ogg)|text\/plain)(\s*;|$)/i.test(contentType);
+    const fallbackName = filename.replace(/[\r\n"]/g, "").replace(/\\/g, "_").slice(0, 180);
     res.setHeader("Content-Type", contentType);
     const length = fileResponse.headers.get("content-length");
     const contentRange = fileResponse.headers.get("content-range");
