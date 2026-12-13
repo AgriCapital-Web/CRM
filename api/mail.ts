@@ -238,30 +238,10 @@ const profilePhotoPath = (value: string) => {
   if (/^https?:\/\//i.test(clean)) return "";
   return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^photos-profils\//, ""));
 };
-const resolveSignaturePhoto = async (client: any, userId: string, html: string): Promise<{ html: string; attachment?: AttachmentInput }> => {
-  const imagePattern = /<img\b[^>]*\bsrc=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["'][^>]*>/i;
-  if (!imagePattern.test(html)) return { html };
-  const initialProfile = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
-  if (initialProfile.error) throw initialProfile.error;
-  let profile = initialProfile.data;
-  if (!profile) {
-    const fallback = await client.from("profiles").select("photo_url").eq("id", userId).maybeSingle();
-    if (fallback.error) throw fallback.error;
-    profile = fallback.data;
-  }
-  const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
-  if (!path) return { html: html.replace(imagePattern, "") };
-  const { data, error } = await client.storage.from("photos-profils").download(path);
-  if (error || !data) throw new Error("La photo de profil n’est pas accessible pour la signature. Vérifiez les droits de lecture du dossier photo.");
-  const bytes = Buffer.from(await data.arrayBuffer());
-  if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error("La photo de signature doit être valide et ne pas dépasser 5 Mo.");
-  const contentType = data.type || "image/jpeg";
-  if (!contentType.startsWith("image/")) throw new Error("Le fichier du profil n’est pas une image exploitable pour la signature.");
-  return {
-    html: html.replace(imagePattern, (tag) => tag.replace(/src=["'][^"']+["']/i, 'src="cid:agricapital-profile-photo"')),
-    attachment: { filename: "photo-profil-agricapital", contentType, contentBase64: bytes.toString("base64"), cid: "agricapital-profile-photo" },
-  };
-};
+const resolveSignaturePhoto = async (_client: any, _userId: string, html: string): Promise<{ html: string }> => ({
+  // La photo du profil n'est jamais jointe ni intégrée au message envoyé.
+  html: html.replace(/<img\b[^>]*\bsrc=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["'][^>]*>/gi, ""),
+});
 const addressText = (items: any) => (Array.isArray(items) ? items : items ? [items] : []).map((x) => x?.name ? `${x.name} <${x.address}>` : x?.address).filter(Boolean).join(", ");
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -454,7 +434,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         owner_user_id: user.id, mailbox_id: original.mailbox_id, to_addresses: original.to_addresses,
         cc_addresses: original.cc_addresses, bcc_addresses: original.bcc_addresses, envelope_to_addresses: original.envelope_to_addresses || null, subject: original.subject,
         html_body: retryHtml, text_body: retryText, attachments,
-        send_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(), status: "scheduled", retry_of: original.id,
+        send_at: new Date().toISOString(), status: "scheduled", retry_of: original.id,
       }).select("id,send_at,status").single();
       if (error) {
         if (error.code === "23505") return res.status(409).json({ error: "Une relance de ce message est déjà en attente." });
@@ -516,8 +496,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ], true, mailbox.id);
       const finalHtml = sanitize(appendAttachmentLinks(resolvedSignature.html, attachmentInputs));
       const textBody = appendAttachmentText(String(body.text || "").slice(0, 100000), attachmentInputs);
-      const sendAt = action === "send" ? new Date(Date.now() + 5 * 60 * 1000) : new Date(String(body.sendAt || ""));
-      if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 60000) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
+      const sendAt = action === "send" ? new Date() : new Date(String(body.sendAt || ""));
+      if (Number.isNaN(sendAt.getTime()) || (action === "schedule" && sendAt.getTime() < Date.now() + 60000)) return res.status(400).json({ error: "Choisissez une date d'envoi située au moins une minute dans le futur." });
       const displayName = await getSenderName(client, user.id);
       const { error: senderError } = await client.from("mailbox_connections").update({ display_name: displayName, updated_at: new Date().toISOString() })
         .eq("id", mailbox.id).eq("owner_user_id", user.id);
