@@ -30,7 +30,18 @@ const VIEWS: { id: ViewMode; label: string }[] = [
 const EVENT_TYPES: [string, string][] = [["appointment","Rendez-vous"],["field_visit","Visite terrain"],["training","Formation"],["travel","Déplacement"],["occupation","Occupation"],["leave","Congé"],["other","Autre"]];
 const AVAILABILITY_TYPES: [string, string][] = [["busy","Occupé"],["absent","Absent"],["remote","Télétravail"],["travel","En déplacement"],["unavailable","Indisponible"],["available","Disponible"]];
 const REPEATS: [string, string][] = [["none","Ne se répète pas"],["daily","Tous les jours"],["weekly","Toutes les semaines"],["monthly","Tous les mois"],["yearly","Tous les ans"]];
-const REMINDERS: [string, string][] = [["none","Aucun rappel"],["0","À l'heure prévue"],["5","5 minutes avant"],["15","15 minutes avant"],["30","30 minutes avant"],["60","1 heure avant"],["1440","1 jour avant"],["4320","3 jours avant"],["10080","1 semaine avant"],["43200","1 mois avant"]];
+const REMINDER_UNITS = [
+  { value: "month", label: "Mois", max: 12, minutes: 43200 },
+  { value: "week", label: "Semaine", max: 4, minutes: 10080 },
+  { value: "day", label: "Jour", max: 30, minutes: 1440 },
+  { value: "hour", label: "Heure", max: 23, minutes: 60 },
+  { value: "minute", label: "Minute", max: 60, minutes: 1 },
+] as const;
+const reminderParts = (offset: number | null) => {
+  if (offset == null) return { unit: "none", amount: "1" };
+  for (const unit of REMINDER_UNITS) if (offset > 0 && offset % unit.minutes === 0 && offset / unit.minutes <= unit.max) return { unit: unit.value, amount: String(offset / unit.minutes) };
+  return { unit: "minute", amount: String(Math.max(1, Math.min(60, offset))) };
+};
 const PRIORITIES: [string, string][] = [["low","Basse"],["normal","Normale"],["high","Haute"],["urgent","Urgente"]];
 
 const KIND_STYLE: Record<Kind, string> = {
@@ -97,6 +108,8 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   const [description, setDescription] = useState("");
   const [repeat, setRepeat] = useState("none");
   const [reminder, setReminder] = useState("15");
+  const [reminderUnit, setReminderUnit] = useState("minute");
+  const [reminderAmount, setReminderAmount] = useState("15");
   const [priority, setPriority] = useState("normal");
   const [visibility, setVisibility] = useState("team");
   const [selected, setSelected] = useState<Item | null>(null);
@@ -104,6 +117,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   const [hourPx, setHourPx] = useState(24);
   const [collaborators, setCollaborators] = useState<any[]>([]);
   const [participantIds, setParticipantIds] = useState<string[]>([]);
+  const [collaboratorSearch, setCollaboratorSearch] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -240,7 +254,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     setEditingId(null); setEditingSource(null); setParticipantIds([]);
     const start = at || (() => { const n = new Date(); n.setMinutes(0,0,0); n.setHours(n.getHours()+1); return n; })();
     const end = new Date(start.getTime() + 3600000);
-    setKind(k); setTitle(""); setDescription(""); setLocation(""); setRepeat("none"); setReminder("15"); setPriority("normal");
+    setKind(k); setTitle(""); setDescription(""); setLocation(""); setRepeat("none"); setReminder("15"); setReminderUnit("minute"); setReminderAmount("15"); setCollaboratorSearch(""); setPriority("normal");
     setSubtype("appointment"); setAvailabilityType("busy"); setVisibility("team");
     setDate(dayKey(start)); setEndDate(dayKey(allDayDefault ? start : end)); setStartTime(hhmm(start)); setEndTime(hhmm(end)); setAllDay(allDayDefault);
     setOpen(true);
@@ -371,7 +385,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     setPriority(selected.kind === "task" ? selected.subtype : "normal");
     setDate(dayKey(start)); setEndDate(dayKey(end)); setStartTime(hhmm(start)); setEndTime(hhmm(end));
     setAllDay(selected.all_day); setLocation(selected.location || ""); setRepeat(selected.recurrence_rule || "none");
-    setReminder(selected.reminder_offset_minutes == null ? "none" : String(selected.reminder_offset_minutes));
+    const reminderPartsValue = reminderParts(selected.reminder_offset_minutes ?? null); setReminderUnit(reminderPartsValue.unit); setReminderAmount(reminderPartsValue.amount); setReminder(selected.reminder_offset_minutes == null ? "none" : String(selected.reminder_offset_minutes));
     setVisibility(selected.visibility || "team"); setParticipantIds([]);
     setSelected(null); setOpen(true);
   };
@@ -433,6 +447,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
         {days.map(d => <button key={dayKey(d)} type="button" onClick={() => { setCursor(d); setView("day"); }} className="flex min-w-0 flex-col items-center py-1 hover:bg-muted">
           <span className="text-[11px] uppercase text-muted-foreground">{fr(d,{weekday:"short"})}</span>
           <span className={`mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${sameDay(d, now) ? "bg-primary text-primary-foreground" : ""}`}>{d.getDate()}</span>
+          <span className="mt-1 flex h-1.5 max-w-full items-center justify-center gap-0.5">{[...new Map(itemsOn(d).map(item => [item.kind + ":" + item.subtype, item])).values()].map(item => <span key={item.kind + ":" + item.subtype} className={`h-1.5 w-1.5 rounded-full ${dotForItem(item)}`} title={labelForItem(item)} />)}</span>
         </button>)}
       </div>
       <div className="grid border-b" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(120px,1fr))` }}>
@@ -492,6 +507,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
             {list.length > 2 && <button type="button" onClick={event => { event.stopPropagation(); setCursor(d); setView("day"); }} className="truncate text-left text-[6px] font-semibold leading-[7px] text-primary">+{list.length - 2} autres</button>}
           </div>
           <div className="hidden space-y-px overflow-hidden sm:block">
+            {list.length > 0 && <div className="flex h-1.5 items-center gap-0.5 overflow-hidden px-0.5" aria-label={list.map(item => labelForItem(item)).join(", ")}>{[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].map(item => <span key={item.kind + ":" + item.subtype} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} title={labelForItem(item)} />)}</div>}
             {list.slice(0, 2).map(i => <Chip key={i.id} it={i} compact />)}
             {list.length > 2 && <button type="button" className="block max-w-full truncate text-[8px] font-medium leading-tight text-primary sm:text-[9px]" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}>+{list.length - 2} autres</button>}
           </div>
@@ -519,7 +535,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
               const d = new Date(month.getFullYear(), month.getMonth(), i+1); const list = itemsOn(d);
               return <button key={i} type="button" title={list.map(x => x.title).join(" · ")} onClick={() => { setCursor(d); setView("day"); }}
                 className={`relative flex h-7 items-center justify-center rounded-full hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground" : list.length ? "font-semibold text-primary" : ""}`}>
-                {i+1}{list.length > 0 && <span className="absolute bottom-0.5 flex gap-0.5">{[...new Map(list.map(item => [item.kind+":"+item.subtype,item])).values()].slice(0,4).map(item => <span key={item.kind+":"+item.subtype} className={`h-1 w-1 rounded-full ${dotForItem(item)}`} />)}</span>}
+                {i+1}{list.length > 0 && <span className="absolute bottom-0.5 flex gap-0.5">{[...new Map(list.map(item => [item.kind+":"+item.subtype,item])).values()].map(item => <span key={item.kind+":"+item.subtype} className={`h-1 w-1 rounded-full ${dotForItem(item)}`} />)}</span>}
               </button>;
             })}
           </div>
@@ -577,20 +593,16 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
             <div className="space-y-1"><Label>Type</Label><Select value={subtype} onValueChange={setSubtype}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{EVENT_TYPES.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-1"><Label>Visible par</Label><Select value={visibility} onValueChange={setVisibility}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="private">Moi seul</SelectItem><SelectItem value="team">Mon équipe</SelectItem></SelectContent></Select></div>
             <div className="space-y-1"><Label>Répétition</Label><Select value={repeat} onValueChange={setRepeat}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{REPEATS.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
-            <div className="space-y-1"><Label className="flex items-center gap-1"><Bell className="h-3.5 w-3.5" />Rappel</Label><Select value={reminder} onValueChange={setReminder}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{REMINDERS.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label className="flex items-center gap-1"><Bell className="h-3.5 w-3.5" />Rappel</Label><div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-1.5"><Select value={reminderUnit} onValueChange={unit => { const config = REMINDER_UNITS.find(item => item.value === unit); const amount = Math.min(Number(reminderAmount) || 1, config?.max || 60); setReminderUnit(unit); setReminderAmount(String(amount)); setReminder(unit === "none" ? "none" : String(amount * (config?.minutes || 1))); }}><SelectTrigger className="h-9"><SelectValue placeholder="Unité" /></SelectTrigger><SelectContent><SelectItem value="none">Aucun</SelectItem>{REMINDER_UNITS.map(unit => <SelectItem key={unit.value} value={unit.value}>{unit.label}</SelectItem>)}</SelectContent></Select><Input type="number" inputMode="numeric" min="1" max={REMINDER_UNITS.find(item => item.value === reminderUnit)?.max || 60} list="agenda-reminder-amounts" disabled={reminderUnit === "none"} value={reminderAmount} onChange={event => { const max = REMINDER_UNITS.find(item => item.value === reminderUnit)?.max || 60; const raw = event.target.value; setReminderAmount(raw); const amount = Math.max(1, Math.min(max, Number(raw) || 1)); setReminder(String(amount * (REMINDER_UNITS.find(item => item.value === reminderUnit)?.minutes || 1))); }} className="h-9 px-2" aria-label="Quantité avant le rappel" /><datalist id="agenda-reminder-amounts">{Array.from({length: REMINDER_UNITS.find(item => item.value === reminderUnit)?.max || 60}, (_, index) => <option key={index + 1} value={index + 1} />)}</datalist></div></div>
             <div className="col-span-2 space-y-1"><Label>Lieu</Label><Input value={location} onChange={e => setLocation(e.target.value)} placeholder="Ajouter un lieu" /></div>
           </div>}
           {kind === "task" && <div className="space-y-1"><Label>Priorité</Label><Select value={priority} onValueChange={setPriority}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{PRIORITIES.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>}
           {(kind === "event" || kind === "task") && <div className="space-y-2">
             <Label>Associer des collaborateurs</Label>
-            <div className="max-h-36 space-y-1 overflow-y-auto rounded-md border p-2">
-              {collaborators.filter(person => person.id !== profileId).map(person => <label key={person.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted/50">
-                <input type="checkbox" checked={participantIds.includes(person.id)} onChange={e => setParticipantIds(current => e.target.checked ? [...current, person.id] : current.filter(id => id !== person.id))} />
-                <span className="min-w-0 flex-1 truncate">{person.nom_complet}</span><span className="max-w-28 truncate text-xs text-muted-foreground">{person.poste || person.relation_rh || ""}</span>
-              </label>)}
-              {!collaborators.length && <p className="p-2 text-xs text-muted-foreground">Chargement des collaborateurs…</p>}
-            </div>
-            <p className="text-xs text-muted-foreground">Les personnes sélectionnées recevront une notification dans l'application, par e-mail et WhatsApp selon leurs coordonnées et préférences.</p>
+            {participantIds.length > 0 && <div className="flex flex-wrap gap-1.5">{participantIds.map(id => { const person = collaborators.find(item => item.id === id); return <span key={id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-xs"><span className="max-w-40 truncate">{person?.nom_complet || "Collaborateur"}</span><button type="button" aria-label="Retirer le collaborateur" onClick={() => setParticipantIds(current => current.filter(value => value !== id))} className="font-semibold">×</button></span>; })}</div>}
+            <Input value={collaboratorSearch} onChange={event => setCollaboratorSearch(event.target.value)} placeholder="Saisir un nom ou un poste…" aria-label="Rechercher un collaborateur" />
+            {collaboratorSearch.trim().length >= 2 && <div className="max-h-40 overflow-y-auto rounded-md border p-1">{collaborators.filter(person => person.id !== profileId && !participantIds.includes(person.id) && [person.nom_complet, person.poste, person.relation_rh].join(" ").toLocaleLowerCase("fr-FR").includes(collaboratorSearch.trim().toLocaleLowerCase("fr-FR"))).slice(0, 8).map(person => <button key={person.id} type="button" onClick={() => { setParticipantIds(current => [...current, person.id]); setCollaboratorSearch(""); }} className="flex w-full items-center justify-between gap-2 rounded px-2 py-2 text-left text-sm hover:bg-muted"><span className="min-w-0 flex-1 truncate font-medium">{person.nom_complet}</span><span className="max-w-32 truncate text-xs text-muted-foreground">{person.poste || person.relation_rh || ""}</span></button>)}{!collaborators.some(person => person.id !== profileId && !participantIds.includes(person.id) && [person.nom_complet, person.poste, person.relation_rh].join(" ").toLocaleLowerCase("fr-FR").includes(collaboratorSearch.trim().toLocaleLowerCase("fr-FR"))) && <p className="p-2 text-xs text-muted-foreground">Aucun collaborateur trouvé.</p>}</div>}
+            <p className="text-xs text-muted-foreground">Les collaborateurs sélectionnés recevront une notification selon leurs préférences.</p>
           </div>}
           {kind === "availability" && <div className="space-y-1"><Label>Statut</Label><Select value={availabilityType} onValueChange={setAvailabilityType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{AVAILABILITY_TYPES.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>}
           {kind === "meeting" && <p className="rounded-md border-l-4 border-primary bg-muted/40 p-2 text-xs text-muted-foreground">{editingId ? "Les participants et documents existants sont conservés." : "À l'étape suivante, vous ajoutez les participants, la visioconférence et les documents."}</p>}
