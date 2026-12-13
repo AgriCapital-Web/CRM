@@ -23,12 +23,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const { data: auth, error: authError } = await client.auth.getUser(token);
     if (authError || !auth.user) return res.status(401).json({ error: "Session invalide." });
-    const expectedPrefix = `${auth.user.id}/${mailboxId}/received/`;
-    if (!path.startsWith(expectedPrefix) || path.includes("..")) return res.status(403).json({ error: "Accès refusé à cette pièce jointe." });
+    const mailboxPrefix = `${auth.user.id}/${mailboxId}/`;
+    const receivedPrefix = `${mailboxPrefix}received/`;
+    if (!path.startsWith(mailboxPrefix) || path.includes("..") || path.includes("\\\\")) return res.status(403).json({ error: "Accès refusé à cette pièce jointe." });
     const { data: mailbox, error: mailboxError } = await client.from("mailbox_connections").select("id")
       .eq("id", mailboxId).eq("owner_user_id", auth.user.id).maybeSingle();
     if (mailboxError) throw mailboxError;
     if (!mailbox) return res.status(404).json({ error: "Boîte e-mail introuvable." });
+    if (!path.startsWith(receivedPrefix)) {
+      const [{ data: sentReference, error: sentError }, { data: draftReference, error: draftError }] = await Promise.all([
+        client.from("mail_scheduled_messages").select("id").eq("owner_user_id", auth.user.id).eq("mailbox_id", mailboxId).contains("attachments", [{ storagePath: path }]).limit(1).maybeSingle(),
+        client.from("mail_drafts").select("id").eq("owner_user_id", auth.user.id).eq("mailbox_id", mailboxId).contains("attachments", [{ storagePath: path }]).limit(1).maybeSingle(),
+      ]);
+      if (sentError) throw sentError;
+      if (draftError) throw draftError;
+      if (!sentReference && !draftReference) return res.status(403).json({ error: "Cette pièce jointe n’est liée à aucun message de votre boîte." });
+    }
     const { data: file, error: fileError } = await client.storage.from("mail-attachments").download(path);
     if (fileError || !file) return res.status(404).json({ error: "Cette pièce jointe n’est plus disponible." });
     const filename = path.split("/").pop()?.replace(/^[0-9a-f]{16}-/i, "").replace(/[\r\n"]/g, "") || "piece-jointe";
