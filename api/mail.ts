@@ -524,6 +524,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const uid = Number(body.uid);
       if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
+      await imap.mailboxOpen(String(body.folder || req.query.folder || "INBOX"));
       const recipients = emails(body.to);
       if (!recipients.length) return res.status(400).json({ error: "Ajoutez au moins une adresse e-mail valide." });
       const item = await imap.fetchOne(uid, { uid: true, envelope: true, internalDate: true, source: true }, { uid: true });
@@ -542,9 +543,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const originalFrom = (Array.isArray(parsed.from?.value) ? parsed.from.value.map((entry: any) => entry.name ? entry.name + " <" + entry.address + ">" : entry.address).join(", ") : "") || addressText(item.envelope?.from) || "Expéditeur inconnu";
       const originalDate = parsed.date || item.internalDate || null;
       const originalHtml = sanitize(parsed.html || parsed.textAsHtml || "<pre>" + escapeMailText(String(parsed.text || "")) + "</pre>");
-      const headerBlock = '<div style="margin:0 0 18px;padding:12px 14px;border-left:3px solid #16834b;background:#f5f8f6"><p style="margin:0 0 8px;font-weight:600;color:#174d31">Message partagé par ' + escapeMailText(mailbox.display_name || mailbox.email_address) + '</p><p style="margin:3px 0"><strong>De :</strong> ' + escapeMailText(originalFrom) + '</p><p style="margin:3px 0"><strong>Date :</strong> ' + escapeMailText(originalDate ? new Date(originalDate).toLocaleString("fr-FR") : "—") + '</p><p style="margin:3px 0"><strong>À :</strong> ' + escapeMailText(parsedToText || "—") + '</p>' + (parsed.cc ? '<p style="margin:3px 0"><strong>Cc :</strong> ' + escapeMailText(parsedCcText) + '</p>' : "") + '</div><hr style="border:0;border-top:1px solid #dce5df;margin:16px 0"/>';
+      const headerBlock = '<div style="margin:0 0 18px;padding:12px 14px;border-left:3px solid #16834b;background:#f5f8f6"><p style="margin:0 0 8px;font-weight:600;color:#174d31">Message partagé par ' + escapeMailText(mailbox.display_name || mailbox.email_address) + '</p><p style="margin:3px 0"><strong>De :</strong> ' + escapeMailText(originalFrom) + '</p><p style="margin:3px 0"><strong>Date :</strong> ' + escapeMailText(originalDate ? new Date(String(originalDate)).toLocaleString("fr-FR") : "—") + '</p><p style="margin:3px 0"><strong>À :</strong> ' + escapeMailText(parsedToText || "—") + '</p>' + (parsed.cc ? '<p style="margin:3px 0"><strong>Cc :</strong> ' + escapeMailText(parsedCcText) + '</p>' : "") + '</div><hr style="border:0;border-top:1px solid #dce5df;margin:16px 0"/>';
       const html = sanitize(headerBlock + originalHtml);
-      const textBody = "Message partagé par " + (mailbox.display_name || mailbox.email_address) + "\nDe : " + originalFrom + "\nDate : " + (originalDate ? new Date(originalDate).toLocaleString("fr-FR") : "—") + "\nÀ : " + (parsedToText || "—") + "\nCc : " + (parsedCcText || "—") + "\n\n------------------------------\n\n" + String(parsed.text || "").slice(0, 100000);
+      const textBody = "Message partagé par " + (mailbox.display_name || mailbox.email_address) + "\nDe : " + originalFrom + "\nDate : " + (originalDate ? new Date(String(originalDate)).toLocaleString("fr-FR") : "—") + "\nÀ : " + (parsedToText || "—") + "\nCc : " + (parsedCcText || "—") + "\n\n------------------------------\n\n" + String(parsed.text || "").slice(0, 100000);
       const attachmentInputs: AttachmentInput[] = [];
       for (const attachment of parsed.attachments || []) {
         const content = attachment.content;
