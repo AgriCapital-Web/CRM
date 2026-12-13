@@ -678,8 +678,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const openCompose = async (reply?: MailDetail, mode: "reply" | "all" | "forward" = "reply") => {
     if (!canViewMail) { toast.error("Vous ne disposez pas de la permission de consulter la messagerie."); return; }
-    let refreshedPhotoUrl = "";
-    try { refreshedPhotoUrl = await refreshSignaturePhotoUrl(); } catch { /* L'API retentera la récupération de la photo au moment de l'envoi. */ }
     setDraftId(null); setLocalDraftId(null); setScheduledId(null);
     const ownAddress = selectedMailbox?.email_address?.toLowerCase();
     setTo(reply && mode !== "forward" ? reply.from : "");
@@ -687,12 +685,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setBcc("");
     const prefix = mode === "forward" ? "TR" : "Re";
     setSubject(reply ? (/^(re|tr|fwd):/i.test(reply.subject) ? reply.subject : `${prefix}: ${reply.subject}`) : "");
-    // Conserver un CID stable dans le HTML envoyé : les URL signées du bucket privé
-    // expirent et les data: URI sont supprimées par le sanitiseur HTML.
-    // L'API mail télécharge la photo du profil authentifié et joint l'image en inline.
-    const signature = refreshedPhotoUrl
-      ? generatedSignature.replace(/src=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["']/gi, 'src="' + escapeHtml(refreshedPhotoUrl) + '"')
-      : generatedSignature.replace(/<td[^>]*>\s*<img[^>]*alt=["'][^"']*["'][^>]*>\s*<\/td>/gi, "");
+    // La signature des messages ne contient jamais la photo de profil.
+    const signature = generatedSignature.replace(/<img[^>]+(?:photos-profils|agricapital-profile-photo)[^>]*>/gi, "");
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
@@ -868,10 +862,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setBodyHtml(editor.innerHTML);
   };
   const selectDraft = async (draft: any) => {
-    let freshPhotoUrl = signaturePhotoUrl;
-    if (String(draft.html_body || "").includes("photos-profils") || String(draft.html_body || "").includes("cid:agricapital-profile-photo")) {
-      try { freshPhotoUrl = await refreshSignaturePhotoUrl(); } catch { freshPhotoUrl = ""; }
-    }
     setScheduledId(null);
     setDraftId(draft.localOnly ? null : draft.id);
     setLocalDraftId(draft.localOnly ? draft.id : null);
@@ -879,10 +869,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setTo((draft.to_addresses || []).join(", ")); setCc((draft.cc_addresses || []).join(", "));
     setBcc((draft.bcc_addresses || []).join(", ")); setSubject(draft.subject || "");
     const savedHtml = String(draft.html_body || "");
-    const editorHtml = freshPhotoUrl ? savedHtml.replace(/src=(["'])(?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)\1/gi, 'src="' + freshPhotoUrl + '"') : savedHtml.replace(/<td[^>]*>\s*<img[^>]*alt=["'][^"']*["'][^>]*>\s*<\/td>/gi, "");
+    const editorHtml = savedHtml.replace(/<img[^>]+(?:photos-profils|agricapital-profile-photo)[^>]*>/gi, "");
     setBodyHtml(editorHtml);
     setAttachments(Array.isArray(draft.localFiles) ? draft.localFiles : []);
-    setStoredAttachments(draft.attachments || []);
+    setStoredAttachments((draft.attachments || []).filter((item: any) => !/photo[-_ ]?(profil|profile)|agricapital-profile-photo/i.test(String(item.filename || item.cid || ""))));
     setComposeOpen(true);
   };
   const cancelScheduled = async (id: string) => {
