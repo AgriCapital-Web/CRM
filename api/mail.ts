@@ -192,7 +192,8 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
         if (uploadError) throw new Error("Impossible de préparer le fichier « " + item.filename + " » pour son accès sécurisé.");
       }
       if (!storagePath) throw new Error("Le fichier « " + item.filename + " » ne possède plus de contenu accessible.");
-      const shareUrl = item.shareUrl || await createPermanentAttachmentShare(client, userId, mailboxId, { storagePath, filename: item.filename, contentType: item.contentType, size: item.size });
+      const permanentPath = storagePath as string;
+      const shareUrl = item.shareUrl || await createPermanentAttachmentShare(client, userId, mailboxId, { storagePath: permanentPath, filename: item.filename, contentType: item.contentType, size: item.size });
       prepared.push({ filename: item.filename, contentType: item.contentType, size: item.size, storagePath, shareUrl });
       continue;
     }
@@ -541,22 +542,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const recipients = emails(body.to);
       if (!recipients.length) return res.status(400).json({ error: "Ajoutez au moins une adresse e-mail valide." });
       const item = await imap.fetchOne(uid, { uid: true, envelope: true, internalDate: true, source: true }, { uid: true });
-      if (!item?.source) return res.status(404).json({ error: "Ce message n’est plus disponible." });
+      if (item === false || !item || !item.source) return res.status(404).json({ error: "Ce message n’est plus disponible." });
       const parsed = await simpleParser(item.source);
-      const parsedToAddresses = Array.isArray(parsed.to?.value) ? parsed.to.value.map((entry: any) => String(entry.address || "").trim()).filter(Boolean) : emails(addressText(parsed.to));
-      const parsedCcAddresses = Array.isArray(parsed.cc?.value) ? parsed.cc.value.map((entry: any) => String(entry.address || "").trim()).filter(Boolean) : emails(addressText(parsed.cc));
-      const parsedToText = parsed.to?.text || parsedToAddresses.join(", ");
-      const parsedCcText = parsed.cc?.text || parsedCcAddresses.join(", ");
+      const addressGroups = (value: any): any[] => Array.isArray(value) ? value : value ? [value] : [];
+      const parsedToGroups = addressGroups(parsed.to);
+      const parsedCcGroups = addressGroups(parsed.cc);
+      const parsedFromGroups = addressGroups(parsed.from);
+      const parsedToEntries = parsedToGroups.flatMap((group: any) => Array.isArray(group.value) ? group.value : []);
+      const parsedCcEntries = parsedCcGroups.flatMap((group: any) => Array.isArray(group.value) ? group.value : []);
+      const parsedToAddresses = parsedToEntries.map((entry: any) => String(entry.address || "").trim()).filter(Boolean);
+      const parsedCcAddresses = parsedCcEntries.map((entry: any) => String(entry.address || "").trim()).filter(Boolean);
+      const parsedToText = parsedToGroups.map((group: any) => String(group.text || "")).filter(Boolean).join(", ") || parsedToAddresses.join(", ");
+      const parsedCcText = parsedCcGroups.map((group: any) => String(group.text || "")).filter(Boolean).join(", ") || parsedCcAddresses.join(", ");
       const originalTo = parsedToAddresses;
       const originalCc = parsedCcAddresses;
       const existingRecipients = new Set([...originalTo, ...originalCc]);
       const newRecipients = recipients.filter(address => !existingRecipients.has(address));
       if (!newRecipients.length) return res.status(400).json({ error: "Ces adresses figurent déjà parmi les destinataires du message." });
       const subject = String(parsed.subject || item.envelope?.subject || "(Sans objet)").slice(0, 500);
-      const originalFrom = (Array.isArray(parsed.from?.value) ? parsed.from.value.map((entry: any) => entry.name ? entry.name + " <" + entry.address + ">" : entry.address).join(", ") : "") || addressText(item.envelope?.from) || "Expéditeur inconnu";
+      const originalFrom = parsedFromGroups.map((group: any) => String(group.text || (Array.isArray(group.value) ? group.value.map((entry: any) => entry.name ? entry.name + " <" + entry.address + ">" : entry.address).join(", ") : ""))).filter(Boolean).join(", ") || addressText(item.envelope?.from) || "Expéditeur inconnu";
       const originalDate = parsed.date || item.internalDate || null;
       const originalHtml = sanitize(parsed.html || parsed.textAsHtml || "<pre>" + escapeMailText(String(parsed.text || "")) + "</pre>");
-      const headerBlock = '<div style="margin:0 0 18px;padding:12px 14px;border-left:3px solid #16834b;background:#f5f8f6"><p style="margin:0 0 8px;font-weight:600;color:#174d31">Message partagé par ' + escapeMailText(mailbox.display_name || mailbox.email_address) + '</p><p style="margin:3px 0"><strong>De :</strong> ' + escapeMailText(originalFrom) + '</p><p style="margin:3px 0"><strong>Date :</strong> ' + escapeMailText(originalDate ? new Date(String(originalDate)).toLocaleString("fr-FR") : "—") + '</p><p style="margin:3px 0"><strong>À :</strong> ' + escapeMailText(parsedToText || "—") + '</p>' + (parsed.cc ? '<p style="margin:3px 0"><strong>Cc :</strong> ' + escapeMailText(parsedCcText) + '</p>' : "") + '</div><hr style="border:0;border-top:1px solid #dce5df;margin:16px 0"/>';
+      const headerBlock = '<div style="margin:0 0 18px;padding:12px 14px;border-left:3px solid #16834b;background:#f5f8f6"><p style="margin:0 0 8px;font-weight:600;color:#174d31">Message partagé par ' + escapeMailText(mailbox.display_name || mailbox.email_address) + '</p><p style="margin:3px 0"><strong>De :</strong> ' + escapeMailText(originalFrom) + '</p><p style="margin:3px 0"><strong>Date :</strong> ' + escapeMailText(originalDate ? new Date(String(originalDate)).toLocaleString("fr-FR") : "—") + '</p><p style="margin:3px 0"><strong>À :</strong> ' + escapeMailText(parsedToText || "—") + '</p>' + (parsedCcText ? '<p style="margin:3px 0"><strong>Cc :</strong> ' + escapeMailText(parsedCcText) + '</p>' : "") + '</div><hr style="border:0;border-top:1px solid #dce5df;margin:16px 0"/>';
       const html = sanitize(headerBlock + originalHtml);
       const textBody = "Message partagé par " + (mailbox.display_name || mailbox.email_address) + "\nDe : " + originalFrom + "\nDate : " + (originalDate ? new Date(String(originalDate)).toLocaleString("fr-FR") : "—") + "\nÀ : " + (parsedToText || "—") + "\nCc : " + (parsedCcText || "—") + "\n\n------------------------------\n\n" + String(parsed.text || "").slice(0, 100000);
       const attachmentInputs: AttachmentInput[] = [];
