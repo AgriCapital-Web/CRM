@@ -467,7 +467,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const resolved = await resolveSignaturePhoto(client, user.id, html);
       const attachments = await prepareAttachments(client, user.id, [
         ...(Array.isArray(body.attachments) ? body.attachments : []).filter((item: any) => item?.cid !== "agricapital-profile-photo"),
-        ...(resolved.attachment ? [resolved.attachment] : []),
       ], true, mailbox.id);
       const deliveredHtml = sanitize(appendAttachmentLinks(resolved.html, attachments));
       const deliveredText = appendAttachmentText(String(body.text || "").slice(0, 100000), attachments);
@@ -492,7 +491,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const resolvedSignature = await resolveSignaturePhoto(client, user.id, html);
       const attachmentInputs = await prepareAttachments(client, user.id, [
         ...(Array.isArray(body.attachments) ? body.attachments : []).filter((item: any) => item?.cid !== "agricapital-profile-photo"),
-        ...(resolvedSignature.attachment ? [resolvedSignature.attachment] : []),
       ], true, mailbox.id);
       const finalHtml = sanitize(appendAttachmentLinks(resolvedSignature.html, attachmentInputs));
       const textBody = appendAttachmentText(String(body.text || "").slice(0, 100000), attachmentInputs);
