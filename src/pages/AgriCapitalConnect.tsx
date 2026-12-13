@@ -428,7 +428,7 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     setMeetingGuestInvites(guestInvites || []);
     const { data: reminders, error } = await (supabase as any).from("workspace_reminders").select("reminder_offset_minutes").eq("meeting_id", meetingId).eq("created_by_profile_id", profileId).eq("status", "pending");
     if (error) { console.warn("Rappels de réunion indisponibles", error); setMeetingReminderOffsets([15]); setMeetingReminderUnit("minute"); setMeetingReminderQuantity("15"); }
-    else { const offsets = Array.from(new Set((reminders || []).map((row: any) => Number(row.reminder_offset_minutes)).filter((value: number) => Number.isInteger(value) && value >= 0))); setMeetingReminderOffsets(offsets); const parts = meetingReminderParts(offsets[0] ?? 15); setMeetingReminderUnit(parts.unit); setMeetingReminderQuantity(parts.amount); }
+    else { const offsets: number[] = Array.from(new Set<number>((reminders || []).map((row: any) => Number(row.reminder_offset_minutes)).filter((value: number) => Number.isInteger(value) && value >= 0))); setMeetingReminderOffsets(offsets); const parts = meetingReminderParts(offsets[0] ?? 15); setMeetingReminderUnit(parts.unit); setMeetingReminderQuantity(parts.amount); }
     setMeetingOpen(true);
   };
   const createMeeting = async () => {
