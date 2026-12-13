@@ -172,6 +172,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const baseMessage = {
           from: { name: item.display_name || "AgriCapital", address: item.email_address },
           to: item.to_addresses || [], cc: item.cc_addresses || [], bcc: item.bcc_addresses || [],
+          ...(Array.isArray(item.envelope_to_addresses) && item.envelope_to_addresses.length ? { envelope: { from: item.email_address, to: item.envelope_to_addresses } } : {}),
           subject: item.subject, html: safeHtml(item.html_body || ""), text: item.text_body || undefined,
           messageId: `<${item.id}@agricapital.ci>`,
         };
