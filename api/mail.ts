@@ -593,7 +593,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data: logRow, error: logError } = await client.from("mail_scheduled_messages").insert({
         owner_user_id: user.id, mailbox_id: mailbox.id, to_addresses: toHeader, cc_addresses: ccHeader,
         bcc_addresses: [], envelope_to_addresses: newRecipients, subject, html_body: deliveredHtml,
-        text_body: deliveredText, attachments: preparedAttachments, send_at: now, status: "processing",
+        text_body: deliveredText, attachments: preparedAttachments, send_at: now, status: "processing", processing_at: now,
       }).select("id").single();
       if (logError || !logRow?.id) throw logError || new Error("Impossible d’enregistrer le partage du message.");
       const transport = makeSmtp(mailbox, password);
