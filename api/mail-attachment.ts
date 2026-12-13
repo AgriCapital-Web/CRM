@@ -29,7 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (authError || !auth.user) return res.status(401).json({ error: "Session invalide." });
     const mailboxPrefix = `${auth.user.id}/${mailboxId}/`;
     const receivedPrefix = `${mailboxPrefix}received/`;
-    if (!path.startsWith(mailboxPrefix) || path.includes("..") || path.includes("\\\\")) return res.status(403).json({ error: "Accès refusé à cette pièce jointe." });
+    if (!path.startsWith(mailboxPrefix) || path.includes("..") || path.includes("\\")) return res.status(403).json({ error: "Accès refusé à cette pièce jointe." });
     const { data: mailbox, error: mailboxError } = await client.from("mailbox_connections").select("id")
       .eq("id", mailboxId).eq("owner_user_id", auth.user.id).maybeSingle();
     if (mailboxError) throw mailboxError;
