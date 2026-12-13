@@ -702,7 +702,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!shareTo.trim()) { toast.error("Ajoutez au moins une adresse e-mail."); return; }
     setSharing(true);
     try {
-      const result = await api("share", { mailboxId, uid: messageDetail.uid, to: shareTo }, { mailboxId });
+      const result = await api("share", { mailboxId, uid: messageDetail.uid, folder, to: shareTo }, { mailboxId, folder });
       setShareOpen(false); setShareTo("");
       await loadQueues();
       toast.success("Copie du message partagée avec " + (result.sharedWith || []).join(", ") + ".");
