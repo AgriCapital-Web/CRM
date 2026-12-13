@@ -11,7 +11,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const token = String(req.query.token || "");
   if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return res.status(404).send("Lien de fichier invalide.");
   try {
-    const headers: Record<string, string> = { Accept: req.headers.accept || "*/*" };
+    const headers: Record<string, string> = { Accept: String(req.headers.accept || "*/*") };
     if (req.headers.range) headers.Range = String(req.headers.range);
     if (req.headers["if-range"]) headers["If-Range"] = String(req.headers["if-range"]);
     const upstream = await fetch(`${SHARE_ENDPOINT}?token=${encodeURIComponent(token)}`, {
