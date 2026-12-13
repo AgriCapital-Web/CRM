@@ -145,7 +145,7 @@ const prepareAttachments = async (client: any, userId: string, items: Attachment
   const normalized: Array<{ filename: string; contentType: string; size: number; storagePath?: string; content?: Buffer; cid?: string; shareUrl?: string }> = [];
   let total = 0;
   for (const item of items) {
-    const filename = String(item.filename || "").replace(/[\\r\\n]/g, "").slice(0, 180);
+    const filename = String(item.filename || "").replace(/[\r\n]/g, "").slice(0, 180);
     if (!filename) throw new Error("Une pièce jointe n’a pas de nom de fichier valide.");
     const contentType = String(item.contentType || "application/octet-stream").slice(0, 160);
     const cid = item.cid && /^[a-zA-Z0-9._-]{1,100}$/.test(item.cid) ? item.cid : undefined;
@@ -207,7 +207,7 @@ const appendAttachmentLinks = (html: string, attachments: AttachmentInput[]) => 
 const appendAttachmentText = (text: string, attachments: AttachmentInput[]) => {
   const links = attachments.filter(item => item.shareUrl && !String(text || "").includes(String(item.shareUrl)));
   if (!links.length) return text;
-  return `${text || ""}\\n\\nFICHIERS À CONSULTER\\n${links.map(item => `- ${item.filename}: ${item.shareUrl}`).join("\\n")}`;
+  return `${text || ""}\n\nFICHIERS À CONSULTER\n${links.map(item => `- ${item.filename}: ${item.shareUrl}`).join("\n")}`;
 };
 
 const sanitizeStoredAttachments = (items: any[] = [], keepLegacyContent = false) => items.map(item => {
