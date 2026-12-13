@@ -37,8 +37,27 @@ export const usePushNotifications = () => {
       void navigator.serviceWorker.ready.then(async (registration) => {
         registrationRef.current = registration;
         setServiceWorkerReady(Boolean(registration.active));
-        setPushEnabled(Boolean(await registration.pushManager.getSubscription()) && Notification.permission === 'granted');
-      }).catch(() => setPushEnabled(false));
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription && Notification.permission === "granted") {
+          // A local browser subscription is not enough: its endpoint must also
+          // exist and be active on the server. Re-sync it on every CRM launch.
+          autoEnableAttempted.current = true;
+          const { error } = await supabase.functions.invoke("push-subscriptions", {
+            body: { action: "subscribe", subscription: subscription.toJSON() },
+          });
+          if (error) {
+            console.warn("[Push] synchronisation de l'abonnement", error);
+            setPushEnabled(false);
+          } else {
+            setPushEnabled(true);
+          }
+        } else {
+          setPushEnabled(false);
+        }
+      }).catch((error) => {
+        console.warn("[Push] service worker indisponible", error);
+        setPushEnabled(false);
+      });
 
       void supabase.functions.invoke("push-subscriptions", { body: { action: "config" } })
         .then(({ data, error }) => {
@@ -116,6 +135,42 @@ export const usePushNotifications = () => {
     void enablePush();
   }, [isSupported, serviceWorkerReady, permission, pushConfig, pushEnabled, isEnabling, enablePush]);
 
+  const testNotificationSignal = useCallback(async () => {
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate([160, 70, 160]);
+      }
+    } catch { /* La vibration dépend du navigateur et des réglages de l'appareil. */ }
+    try {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) throw new Error("Audio non pris en charge par ce navigateur.");
+      const audio = new AudioContextClass();
+      if (audio.state === "suspended") await audio.resume();
+      if (audio.state !== "running") throw new Error("Le son est bloqué par le navigateur. Touchez à nouveau pour autoriser l'audio.");
+      const playTone = (frequency: number, offset: number, duration: number) => {
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, audio.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + offset + duration);
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+        oscillator.start(audio.currentTime + offset);
+        oscillator.stop(audio.currentTime + offset + duration + 0.02);
+      };
+      playTone(880, 0.02, 0.16);
+      playTone(660, 0.24, 0.18);
+      window.setTimeout(() => { void audio.close().catch(() => undefined); }, 900);
+      toast({ title: "Test sonore lancé", description: "Vous devez entendre deux bips et sentir deux vibrations si l'appareil les autorise." });
+      return true;
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Test sonore impossible", description: error?.message || "Vérifiez les réglages audio de l'appareil." });
+      return false;
+    }
+  }, [toast]);
+
   const disablePush = useCallback(async () => {
     try { const registration = await navigator.serviceWorker.ready; const subscription = await registration.pushManager.getSubscription(); if (subscription) { await supabase.functions.invoke("push-subscriptions", { body: { action: "unsubscribe", endpoint: subscription.endpoint } }); await subscription.unsubscribe(); } setPushEnabled(false); toast({ title: "Notifications désactivées" }); return true; }
     catch (error: any) { toast({ variant: "destructive", title: "Désactivation impossible", description: error?.message || "Réessayez." }); return false; }
@@ -136,6 +191,8 @@ export const usePushNotifications = () => {
         icon: payload.icon || '/logo-agricapital.png',
         badge: payload.badge || '/icons/icon-96x96.png',
         tag: payload.tag,
+        silent: false,
+        vibrate: [120, 60, 120],
         data: payload.data
       } as NotificationOptions);
     } catch (error) {
@@ -187,6 +244,7 @@ export const usePushNotifications = () => {
     disablePush,
     requestPermission,
     showNotification,
+    testNotificationSignal,
     notifyPaymentSuccess,
     notifyPaymentFailed,
     notifyArrears

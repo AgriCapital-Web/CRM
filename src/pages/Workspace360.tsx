@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { formatUserShortName } from "@/lib/utils";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -72,27 +73,67 @@ const normalizeRoleCode = (value: unknown) => String(value || "").trim().toLower
 const roleAbbreviation = (code: string) => ROLE_ABBREVIATIONS[code] || code.split("_").map(part => part[0] || "").join("").toUpperCase().slice(0, 5);
 
 function OrganizationCard({ code, member }: { code: string; member: Row }) {
-  const photoUrl = useSignedUrl("photos-profils", member.employee_photo_url || member.photo_url || null);
-  const gender = String(member.employee_gender || member.genre || "").trim().toLowerCase();
-  const genderSymbol = /^(f|femme|féminin|feminin|female)$/.test(gender)
-    ? "♀"
-    : /^(m|homme|masculin|male)$/.test(gender)
-      ? "♂"
-      : null;
+  const photoPath = member.employee_photo_url || member.photo_url || null;
+  const photoBucket = photoPath?.startsWith("pending/") ? "account-request-photos" : "photos-profils";
+  const photoUrl = useSignedUrl(photoBucket, photoPath);
   const name = member.employee_name || member.nom_complet || "Collaborateur";
-  const role = String(member.employee_role || member.poste || code.replace(/_/g, " "));
-  return <details className="group relative z-10 flex h-10 w-10 shrink-0 list-none sm:h-11 sm:w-11">
-    <summary aria-label={`Afficher la fiche de ${name}`} title="Afficher les détails" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border-2 border-background bg-card shadow-sm ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-11 sm:w-11 [&::-webkit-details-marker]:hidden">
-      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-muted">
-        {photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : genderSymbol ? <span className="text-lg font-semibold text-muted-foreground" aria-hidden="true">{genderSymbol}</span> : <UserRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
-      </span>
-    </summary>
-    <div className="absolute left-1/2 top-full z-50 mt-2 w-48 -translate-x-1/2 rounded-xl border bg-popover p-3 text-center shadow-xl">
-      <p className="text-sm font-semibold">{name}</p>
-      <p className="mt-1 text-xs capitalize text-muted-foreground">{role}</p>
-      <p className="mt-2 text-[10px] text-muted-foreground">Touchez pour fermer</p>
-    </div>
-  </details>;
+  const role = String(member.role_name || member.employee_role || member.poste || code.replace(/_/g, " "));
+  const email = String(member.employee_email || member.email || "").trim();
+  const phone = String(member.employee_phone || member.telephone || "").trim();
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase();
+  const [tooltip, setTooltip] = useState<{ top: number; left: number } | null>(null);
+  const [pinned, setPinned] = useState(false);
+
+  const showTooltip = (target: HTMLButtonElement) => {
+    const rect = target.getBoundingClientRect();
+    const width = 264;
+    const height = 224;
+    const top = rect.bottom + height + 12 <= window.innerHeight
+      ? rect.bottom + 10
+      : Math.max(8, rect.top - height - 10);
+    const left = Math.min(
+      Math.max(8, rect.left + rect.width / 2 - width / 2),
+      Math.max(8, window.innerWidth - width - 8),
+    );
+    setTooltip({ top, left });
+  };
+
+  return <>
+    <button type="button"
+      aria-label={`Afficher la fiche de ${name}`}
+      title={`${name} — ${role}`}
+      onMouseEnter={(event) => showTooltip(event.currentTarget)}
+      onMouseLeave={() => { if (!pinned) setTooltip(null); }}
+      onClick={(event) => {
+        if (!window.matchMedia("(hover: none)").matches) return;
+        if (pinned) { setPinned(false); setTooltip(null); }
+        else { setPinned(true); showTooltip(event.currentTarget); }
+      }}
+      className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-background bg-card shadow-sm ring-1 ring-border outline-none transition-transform hover:scale-105 hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary">
+      {photoUrl
+        ? <img src={photoUrl} alt={name} className="h-full w-full object-cover" />
+        : <span className="flex h-full w-full items-center justify-center bg-muted text-xs font-semibold text-muted-foreground">{initials || <UserRound className="h-4 w-4" />}</span>}
+    </button>
+    {tooltip && createPortal(
+      <div role="tooltip" className="pointer-events-none fixed z-[10000] w-64 rounded-xl border bg-popover p-3 shadow-2xl" style={{ top: tooltip.top, left: tooltip.left }}>
+        <div className="flex items-center gap-3">
+          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border bg-muted">
+            {photoUrl ? <img src={photoUrl} alt={name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-semibold text-muted-foreground">{initials}</span>}
+          </div>
+          <div className="min-w-0 text-left">
+            <p className="break-words text-sm font-semibold">{name}</p>
+            <p className="mt-1 break-words text-xs text-muted-foreground">{role}</p>
+          </div>
+        </div>
+        <div className="mt-3 space-y-1 border-t pt-2 text-left text-xs">
+          {email && <p className="break-all"><span className="font-medium">E-mail :</span> {email}</p>}
+          {phone && <p><span className="font-medium">Téléphone :</span> {phone}</p>}
+          {!email && !phone && <p className="text-muted-foreground">Coordonnées non renseignées.</p>}
+        </div>
+      </div>,
+      document.body,
+    )}
+  </>;
 }
 
 function VacantCard({ code }: { code: string }) {
@@ -161,7 +202,7 @@ function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
       {children.length > 0 && <div className="flex w-full min-w-0 flex-col items-center">
         <div className="h-4 w-px bg-border" />
         {children.length > 1 && <div className="h-px w-full bg-border" />}
-        <div className="grid w-full min-w-0 grid-cols-2 items-start justify-items-center gap-x-1 gap-y-2 sm:grid-cols-3 sm:gap-x-2 lg:grid-cols-4">
+        <div className="grid w-full min-w-0 grid-cols-3 items-start justify-items-center gap-x-2 gap-y-3 sm:grid-cols-4 sm:gap-x-3 lg:grid-cols-5">
           {children.map(child => <div key={child} className="flex w-full min-w-0 flex-col items-center">
             <div className="h-3 w-px bg-border" />
             {renderRole(child, nextAncestors)}
@@ -171,8 +212,8 @@ function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
     </div>;
   };
 
-  return <div className="w-full min-w-0 overflow-x-hidden py-2">
-    <div className="mx-auto flex w-full min-w-0 justify-center">
+  return <div className="w-full min-w-0 overflow-x-auto overflow-y-visible overscroll-x-contain touch-pan-x py-2 [scrollbar-width:thin]">
+    <div className="mx-auto flex w-max min-w-[1080px] justify-center px-4">
       {renderRole("pdg", new Set())}
     </div>
   </div>;
@@ -237,7 +278,7 @@ export default function Workspace360({ embedded = false }: { embedded?: boolean 
       (supabase as any).from("workspace_tasks").select("*").order("due_at",{ascending:true}).limit(200),
       (supabase as any).from("workspace_job_descriptions").select("*").order("updated_at",{ascending:false}).limit(200),
       (supabase as any).from("workspace_job_assignments").select("*,workspace_job_descriptions(*)").eq("profile_id",pid).is("effective_to",null),
-      (supabase as any).from("v_workspace_organization_chart").select("*").order("role_level",{ascending:true}).order("employee_name",{ascending:true}).limit(500),
+      (supabase as any).from("v_workspace_organization_chart_with_contacts").select("*").order("role_level",{ascending:true}).order("employee_name",{ascending:true}).limit(500),
       canManageHR ? (supabase as any).from("profiles").select("id,nom_complet,email,equipe_id").eq("actif",true).order("nom_complet") : Promise.resolve({data:[]}),
       canManageHR ? (supabase as any).from("profiles").select("id,poste,departement,relation_rh,type_compte").eq("actif",true).eq("type_compte","interne") : Promise.resolve({data:[]}),
       (supabase as any).from("internal_meetings").select("id,title,description,agenda,starts_at,ends_at,status,provider,provider_room_id,join_url,created_by_profile_id").order("starts_at",{ascending:true}).limit(200)

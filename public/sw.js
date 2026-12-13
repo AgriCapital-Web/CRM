@@ -93,7 +93,7 @@ self.addEventListener("push", (event) => {
     catch { payload = { body: event.data?.text?.() || "" }; }
     const openClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const id = payload.notificationId || payload.id || payload.tag || "general";
-    const isIncomingCall = Boolean(payload.data?.call_room_id) || payload.type === "internal_call_incoming";
+    const isIncomingCall = Boolean(payload.data?.call_room_id) || payload.type === "internal_call_incoming" || payload.data?.type === "internal_call_incoming";
     // A foreground tab may miss its Realtime event. Keep the native call alert
     // as a fallback; ordinary notifications remain suppressed while the app is visible.
     if (!isIncomingCall && openClients.some((client) => client.visibilityState === "visible")) return;

@@ -45,15 +45,15 @@ const reminderParts = (offset: number | null) => {
 const PRIORITIES: [string, string][] = [["low","Basse"],["normal","Normale"],["high","Haute"],["urgent","Urgente"]];
 
 const KIND_STYLE: Record<Kind, string> = {
-  event: "border-primary bg-primary/10 text-foreground",
-  meeting: "border-accent bg-accent/20 text-foreground",
-  task: "border-secondary-foreground/60 bg-secondary text-secondary-foreground",
-  availability: "border-muted-foreground bg-muted text-muted-foreground",
-  payment: "border-destructive bg-destructive/10 text-foreground",
+  event: "border-blue-500 bg-blue-500/10 text-foreground",
+  meeting: "border-orange-500 bg-orange-500/10 text-foreground",
+  task: "border-violet-500 bg-violet-500/10 text-foreground",
+  availability: "border-slate-500 bg-slate-500/10 text-foreground",
+  payment: "border-red-600 bg-red-600/10 text-foreground",
 };
-const KIND_DOT: Record<Kind, string> = { event: "bg-primary", meeting: "bg-accent", task: "bg-secondary-foreground/60", availability: "bg-muted-foreground", payment: "bg-destructive" };
+const KIND_DOT: Record<Kind, string> = { event: "bg-blue-500", meeting: "bg-orange-500", task: "bg-violet-500", availability: "bg-slate-500", payment: "bg-red-600" };
 const KIND_LABEL: Record<Kind, string> = { event: "Événement", meeting: "Réunion", task: "Tâche", availability: "Disponibilité", payment: "Échéance de paiement" };
-const AGENDA_LEGEND = [{label:"Événement",color:"bg-primary"},{label:"Rendez-vous",color:"bg-cyan-500"},{label:"Réunion",color:"bg-accent"},{label:"Tâche",color:"bg-secondary-foreground/60"},{label:"Disponibilité",color:"bg-muted-foreground"},{label:"Échéance",color:"bg-destructive"}];
+const AGENDA_LEGEND = [{label:"Événement",color:"bg-blue-500"},{label:"Rendez-vous",color:"bg-cyan-500"},{label:"Réunion",color:"bg-orange-500"},{label:"Tâche",color:"bg-violet-500"},{label:"Disponibilité",color:"bg-slate-500"},{label:"Échéance",color:"bg-red-600"}];
 const styleForItem = (item: Item) => item.kind === "event" && item.subtype === "appointment"
   ? "border-cyan-500 bg-cyan-500/10 text-foreground"
   : item.kind === "event" && item.subtype === "meeting" ? KIND_STYLE.meeting : KIND_STYLE[item.kind];
@@ -499,15 +499,11 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           <button type="button" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
              className={`mb-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[8px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
-          <div className="flex min-w-0 flex-col gap-px px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
-            {list.slice(0, 2).map(item => <button key={item.id} type="button" onClick={event => { event.stopPropagation(); setSelected(item); }} title={item.title} className={`flex h-2 min-w-0 items-center gap-0.5 overflow-hidden rounded-[2px] border-l-2 px-0.5 text-left text-[6px] font-medium leading-[7px] ${styleForItem(item)}`}>
-              <span className="min-w-0 flex-1 truncate">{item.title}</span>
-            </button>)}
-            {list.length > 0 && <div className="flex h-[3px] min-w-0 w-full items-center gap-1 overflow-hidden" aria-hidden="true">{[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].map(item => <span key={item.kind + ":" + item.subtype} title={labelForItem(item)} className={`h-[3px] w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}</div>}
-            {list.length > 2 && <button type="button" onClick={event => { event.stopPropagation(); setCursor(d); setView("day"); }} className="truncate text-left text-[6px] font-semibold leading-[7px] text-primary">+{list.length - 2} autres</button>}
+          <div className="flex min-h-[10px] min-w-0 flex-wrap items-center justify-center gap-[2px] px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
+            {[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].map(item => <span key={item.kind + ":" + item.subtype} title={labelForItem(item)} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}
           </div>
           <div className="hidden space-y-px overflow-hidden sm:block">
-            {list.length > 0 && <div className="flex h-1.5 items-center gap-0.5 overflow-hidden px-0.5" aria-label={list.map(item => labelForItem(item)).join(", ")}>{[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].map(item => <span key={item.kind + ":" + item.subtype} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} title={labelForItem(item)} />)}</div>}
+            {list.length > 0 && <div className="flex min-h-[8px] items-center gap-[2px] overflow-hidden px-0.5" aria-label={list.map(item => labelForItem(item)).join(", ")}>{[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].map(item => <span key={item.kind + ":" + item.subtype} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} title={labelForItem(item)} />)}</div>}
             {list.slice(0, 2).map(i => <Chip key={i.id} it={i} compact />)}
             {list.length > 2 && <button type="button" className="block max-w-full truncate text-[8px] font-medium leading-tight text-primary sm:text-[9px]" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}>+{list.length - 2} autres</button>}
           </div>
@@ -534,8 +530,9 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
             {Array.from({ length: total }, (_, i) => {
               const d = new Date(month.getFullYear(), month.getMonth(), i+1); const list = itemsOn(d);
               return <button key={i} type="button" title={list.map(x => x.title).join(" · ")} onClick={() => { setCursor(d); setView("day"); }}
-                className={`relative flex h-7 items-center justify-center rounded-full hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground" : list.length ? "font-semibold text-primary" : ""}`}>
-                {i+1}{list.length > 0 && <span className="absolute bottom-0.5 flex gap-0.5">{[...new Map(list.map(item => [item.kind+":"+item.subtype,item])).values()].map(item => <span key={item.kind+":"+item.subtype} className={`h-1.5 w-1.5 rounded-full ${dotForItem(item)}`} />)}</span>}
+                className={`flex h-9 min-w-0 flex-col items-center justify-center rounded-full hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground" : list.length ? "font-semibold text-primary" : ""}`}>
+                <span>{i+1}</span>
+                <span className="mt-0.5 flex min-h-[10px] max-w-full flex-wrap items-center justify-center gap-[2px]">{[...new Map(list.map(item => [item.kind+":"+item.subtype,item])).values()].map(item => <span key={item.kind+":"+item.subtype} title={labelForItem(item)} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}</span>
               </button>;
             })}
           </div>
