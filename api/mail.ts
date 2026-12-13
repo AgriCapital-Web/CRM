@@ -425,7 +425,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (action === "retry") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const { data: original, error: originalError } = await client.from("mail_scheduled_messages")
-        .select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,status")
+        .select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,envelope_to_addresses,subject,html_body,text_body,attachments,status")
         .eq("id", String(body.id || "")).eq("owner_user_id", user.id).in("status", ["sent", "failed"]).maybeSingle();
       if (originalError) throw originalError;
       if (!original) return res.status(404).json({ error: "Ce message n’est plus disponible pour une relance." });
@@ -438,7 +438,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const retryText = appendAttachmentText(String(original.text_body || ""), attachments);
       const { data: retry, error } = await client.from("mail_scheduled_messages").insert({
         owner_user_id: user.id, mailbox_id: original.mailbox_id, to_addresses: original.to_addresses,
-        cc_addresses: original.cc_addresses, bcc_addresses: original.bcc_addresses, subject: original.subject,
+        cc_addresses: original.cc_addresses, bcc_addresses: original.bcc_addresses, envelope_to_addresses: original.envelope_to_addresses || null, subject: original.subject,
         html_body: retryHtml, text_body: retryText, attachments,
         send_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(), status: "scheduled", retry_of: original.id,
       }).select("id,send_at,status").single();
