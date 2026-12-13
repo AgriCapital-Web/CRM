@@ -597,7 +597,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           smtp_response: String(info.response || "Accepté par le serveur SMTP").slice(0, 1000),
           updated_at: new Date().toISOString(),
         }).eq("id", logRow.id).eq("owner_user_id", user.id);
-        if (finishError) throw finishError;
+        if (finishError) { console.error("[mail-share-log]", finishError); return res.status(200).json({ ok: true, sharedWith: newRecipients, subject, trackingWarning: true }); }
         return res.status(200).json({ ok: true, sharedWith: newRecipients, subject });
       } catch (sendError: any) {
         await client.from("mail_scheduled_messages").update({
