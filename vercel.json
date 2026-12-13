@@ -4,6 +4,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/fichiers/:token",
+      "destination": "/api/mail-file?token=:token"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -98,6 +102,9 @@
       "maxDuration": 60
     },
     "api/mail-dispatch.ts": {
+      "maxDuration": 60
+    },
+    "api/mail-file.ts": {
       "maxDuration": 60
     }
   }
