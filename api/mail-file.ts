@@ -1,0 +1,29 @@
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+
+const SHARE_ENDPOINT = "https://rfzfsmpsuempafhkqhra.supabase.co/functions/v1/mail-file-share";
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  if (req.method !== "GET" && req.method !== "HEAD") return res.status(405).json({ error: "Méthode non autorisée." });
+  const token = String(req.query.token || "");
+  if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return res.status(404).send("Lien de fichier invalide.");
+  try {
+    const upstream = await fetch(`${SHARE_ENDPOINT}?token=${encodeURIComponent(token)}`, {
+      method: req.method, headers: { Accept: req.headers.accept || "*/*" }, redirect: "error",
+      signal: AbortSignal.timeout(55_000),
+    });
+    const contentType = upstream.headers.get("content-type");
+    const disposition = upstream.headers.get("content-disposition");
+    const length = upstream.headers.get("content-length");
+    if (contentType) res.setHeader("Content-Type", contentType);
+    if (disposition) res.setHeader("Content-Disposition", disposition);
+    if (length) res.setHeader("Content-Length", length);
+    if (!upstream.ok) return res.status(upstream.status).send(req.method === "HEAD" ? "" : await upstream.text());
+    return res.status(200).send(req.method === "HEAD" ? "" : Buffer.from(await upstream.arrayBuffer()));
+  } catch (error: any) {
+    console.error("[api/mail-file]", String(error?.message || error).slice(0, 250));
+    return res.status(502).send("Le fichier ne peut pas être ouvert pour le moment.");
+  }
+}
