@@ -965,11 +965,13 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const deleteMessage = async () => {
     if (!canManageFolders) { toast.error("Vous ne disposez pas de la permission de gérer les dossiers."); return; }
     if (!selectedUid) return;
+    const inTrash = folders.some(entry => entry.path === folder && folderLabel(entry) === "Corbeille");
+    if (inTrash && !window.confirm("Supprimer définitivement ce message ? Cette action est irréversible.")) return;
     try {
       await api("delete", undefined, { mailboxId, folder, uid: String(selectedUid) });
       setMessageDetail(null); setSelectedUid(null);
       await Promise.all([loadInbox(), loadFolders()]);
-      toast.success(folder === "INBOX" ? "Message déplacé dans la corbeille." : "Message supprimé.");
+      toast.success(inTrash ? "Message supprimé définitivement." : "Message déplacé dans la corbeille.");
     } catch (error: any) { toast.error(error.message); }
   };
   const moveMessage = async (destination: string) => {
