@@ -104,6 +104,9 @@
     "api/mail-dispatch.ts": {
       "maxDuration": 60
     },
+    "api/mail-attachment.ts": {
+      "maxDuration": 60
+    },
     "api/mail-file.ts": {
       "maxDuration": 60
     }
