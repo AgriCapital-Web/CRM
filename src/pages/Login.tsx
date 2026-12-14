@@ -47,7 +47,7 @@ const Login = () => {
   return (
     <div className="login-page flex min-h-[100dvh] w-full min-w-0 flex-col overflow-x-clip lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
       {/* Panneau gauche - Branding (caché sur mobile, visible sur desktop) */}
-      <div className="login-brand-panel relative hidden min-h-0 min-w-0 flex-col items-center justify-center overflow-hidden bg-primary px-[clamp(1rem,2.5vw,3rem)] py-[clamp(1.5rem,5vh,3rem)] text-white lg:flex">
+      <div className="login-brand-panel relative hidden min-h-[100dvh] min-w-0 flex-col items-center justify-between overflow-hidden bg-primary px-[clamp(1rem,2.5vw,3rem)] pt-[clamp(1.5rem,5vh,3rem)] pb-[clamp(1.25rem,3vh,2rem)] text-white lg:flex">
         {/* Pattern décoratif */}
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-20 left-20 w-40 h-40 rounded-full border-2 border-white/30" />
@@ -55,7 +55,7 @@ const Login = () => {
           <div className="absolute top-1/2 left-1/3 w-20 h-20 rounded-full bg-white/5" />
         </div>
         
-        <div className="relative z-10 flex w-full min-w-0 max-w-full flex-col items-center px-2 text-center">
+        <div className="relative z-10 flex w-full min-w-0 max-w-full flex-1 flex-col items-center justify-center px-2 text-center">
           <img
             src={logoAgriCapital}
             alt="Logo officiel AgriCapital 360"
@@ -63,11 +63,14 @@ const Login = () => {
             className="mx-auto mb-[clamp(1rem,3vh,2rem)] block h-auto w-[min(88vw,34rem)] max-w-full max-h-[55svh] rounded-lg bg-white p-2 object-contain shadow-2xl"
           />
         </div>
+        <p className="relative z-10 mt-6 w-full shrink-0 text-center text-xs font-normal italic text-white/80">
+          Investir la terre. Cultiver l'avenir. – V {APP_BUILD_VERSION}
+        </p>
       </div>
 
 
       {/* Panneau droit - Formulaire de connexion */}
-      <div className="login-form-panel relative flex min-h-[100dvh] min-w-0 w-full flex-col items-center justify-between bg-gradient-to-b from-background via-background to-primary/5 px-[clamp(1rem,3vw,3.5rem)] py-[clamp(1.25rem,4vh,3rem)] lg:min-h-0">
+      <div className="login-form-panel relative flex min-h-[100dvh] min-w-0 w-full flex-col items-center justify-between bg-gradient-to-b from-background via-background to-primary/5 px-[clamp(1rem,3vw,3.5rem)] py-[clamp(1.25rem,4vh,3rem)] lg:min-h-[100dvh] lg:justify-center">
 {/* Logo mobile — sans cadre */}
 
         <div className="login-brand-mobile lg:hidden mb-5 w-full min-w-0 flex flex-col items-center px-1 py-2">
@@ -79,8 +82,8 @@ const Login = () => {
           
         </div>
 
-        <div className="login-form-card mx-auto flex w-full min-w-0 max-w-[min(100%,52rem)] flex-col rounded-2xl border bg-card/95 p-[clamp(1rem,2.2vw,2.5rem)] shadow-lg lg:max-w-none lg:border-0 lg:bg-transparent lg:shadow-none">
-          <div className="login-form-title mb-4 text-center lg:mb-8 lg:text-left">
+        <div className="login-form-card mx-auto flex w-full min-w-0 max-w-[min(100%,52rem)] flex-col rounded-2xl border bg-card/95 p-[clamp(1rem,2.2vw,2.5rem)] shadow-lg lg:max-w-[42rem] lg:border-0 lg:bg-transparent lg:shadow-none">
+          <div className="login-form-title mb-4 text-center lg:mb-8">
             <h2 className="text-[clamp(1.9rem,3vw,3rem)] font-bold leading-tight text-foreground">Connexion</h2>
             
           </div>
@@ -189,7 +192,7 @@ const Login = () => {
             </p>
           </div>
         </div>
-        <p className="mt-6 w-full text-center text-xs font-normal italic text-muted-foreground">
+        <p className="mt-6 w-full text-center text-xs font-normal italic text-muted-foreground lg:hidden">
           Investir la terre. Cultiver l'avenir. – V {APP_BUILD_VERSION}
         </p>
       </div>
