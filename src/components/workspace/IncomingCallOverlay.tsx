@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Phone, PhoneOff, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,55 +14,8 @@ export default function IncomingCallOverlay() {
   const [call, setCall] = useState<IncomingCall | null>(null);
   const handled = useRef(new Set<string>());
   const channelRef = useRef<any>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-
-  const playRingtone = useCallback(async () => {
-    try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioContextClass) return;
-      const ctx = audioContextRef.current || new AudioContextClass();
-      audioContextRef.current = ctx;
-      if (ctx.state === "suspended") await ctx.resume();
-      if (ctx.state !== "running") return;
-      [0, 0.42].forEach(offset => {
-        const oscillator = ctx.createOscillator();
-        const gain = ctx.createGain();
-        oscillator.type = "square";
-        oscillator.frequency.setValueAtTime(offset ? 620 : 480, ctx.currentTime + offset);
-        gain.gain.setValueAtTime(0.0001, ctx.currentTime + offset);
-        gain.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + offset + 0.04);
-        gain.gain.setValueAtTime(0.2, ctx.currentTime + offset + 0.22);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + offset + 0.34);
-        oscillator.connect(gain);
-        gain.connect(ctx.destination);
-        oscillator.start(ctx.currentTime + offset);
-        oscillator.stop(ctx.currentTime + offset + 0.36);
-      });
-    } catch { /* Le navigateur peut bloquer l'audio hors d'un geste utilisateur. */ }
-  }, []);
-
-  const ringOnce = useCallback(async () => {
-    await playRingtone();
-    try { navigator.vibrate?.([500, 180, 500, 180, 500]); } catch { /* Vibration non prise en charge. */ }
-  }, [playRingtone]);
 
   useEffect(() => {
-    // Les navigateurs mobiles bloquent l'audio tant qu'un geste utilisateur
-    // n'a pas déverrouillé le moteur audio. On le prépare au premier geste,
-    // bien avant l'arrivée d'un appel.
-    const unlockAudio = () => {
-      try {
-        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-        if (!AudioContextClass) return;
-        audioContextRef.current ||= new AudioContextClass();
-        if (audioContextRef.current.state === "suspended") void audioContextRef.current.resume().catch(() => undefined);
-      } catch { /* La notification système et la vibration restent disponibles. */ }
-    };
-    const testCallRingtone = () => { void ringOnce(); };
-    window.addEventListener("agricapital:test-call-ringtone", testCallRingtone);
-    window.addEventListener("pointerdown", unlockAudio, { passive: true });
-    window.addEventListener("touchstart", unlockAudio, { passive: true });
-    window.addEventListener("keydown", unlockAudio);
     const onCall = (event: Event) => {
       const d = (event as CustomEvent<any>).detail || {};
       if (!d.roomId || handled.current.has(d.roomId)) return;
@@ -70,8 +23,8 @@ export default function IncomingCallOverlay() {
       setCall({ roomId: d.roomId, conversationId: d.conversationId, callType: d.callType === "video" ? "video" : "audio", callerName: d.callerName || "Collaborateur" });
     };
     window.addEventListener("agricapital:incoming-call", onCall);
-    return () => { window.removeEventListener("agricapital:incoming-call", onCall); window.removeEventListener("agricapital:test-call-ringtone", testCallRingtone); window.removeEventListener("pointerdown", unlockAudio); window.removeEventListener("touchstart", unlockAudio); window.removeEventListener("keydown", unlockAudio); void audioContextRef.current?.close().catch(() => undefined); audioContextRef.current = null; };
-  }, [ringOnce]);
+    return () => window.removeEventListener("agricapital:incoming-call", onCall);
+  }, []);
 
   // Écoute les notifications ciblées du collaborateur, pas toute la table des messages.
   // Cela évite d'ouvrir un abonnement Realtime global à chaque utilisateur du CRM.
@@ -102,8 +55,6 @@ export default function IncomingCallOverlay() {
     channel.on("broadcast", { event: "signal" }, ({ payload }: any) => {
       if (payload?.kind === "cancel" || payload?.kind === "reject" || payload?.kind === "hangup") setCall(null);
     }).subscribe();
-    void ringOnce();
-    const interval = window.setInterval(() => { void ringOnce(); }, 2000);
     if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
       try { new Notification("Appel de " + call.callerName, { body: call.callType === "video" ? "Appel vidéo" : "Appel audio", tag: call.roomId, requireInteraction: true } as NotificationOptions); } catch { /* service worker push prend le relais */ }
     }
@@ -111,8 +62,8 @@ export default function IncomingCallOverlay() {
       void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profile?.id || "callee", kind: "reject" } });
       setCall(null);
     }, 90000);
-    return () => { window.clearInterval(interval); window.clearTimeout(timeout); navigator.vibrate?.(0);  void supabase.removeChannel(channel); channelRef.current = null; };
-  }, [call, ringOnce]);
+    return () => { window.clearTimeout(timeout); void supabase.removeChannel(channel); channelRef.current = null; };
+  }, [call, profile?.id]);
 
   if (!call) return null;
   const initials = call.callerName.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();

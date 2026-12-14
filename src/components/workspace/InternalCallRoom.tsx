@@ -197,52 +197,6 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     };
   }, [roomId, profileId, retryKey, isCaller, isGuestCaller, incomingCallInitially, autoAccept, callType, peerLabel]);
 
-  useEffect(() => {
-    if (!incomingCall) return;
-    let context: AudioContext | null = null;
-    const beep = () => {
-      try {
-        context ||= new AudioContext();
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        oscillator.frequency.value = Math.floor(Date.now() / 500) % 2 === 0 ? 440 : 480;
-        gain.gain.value = 0.08;
-        oscillator.connect(gain); gain.connect(context.destination);
-        oscillator.start(); oscillator.stop(context.currentTime + 0.22);
-      } catch { /* La sonnerie reste visible si l’audio est bloqué. */ }
-    };
-    beep();
-    if (context?.state === "suspended") void context.resume().catch(() => undefined);
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        beep();
-        if (context?.state === "suspended") void context.resume().catch(() => undefined);
-      }
-    }, 500);
-    const timeout = window.setTimeout(() => {
-      setIncomingCall(false);
-      setStatus("L’appel entrant a expiré sans réponse.");
-      void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "reject" } });
-    }, 45000);
-    return () => { window.clearInterval(interval); window.clearTimeout(timeout); void context?.close().catch(() => undefined); };
-  }, [incomingCall]);
-
-  useEffect(() => {
-    if (!outgoingRinging) return;
-    let context: AudioContext | null = null;
-    const tone = () => {
-      try {
-        context ||= new AudioContext();
-        const o = context.createOscillator(); const g = context.createGain();
-        o.frequency.value = 425; g.gain.value = 0.05; o.connect(g); g.connect(context.destination);
-        o.start(); o.stop(context.currentTime + 1.2);
-      } catch { /* tonalité facultative */ }
-    };
-    tone();
-    const interval = window.setInterval(tone, 3000);
-    return () => { window.clearInterval(interval); void context?.close().catch(() => undefined); };
-  }, [outgoingRinging]);
-
   const acceptIncoming = async () => {
     try {
       let stream: MediaStream;

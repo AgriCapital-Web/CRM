@@ -337,6 +337,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [sentMessages, setSentMessages] = useState<any[]>([]);
   const [failedMessages, setFailedMessages] = useState<any[]>([]);
   const [sentDetail, setSentDetail] = useState<any | null>(null);
+  const [attachmentViewer, setAttachmentViewer] = useState<{ items: MailAttachment[]; index: number } | null>(null);
+  const [attachmentViewerUrl, setAttachmentViewerUrl] = useState<string | null>(null);
+  const [attachmentViewerLoading, setAttachmentViewerLoading] = useState(false);
+  const [attachmentViewerError, setAttachmentViewerError] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareTo, setShareTo] = useState("");
   const [sharing, setSharing] = useState(false);
@@ -921,25 +925,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!response.ok) throw new Error("Fichier indisponible ou accès refusé.");
     return response.blob();
   };
-  const openAttachment = async (attachment: MailAttachment) => {
-    if (attachment.shareUrl) { window.open(attachment.shareUrl, "_blank", "noopener,noreferrer"); return; }
-    const inlineType = /^(application\/pdf|image\/(png|jpeg|gif|webp|avif|bmp)|audio\/(mpeg|mp3|wav|ogg|aac)|video\/(mp4|webm|ogg)|text\/plain)(\s*;|$)/i.test(attachment.contentType || "");
-    if (!inlineType) { await downloadAttachment(attachment); return; }
-    const popup = window.open("about:blank", "_blank");
-    if (!popup) { toast.error("Autorisez l’ouverture d’un nouvel onglet pour consulter ce fichier."); return; }
-    popup.document.title = attachment.filename || "Ouverture du fichier";
-    popup.document.body.textContent = "Préparation du fichier…";
-    try {
-      const blob = attachment.downloadUrl
-        ? await fetchAttachmentBlob(attachment)
-        : attachment.contentBase64
-          ? new Blob([Uint8Array.from(atob(attachment.contentBase64), character => character.charCodeAt(0))], { type: attachment.contentType || "application/octet-stream" })
-          : null;
-      if (!blob) throw new Error("Fichier indisponible.");
-      const url = URL.createObjectURL(blob);
-      popup.location.replace(url);
-      window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
-    } catch (error: any) { popup.document.body.textContent = "Impossible d’ouvrir ce fichier. Vous pouvez réessayer ou le télécharger."; toast.error(error.message || "Ouverture impossible."); }
+  const openAttachment = (attachment: MailAttachment, items: MailAttachment[] = [attachment]) => {
+    const visibleItems = items.filter(item => !item.cid);
+    const index = Math.max(0, visibleItems.findIndex(item => item === attachment || (item.filename === attachment.filename && item.size === attachment.size)));
+    setAttachmentViewer({ items: visibleItems.length ? visibleItems : [attachment], index });
   };
   const downloadAttachment = async (attachment: MailAttachment) => {
     if (attachment.shareUrl) { window.open(attachment.shareUrl, "_blank", "noopener,noreferrer"); return; }
@@ -952,6 +941,45 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (error: any) { toast.error(error.message || "Téléchargement impossible."); }
   };
+  useEffect(() => {
+    let active = true;
+    let objectUrl: string | null = null;
+    setAttachmentViewerUrl(null);
+    setAttachmentViewerError(null);
+    if (!attachmentViewer) {
+      setAttachmentViewerLoading(false);
+      return;
+    }
+    const item = attachmentViewer.items[attachmentViewer.index];
+    if (!item) return;
+    if (item.shareUrl) {
+      setAttachmentViewerUrl(item.shareUrl);
+      setAttachmentViewerLoading(false);
+      return;
+    }
+    setAttachmentViewerLoading(true);
+    void (async () => {
+      try {
+        const blob = item.downloadUrl
+          ? await fetchAttachmentBlob(item)
+          : item.contentBase64
+            ? new Blob([Uint8Array.from(atob(item.contentBase64), character => character.charCodeAt(0))], { type: item.contentType || "application/octet-stream" })
+            : null;
+        if (!blob) throw new Error("Fichier indisponible.");
+        objectUrl = URL.createObjectURL(blob);
+        if (active) setAttachmentViewerUrl(objectUrl);
+      } catch (error: any) {
+        if (active) setAttachmentViewerError(error.message || "Impossible d’ouvrir ce fichier.");
+      } finally {
+        if (active) setAttachmentViewerLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [attachmentViewer, mailboxId]);
+
   const deleteMessage = async () => {
     if (!canManageFolders) { toast.error("Vous ne disposez pas de la permission de gérer les dossiers."); return; }
     if (!selectedUid) return;
@@ -995,6 +1023,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     return String(item.name || item.path || "Dossier").split(/[./]/).filter(Boolean).slice(-1)[0].replace(/_/g, " ");
   };
 
+
+  const currentAttachment = attachmentViewer ? attachmentViewer.items[attachmentViewer.index] : null;
 
   const content = (
     <>
@@ -1088,7 +1118,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               {!detailLoading && !messageDetail.html && <div className="p-4 text-sm text-muted-foreground">{messageDetail.text || "Ce message ne contient pas de contenu affichable."}</div>}
               {messageDetail.html && <MailMessageBody title="Contenu du message" html={messageDetail.html} />}
             </div>
-            {messageDetail.attachments?.some(a => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.filter(a => !a.cid).map((a, i) => { const src = a.contentBase64 ? `data:${a.contentType};base64,${a.contentBase64}` : ""; return <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><button type="button" onClick={() => void openAttachment(a)} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-primary hover:underline" title={`Ouvrir ${a.filename}`}>{a.filename}</button><div className="flex shrink-0 items-center gap-2"><Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => void openAttachment(a)} aria-label={`Ouvrir ${a.filename}`} title="Ouvrir"><ExternalLink className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => void downloadAttachment(a)} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>{src && a.contentType.startsWith("image/") && <img src={src} alt={a.filename} className="hidden" />}</div>; })}</div></div>}
+            {messageDetail.attachments?.some(a => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.filter(a => !a.cid).map((a, i) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><button type="button" onClick={() => openAttachment(a, messageDetail.attachments)} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-primary hover:underline" title={`Ouvrir ${a.filename}`}>{a.filename}</button><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => void downloadAttachment(a)} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>)}</div></div>}
           </>}
       {sentDetail && <><Button className="self-start" size="sm" variant="outline" onClick={() => setSentDetail(null)}><MoveRight className="h-4 w-4" /><span className="hidden sm:inline">Retour à la liste</span></Button>
           {sentDetail && <>
@@ -1108,13 +1138,38 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               {sentDetail.error_message && <p className="break-words text-xs text-destructive">{sentDetail.error_message}</p>}
             </div>
             <MailMessageBody title="Contenu du message envoyé" html={sentDetail.html_body || ""} />
-            {sentDetail.attachments?.some((a: any) => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">{sentDetail.attachments.some((a: any) => !a.cid && a.shareUrl) ? "Fichiers accessibles" : "Pièces jointes"}</p><div className="grid gap-2 sm:grid-cols-2">{sentDetail.attachments.filter((a: any) => !a.cid).map((a: any, i: number) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><button type="button" onClick={() => void openAttachment(a)} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-primary hover:underline" title={`Ouvrir ${a.filename}`}>{a.filename}</button>{a.shareUrl ? <a href={a.shareUrl} target="_blank" rel="noopener noreferrer" className="text-primary" title="Ouvrir le fichier"><ExternalLink className="h-4 w-4" /></a> : <Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => void downloadAttachment(a)} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button>}</div>)}</div></div>}
+            {sentDetail.attachments?.some((a: any) => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">{sentDetail.attachments.some((a: any) => !a.cid && a.shareUrl) ? "Fichiers accessibles" : "Pièces jointes"}</p><div className="grid gap-2 sm:grid-cols-2">{sentDetail.attachments.filter((a: any) => !a.cid).map((a: any, i: number) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><button type="button" onClick={() => openAttachment(a, sentDetail.attachments)} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-primary hover:underline" title={`Ouvrir ${a.filename}`}>{a.filename}</button><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => void downloadAttachment(a)} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>)}</div></div>}
             <div className="flex justify-end"><Button size="sm" onClick={() => void retryMessage(sentDetail)}><Send className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Relancer le message</span></Button></div>
           </>}
         </>}
       </section>}
       </div>}
     </div>
+      <Dialog open={Boolean(attachmentViewer)} onOpenChange={open => { if (!open) { setAttachmentViewer(null); setAttachmentViewerUrl(null); } }}>
+        <DialogContent className="flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-5xl flex-col overflow-hidden p-3 sm:p-5">
+          <DialogHeader className="shrink-0"><DialogTitle className="truncate pr-8">{currentAttachment?.filename || "Pièce jointe"}</DialogTitle></DialogHeader>
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <div className="flex shrink-0 items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">{attachmentViewer ? attachmentViewer.index + 1 + " / " + attachmentViewer.items.length : ""}</span>
+              <div className="flex items-center gap-1">
+                <Button type="button" size="sm" variant="outline" disabled={!attachmentViewer || attachmentViewer.index <= 0} onClick={() => setAttachmentViewer(current => current ? { ...current, index: current.index - 1 } : current)}>Précédent</Button>
+                <Button type="button" size="sm" variant="outline" disabled={!attachmentViewer || attachmentViewer.index >= attachmentViewer.items.length - 1} onClick={() => setAttachmentViewer(current => current ? { ...current, index: current.index + 1 } : current)}>Suivant</Button>
+                {attachmentViewer && <Button type="button" size="sm" onClick={() => void downloadAttachment(attachmentViewer.items[attachmentViewer.index])}><Download className="mr-1.5 h-4 w-4" />Télécharger</Button>}
+              </div>
+            </div>
+            <div className="flex min-h-[45vh] flex-1 items-center justify-center overflow-auto rounded-lg border bg-muted/20">
+              {attachmentViewerLoading ? <Loader2 className="h-7 w-7 animate-spin text-primary" /> :
+                attachmentViewerError ? <p className="p-6 text-sm text-destructive">{attachmentViewerError}</p> :
+                attachmentViewerUrl && currentAttachment?.contentType?.startsWith("image/") ? <img src={attachmentViewerUrl} alt={currentAttachment?.filename || "Pièce jointe"} className="max-h-[72vh] max-w-full object-contain" /> :
+                attachmentViewerUrl && attachmentViewer?.items[attachmentViewer.index]?.contentType?.startsWith("video/") ? <video src={attachmentViewerUrl} controls className="max-h-[72vh] max-w-full" /> :
+                attachmentViewerUrl && attachmentViewer?.items[attachmentViewer.index]?.contentType?.startsWith("audio/") ? <audio src={attachmentViewerUrl} controls className="w-full max-w-xl" /> :
+                attachmentViewerUrl && (attachmentViewer?.items[attachmentViewer.index]?.contentType === "application/pdf" || attachmentViewer?.items[attachmentViewer.index]?.contentType?.startsWith("text/")) ? <iframe src={attachmentViewerUrl} title={attachmentViewer.items[attachmentViewer.index].filename} className="h-[72vh] w-full border-0" /> :
+                attachmentViewerUrl ? <div className="p-6 text-center text-sm text-muted-foreground">Aperçu non disponible pour ce format. Utilisez le téléchargement.</div> :
+                !attachmentViewerLoading && !attachmentViewerError ? <p className="p-6 text-sm text-muted-foreground">Aucun aperçu disponible.</p> : null}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={shareOpen} onOpenChange={open => { setShareOpen(open); if (!open) setShareTo(""); }}>
         <DialogContent className="w-[calc(100%-2rem)] sm:max-w-md">
           <DialogHeader><DialogTitle>Partager ce message</DialogTitle></DialogHeader>

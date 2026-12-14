@@ -9,13 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useNotifications } from "@/hooks/useNotifications";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
-import { BellRing } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 
 export const NotificationCenter = () => {
   const { notifications, unreadCount, markAsRead, markAllAsRead, openNotification } = useNotifications();
-  const { isSupported, pushEnabled, isEnabling, enablePush, testNotificationSignal } = usePushNotifications();
+  const { isSupported, pushEnabled, isEnabling, enablePush } = usePushNotifications();
 
   return (
     <Popover>
@@ -36,12 +35,7 @@ export const NotificationCenter = () => {
         <div className="flex items-center justify-between p-4 border-b">
           <div className="min-w-0">
             <h3 className="font-semibold">Notifications</h3>
-            {isSupported && !pushEnabled && <Button variant="outline" size="sm" className="mt-2 h-8 text-xs" disabled={isEnabling} onClick={() => void enablePush()}><BellRing className="mr-1.5 h-3.5 w-3.5" />{isEnabling ? "Activation…" : "Activer sur cet appareil"}</Button>}
-            {pushEnabled && <p className="mt-1 text-xs text-muted-foreground">Alertes push activées sur cet appareil</p>}
-            {isSupported && <div className="mt-2 flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => void testNotificationSignal()}>Tester bip + vibreur</Button>
-              <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => window.dispatchEvent(new Event("agricapital:test-call-ringtone"))}>Tester sonnerie d'appel</Button>
-            </div>}
+            {isSupported && !pushEnabled && <Button variant="outline" size="sm" className="mt-2 h-8 text-xs" disabled={isEnabling} onClick={() => void enablePush()}>{isEnabling ? "Activation…" : "Activer les notifications"}</Button>}
           </div>
           {unreadCount > 0 && (
             <Button 

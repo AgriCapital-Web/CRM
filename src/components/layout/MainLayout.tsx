@@ -60,6 +60,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     { icon: LandPlot, label: "Parcelles", path: "/parcelles", permission: PERMISSIONS.VIEW_PARCELLES },
     { icon: Sprout, label: "Plantations", path: "/plantations", permission: PERMISSIONS.VIEW_PLANTATIONS },
     { icon: Sprout, label: "Opérations techniques", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
+    { icon: MessageSquare, label: "Messagerie clients", path: "/messagerie", permission: "messagerie.view" as any },
     { icon: Wallet, label: can("finance.view") ? "Finance & Comptabilité" : "Paie", path: "/finance", permission: "finance.view" as any },
     
     { icon: CreditCard, label: "Paiements", path: "/paiements", permission: PERMISSIONS.VIEW_PAIEMENTS },
@@ -78,6 +79,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/agricapital-360"].includes(item.path)) },
     { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
     { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/plantations", "/terrain"].includes(item.path)) },
+    { label: "COMMUNICATION", items: visibleMenuItems.filter(item => ["/messagerie"].includes(item.path)) },
     { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/demandes-depenses", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
     { label: "ORGANISATION", items: visibleMenuItems.filter(item => ["/parametres?tab=equipes", "/support", "/synchronisation"].includes(item.path)) },
   ].filter(group => group.items.length > 0);
