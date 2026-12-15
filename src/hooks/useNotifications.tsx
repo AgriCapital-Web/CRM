@@ -194,7 +194,7 @@ export const useNotifications = () => {
     if (conversationId) {
       const params = new URLSearchParams({ module: "messages", conversation: String(conversationId) });
       if (callRoomId) params.set("call_room_id", String(callRoomId));
-      const internalRoute = typeof route === "string" && route.startsWith("/") && !route.startsWith("/connect")
+      const internalRoute = typeof route === "string" && route.startsWith("/") && (route === "/messages" || route.startsWith("/messages?"))
         ? route
         : `/messages?${params.toString()}`;
       navigate(internalRoute);
