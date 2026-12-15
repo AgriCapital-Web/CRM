@@ -192,7 +192,7 @@ const Login = () => {
             </p>
           </div>
         </div>
-        <p className="mt-6 w-full text-center text-xs font-normal italic text-muted-foreground lg:hidden">
+        <p className="mt-auto w-full pt-6 pb-2 text-center text-xs font-normal italic text-muted-foreground lg:hidden">
           Investir la terre. Cultiver l'avenir. – V {APP_BUILD_VERSION}
         </p>
       </div>
