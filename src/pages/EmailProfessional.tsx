@@ -56,6 +56,10 @@ const profileMailName = (person: any) => {
   const givenNames = surname === parts[0] ? parts.slice(1) : parts.slice(0, -1);
   return [givenNames.at(-1) || "", surname.toLocaleUpperCase("fr-FR")].filter(Boolean).join(" ");
 };
+const normalizeReplyTemplate = (value: unknown) => {
+  const raw = String(value || "Bonjour,\n\nMerci pour votre message. J’en confirme la bonne réception et reviendrai vers vous dans les meilleurs délais.\n\nCordialement,");
+  return raw.replace(/<br\s*\/?\s*>/gi, "\n").replace(/<p[^>]*>/gi, "\n\n").replace(/<\/p>/gi, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").trim();
+};
 const profileMailPosition = (person: any) => {
   const email = String(person?.email || "").trim().toLocaleLowerCase("fr-FR");
   if (email === "larissa.konan@agricapital.ci") return "Relations Clients & Support";
@@ -68,7 +72,7 @@ const profileMailPhone = (person: any) => {
   const email = String(person?.email || "").trim().toLocaleLowerCase("fr-FR");
   if (email === "larissa.konan@agricapital.ci") return "+225 05 46 94 79 24";
   const raw = String(person?.telephone || person?.telephone_mobile || person?.phone || "").trim();
-  return raw.replace(/^\\+225(?=\\d)/, "+225 ");
+  return raw.replace(/^\+225(?=\d)/, "+225 ");
 };
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
 const senderDisplayName = (value: string) => value.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>/)?.[1]?.trim() || addressOnly(value).split("@")[0] || value;
@@ -386,13 +390,13 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [signaturePhone, setSignaturePhone] = useState("");
   const [signatureEmail, setSignatureEmail] = useState("");
   const [replySubjectTemplate, setReplySubjectTemplate] = useState(String((profile as any)?.mail_reply_subject || "Re: {objet}"));
-  const [replyBodyTemplate, setReplyBodyTemplate] = useState(String((profile as any)?.mail_reply_body || "Bonjour,\\n\\nMerci pour votre message. J’en confirme la bonne réception et reviendrai vers vous dans les meilleurs délais.\\n\\nCordialement,"));
+  const [replyBodyTemplate, setReplyBodyTemplate] = useState(normalizeReplyTemplate((profile as any)?.mail_reply_body));
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
   const orderedFolders = useMemo(() => [...folders].sort((a, b) => String(a.path || "").localeCompare(String(b.path || ""), "fr")), [folders]);
   const currentProfile = profile as any;
   useEffect(() => {
     if (currentProfile?.mail_reply_subject) setReplySubjectTemplate(String(currentProfile.mail_reply_subject));
-    if (currentProfile?.mail_reply_body) setReplyBodyTemplate(String(currentProfile.mail_reply_body));
+    if (currentProfile?.mail_reply_body) setReplyBodyTemplate(normalizeReplyTemplate(currentProfile.mail_reply_body));
   }, [currentProfile?.mail_reply_subject, currentProfile?.mail_reply_body]);
   const generatedSignature = useMemo(() => {
     const safe = (value: string) => escapeHtml(value.trim());
@@ -424,7 +428,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const normalizedName = nextName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     setSignatureName(nextName);
     setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : profileMailPosition(profile));
-    setSignaturePhone(String((profile as any)?.telephone || (profile as any)?.telephone_mobile || (profile as any)?.phone || ""));
+    setSignaturePhone(profileMailPhone(profile));
   }, [signatureProfileKey]);
   const signatureMailboxInitializedRef = useRef("");
   useEffect(() => {
@@ -435,7 +439,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const storedPosition = String(selectedMailbox.signature_position || (currentProfile as any)?.poste || (currentProfile as any)?.fonction || "Collaborateur AgriCapital");
     const normalizedName = String(selectedMailbox.signature_name || profileMailName(currentProfile || {})).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : storedPosition);
-    setSignaturePhone(String(selectedMailbox.signature_phone || (currentProfile as any)?.telephone || (currentProfile as any)?.telephone_mobile || (currentProfile as any)?.phone || ""));
+    setSignaturePhone(String(selectedMailbox.signature_phone || profileMailPhone(currentProfile)));
     setSignatureEmail(String(selectedMailbox.signature_email || selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
   }, [selectedMailbox?.id]);
 
@@ -710,11 +714,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const prefix = mode === "forward" ? "TR" : "Re";
     setSubject(reply ? (/^(re|tr|fwd):/i.test(reply.subject) ? reply.subject : `${prefix}: ${reply.subject}`) : "");
     const signature = generatedSignature;
-    const originalSubject = reply ? String(reply.subject || "").replace(/^(re|tr|fwd):\\s*/i, "") : "";
-    const replySubject = replySubjectTemplate.replace(/\\{objet\\}/gi, originalSubject).trim();
+    const originalSubject = reply ? String(reply.subject || "").replace(/^(re|tr|fwd):\s*/i, "") : "";
+    const replySubject = replySubjectTemplate.replace(/\{objet\}/gi, originalSubject).trim();
     setSubject(reply ? (mode === "forward" ? (String(reply.subject || "").match(/^(tr|fwd):/i) ? reply.subject : "TR: " + reply.subject) : (replySubject || ("Re: " + originalSubject))) : "");
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
-    const replyIntro = reply && mode !== "forward" ? '<div>' + escapeHtml(replyBodyTemplate).replace(/\\n/g, "<br>") + '</div><p>&nbsp;</p>' : '<p>&nbsp;</p>';
+    const replyIntro = reply && mode !== "forward" ? '<div>' + escapeHtml(replyBodyTemplate).replace(/\r?\n/g, "<br>") + '</div><p>&nbsp;</p>' : '<p>&nbsp;</p>';
     setBodyHtml(replyIntro + signature + (quote ? `<p>&nbsp;</p>${quote}` : ""));
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
