@@ -30,9 +30,10 @@ const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: st
     <div className="min-w-0 flex-1 pl-0 text-left">
       <p className="truncate text-xs font-bold leading-4 text-emerald-900">{name || "Nom et prénom"}</p>
       <p className="truncate text-[10px] leading-4 text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
-      {email && <p className="truncate text-[10px] leading-4 text-emerald-800">{email}</p>}
-      {phone && <p className="truncate text-[10px] leading-4 text-slate-600">{phone}</p>}
-      <p className="truncate text-[10px] leading-4 text-slate-600">Service client : +225 05 64 55 17 17</p>
+      {phone && <p className="truncate text-[10px] leading-4 text-slate-600">📱 Direct : {phone}</p>}
+      <p className="truncate text-[10px] leading-4 text-slate-600">☎️ Service client : +225 05 64 55 17 17</p>
+      <p className="truncate text-[10px] leading-4 text-emerald-800">🌐 www.agricapital.ci</p>
+      <p className="text-[9px] leading-3 text-slate-500">AgriCapital – Investir la terre. Cultiver l’avenir.</p>
     </div>
     <div className="flex w-[46px] shrink-0 items-center justify-start">
       <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-8 w-[46px] object-contain" />
@@ -414,9 +415,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       '<td style="padding:2px 0;vertical-align:middle;overflow-wrap:anywhere">' +
       '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
       '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
-      (email ? '<a href="mailto:' + safe(email) + '" style="display:block;font-size:11px;line-height:1.4;color:#075b37;text-decoration:none;overflow-wrap:anywhere">' + safe(email) + '</a>' : '') +
-      (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">' + safe(phone) + '</a>' : '') +
-      '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">Service client : +225 05 64 55 17 17</a>' +
+      (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">📱 Direct : ' + safe(phone) + '</a>' : '') +
+      '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">☎️ Service client : +225 05 64 55 17 17</a>' +
+      '<a href="https://www.agricapital.ci" style="display:block;font-size:11px;line-height:1.4;color:#075b37;text-decoration:none">🌐 www.agricapital.ci</a>' +
+      '<span style="display:block;font-size:10px;line-height:1.4;color:#64756b">AgriCapital – Investir la terre. Cultiver l’avenir.</span>' +
       '</td><td width="46" style="width:46px;padding:2px 0 2px 1px;vertical-align:middle;text-align:left;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, signaturePhotoUrl, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.photo_url, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
