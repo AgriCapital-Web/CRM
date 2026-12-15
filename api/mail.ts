@@ -379,9 +379,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "update-signature") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
-      const { error } = await client.from("mailbox_connections").update({ signature_html: sanitize(String(body.signatureHtml || "")), signature_name: String(body.signatureName || "").trim(), signature_position: String(body.signaturePosition || "").trim(), signature_phone: String(body.signaturePhone || "").trim(), signature_email: String(body.signatureEmail || "").trim().toLowerCase(), updated_at: new Date().toISOString() })
-        .eq("id", String(body.mailboxId || "")).eq("owner_user_id", user.id);
-      if (error) throw error;
+      const signatureName = String(body.signatureName || "").trim();
+      const signaturePosition = String(body.signaturePosition || "").trim();
+      const signaturePhone = String(body.signaturePhone || "").trim();
+      const signatureEmail = String(body.signatureEmail || "").trim().toLowerCase();
+      const { error: profileError } = await client.from("profiles").update({
+        mail_signature_name: signatureName, mail_signature_position: signaturePosition,
+        mail_signature_phone: signaturePhone, mail_signature_email: signatureEmail,
+        updated_at: new Date().toISOString(),
+      }).eq("user_id", user.id);
+      if (profileError) throw profileError;
+      const mailboxId = String(body.mailboxId || "").trim();
+      if (mailboxId) {
+        const { error } = await client.from("mailbox_connections").update({
+          signature_html: sanitize(String(body.signatureHtml || "")), signature_name: signatureName,
+          signature_position: signaturePosition, signature_phone: signaturePhone,
+          signature_email: signatureEmail, updated_at: new Date().toISOString(),
+        }).eq("id", mailboxId).eq("owner_user_id", user.id);
+        if (error) throw error;
+      }
       return res.status(200).json({ ok: true });
     }
 

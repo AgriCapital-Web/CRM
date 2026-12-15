@@ -426,21 +426,21 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     signatureInitializedProfileRef.current = signatureProfileKey;
     const nextName = profileMailName(profile);
     const normalizedName = nextName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
-    setSignatureName(nextName);
-    setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : profileMailPosition(profile));
-    setSignaturePhone(profileMailPhone(profile));
+    setSignatureName(String((profile as any)?.mail_signature_name || nextName));
+    setSignaturePosition(String((profile as any)?.mail_signature_position || (normalizedName === "INOCENT KOFFI" ? "Gérant" : profileMailPosition(profile))));
+    setSignaturePhone(String((profile as any)?.mail_signature_phone || profileMailPhone(profile)));
   }, [signatureProfileKey]);
   const signatureMailboxInitializedRef = useRef("");
   useEffect(() => {
     if (!selectedMailbox) return;
     if (signatureMailboxInitializedRef.current === selectedMailbox.id) return;
     signatureMailboxInitializedRef.current = selectedMailbox.id;
-    setSignatureName(String(selectedMailbox.signature_name || profileMailName(currentProfile || {})));
-    const storedPosition = String(selectedMailbox.signature_position || profileMailPosition(currentProfile));
+    setSignatureName(String(selectedMailbox.signature_name || (currentProfile as any)?.mail_signature_name || profileMailName(currentProfile || {})));
+    const storedPosition = String(selectedMailbox.signature_position || (currentProfile as any)?.mail_signature_position || profileMailPosition(currentProfile));
     const normalizedName = String(selectedMailbox.signature_name || profileMailName(currentProfile || {})).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : storedPosition);
-    setSignaturePhone(String(selectedMailbox.signature_phone || profileMailPhone(currentProfile)));
-    setSignatureEmail(String(selectedMailbox.signature_email || selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
+    setSignaturePhone(String(selectedMailbox.signature_phone || (currentProfile as any)?.mail_signature_phone || profileMailPhone(currentProfile)));
+    setSignatureEmail(String(selectedMailbox.signature_email || (currentProfile as any)?.mail_signature_email || selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
   }, [selectedMailbox?.id]);
 
   const refreshSignaturePhotoUrl = useCallback(async () => {
@@ -855,9 +855,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const updateSignature = async () => {
     const nextSignatureHtml = generatedSignature;
     if (!canManageSignatures) { toast.error("Vous ne disposez pas de la permission de modifier les signatures."); return; }
-    if (!mailboxId) return;
     try {
-      await api("update-signature", { mailboxId, signatureHtml: nextSignatureHtml, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
+      await api("update-signature", { mailboxId: mailboxId || null, signatureHtml: nextSignatureHtml, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
       setMailboxes((current) => current.map((m) => m.id === mailboxId ? { ...m, signature_html: nextSignatureHtml, signature_name: signatureName, signature_position: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signature_phone: signaturePhone, signature_email: signatureEmail } : m));
       toast.success("Signature mise à jour.");
     } catch (error: any) { toast.error(error.message); }
@@ -1216,8 +1215,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       </form></CardContent></Card></DialogContent></Dialog>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
-        {selectedMailbox && <div className="space-y-4">
-          <div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox.email_address}</p></div>
+        <div className="space-y-4">
+          <div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox?.email_address || "Signature personnelle du compte"}</p></div>
           <div className="space-y-1"><Label>Signature professionnelle</Label><p className="text-xs text-muted-foreground">Renseignez les informations ci-dessous. La signature est mise en forme automatiquement.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label>Dernier prénom et NOM</Label><Input value={signatureName} onChange={event => setSignatureName(event.target.value)} placeholder="Inocent KOFFI" /></div>
@@ -1229,7 +1228,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} email={signatureEmail} phone={signaturePhone} photoUrl={signaturePhotoUrl} />
           </div>
           <Button aria-label="Enregistrer la signature" onClick={() => void updateSignature()} disabled={!canManageSignatures}><Save className="h-4 w-4 sm:mr-2" /><span>Enregistrer la signature</span></Button>
-        </div>}
+        </div>
         <div className="space-y-3 border-t pt-4">
           <div><Label>Modèle de réponse</Label><p className="text-xs text-muted-foreground">Ce message est inséré automatiquement lorsque vous répondez. Votre signature personnelle est ajoutée juste après.</p></div>
           <div className="space-y-1"><Label>Objet de réponse</Label><Input value={replySubjectTemplate} onChange={event => setReplySubjectTemplate(event.target.value)} placeholder="Re: {objet}" /></div>
