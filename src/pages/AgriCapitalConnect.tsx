@@ -35,6 +35,10 @@ type Meeting = { id: string; title: string; description: string | null; agenda: 
 type MessageAttachment = { id: string; message_id: string; file_name: string; mime_type: string | null; storage_path: string; url?: string };
 type MeetingParticipant = { profile_id: string; participant_role: string | null };
 
+const MAX_INTERNAL_MESSAGE_LENGTH = 4000;
+const MAX_INTERNAL_ATTACHMENT_SIZE = 50 * 1024 * 1024;
+const MAX_INTERNAL_ATTACHMENTS = 10;
+
 const dateLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]).join("").toUpperCase();
 const decodeVapidKey = (value: string) => { const normalized = value.replace(/-/g, "+").replace(/_/g, "/"); const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4); return Uint8Array.from(atob(padded), character => character.charCodeAt(0)); };
@@ -186,7 +190,8 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
   }, []);
 
   const loadMessages = useCallback(async (conversationId: string) => {
-    if (!conversationId) { setMessages([]); return; }
+    if (!conversationId) { setMessages([]); setMessageAttachments({}); return; }
+    setMessageAttachments({});
     const { data, error } = await (supabase as any).from("internal_messages")
       .select("id,conversation_id,sender_profile_id,body,created_at,edited_at,message_type")
       .eq("conversation_id", conversationId).is("deleted_at", null).order("created_at", { ascending: false }).limit(200);
@@ -207,13 +212,14 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
       if (selectedRef.current === conversationId) setMessageAttachments(grouped);
     } else setMessageAttachments({});
     if (profileId) {
-      const now = new Date().toISOString();
-      const receipts = rows.filter(m => m.sender_profile_id !== profileId).map(m => ({ message_id: m.id, profile_id: profileId, delivered_at: now, read_at: now }));
-      if (receipts.length) {
-        const { error: receiptError } = await (supabase as any).from("internal_message_receipts").upsert(receipts, { onConflict: "message_id,profile_id" });
-        if (receiptError) console.warn("Receipt de lecture non enregistré", receiptError);
+      const incomingIds = rows.filter(m => m.sender_profile_id !== profileId).map(m => m.id);
+      if (incomingIds.length) {
+        const { error: receiptError } = await (supabase as any).rpc("internal_mark_messages_read", {
+          p_conversation_id: conversationId,
+          p_message_ids: incomingIds,
+        });
+        if (receiptError) console.warn("Accusés de lecture non enregistrés", receiptError);
       }
-      await (supabase as any).from("internal_conversation_members").update({ last_read_at: now }).eq("conversation_id", conversationId).eq("profile_id", profileId);
     }
   }, [profileId]);
 
@@ -340,6 +346,10 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
 
   const sendMessage = async () => {
     if (!canSendMessages || !profileId || !selected || (!draft.trim() && !messageFiles.length) || sending) return;
+    if (draft.trim().length > MAX_INTERNAL_MESSAGE_LENGTH) { toast.error("Le message dépasse la limite de 4 000 caractères."); return; }
+    if (messageFiles.length > MAX_INTERNAL_ATTACHMENTS) { toast.error("Vous pouvez joindre au maximum 10 fichiers par message."); return; }
+    const oversized = messageFiles.find(file => file.size > MAX_INTERNAL_ATTACHMENT_SIZE);
+    if (oversized) { toast.error(`Le fichier « ${oversized.name} » dépasse la limite de 50 Mo.`); return; }
     setSending(true);
     const uploadedPaths: string[] = [];
     try {
@@ -353,16 +363,19 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
         uploaded.push({ file, path });
       }
       const body = draft.trim() || uploaded.map(({ file }) => "Pièce jointe : " + file.name).join(" · ");
-      const { data: msg, error } = await (supabase as any).from("internal_messages")
-        .insert({ conversation_id: selected, sender_profile_id: profileId, body, message_type: uploaded.length ? "file" : "text" })
-        .select("id").single();
-      if (error || !msg) throw error || new Error("Message non confirmé.");
-      if (uploaded.length) {
-        const rows = uploaded.map(({ file, path }) => ({ message_id: msg.id, conversation_id: selected, uploaded_by_profile_id: profileId,
-          storage_path: path, file_name: file.name, mime_type: file.type || null, file_size: file.size }));
-        const { error: metadataError } = await (supabase as any).from("internal_message_attachments").insert(rows);
-        if (metadataError) throw metadataError;
-      }
+      const { data, error } = await (supabase as any).rpc("internal_send_message", {
+        p_conversation_id: selected,
+        p_body: body,
+        p_message_type: uploaded.length ? "file" : "text",
+        p_attachments: uploaded.map(({ file, path }) => ({
+          storage_path: path,
+          file_name: file.name,
+          mime_type: file.type || null,
+          file_size: file.size,
+        })),
+      });
+      const msg = Array.isArray(data) ? data[0] : data;
+      if (error || !msg?.id) throw error || new Error("Message non confirmé.");
       setDraft(""); setMessageFiles([]);
       await loadMessages(selected);
     } catch (error) {
@@ -593,7 +606,17 @@ export default function AgriCapitalConnect({ standaloneModule }: { standaloneMod
     a.mime_type === "application/pdf" ? <iframe src={a.url} title={a.file_name} className="h-56 w-full max-w-lg rounded-lg border bg-white" /> :
     <a href={a.url} target="_blank" rel="noreferrer" download={a.file_name} className="flex items-center gap-2 break-all text-xs underline"><Paperclip className="h-3 w-3 shrink-0" />{a.file_name}</a>}
 </div>)}<div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70"><span>{dateLabel(m.created_at)}</span>{m.sender_profile_id === profileId && <Check className="h-3 w-3" />}</div></div></div>)} {selected && !messages.length && <p className="py-12 text-center text-sm text-muted-foreground">Écrivez le premier message de cette conversation.</p>}{!selected && <div className="flex h-full min-h-56 flex-col items-center justify-center gap-2 px-4 text-center text-muted-foreground"><MessageCircle className="h-8 w-8 opacity-40" /><p className="text-sm font-medium">Aucune conversation sélectionnée</p></div>}<div ref={messageEnd} /></div>
-                    <form className="flex min-w-0 shrink-0 items-end gap-1.5 border-t pt-2.5 sm:gap-2 sm:pt-3" onSubmit={e => { e.preventDefault(); void sendMessage(); }}><label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md border hover:bg-muted" title="Joindre des fichiers"><Paperclip className="h-4 w-4" /><input type="file" multiple className="sr-only" onChange={e => setMessageFiles(current => [...current, ...Array.from(e.target.files || [])])} disabled={!selected || sending} /></label><div className="min-w-0 flex-1 space-y-1">{messageFiles.length > 0 && <div className="flex flex-wrap gap-1">{messageFiles.map((file, index) => <span key={index} className="flex max-w-full items-center gap-1 rounded bg-muted px-2 py-1 text-xs"><span className="max-w-40 truncate">{file.name}</span><button type="button" aria-label="Retirer le fichier" onClick={() => setMessageFiles(current => current.filter((_, i) => i !== index))}><X className="h-3 w-3" /></button></span>)}</div>}<Textarea value={draft} onChange={e => setDraft(e.target.value)} placeholder="Écrire un message…" rows={1} className="min-h-[40px] max-h-32 min-w-0 resize-y" disabled={!selected || sending} /></div><Button type="submit" size="icon" className="h-10 w-10 shrink-0" aria-label="Envoyer" disabled={!canSendMessages || !selected || (!draft.trim() && !messageFiles.length) || sending}>{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></form>
+                    <form className="flex min-w-0 shrink-0 items-end gap-1.5 border-t pt-2.5 sm:gap-2 sm:pt-3" onSubmit={e => { e.preventDefault(); void sendMessage(); }}><label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md border hover:bg-muted" title="Joindre des fichiers"><Paperclip className="h-4 w-4" /><input type="file" multiple className="sr-only" onChange={e => {
+                      const selectedFiles = Array.from(e.target.files || []);
+                      setMessageFiles(current => {
+                        const combined = [...current, ...selectedFiles];
+                        if (combined.length > MAX_INTERNAL_ATTACHMENTS) { toast.error("10 fichiers maximum par message."); return current; }
+                        const tooLarge = selectedFiles.find(file => file.size > MAX_INTERNAL_ATTACHMENT_SIZE);
+                        if (tooLarge) { toast.error(`Le fichier « ${tooLarge.name} » dépasse 50 Mo.`); return current; }
+                        return combined;
+                      });
+                      e.currentTarget.value = "";
+                    }} disabled={!selected || sending} /></label><div className="min-w-0 flex-1 space-y-1">{messageFiles.length > 0 && <div className="flex flex-wrap gap-1">{messageFiles.map((file, index) => <span key={index} className="flex max-w-full items-center gap-1 rounded bg-muted px-2 py-1 text-xs"><span className="max-w-40 truncate">{file.name}</span><button type="button" aria-label="Retirer le fichier" onClick={() => setMessageFiles(current => current.filter((_, i) => i !== index))}><X className="h-3 w-3" /></button></span>)}</div>}<Textarea value={draft} onChange={e => setDraft(e.target.value)} maxLength={MAX_INTERNAL_MESSAGE_LENGTH} placeholder="Écrire un message…" rows={1} className="min-h-[40px] max-h-32 min-w-0 resize-y" disabled={!selected || sending} /></div><Button type="submit" size="icon" className="h-10 w-10 shrink-0" aria-label="Envoyer" disabled={!canSendMessages || !selected || (!draft.trim() && !messageFiles.length) || sending}>{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></form>
                   </CardContent>
                 </section>
               </div>
