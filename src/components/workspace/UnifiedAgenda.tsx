@@ -160,21 +160,21 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const [e, t, a, pay] = await Promise.all([
       (supabase as any).from("workspace_events")
         .select("id,title,description,event_type,starts_at,ends_at,all_day,location,status,recurrence_rule,linked_meeting_id,created_by_profile_id,visibility,reminder_offset_minutes")
-        .gte("ends_at", range.from.toISOString()).lte("starts_at", range.to.toISOString())
+        .gte("ends_at", range.from.toISOString()).lt("starts_at", range.to.toISOString())
         .neq("status", "cancelled").order("starts_at").limit(1000),
       (supabase as any).from("workspace_tasks")
         .select("id,title,description,status,priority,due_at,created_by_profile_id,assigned_to_profile_id")
-        .not("due_at", "is", null).gte("due_at", range.from.toISOString()).lte("due_at", range.to.toISOString())
+        .not("due_at", "is", null).gte("due_at", range.from.toISOString()).lt("due_at", range.to.toISOString())
         .neq("status", "cancelled").limit(1000),
       (supabase as any).from("workspace_availability")
         .select("id,profile_id,availability_type,starts_at,ends_at,note")
-        .gte("ends_at", range.from.toISOString()).lte("starts_at", range.to.toISOString()).limit(1000),
+        .gte("ends_at", range.from.toISOString()).lt("starts_at", range.to.toISOString()).limit(1000),
       (supabase as any).from("paiements")
         .select("id,montant,date_echeance,type_paiement,clients(nom_complet)").eq("statut", "en_attente")
         .not("date_echeance", "is", null).gte("date_echeance", dayKey(range.from)).lte("date_echeance", dayKey(range.to)).limit(1000),
     ]);
-    if (e.error || t.error || a.error) {
-      console.error("Agenda", e.error || t.error || a.error);
+    if (e.error || t.error || a.error || pay?.error) {
+      console.error("Agenda", e.error || t.error || a.error || pay?.error);
       toast.error("Une partie de l'agenda n'a pas pu être chargée. Actualisez la page.");
     }
     const meetingIds = new Set(meetings.map(m => m.id));
@@ -215,6 +215,25 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   }, [range, meetings]);
   useEffect(() => { void load(); }, [load]);
 
+  // Synchroniser les changements effectués par les autres collaborateurs sans recharger la page.
+  useEffect(() => {
+    let refreshTimer: number | undefined;
+    const scheduleRefresh = () => {
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => { void load(); }, 250);
+    };
+    const channel = supabase.channel("agricapital-agenda-data")
+      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_events" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_tasks" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "workspace_availability" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "paiements" }, scheduleRefresh)
+      .subscribe();
+    return () => {
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      void supabase.removeChannel(channel);
+    };
+  }, [load]);
+
   // Expansion des répétitions dans la fenêtre chargée
   const items = useMemo(() => {
     const out: Item[] = [];
@@ -243,7 +262,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   }, [items]);
 
   const ListView = () => <div className="space-y-2">
-    {items.length === 0 ? <div className="rounded-lg border bg-card px-4 py-12 text-center text-sm text-muted-foreground">Aucun élément sur cette période.</div> : items.map(item => <button key={item.id} type="button" onClick={() => setSelected(item)} className={`flex w-full min-w-0 items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/40 ${styleForItem(item)}`}>
+    {items.length === 0 ? <div className="rounded-lg border bg-card px-4 py-12 text-center text-sm text-muted-foreground">Aucun élément sur cette période.</div> : items.map(item => <button key={item.id} type="button" data-preserve-label="true" onClick={() => setSelected(item)} className={`flex w-full min-w-0 items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/40 ${styleForItem(item)}`}>
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotForItem(item)}`} />
       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="block truncate text-xs opacity-75">{labelForItem(item)} · {fr(new Date(item.starts_at), { weekday: "short", day: "numeric", month: "short" })} · {item.all_day ? "Toute la journée" : time(item.starts_at) + " – " + time(item.ends_at)}</span></span>
       <span className="shrink-0 text-xs opacity-70">{item.status === "completed" ? "Terminée" : item.status === "pending" ? "En attente" : ""}</span>
@@ -383,7 +402,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     setKind(selected.kind); setTitle(selected.title); setDescription(selected.kind === "meeting" ? selected.meetingDescription || "" : selected.description || "");
     setSubtype(selected.subtype || "appointment"); setAvailabilityType(selected.subtype || "busy");
     setPriority(selected.kind === "task" ? selected.subtype : "normal");
-    setDate(dayKey(start)); setEndDate(dayKey(end)); setStartTime(hhmm(start)); setEndTime(hhmm(end));
+    setDate(dayKey(start)); setEndDate(dayKey(selected.all_day && selected.kind !== "task" ? new Date(end.getTime() - 86400000) : end)); setStartTime(hhmm(start)); setEndTime(hhmm(end));
     setAllDay(selected.all_day); setLocation(selected.location || ""); setRepeat(selected.recurrence_rule || "none");
     const reminderPartsValue = reminderParts(selected.reminder_offset_minutes ?? null); setReminderUnit(reminderPartsValue.unit); setReminderAmount(reminderPartsValue.amount); setReminder(selected.reminder_offset_minutes == null ? "none" : String(selected.reminder_offset_minutes));
     setVisibility(selected.visibility || "team"); setParticipantIds([]);
@@ -432,7 +451,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   }, [view, loading, hourPx]);
 
   const Chip = ({ it, compact }: { it: Item; compact?: boolean }) => (
-    <button type="button" onClick={(ev) => { ev.stopPropagation(); setSelected(it); }} onContextMenu={(ev) => { ev.preventDefault(); ev.stopPropagation(); setSelected(it); }}
+    <button type="button" data-preserve-label="true" onClick={(ev) => { ev.stopPropagation(); setSelected(it); }} onContextMenu={(ev) => { ev.preventDefault(); ev.stopPropagation(); setSelected(it); }}
       className={`block w-full truncate rounded border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight hover:opacity-80 ${styleForItem(it)} ${it.status === "done" ? "line-through opacity-60" : ""}`}>
       {!compact && !it.all_day && <span className="mr-1 font-semibold tabular-nums">{time(it.starts_at)}</span>}{it.title}
     </button>
@@ -492,20 +511,20 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const days = Array.from({ length: 42 }, (_, i) => plusDays(start, i));
     return <div className="overflow-hidden rounded-lg border">
       <div className="grid grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-1 text-center text-[9px] font-medium uppercase text-muted-foreground sm:py-1.5 sm:text-[11px]">{d}</div>)}</div>
-      <div className="grid h-[18rem] grid-cols-7 sm:h-[18rem] lg:h-[20rem]" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
+      <div className="grid min-h-[20rem] grid-cols-7 sm:min-h-[18rem] lg:h-[20rem]" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
         const list = itemsOn(d); const inMonth = d.getMonth() === cursor.getMonth();
         return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
           className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-0.5 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
-          <button type="button" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
+          <button type="button" data-preserve-label="true" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
              className={`mb-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[8px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
-          <div className="flex min-h-[10px] min-w-0 flex-wrap items-center justify-center gap-[2px] px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
-            {[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].map(item => <span key={item.kind + ":" + item.subtype} title={labelForItem(item)} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}
+          <div className="flex min-h-[12px] min-w-0 flex-wrap items-center justify-center gap-1 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
+            {list.slice(0, 5).map(item => <span key={item.id} title={`${labelForItem(item)} : ${item.title}`} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}
+            {list.length > 5 && <span className="text-[8px] font-semibold leading-none text-muted-foreground">+{list.length - 5}</span>}
           </div>
           <div className="hidden space-y-px overflow-hidden sm:block">
-            {list.length > 0 && <div className="flex min-h-[8px] items-center gap-[2px] overflow-hidden px-0.5" aria-label={list.map(item => labelForItem(item)).join(", ")}>{[...new Map(list.map(item => [item.kind + ":" + item.subtype, item])).values()].map(item => <span key={item.kind + ":" + item.subtype} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} title={labelForItem(item)} />)}</div>}
-            {list.slice(0, 2).map(i => <Chip key={i.id} it={i} compact />)}
-            {list.length > 2 && <button type="button" className="block max-w-full truncate text-[8px] font-medium leading-tight text-primary sm:text-[9px]" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}>+{list.length - 2} autres</button>}
+            {list.slice(0, 3).map(i => <Chip key={i.id} it={i} compact />)}
+            {list.length > 3 && <button type="button" data-preserve-label="true" className="block max-w-full truncate text-[8px] font-medium leading-tight text-primary sm:text-[9px]" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}>+{list.length - 3} autres</button>}
           </div>
         </div>;
       })}</div>
@@ -521,7 +540,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
         const monthCount = items.filter(i => { const d = new Date(i.starts_at); return d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth(); }).length;
         return <div key={k} className="min-w-0 rounded-lg border p-2">
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" className="font-semibold capitalize hover:text-primary" onClick={() => { setCursor(month); setView("month"); }}>{fr(month,{month:"long"})}</button>
+            <button type="button" data-preserve-label="true" className="font-semibold capitalize hover:text-primary" onClick={() => { setCursor(month); setView("month"); }}>{fr(month,{month:"long"})}</button>
             <span className="text-xs text-muted-foreground">{monthCount} élément(s)</span>
           </div>
           <div className="grid grid-cols-7 gap-0.5 text-center text-[11px]">
@@ -529,10 +548,10 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
             {Array.from({ length: lead }, (_, i) => <span key={"b"+i} />)}
             {Array.from({ length: total }, (_, i) => {
               const d = new Date(month.getFullYear(), month.getMonth(), i+1); const list = itemsOn(d);
-              return <button key={i} type="button" title={list.map(x => x.title).join(" · ")} onClick={() => { setCursor(d); setView("day"); }}
+              return <button key={i} type="button" data-preserve-label="true" title={list.map(x => x.title).join(" · ")} onClick={() => { setCursor(d); setView("day"); }}
                 className={`flex h-9 min-w-0 flex-col items-center justify-center rounded-full hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground" : list.length ? "font-semibold text-primary" : ""}`}>
                 <span>{i+1}</span>
-                <span className="mt-0.5 flex min-h-[10px] max-w-full flex-wrap items-center justify-center gap-[2px]">{[...new Map(list.map(item => [item.kind+":"+item.subtype,item])).values()].map(item => <span key={item.kind+":"+item.subtype} title={labelForItem(item)} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}</span>
+                <span className="mt-0.5 flex min-h-[10px] max-w-full flex-wrap items-center justify-center gap-[2px]">{list.slice(0, 4).map(item => <span key={item.id} title={labelForItem(item)} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}{list.length > 4 && <span className="text-[8px] leading-none text-muted-foreground">+{list.length - 4}</span>}</span>
               </button>;
             })}
           </div>
