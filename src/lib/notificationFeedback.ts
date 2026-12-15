@@ -2,7 +2,7 @@ type FeedbackWindow = Window & { webkitAudioContext?: typeof AudioContext };
 let audioContext: AudioContext | null = null;
 let unlockInstalled = false;
 let activeCallTimer: number | null = null;
-let lastFeedbackAt = new Map<string, number>();
+const lastFeedbackAt = new Map<string, number>();
 
 function getAudioContext() {
   if (typeof window === "undefined") return null;
