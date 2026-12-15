@@ -164,7 +164,7 @@ export default function ExpenseApprovals() {
       };
       const { error } = await (supabase as any).rpc("finance_submit_expense_request", requestArgs);
       if (error) throw error;
-      toast({ title: "Demande transmise", description: "Le circuit de validation a commencé." });
+      toast({ title: "Dépense transmise", description: "Le circuit de validation a commencé." });
       setForm({ category: "AUTRE", amount: "", date: new Date().toISOString().slice(0, 10), description: "", profileId: "", paymentMethod: "mobile_money", reference: "", referenceAsFile: false, direct: false, withFees: false });
       setProofs([]); setOpen(false); await load();
     } catch (error: any) {
@@ -185,7 +185,7 @@ export default function ExpenseApprovals() {
           if (error) throw error;
         }
       }
-      toast({ title: decision === "approve" ? "Validation enregistrée" : "Demande rejetée" });
+      toast({ title: decision === "approve" ? "Validation enregistrée" : "Dépense rejetée" });
       setSelected([]); setRejectId(null); setRejectComment(""); await load();
     } catch (error: any) {
       toast({ title: "Action impossible", description: error?.message || "Réessayez.", variant: "destructive" });
@@ -225,7 +225,7 @@ export default function ExpenseApprovals() {
         p_proof_mime_types: form.referenceAsFile ? (uploaded.length ? uploadedTypes : (row.proof_mime_types || [])) : [],
       });
       if (error) throw error;
-      toast({ title: "Demande corrigée et retransmise" }); setOpen(false); setRejectId(null); setProofs([]); await load();
+      toast({ title: "Dépense corrigée et retransmise" }); setOpen(false); setRejectId(null); setProofs([]); await load();
     } catch (error: any) {
       if (uploaded.length) await supabase.storage.from("documents").remove(uploaded);
       toast({ title: "Modification impossible", description: error?.message || "Réessayez.", variant: "destructive" });
@@ -234,11 +234,11 @@ export default function ExpenseApprovals() {
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h2 className="font-semibold">Demandes de dépenses</h2><p className="text-sm text-muted-foreground">Suivi des validations successives.</p></div>
+      <div><h2 className="font-semibold">Dépenses soumises</h2></div>
       <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"><Button variant="outline" size="sm" className="h-9 px-2 sm:px-3" title="Actualiser" aria-label="Actualiser" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Actualiser</span></Button><Button size="sm" className="h-9 px-2 sm:px-3" title="Soumettre une dépense" aria-label="Soumettre une dépense" onClick={() => {setForm({category:"AUTRE",amount:"",date:new Date().toISOString().slice(0,10),description:"",profileId:"",paymentMethod:"mobile_money",reference:"",referenceAsFile:false,direct:false,withFees:false});setProofs([]);setRejectId(null);setOpen(true);}}><Plus className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Soumettre une dépense</span></Button></div>
     </div>
-    {canSeeQueue && selectedPending.length > 0 && <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3"><span className="text-sm">{selectedPending.length} demande(s) sélectionnée(s)</span><Button size="sm" onClick={() => void decide(selectedPending.map((r) => r.id), "approve")} disabled={saving}>Valider la sélection</Button></div>}
-    {loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : visibleRows.length === 0 ? <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">Aucune demande de dépense.</CardContent></Card> : <div className="grid gap-3">
+    {canSeeQueue && selectedPending.length > 0 && <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3"><span className="text-sm">{selectedPending.length} dépense(s) sélectionnée(s)</span><Button size="sm" onClick={() => void decide(selectedPending.map((r) => r.id), "approve")} disabled={saving}>Valider la sélection</Button></div>}
+    {loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : visibleRows.length === 0 ? <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">Aucune dépense soumise.</CardContent></Card> : <div className="grid gap-3">
       {visibleRows.map((row) => {
         const current = stages.find((s) => s.stage === row.current_stage);
         const ownApproval = row.approvals?.find((a: any) => a.stage === row.current_stage);
@@ -254,7 +254,7 @@ export default function ExpenseApprovals() {
         </Card>;
       })}
     </div>}
-    <Dialog open={open} onOpenChange={(next) => { if (next) setOpen(true); }}><DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()} className="max-h-[90vh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>{rejectId?.startsWith("edit:") ? "Corriger la demande" : "Nouvelle demande de dépense"}</DialogTitle></DialogHeader><div className="grid gap-3">
+    <Dialog open={open} onOpenChange={(next) => { if (next) setOpen(true); }}><DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()} className="max-h-[90vh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>{rejectId?.startsWith("edit:") ? "Corriger la dépense" : "Nouvelle dépense"}</DialogTitle></DialogHeader><div className="grid gap-3">
       <div className="space-y-1"><Label>Catégorie</Label><ExpenseCategoryPicker value={form.category} onChange={(category) => setForm({...form,category})}/></div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="space-y-1"><Label>Montant (FCFA)</Label><Input type="number" min="1" value={form.amount} onChange={(e) => setForm({...form,amount:e.target.value})}/></div>
