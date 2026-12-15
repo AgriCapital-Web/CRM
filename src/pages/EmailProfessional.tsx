@@ -436,7 +436,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (signatureMailboxInitializedRef.current === selectedMailbox.id) return;
     signatureMailboxInitializedRef.current = selectedMailbox.id;
     setSignatureName(String(selectedMailbox.signature_name || profileMailName(currentProfile || {})));
-    const storedPosition = String(selectedMailbox.signature_position || (currentProfile as any)?.poste || (currentProfile as any)?.fonction || "Collaborateur AgriCapital");
+    const storedPosition = String(selectedMailbox.signature_position || profileMailPosition(currentProfile));
     const normalizedName = String(selectedMailbox.signature_name || profileMailName(currentProfile || {})).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : storedPosition);
     setSignaturePhone(String(selectedMailbox.signature_phone || profileMailPhone(currentProfile)));
