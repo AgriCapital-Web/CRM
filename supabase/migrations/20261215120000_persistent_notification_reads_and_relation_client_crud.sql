@@ -15,8 +15,6 @@ begin
     new.read_at := coalesce(old.read_at, new.read_at, now());
   elsif coalesce(new.read, false) then
     new.read_at := coalesce(new.read_at, now());
-  elsif tg_op = 'UPDATE' and coalesce(new.read, false) then
-    new.read_at := coalesce(new.read_at, now());
   end if;
   return new;
 end;
