@@ -101,8 +101,8 @@ begin
     raise exception 'Dix pièces jointes maximum par message.';
   end if;
 
-  if (v_attachment_count = 0 and p_message_type = 'file')
-     or (v_attachment_count > 0 and p_message_type <> 'file') then
+  if (v_attachment_count = 0 and coalesce(p_message_type, 'text') = 'file')
+     or (v_attachment_count > 0 and coalesce(p_message_type, 'text') <> 'file') then
     raise exception 'Le type du message ne correspond pas aux pièces jointes.';
   end if;
 
@@ -111,7 +111,7 @@ begin
     v_path := coalesce(v_attachment->>'storage_path', '');
     v_file_name := btrim(coalesce(v_attachment->>'file_name', ''));
     if v_path = ''
-       or left(v_path, char_length(v_profile_id::text || '/messages/')) <> v_profile_id::text || '/messages/'
+       or left(v_path, char_length(v_profile_id::text || '/messages/')) <> (v_profile_id::text || '/messages/')
        or position('..' in v_path) > 0
        or position(chr(92) in v_path) > 0 then
       raise exception 'Chemin de pièce jointe non autorisé.';
