@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from './use-toast';
+import { playIncomingMessageAlert, unlockNotificationFeedback } from '@/lib/notificationFeedback';
 
 // Module-level registry shared by desktop/mobile notification centers.
 const realtimeSideEffectsSeen = new Map<string, number>();
@@ -70,6 +71,7 @@ export const useNotifications = () => {
 
   useEffect(() => {
     if (!user) return;
+    unlockNotificationFeedback();
 
     fetchNotifications();
 
@@ -90,7 +92,12 @@ export const useNotifications = () => {
           const newNotification = payload.new as Notification;
           if (seenIds.current.has(newNotification.id)) return;
           seenIds.current.add(newNotification.id);
-          if (String(newNotification.type || "").toLowerCase() === "internal_call_incoming") {
+          const notificationType = String(newNotification.type || "").toLowerCase();
+          if (document.visibilityState === "visible" && notificationType !== "internal_call_incoming" && notificationType.includes("message")) {
+            const messageId = newNotification.data?.message_id || newNotification.id;
+            playIncomingMessageAlert("message:" + String(messageId));
+          }
+          if (notificationType === "internal_call_incoming") {
             const data = newNotification.data || {};
             if (data.call_room_id) {
               window.dispatchEvent(new CustomEvent("agricapital:incoming-call", {
