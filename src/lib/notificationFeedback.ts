@@ -2,7 +2,6 @@ type FeedbackWindow = Window & { webkitAudioContext?: typeof AudioContext };
 let audioContext: AudioContext | null = null;
 let unlockInstalled = false;
 let activeCallTimer: number | null = null;
-let activeCallOscillators: OscillatorNode[] = [];
 let lastFeedbackAt = new Map<string, number>();
 
 function getAudioContext() {
