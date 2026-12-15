@@ -239,7 +239,7 @@ const profilePhotoPath = (value: string) => {
   return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^photos-profils\//, ""));
 };
 const resolveSignaturePhoto = async (client: any, userId: string, html: string): Promise<{ html: string; attachments: AttachmentInput[] }> => {
-  const photoMarkup = /<img\\b[^>]*\\bsrc=["']cid:agricapital-profile-photo["'][^>]*>/i;
+  const photoMarkup = /<img\b[^>]*\bsrc=["']cid:agricapital-profile-photo["'][^>]*>/i;
   if (!photoMarkup.test(html)) return { html, attachments: [] };
   const { data: profile, error: profileError } = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
   if (profileError) throw profileError;
@@ -250,7 +250,7 @@ const resolveSignaturePhoto = async (client: any, userId: string, html: string):
   const bytes = Buffer.from(await photo.arrayBuffer());
   if (!bytes.length || bytes.length > 5 * 1024 * 1024) return { html: html.replace(photoMarkup, ""), attachments: [] };
   const contentType = String(photo.type || "image/jpeg").toLowerCase();
-  const safeType = /^image\\/(png|jpe?g|webp|gif)$/.test(contentType) ? contentType : "image/jpeg";
+  const safeType = /^image\/(png|jpe?g|webp|gif)$/.test(contentType) ? contentType : "image/jpeg";
   const extension = safeType.includes("png") ? "png" : safeType.includes("webp") ? "webp" : safeType.includes("gif") ? "gif" : "jpg";
   return { html, attachments: [{ filename: "photo-signature." + extension, contentType: safeType, contentBase64: bytes.toString("base64"), size: bytes.length, cid: "agricapital-profile-photo" }] };
 };

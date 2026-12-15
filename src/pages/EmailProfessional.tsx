@@ -385,9 +385,15 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [signaturePosition, setSignaturePosition] = useState("");
   const [signaturePhone, setSignaturePhone] = useState("");
   const [signatureEmail, setSignatureEmail] = useState("");
+  const [replySubjectTemplate, setReplySubjectTemplate] = useState(String((profile as any)?.mail_reply_subject || "Re: {objet}"));
+  const [replyBodyTemplate, setReplyBodyTemplate] = useState(String((profile as any)?.mail_reply_body || "Bonjour,\\n\\nMerci pour votre message. J’en confirme la bonne réception et reviendrai vers vous dans les meilleurs délais.\\n\\nCordialement,"));
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
   const orderedFolders = useMemo(() => [...folders].sort((a, b) => String(a.path || "").localeCompare(String(b.path || ""), "fr")), [folders]);
   const currentProfile = profile as any;
+  useEffect(() => {
+    if (currentProfile?.mail_reply_subject) setReplySubjectTemplate(String(currentProfile.mail_reply_subject));
+    if (currentProfile?.mail_reply_body) setReplyBodyTemplate(String(currentProfile.mail_reply_body));
+  }, [currentProfile?.mail_reply_subject, currentProfile?.mail_reply_body]);
   const generatedSignature = useMemo(() => {
     const safe = (value: string) => escapeHtml(value.trim());
     const name = signatureName || profileMailName(currentProfile || {});
@@ -397,10 +403,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const phone = signaturePhone.trim();
     const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
     
-    const photo = "";
+    const photo = currentProfile?.photo_url ? '<td width="54" style="width:54px;padding:2px 8px 2px 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="' + safe(name) + '" width="54" height="54" style="display:block;width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #e5eee8"></td>' : "";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="46" height="32" style="display:block;width:46px;height:32px;object-fit:contain">';
     return '<table role="presentation" width="350" cellpadding="0" cellspacing="0" border="0" style="width:350px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
-      (photo ? '<td width="50" style="width:50px;padding:2px 3px 2px 0;vertical-align:middle;white-space:nowrap">' + photo + '</td>' : '') +
+      photo +
       '<td style="padding:2px 0;vertical-align:middle;overflow-wrap:anywhere">' +
       '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
       '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
@@ -703,10 +709,13 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setBcc("");
     const prefix = mode === "forward" ? "TR" : "Re";
     setSubject(reply ? (/^(re|tr|fwd):/i.test(reply.subject) ? reply.subject : `${prefix}: ${reply.subject}`) : "");
-    // La signature des messages ne contient jamais la photo de profil.
-    const signature = generatedSignature.replace(/<img[^>]+(?:photos-profils|agricapital-profile-photo)[^>]*>/gi, "");
+    const signature = generatedSignature;
+    const originalSubject = reply ? String(reply.subject || "").replace(/^(re|tr|fwd):\\s*/i, "") : "";
+    const replySubject = replySubjectTemplate.replace(/\\{objet\\}/gi, originalSubject).trim();
+    setSubject(reply ? (mode === "forward" ? (String(reply.subject || "").match(/^(tr|fwd):/i) ? reply.subject : "TR: " + reply.subject) : (replySubject || ("Re: " + originalSubject))) : "");
     const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
-    setBodyHtml(`<p>&nbsp;</p><p>&nbsp;</p>${signature}${quote ? `<p>&nbsp;</p>${quote}` : ""}`);
+    const replyIntro = reply && mode !== "forward" ? '<div>' + escapeHtml(replyBodyTemplate).replace(/\\n/g, "<br>") + '</div><p>&nbsp;</p>' : '<p>&nbsp;</p>';
+    setBodyHtml(replyIntro + signature + (quote ? `<p>&nbsp;</p>${quote}` : ""));
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
   const shareMessage = async () => {
@@ -1217,6 +1226,12 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </div>
           <Button aria-label="Enregistrer la signature" onClick={() => void updateSignature()} disabled={!canManageSignatures}><Save className="h-4 w-4 sm:mr-2" /><span>Enregistrer la signature</span></Button>
         </div>}
+        <div className="space-y-3 border-t pt-4">
+          <div><Label>Modèle de réponse</Label><p className="text-xs text-muted-foreground">Ce message est inséré automatiquement lorsque vous répondez. Votre signature personnelle est ajoutée juste après.</p></div>
+          <div className="space-y-1"><Label>Objet de réponse</Label><Input value={replySubjectTemplate} onChange={event => setReplySubjectTemplate(event.target.value)} placeholder="Re: {objet}" /></div>
+          <div className="space-y-1"><Label>Message de réponse</Label><textarea value={replyBodyTemplate} onChange={event => setReplyBodyTemplate(event.target.value)} rows={5} className="w-full rounded-md border bg-background px-3 py-2 text-sm" /></div>
+          <Button type="button" variant="outline" onClick={async () => { try { await api("update-reply-template", { subjectTemplate: replySubjectTemplate, bodyTemplate: replyBodyTemplate }); toast.success("Modèle de réponse enregistré."); } catch (error: any) { toast.error(error.message || "Enregistrement impossible."); } }}><Save className="mr-2 h-4 w-4" />Enregistrer le modèle de réponse</Button>
+        </div>
         <div className="border-t pt-4"><Button type="button" variant="outline" onClick={() => { setSettingsOpen(false); setConnectOpen(true); }}><ShieldCheck className="mr-2 h-4 w-4" />Ajouter une autre boîte professionnelle</Button></div>
       </DialogContent></Dialog>
 
