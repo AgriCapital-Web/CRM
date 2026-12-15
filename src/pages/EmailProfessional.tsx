@@ -56,6 +56,20 @@ const profileMailName = (person: any) => {
   const givenNames = surname === parts[0] ? parts.slice(1) : parts.slice(0, -1);
   return [givenNames.at(-1) || "", surname.toLocaleUpperCase("fr-FR")].filter(Boolean).join(" ");
 };
+const profileMailPosition = (person: any) => {
+  const email = String(person?.email || "").trim().toLocaleLowerCase("fr-FR");
+  if (email === "larissa.konan@agricapital.ci") return "Relations Clients & Support";
+  if (email === "eric.dido@agricapital.ci") return "Chargé commercial et du développement du portefeuille";
+  if (email === "pierre.koffi@agricapital.ci") return "Responsable des opérations et du foncier";
+  if (email === "inocent.koffi@agricapital.ci") return "Gérant";
+  return String(person?.poste || person?.fonction || "Collaborateur AgriCapital").replace(/_/g, " ");
+};
+const profileMailPhone = (person: any) => {
+  const email = String(person?.email || "").trim().toLocaleLowerCase("fr-FR");
+  if (email === "larissa.konan@agricapital.ci") return "+225 05 46 94 79 24";
+  const raw = String(person?.telephone || person?.telephone_mobile || person?.phone || "").trim();
+  return raw.replace(/^\\+225(?=\\d)/, "+225 ");
+};
 const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
 const senderDisplayName = (value: string) => value.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>/)?.[1]?.trim() || addressOnly(value).split("@")[0] || value;
 const attachmentKey = (file: File) => file.name + "|" + file.size + "|" + file.lastModified;
@@ -378,7 +392,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const safe = (value: string) => escapeHtml(value.trim());
     const name = signatureName || profileMailName(currentProfile || {});
     const normalizedName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
-    const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || "Collaborateur AgriCapital");
+    const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || profileMailPosition(currentProfile));
     const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
     const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
@@ -403,7 +417,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const nextName = profileMailName(profile);
     const normalizedName = nextName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     setSignatureName(nextName);
-    setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : String((profile as any)?.poste || (profile as any)?.fonction || "Collaborateur AgriCapital"));
+    setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : profileMailPosition(profile));
     setSignaturePhone(String((profile as any)?.telephone || (profile as any)?.telephone_mobile || (profile as any)?.phone || ""));
   }, [signatureProfileKey]);
   const signatureMailboxInitializedRef = useRef("");

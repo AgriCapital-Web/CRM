@@ -238,10 +238,22 @@ const profilePhotoPath = (value: string) => {
   if (/^https?:\/\//i.test(clean)) return "";
   return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^photos-profils\//, ""));
 };
-const resolveSignaturePhoto = async (_client: any, _userId: string, html: string): Promise<{ html: string }> => ({
-  // La photo du profil n'est jamais jointe ni intégrée au message envoyé.
-  html: html.replace(/<img\b[^>]*\bsrc=["'](?:cid:agricapital-profile-photo|[^"']*\/photos-profils\/[^"']*)["'][^>]*>/gi, ""),
-});
+const resolveSignaturePhoto = async (client: any, userId: string, html: string): Promise<{ html: string; attachments: AttachmentInput[] }> => {
+  const photoMarkup = /<img\\b[^>]*\\bsrc=["']cid:agricapital-profile-photo["'][^>]*>/i;
+  if (!photoMarkup.test(html)) return { html, attachments: [] };
+  const { data: profile, error: profileError } = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
+  if (profileError) throw profileError;
+  const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
+  if (!path) return { html: html.replace(photoMarkup, ""), attachments: [] };
+  const { data: photo, error } = await client.storage.from("photos-profils").download(path);
+  if (error || !photo) return { html: html.replace(photoMarkup, ""), attachments: [] };
+  const bytes = Buffer.from(await photo.arrayBuffer());
+  if (!bytes.length || bytes.length > 5 * 1024 * 1024) return { html: html.replace(photoMarkup, ""), attachments: [] };
+  const contentType = String(photo.type || "image/jpeg").toLowerCase();
+  const safeType = /^image\\/(png|jpe?g|webp|gif)$/.test(contentType) ? contentType : "image/jpeg";
+  const extension = safeType.includes("png") ? "png" : safeType.includes("webp") ? "webp" : safeType.includes("gif") ? "gif" : "jpg";
+  return { html, attachments: [{ filename: "photo-signature." + extension, contentType: safeType, contentBase64: bytes.toString("base64"), size: bytes.length, cid: "agricapital-profile-photo" }] };
+};
 const addressText = (items: any) => (Array.isArray(items) ? items : items ? [items] : []).map((x) => x?.name ? `${x.name} <${x.address}>` : x?.address).filter(Boolean).join(", ");
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -264,6 +276,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       sent: "mail_professionnel.view", failed: "mail_professionnel.view",
       connect: "mail_professionnel.manage_mailboxes",
       "update-signature": "mail_professionnel.manage_signatures",
+      "update-reply-template": "mail_professionnel.manage_signatures",
       "save-draft": "mail_professionnel.view", "delete-draft": "mail_professionnel.view",
       scheduled: "mail_professionnel.view", "cancel-scheduled": "mail_professionnel.send",
       "update-scheduled": "mail_professionnel.send", schedule: "mail_professionnel.send",
@@ -372,6 +385,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true });
     }
 
+    if (action === "update-reply-template") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+      const subjectTemplate = String(body.subjectTemplate || "Re: {objet}").trim().slice(0, 300);
+      const bodyTemplate = String(body.bodyTemplate || "").trim().slice(0, 5000);
+      const { error } = await client.from("profiles").update({ mail_reply_subject: subjectTemplate || "Re: {objet}", mail_reply_body: bodyTemplate, updated_at: new Date().toISOString() }).eq("user_id", user.id);
+      if (error) throw error;
+      return res.status(200).json({ ok: true });
+    }
+
     if (action === "save-draft") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const requestedMailboxId = String(body.mailboxId || "").trim();
@@ -466,6 +488,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const html = sanitize(String(body.html || ""));
       const resolved = await resolveSignaturePhoto(client, user.id, html);
       const attachments = await prepareAttachments(client, user.id, [
+        ...(resolved.attachments || []),
         ...(Array.isArray(body.attachments) ? body.attachments : []).filter((item: any) => item?.cid !== "agricapital-profile-photo"),
       ], true, mailbox.id);
       const deliveredHtml = sanitize(appendAttachmentLinks(resolved.html, attachments));
@@ -490,6 +513,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const html = sanitize(String(body.html || ""));
       const resolvedSignature = await resolveSignaturePhoto(client, user.id, html);
       const attachmentInputs = await prepareAttachments(client, user.id, [
+        ...(resolvedSignature.attachments || []),
         ...(Array.isArray(body.attachments) ? body.attachments : []).filter((item: any) => item?.cid !== "agricapital-profile-photo"),
       ], true, mailbox.id);
       const finalHtml = sanitize(appendAttachmentLinks(resolvedSignature.html, attachmentInputs));
