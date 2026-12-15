@@ -4,6 +4,7 @@ import { Phone, PhoneOff, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { startIncomingCallAlert, stopIncomingCallAlert, unlockNotificationFeedback } from "@/lib/notificationFeedback";
 
 type IncomingCall = { roomId: string; conversationId?: string; callType: "audio" | "video"; callerName: string };
 
@@ -16,6 +17,7 @@ export default function IncomingCallOverlay() {
   const channelRef = useRef<any>(null);
 
   useEffect(() => {
+    unlockNotificationFeedback();
     const onCall = (event: Event) => {
       const d = (event as CustomEvent<any>).detail || {};
       if (!d.roomId || handled.current.has(d.roomId)) return;
@@ -49,7 +51,8 @@ export default function IncomingCallOverlay() {
   }, [profile?.user_id]);
 
   useEffect(() => {
-    if (!call) return;
+    if (!call) { stopIncomingCallAlert(); return; }
+    startIncomingCallAlert();
     const channel = supabase.channel("agricapital-meeting:" + call.roomId, { config: { broadcast: { self: false } } });
     channelRef.current = channel;
     channel.on("broadcast", { event: "signal" }, ({ payload }: any) => {
@@ -62,7 +65,7 @@ export default function IncomingCallOverlay() {
       void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profile?.id || "callee", kind: "reject" } });
       setCall(null);
     }, 90000);
-    return () => { window.clearTimeout(timeout); void supabase.removeChannel(channel); channelRef.current = null; };
+    return () => { window.clearTimeout(timeout); stopIncomingCallAlert(); void supabase.removeChannel(channel); channelRef.current = null; };
   }, [call, profile?.id]);
 
   if (!call) return null;
@@ -71,7 +74,7 @@ export default function IncomingCallOverlay() {
     const c = call; setCall(null);
     const params = new URLSearchParams({ module: "messages", call_room_id: c.roomId, call_type: c.callType, caller: c.callerName, accepted: "1" });
     if (c.conversationId) params.set("conversation", c.conversationId);
-    navigate("/connect?" + params.toString());
+    navigate("/messages?" + params.toString());
   };
   const reject = () => {
     void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profile?.id || "callee", kind: "reject" } });
