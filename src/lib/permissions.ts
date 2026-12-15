@@ -24,7 +24,7 @@ export const PERMISSION_CATALOG: PermissionDef[] = [
   ...build("offres", "Offres", [...CRUD, ["manage_prices", "Gérer les prix et le Paiement Initial"], ["manage_promotions", "Gérer les promotions"]]),
   ...build("promotions", "Promotions", [...CRUD, ["activate", "Activer / désactiver"], ["view_history", "Consulter l'historique"]]),
   ...build("leads", "Leads", [["view", "Consulter"], ["create", "Créer"], ["update", "Modifier"], ["assign", "Affecter"], ["archive", "Archiver"], ["delete", "Supprimer"]]),
-  ...build("clients", "Clients", [["view", "Consulter"], ["view_money", "Consulter la monnaie client"], ["create", "Créer"], ["update", "Modifier"], ["archive", "Archiver"], ["delete", "Supprimer"]]),
+  ...build("clients", "Clients", [["view", "Consulter"], ["view_money", "Consulter la monnaie client"], ["create", "Créer"], ["update", "Modifier"], ["update_private_beneficiary", "Modifier une fiche bénéficiaire particulier"], ["archive", "Archiver"], ["delete", "Supprimer"]]),
   ...build("plantations", "Plantations", [["view", "Consulter"], ["create", "Créer"], ["update", "Modifier"], ["archive", "Archiver"], ["delete", "Supprimer"]]),
   ...build("parcelles", "Parcelles", [["view", "Consulter"], ["create", "Créer"], ["update", "Modifier"], ["archive", "Archiver"], ["delete", "Supprimer"]]),
   ...build("proprietaires", "Propriétaires partenaires", [["view", "Consulter"], ["create", "Créer"], ["update", "Modifier"], ["archive", "Archiver"], ["delete", "Supprimer"], ["validate", "Valider les dossiers fonciers"]]),
