@@ -47,7 +47,6 @@ begin
         'message_id', new.id,
         'call_room_id', v_call_room_id,
         'call_type', case when v_is_call then v_call_type else null end,
-        'caller_name', (select p.nom_complet from public.profiles p where p.id = new.sender_profile_id),
         'source', 'internal_messages'
       ),
       false,
