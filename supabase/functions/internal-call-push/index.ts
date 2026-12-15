@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     for (const subscription of subscriptions || []) {
       const notification: any = notificationByUser.get(subscription.user_id);
       if (!notification) continue;
-      const route = "/connect?module=messages&conversation=" + encodeURIComponent(message.conversation_id) +
+      const route = "/messages?module=messages&conversation=" + encodeURIComponent(message.conversation_id) +
         "&call_room_id=" + encodeURIComponent(roomId) + "&call_type=" + callType + "&caller=" + encodeURIComponent(sender.nom_complet || "Collaborateur");
       const data = {
         ...(notification.data || {}),
