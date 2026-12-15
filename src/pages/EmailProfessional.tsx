@@ -22,7 +22,7 @@ type MailAttachment = { filename: string; contentType: string; size: number; con
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
-const SignaturePreview = ({ name, position, email, phone, photoUrl }: { name: string; position: string; email: string; phone: string; photoUrl: string }) => (
+const SignaturePreview = ({ name, position, phone, photoUrl }: { name: string; position: string; phone: string; photoUrl: string }) => (
   <div className="flex w-full max-w-[370px] min-w-0 items-center gap-1 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
     <div className="flex h-11 w-11 shrink-0 items-center justify-center">
       {photoUrl ? <img src={photoUrl} alt="Photo du signataire" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-11 w-11 rounded-full object-cover" /> : <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
@@ -404,7 +404,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const name = signatureName || profileMailName(currentProfile || {});
     const normalizedName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || profileMailPosition(currentProfile));
-    const email = signatureEmail || String(selectedMailbox?.email_address || currentProfile?.email_professionnel || currentProfile?.email || "").trim();
     const phone = signaturePhone.trim();
     const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
     
@@ -1212,7 +1211,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       <Dialog open={connectOpen} onOpenChange={setConnectOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Connecter votre boîte</DialogTitle></DialogHeader><Card className="border-0 shadow-none"><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => { setConnectionEmail(e.target.value); if (!selectedMailbox) setSignatureEmail(e.target.value); }} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
-        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} email={signatureEmail} phone={signaturePhone} photoUrl={signaturePhotoUrl} /></div></div>
+        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone} photoUrl={signaturePhotoUrl} /></div></div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et connecter la boîte</span></Button>
       </form></CardContent></Card></DialogContent></Dialog>
 
