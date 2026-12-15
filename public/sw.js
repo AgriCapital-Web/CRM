@@ -1,4 +1,4 @@
-const CACHE_NAME = "agricapital-crm-v69";
+const CACHE_NAME = "agricapital-crm-v70";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
@@ -108,6 +108,7 @@ self.addEventListener("push", (event) => {
       tag: isIncomingCall ? "agricapital-incoming-call" : "agricapital-notification-" + id,
       renotify: isIncomingCall,
       requireInteraction: isIncomingCall,
+      vibrate: isIncomingCall ? [500, 250, 500, 250, 700] : [120, 60, 120],
       silent: false,
       data: { ...(payload.data || {}), url: payload.url || payload.data?.route || "/" },
     });
