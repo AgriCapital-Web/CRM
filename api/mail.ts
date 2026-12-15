@@ -123,7 +123,7 @@ const senderNameFor = (profile: any) => {
   const firstNames = String(profile?.prenoms || "").trim().split(/\s+/).filter(Boolean);
   const lastFirstName = firstNames.at(-1) || String(profile?.nom_complet || "AgriCapital").trim().split(/\s+/).slice(-2, -1)[0] || "AgriCapital";
   const surname = String(profile?.nom || "").trim().toLocaleUpperCase("fr-FR");
-  return (surname ? lastFirstName + "_" + surname : String(profile?.nom_complet || lastFirstName)).slice(0, 120);
+  return (surname ? lastFirstName + " " + surname : String(profile?.nom_complet || lastFirstName)).slice(0, 120);
 };
 const getSenderName = async (client: any, userId: string) => {
   const { data, error } = await client.from("profiles").select("prenoms,nom,nom_complet").eq("user_id", userId).maybeSingle();
