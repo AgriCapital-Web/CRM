@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
+import { playIncomingMessageAlert, unlockNotificationFeedback } from "@/lib/notificationFeedback";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { Trash2 } from "lucide-react";
 
@@ -179,6 +180,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
   }, [clientId]);
 
   useEffect(() => {
+    unlockNotificationFeedback();
     void load();
 
     const channel = supabase.channel(`crm-client-messages-${clientId}`)
@@ -189,6 +191,9 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
         filter: `client_id=eq.${clientId}`,
       }, (payload: any) => {
         if (payload.eventType === "INSERT" && payload.new?.client_id === clientId) {
+          if (payload.new?.auteur_type === "client" && payload.new?.id) {
+            playIncomingMessageAlert("message:" + String(payload.new.id));
+          }
           void load();
         } else if (payload.eventType === "UPDATE" && payload.new?.client_id === clientId) {
           setMessages(current => current.map(m => m.id === payload.new.id ? { ...m, ...payload.new } : m));
