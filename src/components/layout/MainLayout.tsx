@@ -56,11 +56,11 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     { icon: LayoutDashboard, label: "Tableau de bord", path: "/dashboard", permission: PERMISSIONS.VIEW_DASHBOARD },
     { icon: Users, label: "Leads & prospect", path: "/leads", permission: PERMISSIONS.VIEW_LEADS },
     { icon: Users, label: "Acquisitions / Clients", path: "/acquisitions", permission: PERMISSIONS.VIEW_CLIENTS },
+    { icon: MessageSquare, label: "Messagerie clients", path: "/messagerie", permission: "messagerie.view" as any },
     { icon: LandPlot, label: "Convention foncière", path: "/proprietaires-terres", permission: PERMISSIONS.VIEW_PROPRIETAIRES },
     { icon: LandPlot, label: "Parcelles", path: "/parcelles", permission: PERMISSIONS.VIEW_PARCELLES },
     { icon: Sprout, label: "Plantations", path: "/plantations", permission: PERMISSIONS.VIEW_PLANTATIONS },
     { icon: Sprout, label: "Opérations techniques", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
-    { icon: MessageSquare, label: "Messagerie clients", path: "/messagerie", permission: "messagerie.view" as any },
     { icon: Wallet, label: can("finance.view") ? "Finance & Comptabilité" : "Paie", path: "/finance", permission: "finance.view" as any },
     
     { icon: CreditCard, label: "Paiements", path: "/paiements", permission: PERMISSIONS.VIEW_PAIEMENTS },
@@ -77,9 +77,8 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : !item.permission || can(item.permission));
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/agricapital-360"].includes(item.path)) },
-    { label: "DÉVELOPPEMENT", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions"].includes(item.path)) },
+    { label: "DÉVELOPPEMENT & CLIENTS", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions", "/messagerie"].includes(item.path)) },
     { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/plantations", "/terrain"].includes(item.path)) },
-    { label: "COMMUNICATION", items: visibleMenuItems.filter(item => ["/messagerie"].includes(item.path)) },
     { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/demandes-depenses", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
     { label: "ORGANISATION", items: visibleMenuItems.filter(item => ["/parametres?tab=equipes", "/support", "/synchronisation"].includes(item.path)) },
   ].filter(group => group.items.length > 0);
@@ -145,7 +144,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
         )}
         {navigationGroups.map((group) => (
           <div key={group.label} className="mb-1">
-            {!compact && <p className="px-2 pb-0 pt-2 text-[9px] font-bold tracking-[0.16em] text-[#E89C31]/90 max-md:hidden">{group.label}</p>}
+            {!compact && <p className="px-2 pb-0 pt-2 text-[9px] font-bold tracking-[0.16em] text-[#E89C31]/90">{group.label}</p>}
             {group.items.map((item) => {
               const active = location.pathname === item.path.split("?")[0];
               return (

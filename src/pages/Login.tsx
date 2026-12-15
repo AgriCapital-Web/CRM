@@ -63,7 +63,7 @@ const Login = () => {
             className="mx-auto mb-[clamp(1rem,3vh,2rem)] block h-auto w-[min(88vw,34rem)] max-w-full max-h-[55svh] rounded-lg bg-white p-2 object-contain shadow-2xl"
           />
         </div>
-        <p className="relative z-10 mt-6 w-full shrink-0 text-center text-xs font-normal italic text-white/80">
+        <p className="relative z-10 mt-auto mb-0 w-full shrink-0 pb-0 text-center text-xs font-normal italic text-white/80">
           Investir la terre. Cultiver l'avenir. – V {APP_BUILD_VERSION}
         </p>
       </div>
@@ -185,13 +185,7 @@ const Login = () => {
               Demander la création d'un compte
             </Button>
           </div>
-
-          <div className="login-support mt-4 pt-3 lg:mt-8 lg:pt-6 border-t text-center">
-            <p className="text-sm text-muted-foreground">
-              Support: <a href="tel:+2250759566087" className="text-primary hover:underline font-medium">+225 07 59 56 60 87</a>
-            </p>
-          </div>
-        </div>
+</div>
         <p className="mt-auto w-full pt-6 pb-2 text-center text-xs font-normal italic text-muted-foreground lg:hidden">
           Investir la terre. Cultiver l'avenir. – V {APP_BUILD_VERSION}
         </p>
