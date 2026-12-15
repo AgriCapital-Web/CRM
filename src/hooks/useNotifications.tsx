@@ -137,12 +137,7 @@ export const useNotifications = () => {
   const markAsRead = async (notificationId: string) => {
     if (!user) return;
     const { data, error } = await (supabase as any)
-      .from('notifications')
-      .update({ read: true })
-      .eq('id', notificationId)
-      .eq('user_id', user.id)
-      .or('read.eq.false,read.is.null')
-      .select('id');
+      .rpc('mark_notification_read', { p_notification_id: notificationId });
 
     if (error) {
       console.error('Error marking notification as read:', error);
@@ -150,7 +145,7 @@ export const useNotifications = () => {
     }
 
     setNotifications(prev => prev.map(n => n.id === notificationId ? { ...n, read: true } : n));
-    if ((data || []).length > 0) setUnreadCount(prev => Math.max(0, prev - 1));
+    if (Number(data || 0) > 0) setUnreadCount(prev => Math.max(0, prev - 1));
     else void fetchNotifications();
   };
 
@@ -158,10 +153,7 @@ export const useNotifications = () => {
     if (!user) return;
 
     const { error } = await (supabase as any)
-      .from('notifications')
-      .update({ read: true })
-      .eq('user_id', user.id)
-      .or('read.eq.false,read.is.null');
+      .rpc('mark_all_notifications_read');
 
     if (error) {
       console.error('Error marking all as read:', error);
