@@ -1226,7 +1226,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" value={signatureEmail} onChange={event => setSignatureEmail(event.target.value)} placeholder="prenom.nom@agricapital.ci" /></div>
           </div>
           <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label>Aperçu en direct</Label><span className="text-[11px] text-muted-foreground">Photo et logo intégrés automatiquement</span></div>
-            <SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} email={signatureEmail} phone={signaturePhone} photoUrl={signaturePhotoUrl} />
+            <SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone} photoUrl={signaturePhotoUrl} />
           </div>
           <Button aria-label="Enregistrer la signature" onClick={() => void updateSignature()} disabled={!canManageSignatures}><Save className="h-4 w-4 sm:mr-2" /><span>Enregistrer la signature</span></Button>
         </div>
