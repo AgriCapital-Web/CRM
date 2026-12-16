@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
-import { User, Mail, Phone, Briefcase, MapPin, FileText, KeyRound, AtSign, Camera, Loader2, CheckCircle2 } from "lucide-react";
+import { User, Mail, Phone, Briefcase, MapPin, FileText, AtSign, Camera, Loader2, CheckCircle2 } from "lucide-react";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import RoleGeographyFields from "@/components/common/RoleGeographyFields";
@@ -71,7 +71,7 @@ const AccountRequest = () => {
   const [formData, setFormData] = useState({
     nom: "", prenoms: "", genre: "", email: "", telephone: "", telephone_indicatif: "", telephone_local: "", poste: "",
     region: "", departement: "", district: "", sous_prefecture: "", message: "",
-    username: "", password: "", password_confirm: "",
+    username: "",
   });
   const [photoPreview, setPhotoPreview] = useState("");
   const [photoPath, setPhotoPath] = useState("");
@@ -144,14 +144,6 @@ const AccountRequest = () => {
       toast({ variant: "destructive", title: "Genre requis", description: "Sélectionnez le genre avant d’envoyer votre demande." });
       return;
     }
-    if (formData.password.length < 8) {
-      toast({ variant: "destructive", title: "Mot de passe trop court", description: "Utilisez au moins 8 caractères." });
-      return;
-    }
-    if (formData.password !== formData.password_confirm) {
-      toast({ variant: "destructive", title: "Erreur", description: "Les mots de passe ne correspondent pas." });
-      return;
-    }
     if (!formData.poste) {
       toast({ variant: "destructive", title: "Poste requis", description: "Sélectionnez le poste souhaité." });
       return;
@@ -176,7 +168,6 @@ const AccountRequest = () => {
           telephone_indicatif: formData.telephone_indicatif,
           telephone_local: formData.telephone_local,
           username: formData.username,
-          password: formData.password,
           poste_souhaite: roles.find((role) => role.code === formData.poste)?.nom || formData.poste,
           role_souhaite: formData.poste,
           region_id: formData.region || null,
@@ -211,7 +202,7 @@ const AccountRequest = () => {
 
       toast({
         title: "Demande envoyée",
-        description: "Votre demande a été enregistrée. Vérifiez votre boîte e-mail pour confirmer l’adresse, puis attendez la validation du compte par AgriCapital.",
+        description: "Votre demande a été enregistrée. Elle sera examinée par AgriCapital. Aucun accès n’est créé avant sa validation.",
       });
       navigate("/login");
     } catch (error: any) {
@@ -270,13 +261,10 @@ const AccountRequest = () => {
               <RoleGeographyFields required role={formData.poste} value={{ districtId: formData.district, regionId: formData.region, departementId: formData.departement, sousPrefectureId: formData.sous_prefecture }} className="grid grid-cols-1 gap-3 sm:grid-cols-2" onChange={(g) => setFormData((prev) => ({ ...prev, district: g.districtId || "", region: g.regionId || "", departement: g.departementId || "", sous_prefecture: g.sousPrefectureId || "" }))} />
             </div>
 
-            <div className="space-y-3 rounded-lg border-2 border-primary/30 bg-primary/5 p-4">
-              <Label className="text-sm font-semibold flex items-center gap-2"><KeyRound className="h-4 w-4" /> Identifiants de connexion *</Label>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Field label="Nom d'utilisateur *" icon={<AtSign />}><Input required autoComplete="username" value={formData.username} onChange={(e) => setFormData({ ...formData, username: e.target.value })} placeholder="ex: kouassi.jean" /></Field>
-                <Field label="Mot de passe *"><Input required type="password" autoComplete="new-password" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} placeholder="8 caractères minimum" minLength={8} /></Field>
-                <Field label="Confirmer *"><Input required type="password" autoComplete="new-password" value={formData.password_confirm} onChange={(e) => setFormData({ ...formData, password_confirm: e.target.value })} placeholder="Répéter le mot de passe" minLength={8} /></Field>
-              </div>
+            <div className="space-y-3 rounded-lg border border-primary/25 bg-primary/5 p-4">
+              <Label className="text-sm font-semibold flex items-center gap-2"><AtSign className="h-4 w-4" /> Identifiant souhaité</Label>
+              <Field label="Nom d'utilisateur *"><Input required autoComplete="username" value={formData.username} onChange={(e) => setFormData({ ...formData, username: e.target.value })} placeholder="ex. : kouassi.jean" /></Field>
+              <p className="text-xs text-muted-foreground">Le mot de passe et l’accès au CRM seront créés uniquement après validation de votre demande par une personne autorisée.</p>
             </div>
 
             {errorDetail && (
