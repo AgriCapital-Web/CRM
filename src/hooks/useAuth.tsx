@@ -36,65 +36,32 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
   const { toast } = useToast();
   useGlobalRealtime(Boolean(user?.id));
 
-  const loadProfileAndRoles = useCallback(async (userId: string) => {
-    // Le profil, les rôles et le cache sont chargés en parallèle : une requête
-    // lente ne doit plus bloquer toute l'hydratation après une connexion valide.
-    const cachedPromise = withTimeout(
-      getCachedAuth(),
-      2500,
-      'Cache local indisponible'
-    ).catch(() => null);
-
+  const loadProfileAndRoles = useCallback(async (userId: string): Promise<boolean> => {
+    const cachedPromise = withTimeout(getCachedAuth(), 2500, "Cache local indisponible").catch(() => null);
     const profilePromise = withTimeout<any>(
-      (supabase as any)
-        .from('profiles')
-        .select('*')
-        .eq('user_id', userId)
-        .maybeSingle(),
-      6000,
-      'Le chargement du profil prend trop de temps.'
+      (supabase as any).from("profiles").select("*").eq("user_id", userId).maybeSingle(),
+      6000, "Le chargement du profil prend trop de temps."
     ).then((result) => result.data || null).catch(() => null);
-
     const rolesPromise = withTimeout<any>(
-      (supabase as any)
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId)
-        .limit(1),
-      6000,
-      'Le chargement des autorisations prend trop de temps.'
-    ).then((result) => (result.data || []).map((row: any) => row.role).filter(Boolean).slice(0, 1))
-      .catch(() => []);
-
-    const [cached, primaryProfile, fetchedRoles] = await Promise.all([
-      cachedPromise,
-      profilePromise,
-      rolesPromise,
-    ]);
-
+      (supabase as any).from("user_roles").select("role").eq("user_id", userId).limit(1),
+      6000, "Le chargement des autorisations prend trop de temps."
+    ).then((result) => (result.data || []).map((row: any) => row.role).filter(Boolean).slice(0, 1)).catch(() => []);
+    const [cached, primaryProfile, fetchedRoles] = await Promise.all([cachedPromise, profilePromise, rolesPromise]);
     let profileData = primaryProfile;
     let roles = fetchedRoles;
-
-    // Ancien schéma : certaines installations liaient encore profiles.id à auth.users.id.
     if (!profileData) {
       profileData = await withTimeout<any>(
-        (supabase as any)
-          .from('profiles')
-          .select('*')
-          .eq('id', userId)
-          .maybeSingle(),
-        2500,
-        'Le profil secondaire prend trop de temps.'
+        (supabase as any).from("profiles").select("*").eq("id", userId).maybeSingle(),
+        2500, "Le profil secondaire prend trop de temps."
       ).then((result) => result.data || null).catch(() => null);
     }
-
-    // Le cache est réservé au même utilisateur et sert de secours lorsque
-    // PostgreSQL/PostgREST est momentanément indisponible.
-    if (!profileData && cached?.profile?.user_id === userId) profileData = cached.profile;
-    if (!roles.length && cached?.profile?.user_id === userId) roles = (cached.roles || []).slice(0, 1);
-
-    setProfile(profileData || null);
-    setUserRoles(roles);
+    // Le cache ne remplace jamais une vérification serveur lorsque le réseau est disponible.
+    if (!navigator.onLine && !profileData && cached?.profile?.user_id === userId) profileData = cached.profile;
+    if (!navigator.onLine && !roles.length && cached?.profile?.user_id === userId) roles = (cached.roles || []).slice(0, 1);
+    const authorized = profileData?.actif === true && roles.length > 0;
+    setProfile(authorized ? profileData : null);
+    setUserRoles(authorized ? roles : []);
+    return authorized;
   }, []);
 
   useEffect(() => {
@@ -106,7 +73,10 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       loadedUserId = userId;
       if (showLoading && !disposed) setLoading(true);
       try {
-        await loadProfileAndRoles(userId);
+        const authorized = await loadProfileAndRoles(userId);
+        if (!authorized) {
+          try { await supabase.auth.signOut(); } catch { /* session refusée même si le réseau est instable */ }
+        }
       } finally {
         if (!disposed) setLoading(false);
       }
@@ -180,14 +150,15 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
 
   const refreshProfile = useCallback(async () => {
     if (!user?.id) return;
-    await loadProfileAndRoles(user.id);
+    const authorized = await loadProfileAndRoles(user.id);
+    if (!authorized) { try { await supabase.auth.signOut(); } catch { /* best effort */ } }
   }, [user?.id, loadProfileAndRoles]);
 
   const signIn = async (usernameOrEmail: string, password: string) => {
     // Authentification hors ligne : comparaison PBKDF2 avec le sel unique mis en cache.
     const tryOfflineAuth = async (identifier?: string) => {
       const cached = await getCachedAuth();
-      if (!cached || !cached.salt) return false;
+      if (!cached || !cached.salt || cached.profile?.actif !== true || !Array.isArray(cached.roles) || cached.roles.length === 0) return false;
       if (identifier) {
         const normalizedIdentifier = identifier.trim().toLowerCase();
         const emailMatch = [cached.email, cached.profile?.email, cached.profile?.adresse_mail_secondaire]
@@ -274,28 +245,32 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
           : getSafeErrorMessage(error, 'Connexion temporairement indisponible. Réessayez dans quelques instants.') } };
       }
 
-      // Le cache hors ligne est préparé en arrière-plan : il ne doit jamais retarder
+      const userId = authData.user?.id;
+      if (!userId) {
+        await supabase.auth.signOut();
+        return { error: { message: "Compte non reconnu. Aucun accès n’a été activé." } };
+      }
+      let { data: activeProfile, error: activeProfileError } = await (supabase as any).from("profiles").select("*").eq("user_id", userId).maybeSingle();
+      const [{ data: activeRoles, error: activeRolesError }] = await Promise.all([
+        (supabase as any).from("user_roles").select("role").eq("user_id", userId).limit(1),
+      ]);
+      if (!activeProfile && !activeProfileError) {
+        const fallback = await (supabase as any).from("profiles").select("*").eq("id", userId).maybeSingle();
+        activeProfile = fallback.data;
+        activeProfileError = fallback.error;
+      }
+      if (activeProfileError || activeRolesError || activeProfile?.actif !== true || !(activeRoles || []).some((row: any) => Boolean(row.role))) {
+        await supabase.auth.signOut();
+        return { error: { message: "Ce compte n’est pas encore validé et activé par une personne autorisée." } };
+      }
+
+       // Le cache hors ligne est préparé en arrière-plan : il ne doit jamais retarder
       // la connexion ni maintenir le formulaire bloqué après une authentification réussie.
       void (async () => {
-        const userId = authData.user?.id;
-        if (!userId) return;
-        const { data: prof } = await withTimeout<any>(
-          (supabase as any).from('profiles').select('*').eq('user_id', userId).maybeSingle(),
-          8000,
-          'Cache profil indisponible'
-        );
-        const { data: roles } = await withTimeout<any>(
-          (supabase as any).from('user_roles').select('role').eq('user_id', userId).limit(1),
-          8000,
-          'Cache rôles indisponible'
-        );
-        const rolesList = (roles || []).map((r: any) => r.role).filter(Boolean).slice(0, 1);
-        if (prof) {
-          const salt = generateAuthSalt();
-          const hashed = await hashPassword(password, salt);
-          await cacheAuthCredentials(email, hashed, salt, prof, rolesList);
-        }
-      })().catch((cacheErr) => console.warn('Failed to cache auth:', cacheErr));
+        const salt = generateAuthSalt();
+        const hashed = await hashPassword(password, salt);
+        await cacheAuthCredentials(email, hashed, salt, activeProfile, (activeRoles || []).map((r: any) => r.role).filter(Boolean).slice(0, 1));
+      })().catch((cacheErr) => console.warn("Failed to cache auth:", cacheErr));
 
       toast({ title: "Connexion réussie", description: "Bienvenue sur AgriCapital 360" });
       return { error: null };
