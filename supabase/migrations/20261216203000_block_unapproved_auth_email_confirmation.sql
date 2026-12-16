@@ -26,6 +26,8 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION private.block_unapproved_auth_email_confirmation() FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA private TO supabase_auth_admin;
+GRANT EXECUTE ON FUNCTION private.block_unapproved_auth_email_confirmation() TO supabase_auth_admin;
 
 DROP TRIGGER IF EXISTS block_unapproved_auth_email_confirmation ON auth.users;
 CREATE TRIGGER block_unapproved_auth_email_confirmation
