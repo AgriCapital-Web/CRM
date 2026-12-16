@@ -50,21 +50,32 @@ Deno.serve(async (req) => {
   if (ownersError) return respond({ error: "owners_query_failed" }, 500);
   if (parcelsError) return respond({ error: "parcels_query_failed" }, 500);
 
-  const ownerById = new Map((owners ?? []).map((owner: any) => [String(owner.id), owner]));
-  const ownerPayload = (owners ?? []).map((owner: any) => ({
+  // AcreMap is reserved for landowners covered by a land convention.
+  // Commercial customer plots (PalmTerroir, TerraPalm, shared plantations, etc.)
+  // must never cross this boundary, even when they have an owner/client link.
+  const eligibleParcels = (parcels ?? []).filter((parcel: any) =>
+    String(parcel.mode_surface ?? "").trim().toLowerCase() === "foncier" &&
+    Boolean(parcel.proprietaire_id) &&
+    Boolean(parcel.date_convention) &&
+    Boolean(parcel.reference_convention)
+  );
+  const eligibleOwnerIds = new Set(eligibleParcels.map((parcel: any) => String(parcel.proprietaire_id)));
+  const eligibleOwners = (owners ?? []).filter((owner: any) => eligibleOwnerIds.has(String(owner.id)));
+  const ownerById = new Map(eligibleOwners.map((owner: any) => [String(owner.id), owner]));
+  const ownerPayload = eligibleOwners.map((owner: any) => ({
     id: String(owner.id),
     full_name: String(owner.denomination_sociale || [owner.nom, owner.prenoms].filter(Boolean).join(" ") || owner.nom_representant || "Propriétaire sans nom").trim(),
     phone: owner.telephone ?? null, account_code: String(owner.id), active: true,
     updated_at: owner.updated_at ?? new Date().toISOString(),
   }));
-  const parcelPayload = (parcels ?? []).map((parcel: any) => {
-    const owner = parcel.proprietaire_id ? ownerById.get(String(parcel.proprietaire_id)) : null;
+  const parcelPayload = eligibleParcels.map((parcel: any) => {
+    const owner = ownerById.get(String(parcel.proprietaire_id));
     return {
       id: String(parcel.id), code: parcel.code_parc ?? parcel.id_unique ?? null, name: parcel.nom ?? null,
-      owner_id: parcel.proprietaire_id ?? null,
+      owner_id: parcel.proprietaire_id,
       owner_name: owner ? String(owner.denomination_sociale || [owner.nom, owner.prenoms].filter(Boolean).join(" ") || owner.nom_representant || "À compléter").trim() : null,
       owner_phone: owner?.telephone ?? null, declared_area: parcel.surface_totale_ha ?? null,
-      convention_date: parcel.date_convention ?? null, source_status: parcel.statut ?? null,
+      convention_date: parcel.date_convention, source_status: parcel.statut ?? null,
       notes: parcel.notes ?? null, created_at: parcel.created_at ?? new Date().toISOString(),
       source_updated_at: parcel.updated_at ?? new Date().toISOString(), source_payload: parcel,
     };
