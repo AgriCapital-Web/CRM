@@ -17,6 +17,14 @@ Deno.serve(async(req)=>{
  if(body?.event==="parcelle.upsert"){
   const p=body.parcelle;
   if(typeof body.event_id!=="string"||!p||typeof p.id!=="string") return respond({error:"invalid_payload"},400);
+  const {data:sourceParcel,error:sourceParcelError}=await admin.from("parcelles")
+   .select("id,proprietaire_id,convention_id").eq("id",p.id).maybeSingle();
+  if(sourceParcelError)return respond({error:"source_parcel_check_failed"},500);
+  if(!sourceParcel?.proprietaire_id||!sourceParcel.convention_id)return respond({error:"parcel_outside_land_convention_scope"},403);
+  const {data:sourceConvention,error:sourceConventionError}=await admin.from("conventions_foncieres")
+   .select("id").eq("id",sourceParcel.convention_id).eq("proprietaire_id",sourceParcel.proprietaire_id).eq("statut","active").maybeSingle();
+  if(sourceConventionError)return respond({error:"source_convention_check_failed"},500);
+  if(!sourceConvention)return respond({error:"parcel_without_active_land_convention"},403);
   if(dryRun) return respond({ok:true,dry_run:true,event_id:body.event_id,parcelle_id:p.id,persisted:false});
   const source=p.source_payload&&typeof p.source_payload==="object"?p.source_payload:{};
   const total=Number(source.surface_totale_ha??p.declared_area??0);
@@ -53,6 +61,19 @@ Deno.serve(async(req)=>{
  if(dryRun) return respond({ok:true,dry_run:true,event_id:body.event_id,plan_id:planId,lots_received:body.lots.length,persisted:false});
  const assignedOwnerIds=[...new Set((body.lots as any[]).map((lot:any)=>lot.assignee_owner_id?String(lot.assignee_owner_id):null).filter(Boolean))];
  const ownerId=body.owner_id?String(body.owner_id):(plan.owner_id?String(plan.owner_id):(assignedOwnerIds.length===1?assignedOwnerIds[0]:null));
+ if(!ownerId)return respond({error:"morcellement_requires_convention_owner"},403);
+ const {data:sourceParcel,error:sourceParcelError}=await admin.from("parcelles")
+  .select("id,proprietaire_id,convention_id").eq("id",String(plan.parcelle_id??"")).eq("proprietaire_id",ownerId).maybeSingle();
+ if(sourceParcelError)return respond({error:"source_parcel_check_failed"},500);
+ if(!sourceParcel?.convention_id)return respond({error:"parcel_outside_land_convention_scope"},403);
+ const {data:sourceConvention,error:sourceConventionError}=await admin.from("conventions_foncieres")
+  .select("id").eq("id",sourceParcel.convention_id).eq("proprietaire_id",ownerId).eq("statut","active").maybeSingle();
+ if(sourceConventionError)return respond({error:"source_convention_check_failed"},500);
+ if(!sourceConvention)return respond({error:"parcel_without_active_land_convention"},403);
+ const {data:sourceOwner,error:sourceOwnerError}=await admin.from("proprietaires_terres")
+  .select("id").eq("id",ownerId).eq("statut","actif").eq("validation_statut","valide").maybeSingle();
+ if(sourceOwnerError)return respond({error:"source_owner_check_failed"},500);
+ if(!sourceOwner)return respond({error:"owner_not_validated"},403);
  const {error:pe}=await admin.from("acremap_morcellements").upsert({id:planId,event_id:body.event_id,owner_id:ownerId,parcelle_id:plan.parcelle_id?String(plan.parcelle_id):null,reference:plan.reference??null,status:"received",payload:body,source_updated_at:plan.updated_at??new Date().toISOString()},{onConflict:"id"});
  if(pe)return respond({error:"plan_persist_failed"},500);
  const lots=body.lots.map((lot:any)=>({id:String(lot.id??(planId+":"+lot.code)),plan_id:planId,owner_id:lot.assignee_owner_id?String(lot.assignee_owner_id):null,code:String(lot.code??""),part:lot.part??null,kind:lot.kind??"lot",area_m2:Number.isFinite(Number(lot.area_m2))?Number(lot.area_m2):null,payload:lot}));
