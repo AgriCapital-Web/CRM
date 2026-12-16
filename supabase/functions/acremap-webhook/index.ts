@@ -22,7 +22,7 @@ Deno.serve(async(req)=>{
   if(sourceParcelError)return respond({error:"source_parcel_check_failed"},500);
   if(!sourceParcel?.proprietaire_id||!sourceParcel.convention_id)return respond({error:"parcel_outside_land_convention_scope"},403);
   const {data:sourceConvention,error:sourceConventionError}=await admin.from("conventions_foncieres")
-   .select("id").eq("id",sourceParcel.convention_id).eq("proprietaire_id",sourceParcel.proprietaire_id).eq("statut","active").maybeSingle();
+   .select("id").eq("id",sourceParcel.convention_id).eq("parcelle_id",sourceParcel.id).eq("proprietaire_id",sourceParcel.proprietaire_id).eq("statut","active").maybeSingle();
   if(sourceConventionError)return respond({error:"source_convention_check_failed"},500);
   if(!sourceConvention)return respond({error:"parcel_without_active_land_convention"},403);
   const {data:sourceOwner,error:sourceOwnerError}=await admin.from("proprietaires_terres")
@@ -34,7 +34,8 @@ Deno.serve(async(req)=>{
   const total=Number(source.surface_totale_ha??p.declared_area??0);
   const row={
    id:String(p.id), id_unique:source.id_unique??String(p.id),
-   proprietaire_id:source.proprietaire_id??p.proprietaire_id??null,
+   proprietaire_id:sourceParcel.proprietaire_id,
+   convention_id:sourceParcel.convention_id,
    nom:p.name??source.nom??p.code??"Parcelle AcreMap", code_parc:p.code??source.code_parc??null,
    surface_totale_ha:Number.isFinite(Number(p.declared_area??source.surface_totale_ha??0))?Math.max(0,Number(p.declared_area??source.surface_totale_ha??0)):0,
    surface_proprietaire_ha:Number(source.surface_proprietaire_ha??total)||0,
@@ -71,7 +72,7 @@ Deno.serve(async(req)=>{
  if(sourceParcelError)return respond({error:"source_parcel_check_failed"},500);
  if(!sourceParcel?.convention_id)return respond({error:"parcel_outside_land_convention_scope"},403);
  const {data:sourceConvention,error:sourceConventionError}=await admin.from("conventions_foncieres")
-  .select("id").eq("id",sourceParcel.convention_id).eq("proprietaire_id",ownerId).eq("statut","active").maybeSingle();
+  .select("id").eq("id",sourceParcel.convention_id).eq("parcelle_id",sourceParcel.id).eq("proprietaire_id",ownerId).eq("statut","active").maybeSingle();
  if(sourceConventionError)return respond({error:"source_convention_check_failed"},500);
  if(!sourceConvention)return respond({error:"parcel_without_active_land_convention"},403);
  const {data:sourceOwner,error:sourceOwnerError}=await admin.from("proprietaires_terres")
