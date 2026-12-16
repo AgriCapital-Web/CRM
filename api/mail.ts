@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { resolve as resolvePath } from "node:path";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import { ImapFlow } from "imapflow";
@@ -239,20 +241,36 @@ const profilePhotoPath = (value: string) => {
   return decodeURIComponent(clean.replace(/^\/+/, "").replace(/^photos-profils\//, ""));
 };
 const resolveSignaturePhoto = async (client: any, userId: string, html: string): Promise<{ html: string; attachments: AttachmentInput[] }> => {
+  let resolvedHtml = html;
+  const attachments: AttachmentInput[] = [];
+  const logoMarkup = /<img\b(?=[^>]*\balt=["']Logo AgriCapital["'])[^>]*>/i;
+  if (logoMarkup.test(resolvedHtml) && !/src=["']cid:agricapital-logo["']/i.test(resolvedHtml)) {
+    try {
+      const logo = await readFile(resolvePath(process.cwd(), "public/images/Logo  AgriCapital -360°.png"));
+      if (logo.length && logo.length <= 5 * 1024 * 1024) {
+        resolvedHtml = resolvedHtml.replace(logoMarkup, tag => tag.replace(/\bsrc=(["'])[^"']*\1/i, 'src="cid:agricapital-logo"'));
+        attachments.push({ filename: "logo-agricapital.png", contentType: "image/png", contentBase64: logo.toString("base64"), size: logo.length, cid: "agricapital-logo" });
+      }
+    } catch (error) {
+      console.warn("[mail] Logo inline indisponible, conservation de l'URL publique.", error);
+    }
+  }
+
   const photoMarkup = /<img\b[^>]*\bsrc=["']cid:agricapital-profile-photo["'][^>]*>/i;
-  if (!photoMarkup.test(html)) return { html, attachments: [] };
+  if (!photoMarkup.test(resolvedHtml)) return { html: resolvedHtml, attachments };
   const { data: profile, error: profileError } = await client.from("profiles").select("photo_url").eq("user_id", userId).maybeSingle();
   if (profileError) throw profileError;
   const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
-  if (!path) return { html: html.replace(photoMarkup, ""), attachments: [] };
+  if (!path) return { html: resolvedHtml.replace(photoMarkup, ""), attachments };
   const { data: photo, error } = await client.storage.from("photos-profils").download(path);
-  if (error || !photo) return { html: html.replace(photoMarkup, ""), attachments: [] };
+  if (error || !photo) return { html: resolvedHtml.replace(photoMarkup, ""), attachments };
   const bytes = Buffer.from(await photo.arrayBuffer());
-  if (!bytes.length || bytes.length > 5 * 1024 * 1024) return { html: html.replace(photoMarkup, ""), attachments: [] };
+  if (!bytes.length || bytes.length > 5 * 1024 * 1024) return { html: resolvedHtml.replace(photoMarkup, ""), attachments };
   const contentType = String(photo.type || "image/jpeg").toLowerCase();
-  const safeType = /^image\/(png|jpe?g|webp|gif)$/.test(contentType) ? contentType : "image/jpeg";
+  const safeType = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"].includes(contentType) ? contentType : "image/jpeg";
   const extension = safeType.includes("png") ? "png" : safeType.includes("webp") ? "webp" : safeType.includes("gif") ? "gif" : "jpg";
-  return { html, attachments: [{ filename: "photo-signature." + extension, contentType: safeType, contentBase64: bytes.toString("base64"), size: bytes.length, cid: "agricapital-profile-photo" }] };
+  attachments.push({ filename: "photo-signature." + extension, contentType: safeType, contentBase64: bytes.toString("base64"), size: bytes.length, cid: "agricapital-profile-photo" });
+  return { html: resolvedHtml, attachments };
 };
 const addressText = (items: any) => (Array.isArray(items) ? items : items ? [items] : []).map((x) => x?.name ? `${x.name} <${x.address}>` : x?.address).filter(Boolean).join(", ");
 

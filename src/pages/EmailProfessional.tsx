@@ -334,6 +334,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const canManageFolders = can("mail_professionnel.manage_folders");
   const editorRef = useRef<HTMLDivElement>(null);
   const editorSelectionRef = useRef<Range | null>(null);
+  const editorContentPendingRef = useRef(false);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
   const [connectOpen, setConnectOpen] = useState(false);
@@ -371,6 +372,12 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [bcc, setBcc] = useState("");
   const [subject, setSubject] = useState("");
   const [bodyHtml, setBodyHtml] = useState("");
+  const [editorLoadVersion, setEditorLoadVersion] = useState(0);
+  const loadEditorContent = (html: string) => {
+    editorContentPendingRef.current = true;
+    setBodyHtml(html);
+    setEditorLoadVersion(version => version + 1);
+  };
   const [sendAt, setSendAt] = useState("");
   const [attachments, setAttachments] = useState<File[]>([]);
   const [droppedImagePreviews, setDroppedImagePreviews] = useState<Record<string, string>>({});
@@ -718,9 +725,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const originalSubject = reply ? String(reply.subject || "").replace(/^(re|tr|fwd):\s*/i, "") : "";
     const replySubject = replySubjectTemplate.replace(/\{objet\}/gi, originalSubject).trim();
     setSubject(reply ? (mode === "forward" ? (String(reply.subject || "").match(/^(tr|fwd):/i) ? reply.subject : "TR: " + reply.subject) : (replySubject || ("Re: " + originalSubject))) : "");
-    const quote = reply ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
+    const quote = reply && mode === "forward" ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
     const replyIntro = reply && mode !== "forward" ? '<div>' + escapeHtml(replyBodyTemplate).replace(/\r?\n/g, "<br>") + '</div><p>&nbsp;</p>' : '<p>&nbsp;</p>';
-    setBodyHtml(replyIntro + signature + (quote ? `<p>&nbsp;</p>${quote}` : ""));
+    loadEditorContent(replyIntro + signature + (quote ? `<p>&nbsp;</p>${quote}` : ""));
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
   const shareMessage = async () => {
@@ -741,7 +748,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setScheduledId(item.id); setDraftId(null); setLocalDraftId(null);
     setTo((item.to_addresses || []).join(", ")); setCc((item.cc_addresses || []).join(", "));
     setBcc((item.bcc_addresses || []).join(", ")); setSubject(item.subject || "");
-    setBodyHtml(item.html_body || ""); setAttachments([]); setStoredAttachments(item.attachments || []); setSendAt("");
+    loadEditorContent(item.html_body || ""); setAttachments([]); setStoredAttachments(item.attachments || []); setSendAt("");
     if (item.mailbox_id) setMailboxId(item.mailbox_id);
     setComposeMinimized(false); setComposeOpen(true);
   };
@@ -878,6 +885,13 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const range = selection.getRangeAt(0);
     if (editor.contains(range.commonAncestorContainer)) editorSelectionRef.current = range.cloneRange();
   };
+  useEffect(() => {
+    if (!composeOpen || !editorContentPendingRef.current || !editorRef.current) return;
+    editorRef.current.innerHTML = bodyHtml || "";
+    editorContentPendingRef.current = false;
+    editorSelectionRef.current = null;
+  }, [composeOpen, bodyHtml, editorLoadVersion]);
+
   const runEditorCommand = (command: string, value?: string) => {
     const editor = editorRef.current;
     if (!editor) return;
@@ -901,7 +915,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setBcc((draft.bcc_addresses || []).join(", ")); setSubject(draft.subject || "");
     const savedHtml = String(draft.html_body || "");
     const editorHtml = savedHtml.replace(/<img[^>]+(?:photos-profils|agricapital-profile-photo)[^>]*>/gi, "");
-    setBodyHtml(editorHtml);
+    loadEditorContent(editorHtml);
     setAttachments(Array.isArray(draft.localFiles) ? draft.localFiles : []);
     setStoredAttachments((draft.attachments || []).filter((item: any) => !/photo[-_ ]?(profil|profile)|agricapital-profile-photo/i.test(String(item.filename || item.cid || ""))));
     setComposeOpen(true);
@@ -1145,7 +1159,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               {!detailLoading && !messageDetail.html && <div className="p-4 text-sm text-muted-foreground">{messageDetail.text || "Ce message ne contient pas de contenu affichable."}</div>}
               {messageDetail.html && <MailMessageBody title="Contenu du message" html={messageDetail.html} />}
             </div>
-            {messageDetail.attachments?.some(a => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.filter(a => !a.cid).map((a, i) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><button type="button" onClick={() => openAttachment(a, messageDetail.attachments)} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-primary hover:underline" title={`Ouvrir ${a.filename}`}>{a.filename}</button><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => void downloadAttachment(a)} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>)}</div></div>}
+            {messageDetail.attachments?.some(a => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.filter(a => !a.cid).map((a, i) => <div key={i} role="button" tabIndex={0} aria-label={`Ouvrir la pièce jointe ${a.filename}`} onClick={() => openAttachment(a, messageDetail.attachments)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openAttachment(a, messageDetail.attachments); } }} className="flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border p-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="min-w-0 flex-1 truncate text-sm font-medium">{a.filename}</span><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={(event) => { event.stopPropagation(); void downloadAttachment(a); }} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>)}</div></div>}
           </>}
       {sentDetail && <><Button className="self-start" size="sm" variant="outline" onClick={() => setSentDetail(null)}><MoveRight className="h-4 w-4" /><span className="hidden sm:inline">Retour à la liste</span></Button>
           {sentDetail && <>
@@ -1165,7 +1179,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               {sentDetail.error_message && <p className="break-words text-xs text-destructive">{sentDetail.error_message}</p>}
             </div>
             <MailMessageBody title="Contenu du message envoyé" html={sentDetail.html_body || ""} />
-            {sentDetail.attachments?.some((a: any) => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">{sentDetail.attachments.some((a: any) => !a.cid && a.shareUrl) ? "Fichiers accessibles" : "Pièces jointes"}</p><div className="grid gap-2 sm:grid-cols-2">{sentDetail.attachments.filter((a: any) => !a.cid).map((a: any, i: number) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border p-2"><button type="button" onClick={() => openAttachment(a, sentDetail.attachments)} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-primary hover:underline" title={`Ouvrir ${a.filename}`}>{a.filename}</button><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => void downloadAttachment(a)} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>)}</div></div>}
+            {sentDetail.attachments?.some((a: any) => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">{sentDetail.attachments.some((a: any) => !a.cid && a.shareUrl) ? "Fichiers accessibles" : "Pièces jointes"}</p><div className="grid gap-2 sm:grid-cols-2">{sentDetail.attachments.filter((a: any) => !a.cid).map((a: any, i: number) => <div key={i} role="button" tabIndex={0} aria-label={`Ouvrir la pièce jointe ${a.filename}`} onClick={() => openAttachment(a, sentDetail.attachments)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openAttachment(a, sentDetail.attachments); } }} className="flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border p-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="min-w-0 flex-1 truncate text-sm font-medium">{a.filename}</span><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={(event) => { event.stopPropagation(); void downloadAttachment(a); }} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>)}</div></div>}
             <div className="flex justify-end"><Button size="sm" onClick={() => void retryMessage(sentDetail)}><Send className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Relancer le message</span></Button></div>
           </>}
         </>}
@@ -1257,7 +1271,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un tableau" onClick={() => runEditorCommand("insertHTML", "<table><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>")}><Table2 className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un emoji" onClick={() => runEditorCommand("insertText", "🙂")}><Smile className="h-4 w-4" /></Button>
           <select aria-label="Style de paragraphe" title="Paragraphe" defaultValue="P" className="h-7 w-[82px] shrink-0 rounded border bg-background px-1 text-[11px]" onChange={(event) => runEditorCommand("formatBlock", event.target.value)}><option value="P">Paragraphe</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option><option value="BLOCKQUOTE">Citation</option></select>
         </div>
-        <div ref={editorRef} contentEditable suppressContentEditableWarning onMouseUp={rememberEditorSelection} onKeyUp={rememberEditorSelection} onBlur={rememberEditorSelection} onInput={(e) => { setBodyHtml(e.currentTarget.innerHTML); rememberEditorSelection(); }} onKeyDown={(e) => {
+        <div ref={editorRef} dir="ltr" style={{ direction: "ltr", textAlign: "left", unicodeBidi: "plaintext" }} contentEditable suppressContentEditableWarning onMouseUp={rememberEditorSelection} onKeyUp={rememberEditorSelection} onBlur={rememberEditorSelection} onInput={(e) => { setBodyHtml(e.currentTarget.innerHTML); rememberEditorSelection(); }} onKeyDown={(e) => {
           if (e.key === " " && !e.shiftKey) {
             const selection = window.getSelection();
             if (selection?.rangeCount) {
@@ -1282,7 +1296,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
             window.requestAnimationFrame(() => { setBodyHtml(e.currentTarget?.innerHTML || editorRef.current?.innerHTML || ""); rememberEditorSelection(); });
           }
-        }} className="mail-editor-content min-h-64 p-3 text-sm outline-none focus:ring-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-0.5 [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+        }} className="mail-editor-content min-h-64 p-3 text-sm outline-none focus:ring-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-0.5 [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2" />
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length + storedAttachments.length} pièce(s) jointe(s) · {formatMailFileSize(attachments.reduce((sum, file) => sum + file.size, 0) + storedAttachments.reduce((sum, file) => sum + Number(file.size || 0), 0))} · 95 Mo par fichier · 500 Mo cumulés</span></div>
          <p className="text-[11px] text-muted-foreground">Les fichiers volumineux sont accessibles depuis un lien sécurisé et permanent.</p>
         {storedAttachments.map((f: any, i: number) => <div key={"stored-" + i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.filename || "Pièce jointe"} · {formatMailFileSize(Number(f.size || 0))}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setStoredAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}

@@ -9,7 +9,7 @@ import ContactLauncher from "@/components/common/ContactLauncher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -59,11 +59,11 @@ const Utilisateurs = () => {
   const { can, capabilities } = usePermissions();
   const { toast } = useToast();
   const { roles: appRoles } = useAppRoles();
-  const canCreateUsers = can("utilisateurs.create");
-  const canUpdateUsers = can("utilisateurs.update");
-  const canManageRoles = can("roles.manage_permissions");
-  const canResetPasswords = can("utilisateurs.reset_password");
-  const canDeleteUsers = can("utilisateurs.delete");
+  const canCreateUsers = can("utilisateurs.create") || capabilities.globalAdmin;
+  const canUpdateUsers = can("utilisateurs.update") || capabilities.globalAdmin;
+  const canManageRoles = can("roles.manage_permissions") || can("utilisateurs.manage_roles") || capabilities.globalAdmin;
+  const canResetPasswords = can("utilisateurs.reset_password") || capabilities.globalAdmin;
+  const canDeleteUsers = can("utilisateurs.delete") || capabilities.globalAdmin;
   const permissionSearchTerms = normalizePermissionSearch(permissionSearch).split(/\s+/).filter(Boolean);
   const filteredPermissionCatalog = permissionCatalog.filter((permission: any) => {
     const searchable = normalizePermissionSearch([
@@ -210,7 +210,7 @@ const Utilisateurs = () => {
           });
           if (error) throw error;
         }
-        toast({ title: "Permissions individuelles enregistrées", description: "Les autorisations propres à cet utilisateur sont appliquées sans modifier son rôle." });
+        toast({ title: "Permissions individuelles enregistrées" });
         setAdminAction(null);
         setAdminTarget(null);
         return;
@@ -346,9 +346,10 @@ const Utilisateurs = () => {
           </div>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
+
             <Button
-              onClick={() => setSelectedUser(null)}
+              type="button"
+              onClick={() => { setSelectedUser(null); setDialogOpen(true); }}
               className="h-9 w-9 shrink-0 p-0 sm:h-9 sm:w-auto sm:px-3"
               title="Nouvel utilisateur"
               aria-label="Nouvel utilisateur"
@@ -356,7 +357,7 @@ const Utilisateurs = () => {
               <Plus className="h-5 w-5 sm:mr-2" />
               <span className="hidden sm:inline">Nouvel utilisateur</span>
             </Button>
-          </DialogTrigger>
+
           <DialogContent className="w-[calc(100vw-1rem)] max-w-5xl max-h-[92dvh] overflow-y-auto overscroll-contain p-3 sm:p-5">
             <DialogHeader>
               <DialogTitle>
@@ -430,6 +431,10 @@ const Utilisateurs = () => {
                     </Badge>
                   </TableCell>
                   <TableCell onClick={(event) => event.stopPropagation()}>
+                    <div className="flex items-center justify-end gap-1">
+                      {canUpdateUsers && <Button type="button" variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs whitespace-nowrap" title="Modifier" aria-label={`Modifier ${user.nom_complet || user.email || "cet utilisateur"}`} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setSelectedUser(user); setDialogOpen(true); }}>
+                        <Edit className="h-4 w-4" /><span>Modifier</span>
+                      </Button>}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="sm">
@@ -441,13 +446,6 @@ const Utilisateurs = () => {
                           <Eye className="h-4 w-4 mr-2" />
                           Voir la fiche
                         </DropdownMenuItem>
-                        {canUpdateUsers && <DropdownMenuItem onClick={() => {
-                          setSelectedUser(user);
-                          setDialogOpen(true);
-                        }}>
-                          <Edit className="h-4 w-4 mr-2" />
-                          Modifier
-                        </DropdownMenuItem>}
                         {((!user.user_id && canCreateUsers) || (Boolean(user.user_id) && canManageRoles)) && <DropdownMenuItem onClick={() => openAdminAction(user, "roles")}>
                           <Shield className="h-4 w-4 mr-2" />
                           Modifier le rôle
@@ -481,6 +479,7 @@ const Utilisateurs = () => {
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -531,13 +530,13 @@ const Utilisateurs = () => {
                 <option value="">Sélectionner un rôle</option>
                 {appRoles.map((role) => <option key={role.code} value={role.code}>{role.nom}</option>)}
               </select>
-              <p className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">Chaque utilisateur conserve un seul rôle. Les accès complémentaires se règlent dans « Permissions individuelles » et ne créent pas de rôle supplémentaire.</p>
+              
             </div>
           )}
 
           {adminAction === "permissions" && (
             <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">« Hériter du rôle » conserve les droits du rôle attribué. Une autorisation individuelle peut accorder ou retirer un accès sans modifier ces rôles.</p>
+              
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -588,7 +587,7 @@ const Utilisateurs = () => {
                   {showAdminPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">Champ libre : aucun contrôle de longueur ni de composition ajouté par le formulaire. L’utilisateur devra le modifier à sa prochaine connexion.</p>
+              
             </div>
           )}
 

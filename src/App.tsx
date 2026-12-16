@@ -141,11 +141,11 @@ const DomainRouter = () => {
             <Route path="/beneficiaire-particulier" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_BENEFICIAIRE}><BeneficiaireParticulier /></ProtectedRoute>} />
       <Route path="/messagerie" element={<Messagerie />} />
       <Route path="/mail" element={<ProtectedRoute requiredPermission="mail_professionnel.view"><AgriCapital360 standaloneModule="mail" /></ProtectedRoute>} />
-      <Route path="/agenda" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapital360 standaloneModule="activities" /></ProtectedRoute>} />
-      <Route path="/visio" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapital360 standaloneModule="activities" /></ProtectedRoute>} />
-      <Route path="/reunions" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapital360 standaloneModule="activities" /></ProtectedRoute>} />
+      <Route path="/agenda" element={<ProtectedRoute><AgriCapital360 standaloneModule="activities" /></ProtectedRoute>} />
+      <Route path="/visio" element={<ProtectedRoute><AgriCapital360 standaloneModule="activities" /></ProtectedRoute>} />
+      <Route path="/reunions" element={<ProtectedRoute><AgriCapital360 standaloneModule="activities" /></ProtectedRoute>} />
       <Route path="/messages" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapital360 standaloneModule="messages" /></ProtectedRoute>} />
-      <Route path="/organisation" element={<ProtectedRoute requiredPermission="messagerie.view"><AgriCapital360 standaloneModule="organisation" /></ProtectedRoute>} />
+      <Route path="/organisation" element={<ProtectedRoute><AgriCapital360 standaloneModule="organisation" /></ProtectedRoute>} />
       <Route path="/rh" element={<ProtectedRoute requiredAnyPermission={["messagerie.view", "hr.view", "hr.manage_staff_records", "hr.manage_absences", "system.manage_hr"]}><AgriCapital360 standaloneModule="rh" /></ProtectedRoute>} />
       <Route path="/workspace" element={<ProtectedRoute requiredPermission="documents.view"><AgriCapital360 standaloneModule="documents" /></ProtectedRoute>} />
       <Route path="/drive" element={<ProtectedRoute requiredPermission="documents.view"><AgriCapital360 standaloneModule="documents" /></ProtectedRoute>} />
@@ -154,8 +154,8 @@ const DomainRouter = () => {
       <Route path="/reunion/:roomId" element={<ProtectedRoute><InternalMeetingRoomPage /></ProtectedRoute>} />
       <Route path="/agricapital-360" element={<ProtectedRoute><AgriCapital360 /></ProtectedRoute>} />
       {/* /intelligence is served through the protected AgriCapital 360 full-page module route above. */}
-      <Route path="/espace-travail" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/organisation" replace /></ProtectedRoute>} />
-      <Route path="/espace-travail-360" element={<ProtectedRoute requiredPermission="messagerie.view"><Navigate to="/organisation" replace /></ProtectedRoute>} />
+      <Route path="/espace-travail" element={<ProtectedRoute><Navigate to="/organisation" replace /></ProtectedRoute>} />
+      <Route path="/espace-travail-360" element={<ProtectedRoute><Navigate to="/organisation" replace /></ProtectedRoute>} />
       <Route path="/espace-rh-360" element={<ProtectedRoute requiredAnyPermission={["messagerie.view", "hr.view", "hr.manage_staff_records", "hr.manage_absences", "system.manage_hr"]}><Navigate to="/rh" replace /></ProtectedRoute>} />
       <Route path="/profil" element={<ProtectedRoute><Profil /></ProtectedRoute>} />
       

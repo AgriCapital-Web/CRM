@@ -70,10 +70,6 @@
           "value": "same-origin"
         },
         {
-          "key": "Cross-Origin-Resource-Policy",
-          "value": "same-site"
-        },
-        {
           "key": "X-Permitted-Cross-Domain-Policies",
           "value": "none"
         },
@@ -84,6 +80,27 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow, noarchive, nosnippet"
+        }
+      ]
+    },
+    {
+      "source": "/images/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
         }
       ]
     },
@@ -99,7 +116,8 @@
   ],
   "functions": {
     "api/mail.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "public/images/Logo  AgriCapital -360°.png"
     },
     "api/mail-dispatch.ts": {
       "maxDuration": 60

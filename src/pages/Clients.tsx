@@ -416,28 +416,28 @@ const Clients = () => {
             <div>
               <h1 className="text-xl sm:text-2xl md:text-3xl font-bold">Acquisitions</h1>
             </div>
-            <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <div className="grid w-full min-w-0 grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:gap-2">
               {can("beneficiaires.create") && (
                 <Link to="/beneficiaire-particulier" className="min-w-0">
-                  <Button variant="outline" className="h-auto min-h-10 w-full min-w-0 whitespace-normal px-2 text-xs sm:w-auto sm:whitespace-nowrap sm:px-4 sm:text-sm">
-                    <UserRound className="mr-1 h-4 w-4 shrink-0 sm:mr-2" />
-                    Nouveau bénéficiaire
+                  <Button variant="outline" className="h-10 min-h-10 w-full min-w-0 whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm">
+                    <UserRound className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
+                    <span className="sm:hidden">Bénéficiaire</span><span className="hidden sm:inline">Nouveau bénéficiaire</span>
                   </Button>
                 </Link>
               )}
               {can("clients.create") && (
                 <Link to="/nouvelle-acquisition?nouveau=1" className="min-w-0">
-                  <Button className="h-auto min-h-10 w-full min-w-0 whitespace-normal px-2 text-xs sm:w-auto sm:whitespace-nowrap sm:px-4 sm:text-sm bg-primary hover:bg-primary-hover">
-                    <FileText className="mr-1 h-4 w-4 shrink-0 sm:mr-2" />
-                    Nouveau
+                  <Button className="h-10 min-h-10 w-full min-w-0 whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm bg-primary hover:bg-primary-hover">
+                    <UsersRound className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
+                    <span className="sm:hidden">Client</span><span className="hidden sm:inline">Nouveau client</span>
                   </Button>
                 </Link>
               )}
               {can("acquisitions.validate") && (
-                <Link to="/acquisitions/validation" className="min-w-0 sm:col-span-1">
-                  <Button variant="outline" className="h-auto min-h-10 w-full min-w-0 justify-center whitespace-normal px-2 text-xs sm:w-auto sm:whitespace-nowrap sm:px-4 sm:text-sm">
-                    <FileText className="mr-1 h-4 w-4 shrink-0 sm:mr-2" />
-                    À valider <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 tabular-nums">{stats.salesPendingValidation}</span>
+                <Link to="/acquisitions/validation" className="min-w-0">
+                  <Button variant="outline" className="h-10 min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm">
+                    <CheckCircle className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
+                    <span className="sm:hidden">À valider</span><span className="hidden sm:inline">Souscription à valider</span><span className="ml-1 hidden rounded-full bg-muted px-1.5 py-0.5 tabular-nums sm:inline-flex">{stats.salesPendingValidation}</span>
                   </Button>
                 </Link>
               )}
@@ -595,7 +595,7 @@ const Clients = () => {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                  {canEditClient(client) && <DropdownMenuItem onClick={() => navigate(getRecordPath(client))}><Edit className="mr-2 h-4 w-4" />{String(client.id_unique || "").startsWith("AC_B") ? "Modifier / ouvrir la fiche bénéficiaire" : "Modifier / ouvrir la fiche officielle"}</DropdownMenuItem>}
+                                  {canEditClient(client) && <DropdownMenuItem onClick={() => navigate(getRecordPath(client))}><Edit className="mr-2 h-4 w-4" />"Modifier"</DropdownMenuItem>}
                                   {canEditClient(client) && <DropdownMenuSeparator />}
                                   {canEditClient(client) && client.statut !== 'actif' && (
                                     <DropdownMenuItem onClick={() => handleStatusChange(client.id, 'actif')}>

@@ -245,3 +245,12 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Toute livraison doit mettre à jour simultanément `package.json`, `package-lock.json`, le manifeste PWA, le libellé visible, le cache du service worker, ce journal et `docs/CRM_OPERATING_ROADMAP.md`.
 - Les migrations Supabase sont ajoutées uniquement lorsqu’un changement de schéma ou de données métier le nécessite. Elles sont documentées avec leur nom et leur résultat de vérification.
 - Une version n’est déclarée en production qu’après un déploiement Vercel `READY` et le contrôle de la version servie par le domaine de production.
+
+## Correctifs complémentaires — 16 décembre 2026
+- Réactivation d’une action directe « Modifier » sur chaque ligne utilisateur, avec prise en compte explicite des droits d’administration globale.
+- Correction de la validation des champs du formulaire utilisateur et actualisation du cache de schéma PostgREST.
+- Autorisation des utilisateurs internes actifs à accéder à l’agenda, créer leurs réunions et gérer leurs propres réunions ; les conversations restent soumises à leurs permissions dédiées.
+- Réponse à un e-mail sans insertion automatique du message reçu ; l’éditeur conserve le curseur pendant la saisie et reste orienté de gauche à droite.
+- Pièces jointes entièrement cliquables et logo de signature intégré aux e-mails envoyés.
+- Correction des libellés des actions d’acquisition, des raccourcis mobiles et du sous-titre du menu latéral.
+- Harmonisation du département « Relation Client et Support » et des droits de gestion des rôles.

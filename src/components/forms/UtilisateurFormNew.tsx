@@ -29,6 +29,9 @@ const userFormSchema = z.object({
   email: z.string()
     .email("Email invalide")
     .max(255, "L'email ne peut pas dépasser 255 caractères"),
+  departement: z.string().nullish().or(z.literal("")),
+  equipe_id: z.string().uuid().nullish().or(z.literal("")),
+  taux_commission: z.union([z.string(), z.number()]).nullish(),
   nom: z.string().trim().min(1, "Le nom est obligatoire").max(100, "Le nom ne peut pas dépasser 100 caractères"),
   prenoms: z.string().trim().min(1, "Le prénom est obligatoire").max(100, "Le prénom ne peut pas dépasser 100 caractères"),
   genre: z.enum(["M", "F"], { error: "Sélectionnez le genre." }),
@@ -65,9 +68,9 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
     defaultValues: utilisateur ? { ...utilisateur, nom: utilisateur.nom || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(-1)[0] || "", prenoms: utilisateur.prenoms || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(0,-1).join(" ") || "" } : {},
   });
   const { toast } = useToast();
-  const { can } = usePermissions();
-  const canManageRoles = can("roles.manage_permissions");
-  const canCreateUsers = can("utilisateurs.create");
+  const { can, capabilities } = usePermissions();
+  const canManageRoles = can("roles.manage_permissions") || can("utilisateurs.manage_roles") || capabilities.globalAdmin;
+  const canCreateUsers = can("utilisateurs.create") || capabilities.globalAdmin;
   const canManagePayroll = can("finance.payroll") || can("finance.manage");
   const canAssignRoles = canManageRoles || (!utilisateur && canCreateUsers);
   const [loading, setLoading] = useState(false);
@@ -262,7 +265,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             departement: data.departement || null,
             relation_rh: data.relation_rh || null,
             ...(canManagePayroll ? { salaire_base: data.salaire_base === "" || data.salaire_base == null ? null : Number(data.salaire_base) } : {}),
-            taux_commission: data.taux_commission ? Number(data.taux_commission) : null,
+            taux_commission: data.taux_commission === "" || data.taux_commission == null ? null : Number(data.taux_commission),
             district_id: data.district_id || null,
             region_id: data.region_id || null,
             equipe_id: showEquipe ? (data.equipe_id || null) : null,

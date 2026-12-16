@@ -70,7 +70,7 @@ const GestionRoles = () => {
   const [userOverrides, setUserOverrides] = useState<any[]>([]);
   const [userPermissionProfile, setUserPermissionProfile] = useState<any | null>(null);
   const [userPermissionDraft, setUserPermissionDraft] = useState<string[]>([]);
-  const canManageRoles = can("roles.manage_permissions") && rolesFromDb && matrixFromDb;
+  const canManageRoles = (can("roles.manage_permissions") || can("utilisateurs.manage_roles")) && rolesFromDb && matrixFromDb;
   const canViewUsers = can("utilisateurs.view");
   const canCreateUsers = can("utilisateurs.create");
   const canCreateRole = can("roles.create") && rolesFromDb;
@@ -512,7 +512,6 @@ const GestionRoles = () => {
                       </SelectContent>
                     </Select>
                   </div>
-                  <p className="rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">Chaque collaborateur possède un seul rôle. Les responsabilités complémentaires se configurent séparément dans ses permissions individuelles, sans lui attribuer un autre rôle.</p>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setAssignDialogOpen(false)}>
@@ -830,13 +829,8 @@ const GestionRoles = () => {
         <DialogContent className="w-[calc(100vw-1rem)] max-w-3xl max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6">
           <DialogHeader>
             <DialogTitle>Permissions individuelles — {userPermissionProfile?.nom_complet}</DialogTitle>
-            <DialogDescription>Ajoutez des accès complémentaires à ce collaborateur sans lui attribuer un deuxième rôle. Les droits de son rôle restent inchangés.</DialogDescription>
           </DialogHeader>
           <div className="space-y-5">
-            <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-              <p className="font-semibold">Permissions héritées du rôle</p>
-              <p className="mt-1 text-xs text-muted-foreground">{(matrix[getUserRoles(userPermissionProfile?.id || "")[0]?.role] || []).length} permission(s) sont déjà accordées par le rôle attribué. Elles restent gérées dans la matrice des rôles.</p>
-            </div>
             {Object.entries(permissionGroups).map(([module, permissions]) => {
               const inherited = new Set(matrix[getUserRoles(userPermissionProfile?.id || "")[0]?.role] || []);
               const additional = permissions.filter((permission) => !inherited.has(permission.code));
