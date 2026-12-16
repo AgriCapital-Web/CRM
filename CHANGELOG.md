@@ -7,6 +7,11 @@
 - Maintien du provisionnement des comptes internes par les fonctions serveur habilitées, après contrôle des droits de l'administrateur.
 - Maintien des demandes publiques de création de compte : elles restent en attente jusqu'à leur approbation par un administrateur.
 - Les rôles applicatifs restent exclusivement déterminés par `public.user_roles`, jamais par les métadonnées modifiables du profil Auth.
+- Une demande publique ne crée plus de compte Auth, de profil, de rôle ou de mot de passe ; le provisionnement intervient uniquement après approbation.
+- Les connexions exigent un profil actif et au moins un rôle attribué ; les comptes incomplets sont refusés en ligne comme hors ligne.
+- Les liens de confirmation d’adresse e-mail et les changements d’adresse e-mail par Auth sont bloqués au niveau de la base.
+- L’espace AgriCapital 360 présente désormais Agenda, Mail, Drive, Messages puis Organisation.
+- Réorganisation de l’organigramme en pôles et niveaux lisibles, avec les collaborateurs et les postes publiés à pourvoir.
 
 ---
 
