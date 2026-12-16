@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { formatUserShortName } from "@/lib/utils";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -79,67 +78,26 @@ function OrganizationCard({ code, member }: { code: string; member: Row }) {
   const name = member.employee_name || member.nom_complet || "Collaborateur";
   const role = String(member.role_name || member.employee_role || member.poste || code.replace(/_/g, " "));
   const email = String(member.employee_email || member.email || "").trim();
-  const phone = String(member.employee_phone || member.telephone || "").trim();
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase();
-  const [tooltip, setTooltip] = useState<{ top: number; left: number } | null>(null);
-  const [pinned, setPinned] = useState(false);
-
-  const showTooltip = (target: HTMLButtonElement) => {
-    const rect = target.getBoundingClientRect();
-    const width = 264;
-    const height = 224;
-    const top = rect.bottom + height + 12 <= window.innerHeight
-      ? rect.bottom + 10
-      : Math.max(8, rect.top - height - 10);
-    const left = Math.min(
-      Math.max(8, rect.left + rect.width / 2 - width / 2),
-      Math.max(8, window.innerWidth - width - 8),
-    );
-    setTooltip({ top, left });
-  };
-
-  return <>
-    <button type="button"
-      aria-label={`Afficher la fiche de ${name}`}
-      title={`${name} — ${role}`}
-      onMouseEnter={(event) => showTooltip(event.currentTarget)}
-      onMouseLeave={() => { if (!pinned) setTooltip(null); }}
-      onClick={(event) => {
-        if (!window.matchMedia("(hover: none)").matches) return;
-        if (pinned) { setPinned(false); setTooltip(null); }
-        else { setPinned(true); showTooltip(event.currentTarget); }
-      }}
-      className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-background bg-card shadow-sm ring-1 ring-border outline-none transition-transform hover:scale-105 hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary">
-      {photoUrl
-        ? <img src={photoUrl} alt={name} className="h-full w-full object-cover" />
-        : <span className="flex h-full w-full items-center justify-center bg-muted text-xs font-semibold text-muted-foreground">{initials || <UserRound className="h-4 w-4" />}</span>}
-    </button>
-    {tooltip && createPortal(
-      <div role="tooltip" className="pointer-events-none fixed z-[10000] w-64 rounded-xl border bg-popover p-3 shadow-2xl" style={{ top: tooltip.top, left: tooltip.left }}>
-        <div className="flex items-center gap-3">
-          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border bg-muted">
-            {photoUrl ? <img src={photoUrl} alt={name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-lg font-semibold text-muted-foreground">{initials}</span>}
-          </div>
-          <div className="min-w-0 text-left">
-            <p className="break-words text-sm font-semibold">{name}</p>
-            <p className="mt-1 break-words text-xs text-muted-foreground">{role}</p>
-          </div>
-        </div>
-        <div className="mt-3 space-y-1 border-t pt-2 text-left text-xs">
-          {email && <p className="break-all"><span className="font-medium">E-mail :</span> {email}</p>}
-          {phone && <p><span className="font-medium">Téléphone :</span> {phone}</p>}
-          {!email && !phone && <p className="text-muted-foreground">Coordonnées non renseignées.</p>}
-        </div>
-      </div>,
-      document.body,
-    )}
-  </>;
+  return <div className="flex min-w-0 items-center gap-3 rounded-lg border bg-card px-3 py-2 shadow-sm">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
+      {photoUrl ? <img src={photoUrl} alt={name} className="h-full w-full object-cover" /> : <span className="text-xs font-semibold text-muted-foreground">{initials || <UserRound className="h-4 w-4" />}</span>}
+    </div>
+    <div className="min-w-0 flex-1">
+      <p className="truncate text-xs font-semibold uppercase tracking-wide text-primary">{role}</p>
+      <p className="truncate text-sm font-semibold text-foreground">{name}</p>
+      {email && <p className="truncate text-xs text-muted-foreground">{email}</p>}
+    </div>
+  </div>;
 }
 
 function VacantCard({ code }: { code: string }) {
-  return <div title={`Poste vacant : ${roleAbbreviation(code)}`} className="flex h-[42px] w-[68px] shrink-0 items-center justify-center gap-1 rounded-md border border-dashed bg-muted/30 px-1 py-1">
-    <span className="truncate text-[11px] font-bold leading-3 text-muted-foreground sm:text-xs">{roleAbbreviation(code)}</span>
-    <span className="text-lg font-semibold text-muted-foreground">?</span>
+  return <div className="flex min-w-0 items-center gap-3 rounded-lg border border-dashed bg-muted/20 px-3 py-3">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">{roleAbbreviation(code)}</span>
+    <div className="min-w-0">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Poste à pourvoir</p>
+      <p className="break-words text-sm font-medium">{code.replace(/_/g, " ")}</p>
+    </div>
   </div>;
 }
 
@@ -147,78 +105,113 @@ function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
   const definitions = new Map<string, { code: string; parent: string | null }>();
   for (const code of ROLE_ORDER) definitions.set(code, { code, parent: ROLE_PARENT[code] ?? "dg" });
   definitions.set("pdg", { code: "pdg", parent: null });
-
+  definitions.set("dg", { code: "dg", parent: "pdg" });
+  const publishedRoles = new Set<string>();
   for (const job of jobs || []) {
     const code = normalizeRoleCode(job.role_code);
     const status = String(job.status || "").toLowerCase();
     if (!code || ["draft", "archived", "inactive", "rejected"].includes(status)) continue;
+    publishedRoles.add(code);
     const explicitParent = normalizeRoleCode(job.reports_to_role);
-    definitions.set(code, {
-      code,
-      parent: code === "pdg" ? null : (explicitParent && definitions.has(explicitParent) ? explicitParent : (ROLE_PARENT[code] || "dg")),
-    });
+    definitions.set(code, { code, parent: code === "pdg" ? null : (explicitParent && definitions.has(explicitParent) ? explicitParent : (ROLE_PARENT[code] || "dg")) });
   }
-
-  for (const item of items || []) {
-    const code = normalizeRoleCode(item.role_code);
-    if (!code || definitions.has(code)) continue;
-    const explicitParent = normalizeRoleCode(item.reports_to_role);
-    definitions.set(code, { code, parent: explicitParent || "dg" });
-  }
-
   const membersByRole = new Map<string, Row[]>();
   for (const item of items || []) {
     const code = normalizeRoleCode(item.role_code);
     if (!code) continue;
+    if (!definitions.has(code)) {
+      const explicitParent = normalizeRoleCode(item.reports_to_role);
+      definitions.set(code, { code, parent: explicitParent || "dg" });
+    }
     const members = membersByRole.get(code) || [];
     const identity = String(item.profile_id || item.id || "");
     if (!members.some(member => String(member.profile_id || member.id || "") === identity)) members.push(item);
     membersByRole.set(code, members);
   }
-
+  const visibleCodes = new Set(Array.from(definitions.keys()).filter(code =>
+    code === "pdg" || code === "dg" || (membersByRole.get(code)?.length || 0) > 0 || publishedRoles.has(code)
+  ));
   const order = (code: string) => {
     const index = ROLE_ORDER.indexOf(code);
     return index < 0 ? ROLE_ORDER.length : index;
   };
-  const parentOf = (code: string) => {
+  const parentOf = (code: string): string | null => {
     if (code === "pdg") return null;
-    const parent = definitions.get(code)?.parent || "dg";
-    return definitions.has(parent) && parent !== code ? parent : "dg";
+    if (code === "dg") return "pdg";
+    let parent = definitions.get(code)?.parent || "dg";
+    const visited = new Set([code]);
+    while (parent && !visibleCodes.has(parent) && parent !== "dg" && !visited.has(parent)) {
+      visited.add(parent);
+      parent = definitions.get(parent)?.parent || "dg";
+    }
+    return parent && visibleCodes.has(parent) ? parent : "dg";
   };
-  const childrenOf = (code: string) => Array.from(definitions.keys())
-    .filter(child => parentOf(child) === code)
+  const childrenOf = (code: string) => Array.from(visibleCodes)
+    .filter(child => child !== "pdg" && child !== "dg" && parentOf(child) === code)
     .sort((a, b) => order(a) - order(b) || a.localeCompare(b, "fr"));
-
-  const renderRole = (code: string, ancestors: Set<string>): any => {
-    if (ancestors.has(code)) return null;
-    const nextAncestors = new Set(ancestors);
-    nextAncestors.add(code);
+  const roleLabel = (code: string) => {
+    const member = membersByRole.get(code)?.[0];
+    const job = (jobs || []).find((item: Row) => normalizeRoleCode(item.role_code) === code && !["draft", "archived", "inactive", "rejected"].includes(String(item.status || "").toLowerCase()));
+    return String(member?.role_name || member?.employee_role || job?.title || code.replace(/_/g, " "));
+  };
+  const renderPeople = (code: string) => {
     const members = membersByRole.get(code) || [];
-    const children = childrenOf(code);
-    return <div key={code} className="flex min-w-0 max-w-full flex-col items-center">
-      <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
-        {members.length ? members.map((member) => <OrganizationCard key={String(member.profile_id || member.id)} code={code} member={member} />) : <VacantCard code={code} />}
-      </div>
-      {children.length > 0 && <div className="flex w-full min-w-0 flex-col items-center">
-        <div className="h-4 w-px bg-border" />
-        {children.length > 1 && <div className="h-px w-full bg-border" />}
-        <div className="grid w-full min-w-0 grid-cols-3 items-start justify-items-center gap-x-2 gap-y-3 sm:grid-cols-4 sm:gap-x-3 lg:grid-cols-5">
-          {children.map(child => <div key={child} className="flex w-full min-w-0 flex-col items-center">
-            <div className="h-3 w-px bg-border" />
-            {renderRole(child, nextAncestors)}
+    return members.length
+      ? <div className="grid min-w-0 grid-cols-1 gap-2">{members.map(member => <OrganizationCard key={String(member.profile_id || member.id)} code={code} member={member} />)}</div>
+      : <VacantCard code={code} />;
+  };
+  const departmentCodes = childrenOf("dg");
+  const renderDepartment = (root: string) => {
+    const levels: string[][] = [];
+    const visited = new Set<string>([root]);
+    let frontier = childrenOf(root);
+    while (frontier.length) {
+      const level = frontier.filter(code => !visited.has(code));
+      if (!level.length) break;
+      level.forEach(code => visited.add(code));
+      levels.push(level);
+      frontier = level.flatMap(childrenOf);
+    }
+    return <section key={root} className="min-w-0 rounded-xl border bg-card p-3 shadow-sm">
+      <header className="mb-3 flex items-center gap-2 border-b pb-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary">{roleAbbreviation(root)}</span>
+        <div className="min-w-0">
+          <h3 className="truncate text-sm font-semibold">{roleLabel(root)}</h3>
+          <p className="text-xs text-muted-foreground">Responsable de pôle</p>
+        </div>
+      </header>
+      {renderPeople(root)}
+      {levels.map((level, index) => <div key={index} className="mt-3 border-l-2 border-primary/20 pl-3">
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Niveau {index + 2}</p>
+        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+          {level.map(code => <div key={code} className="min-w-0">
+            <p className="mb-1 truncate text-[11px] font-semibold uppercase text-primary">{roleLabel(code)}</p>
+            {renderPeople(code)}
           </div>)}
         </div>
-      </div>}
-    </div>;
+      </div>)}
+    </section>;
   };
-
-  return <div className="w-full min-w-0 overflow-x-auto overflow-y-visible overscroll-x-contain touch-pan-x py-2 [scrollbar-width:thin]">
-    <div className="mx-auto flex w-max min-w-[1080px] justify-center px-4">
-      {renderRole("pdg", new Set())}
+  return <div className="w-full min-w-0 space-y-5 py-2">
+    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2">
+      <div className="w-full">
+        <p className="mb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Gouvernance</p>
+        {renderPeople("pdg")}
+      </div>
+      <div className="h-5 w-px bg-border" />
+      <div className="w-full">
+        <p className="mb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Direction générale</p>
+        {renderPeople("dg")}
+      </div>
     </div>
+    {departmentCodes.length > 0 && <div className="mx-auto h-5 w-px bg-border" />}
+    <div className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {departmentCodes.map(renderDepartment)}
+    </div>
+    {!departmentCodes.length && <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucun pôle actif à afficher.</p>}
+    <p className="text-xs text-muted-foreground">L’organigramme présente les postes occupés et les postes publiés à pourvoir. Les demandes de compte non validées n’y figurent pas.</p>
   </div>;
 }
-
 
 export default function Workspace360({ embedded = false }: { embedded?: boolean } = {}) {
  const {user,profile,loading:authLoading}=useAuth();
