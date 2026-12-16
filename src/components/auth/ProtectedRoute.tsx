@@ -14,7 +14,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute = ({ children, requiredPermission, requiredPermissionCode, requiredAnyPermission }: ProtectedRouteProps) => {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, userRoles, loading } = useAuth();
   const { can, loading: permissionsLoading, isError: permissionsError, reload: reloadPermissions } = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
@@ -23,11 +23,13 @@ const ProtectedRoute = ({ children, requiredPermission, requiredPermissionCode, 
     if (!loading && !permissionsLoading) {
       if (!user) {
         navigate('/login', { replace: true });
-      } else if (profile?.password_change_required === true && location.pathname !== '/change-password-required') {
+      } else if (!profile || profile.actif !== true || userRoles.length === 0) {
+        navigate('/login', { replace: true });
+      } else if (profile.password_change_required === true && location.pathname !== '/change-password-required') {
         navigate('/change-password-required', { replace: true });
       }
     }
-  }, [user, profile?.password_change_required, location.pathname, loading, permissionsLoading, requiredPermission, requiredPermissionCode, requiredAnyPermission?.join("|"), navigate, can ]);
+  }, [user, profile, userRoles.length, location.pathname, loading, permissionsLoading, requiredPermission, requiredPermissionCode, requiredAnyPermission?.join("|"), navigate, can ]);
 
   if (loading) {
     return (
@@ -37,8 +39,8 @@ const ProtectedRoute = ({ children, requiredPermission, requiredPermissionCode, 
     );
   }
 
-  if (!user) return null;
-  if (profile?.password_change_required === true && location.pathname !== '/change-password-required') return null;
+  if (!user || !profile || profile.actif !== true || userRoles.length === 0) return null;
+  if (profile.password_change_required === true && location.pathname !== '/change-password-required') return null;
   if (permissionsLoading) {
     return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" /></div>;
   }
