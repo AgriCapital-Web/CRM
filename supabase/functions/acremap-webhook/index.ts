@@ -25,6 +25,10 @@ Deno.serve(async(req)=>{
    .select("id").eq("id",sourceParcel.convention_id).eq("proprietaire_id",sourceParcel.proprietaire_id).eq("statut","active").maybeSingle();
   if(sourceConventionError)return respond({error:"source_convention_check_failed"},500);
   if(!sourceConvention)return respond({error:"parcel_without_active_land_convention"},403);
+  const {data:sourceOwner,error:sourceOwnerError}=await admin.from("proprietaires_terres")
+   .select("id").eq("id",sourceParcel.proprietaire_id).eq("statut","actif").eq("validation_statut","valide").maybeSingle();
+  if(sourceOwnerError)return respond({error:"source_owner_check_failed"},500);
+  if(!sourceOwner)return respond({error:"owner_not_validated"},403);
   if(dryRun) return respond({ok:true,dry_run:true,event_id:body.event_id,parcelle_id:p.id,persisted:false});
   const source=p.source_payload&&typeof p.source_payload==="object"?p.source_payload:{};
   const total=Number(source.surface_totale_ha??p.declared_area??0);
