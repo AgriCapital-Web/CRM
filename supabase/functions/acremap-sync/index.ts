@@ -43,24 +43,35 @@ Deno.serve(async (req) => {
   if (body?.action !== "sync" && body?.action !== undefined) return respond({ error: "invalid_action" }, 400);
   if (!settings.enabled) return respond({ error: "integration_disabled" }, 400);
 
-  const [{ data: owners, error: ownersError }, { data: parcels, error: parcelsError }] = await Promise.all([
-    admin.from("proprietaires_terres").select("id,type_proprietaire,nom,prenoms,denomination_sociale,nom_representant,telephone,updated_at"),
+  const [
+    { data: owners, error: ownersError },
+    { data: parcels, error: parcelsError },
+    { data: conventions, error: conventionsError },
+  ] = await Promise.all([
+    admin.from("proprietaires_terres").select("id,type_proprietaire,nom,prenoms,denomination_sociale,nom_representant,telephone,statut,validation_statut,updated_at"),
     admin.from("parcelles").select("*"),
+    admin.from("conventions_foncieres").select("id,proprietaire_id,parcelle_id,statut,updated_at").eq("statut", "active"),
   ]);
   if (ownersError) return respond({ error: "owners_query_failed" }, 500);
   if (parcelsError) return respond({ error: "parcels_query_failed" }, 500);
+  if (conventionsError) return respond({ error: "conventions_query_failed" }, 500);
 
-  // AcreMap is reserved for landowners covered by a land convention.
-  // Commercial customer plots (PalmTerroir, TerraPalm, shared plantations, etc.)
-  // must never cross this boundary, even when they have an owner/client link.
-  const eligibleParcels = (parcels ?? []).filter((parcel: any) =>
-    String(parcel.mode_surface ?? "").trim().toLowerCase() === "foncier" &&
-    Boolean(parcel.proprietaire_id) &&
-    Boolean(parcel.date_convention) &&
-    Boolean(parcel.reference_convention)
-  );
+  // Only parcels explicitly attached to an active land convention and to a
+  // validated landowner are eligible. Parcel mode is not a proxy: customer
+  // parcels for PalmTerroir, TerraPalm and other offers stay out.
+  const eligibleOwnersById = new Map((owners ?? [])
+    .filter((owner: any) => owner.statut === "actif" && owner.validation_statut === "valide")
+    .map((owner: any) => [String(owner.id), owner]));
+  const activeConventionByParcelId = new Map((conventions ?? [])
+    .filter((convention: any) => Boolean(convention.parcelle_id) && eligibleOwnersById.has(String(convention.proprietaire_id)))
+    .map((convention: any) => [String(convention.parcelle_id), convention]));
+  const eligibleParcels = (parcels ?? []).filter((parcel: any) => {
+    const convention = activeConventionByParcelId.get(String(parcel.id));
+    return Boolean(convention) && String(parcel.proprietaire_id) === String(convention.proprietaire_id)
+      && String(parcel.convention_id) === String(convention.id);
+  });
   const eligibleOwnerIds = new Set(eligibleParcels.map((parcel: any) => String(parcel.proprietaire_id)));
-  const eligibleOwners = (owners ?? []).filter((owner: any) => eligibleOwnerIds.has(String(owner.id)));
+  const eligibleOwners = [...eligibleOwnerIds].map((id) => eligibleOwnersById.get(id)).filter(Boolean) as any[];
   const ownerById = new Map(eligibleOwners.map((owner: any) => [String(owner.id), owner]));
   const ownerPayload = eligibleOwners.map((owner: any) => ({
     id: String(owner.id),
@@ -70,14 +81,16 @@ Deno.serve(async (req) => {
   }));
   const parcelPayload = eligibleParcels.map((parcel: any) => {
     const owner = ownerById.get(String(parcel.proprietaire_id));
+    const convention = activeConventionByParcelId.get(String(parcel.id));
     return {
       id: String(parcel.id), code: parcel.code_parc ?? parcel.id_unique ?? null, name: parcel.nom ?? null,
       owner_id: parcel.proprietaire_id,
       owner_name: owner ? String(owner.denomination_sociale || [owner.nom, owner.prenoms].filter(Boolean).join(" ") || owner.nom_representant || "À compléter").trim() : null,
       owner_phone: owner?.telephone ?? null, declared_area: parcel.surface_totale_ha ?? null,
-      convention_date: parcel.date_convention, source_status: parcel.statut ?? null,
+      convention_date: parcel.date_convention ?? null, source_status: parcel.statut ?? null,
       notes: parcel.notes ?? null, created_at: parcel.created_at ?? new Date().toISOString(),
-      source_updated_at: parcel.updated_at ?? new Date().toISOString(), source_payload: parcel,
+      source_updated_at: parcel.updated_at ?? new Date().toISOString(),
+      source_payload: { ...parcel, convention_id: convention?.id, convention_status: convention?.statut },
     };
   });
 
