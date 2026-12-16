@@ -79,10 +79,11 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
   const canManageAllMeetings = can("messagerie.manage_meetings");
   const canViewRH = can("hr.view") || can("hr.manage_staff_records") || can("hr.manage_absences") || can("system.manage_hr");
   const accessibleModules = [
-    ...(canViewMessaging ? ["activities", "messages", "organisation"] : []),
-    ...(canViewRH ? ["rh"] : []),
+    ...(canViewMessaging ? ["activities"] : []),
     ...(canViewMail ? ["mail"] : []),
     ...(can("documents.view") ? ["documents"] : []),
+    ...(canViewMessaging ? ["messages", "organisation"] : []),
+    ...(canViewRH ? ["rh"] : []),
     ...(can("finance.view") ? ["budgets"] : []),
     ...(can("decision_center.view") ? ["intelligence"] : []),
   ];
@@ -565,16 +566,14 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
               <div className="flex min-w-0 flex-1 items-center gap-2">
               <TabsList aria-label="Modules AgriCapital 360" className="flex h-auto min-w-0 max-w-full flex-1 touch-pan-x flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap bg-transparent p-0 [scrollbar-width:none]">
               
+              {canViewMessaging && <TabsTrigger value="activities" aria-label="Agenda" title="Agenda" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Clock3 className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Agenda</span></TabsTrigger>}
+              {canViewMail && <TabsTrigger value="mail" aria-label="Mail professionnel" title="Mail" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Mail className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Mail</span></TabsTrigger>}
+              {can("documents.view") && <TabsTrigger value="documents" aria-label="Drive" title="Drive" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Files className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Drive</span></TabsTrigger>}
               {canViewMessaging && <>
-                <TabsTrigger value="activities" aria-label="Agenda" title="Agenda" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Clock3 className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm" >Agenda</span></TabsTrigger>
-                <TabsTrigger value="messages" aria-label="Messages internes" title="Messages" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><MessageCircle className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm" >Messages</span></TabsTrigger>
-                
-                <TabsTrigger value="organisation" aria-label="Organisation" title="Organisation" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Users className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm" >Organisation</span></TabsTrigger>
-
+                <TabsTrigger value="messages" aria-label="Messages internes" title="Messages" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><MessageCircle className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Messages</span></TabsTrigger>
+                <TabsTrigger value="organisation" aria-label="Organisation" title="Organisation" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Users className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Organisation</span></TabsTrigger>
               </>}
               {canViewRH && <TabsTrigger value="rh" aria-label="Suivi RH" title="Suivi RH" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Suivi RH</span></TabsTrigger>}
-              {canViewMail && <TabsTrigger value="mail" aria-label="Mail professionnel" title="Mail" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Mail className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm" >Mail</span></TabsTrigger>}
-              {can("documents.view") && <TabsTrigger value="documents" aria-label="Drive" title="Drive" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Files className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm">Drive</span></TabsTrigger>}
               {can("finance.view") && <TabsTrigger value="budgets" aria-label="Planification et budgets" title="Budgets" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Files className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm" >Budgets</span></TabsTrigger>}
               {can("decision_center.view") && <TabsTrigger value="intelligence" aria-label="Centre de décision" title="Décision" className="h-10 min-w-10 shrink-0 gap-2 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><ShieldCheck className="h-4 w-4 shrink-0" /><span className="inline text-xs sm:text-sm" >Décision</span></TabsTrigger>}
             </TabsList><div id="mail-header-actions" className={`flex shrink-0 items-center justify-end gap-1.5 ${tab === "mail" ? "flex" : "hidden"}`} /></div></div>
