@@ -364,6 +364,7 @@ const Utilisateurs = () => {
               </DialogTitle>
             </DialogHeader>
             <UtilisateurFormNew
+              key={selectedUser?.id || "new-user"}
               utilisateur={selectedUser}
               onSuccess={() => {
                 setDialogOpen(false);
