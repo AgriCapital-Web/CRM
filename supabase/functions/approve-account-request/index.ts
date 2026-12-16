@@ -77,6 +77,9 @@ serve(async (req) => {
       .from("account_requests").select("*").eq("id", request_id).maybeSingle();
     if (reqErr) return json({ error: reqErr.message, step, logs }, 400);
     if (!reqRow) return json({ error: "Demande introuvable", step, logs }, 404);
+    if (action === "approve" && reqRow.statut !== "en_attente") {
+      return json({ error: "Seule une demande en attente peut être approuvée.", step, logs }, 409);
+    }
 
     if (action === "delete") {
       step = "delete";
@@ -157,6 +160,9 @@ serve(async (req) => {
       if (existingUserError || !existingUser?.user) {
         return json({ error: "Compte d'authentification introuvable.", step, logs }, 404);
       }
+      if (existingUser.user.app_metadata?.crm_provisioned !== true) {
+        return json({ error: "Ce compte Auth n’a pas été créé par le circuit autorisé du CRM. Il ne peut pas être rattaché à une demande.", step, logs }, 403);
+      }
       if (!existingUser.user.email_confirmed_at) {
         const { data: confirmedUser, error: confirmError } = await admin.auth.admin.updateUserById(userId, {
           email_confirm: true,
@@ -178,8 +184,11 @@ serve(async (req) => {
       const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
       const existing = list?.users?.find((u) => (u.email ?? "").toLowerCase() === String(reqRow.email).toLowerCase());
       if (existing) {
+        if (existing.app_metadata?.crm_provisioned !== true) {
+          return json({ error: "Une identité Auth existe déjà pour cette adresse sans provisionnement CRM autorisé. Vérification administrative requise.", step, logs }, 409);
+        }
         userId = existing.id;
-        log(`compte auth existant réutilisé: ${userId}`);
+        log(`compte Auth préalablement provisionné réutilisé: ${userId}`);
       } else {
         step = "create_auth_user";
         tempPassword = generateTempPassword();
