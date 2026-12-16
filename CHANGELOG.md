@@ -1,5 +1,15 @@
 # Journal des versions AgriCapital 360
 
+## 3.1.7 — 16 décembre 2026 · Sécurisation de la création des comptes
+
+### Authentification et contrôle des accès
+- Blocage, au niveau de la base Auth, des créations directes de comptes non autorisées.
+- Maintien du provisionnement des comptes internes par les fonctions serveur habilitées, après contrôle des droits de l'administrateur.
+- Maintien des demandes publiques de création de compte : elles restent en attente jusqu'à leur approbation par un administrateur.
+- Les rôles applicatifs restent exclusivement déterminés par `public.user_roles`, jamais par les métadonnées modifiables du profil Auth.
+
+---
+
 ## 2.1.9 — 8 décembre 2026 · Refonte responsive des formulaires
 
 ### Interface et formulaires
