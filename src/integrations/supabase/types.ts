@@ -1449,6 +1449,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "cartes_personnel_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cartes_personnel_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "cartes_personnel_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       client_account_provision_outbox: {
@@ -2846,6 +2867,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "commissions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commissions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "commissions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       configurations_systeme: {
@@ -3727,6 +3769,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "decision_proposals_responsible_profile_id_fkey"
+            columns: ["responsible_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "decision_proposals_responsible_profile_id_fkey"
+            columns: ["responsible_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "decision_proposals_responsible_profile_id_fkey"
+            columns: ["responsible_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       decision_scenarios: {
@@ -4255,6 +4318,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "equipe_membres_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipe_membres_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "equipe_membres_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       equipes: {
@@ -4366,6 +4450,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "equipes_responsable_id_fkey"
+            columns: ["responsable_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipes_responsable_id_fkey"
+            columns: ["responsable_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "equipes_responsable_id_fkey"
+            columns: ["responsable_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "equipes_superviseur_id_fkey"
             columns: ["superviseur_id"]
             isOneToOne: false
@@ -4398,6 +4503,27 @@ export type Database = {
             columns: ["superviseur_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "equipes_superviseur_id_fkey"
+            columns: ["superviseur_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipes_superviseur_id_fkey"
+            columns: ["superviseur_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "equipes_superviseur_id_fkey"
+            columns: ["superviseur_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -4547,6 +4673,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_associates_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_associates_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_associates_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -4815,6 +4962,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "finance_expense_requests_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "finance_expense_requests_requester_profile_id_fkey"
             columns: ["requester_profile_id"]
             isOneToOne: false
@@ -4847,6 +5015,27 @@ export type Database = {
             columns: ["requester_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_requester_profile_id_fkey"
+            columns: ["requester_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_requester_profile_id_fkey"
+            columns: ["requester_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_expense_requests_requester_profile_id_fkey"
+            columns: ["requester_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -4993,6 +5182,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "finance_expenses_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_expenses_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_expenses_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "finance_expenses_transaction_id_fkey"
             columns: ["transaction_id"]
             isOneToOne: true
@@ -5079,6 +5289,27 @@ export type Database = {
             columns: ["created_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_historical_import_batches_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_historical_import_batches_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_historical_import_batches_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -5205,6 +5436,27 @@ export type Database = {
             columns: ["created_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_historical_ledger_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_historical_ledger_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_historical_ledger_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -5385,6 +5637,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_payout_beneficiaries_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_payout_beneficiaries_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_payout_beneficiaries_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -5574,6 +5847,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "finance_payouts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_payouts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_payouts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       finance_payroll_items: {
@@ -5658,6 +5952,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_payroll_items_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_payroll_items_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_payroll_items_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -5789,6 +6104,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "finance_personal_budget_allocations_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_allocations_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_allocations_beneficiary_profile_id_fkey"
+            columns: ["beneficiary_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       finance_personal_budget_transfers: {
@@ -5869,6 +6205,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "finance_personal_budget_transfers_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "finance_personal_budget_transfers_sender_profile_id_fkey"
             columns: ["sender_profile_id"]
             isOneToOne: false
@@ -5901,6 +6258,27 @@ export type Database = {
             columns: ["sender_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_personal_budget_transfers_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -5974,6 +6352,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "finance_salary_profiles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_salary_profiles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_salary_profiles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -6182,6 +6581,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "finance_transactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       foncier_mobilizer_referrals: {
@@ -6363,6 +6783,27 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "historique_actions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "historique_actions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "historique_actions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -7057,6 +7498,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "internal_conversation_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_conversation_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_conversation_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       internal_conversations: {
@@ -7122,6 +7584,27 @@ export type Database = {
             columns: ["created_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "internal_conversations_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_conversations_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_conversations_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -7201,6 +7684,27 @@ export type Database = {
             columns: ["created_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "internal_external_meeting_invites_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_external_meeting_invites_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_external_meeting_invites_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -7287,6 +7791,125 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "internal_meeting_attachments_uploaded_by_profile_id_fkey"
+            columns: ["uploaded_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_attachments_uploaded_by_profile_id_fkey"
+            columns: ["uploaded_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_attachments_uploaded_by_profile_id_fkey"
+            columns: ["uploaded_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      internal_meeting_files: {
+        Row: {
+          content_type: string | null
+          created_at: string
+          file_name: string
+          file_size: number
+          id: string
+          meeting_id: string
+          storage_path: string
+          uploader_profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_type?: string | null
+          created_at?: string
+          file_name: string
+          file_size?: number
+          id?: string
+          meeting_id: string
+          storage_path: string
+          uploader_profile_id: string
+        }
+        Update: {
+          content_type?: string | null
+          created_at?: string
+          file_name?: string
+          file_size?: number
+          id?: string
+          meeting_id?: string
+          storage_path?: string
+          uploader_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "internal_meeting_files_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "internal_meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_files_uploader_profile_id_fkey"
+            columns: ["uploader_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_files_uploader_profile_id_fkey"
+            columns: ["uploader_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_internal_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_files_uploader_profile_id_fkey"
+            columns: ["uploader_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_files_uploader_profile_id_fkey"
+            columns: ["uploader_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_files_uploader_profile_id_fkey"
+            columns: ["uploader_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_files_uploader_profile_id_fkey"
+            columns: ["uploader_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_files_uploader_profile_id_fkey"
+            columns: ["uploader_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_files_uploader_profile_id_fkey"
+            columns: ["uploader_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       internal_meeting_participants: {
@@ -7361,6 +7984,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "internal_meeting_participants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_participants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_participants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       internal_meeting_provider_config: {
@@ -7423,6 +8067,27 @@ export type Database = {
             columns: ["updated_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_provider_config_updated_by_profile_id_fkey"
+            columns: ["updated_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_provider_config_updated_by_profile_id_fkey"
+            columns: ["updated_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_meeting_provider_config_updated_by_profile_id_fkey"
+            columns: ["updated_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -7513,6 +8178,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "internal_meetings_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_meetings_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_meetings_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       internal_message_attachments: {
@@ -7600,6 +8286,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "internal_message_attachments_uploaded_by_profile_id_fkey"
+            columns: ["uploaded_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_message_attachments_uploaded_by_profile_id_fkey"
+            columns: ["uploaded_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_message_attachments_uploaded_by_profile_id_fkey"
+            columns: ["uploaded_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       internal_message_reactions: {
@@ -7665,6 +8372,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "internal_message_reactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_message_reactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_message_reactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       internal_message_receipts: {
@@ -7728,6 +8456,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "internal_message_receipts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_message_receipts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_message_receipts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -7815,6 +8564,27 @@ export type Database = {
             columns: ["sender_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "internal_messages_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_messages_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "internal_messages_sender_profile_id_fkey"
+            columns: ["sender_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -7937,6 +8707,27 @@ export type Database = {
             columns: ["agent_technique_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "interventions_techniques_agent_technique_id_fkey"
+            columns: ["agent_technique_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interventions_techniques_agent_technique_id_fkey"
+            columns: ["agent_technique_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "interventions_techniques_agent_technique_id_fkey"
+            columns: ["agent_technique_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -8639,6 +9430,160 @@ export type Database = {
           },
         ]
       }
+      mail_attachment_shares: {
+        Row: {
+          content_type: string
+          created_at: string
+          file_size: number
+          filename: string
+          id: string
+          mailbox_id: string
+          owner_user_id: string
+          revoked_at: string | null
+          storage_path: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_type?: string
+          created_at?: string
+          file_size: number
+          filename: string
+          id?: string
+          mailbox_id: string
+          owner_user_id: string
+          revoked_at?: string | null
+          storage_path: string
+          token_hash: string
+        }
+        Update: {
+          content_type?: string
+          created_at?: string
+          file_size?: number
+          filename?: string
+          id?: string
+          mailbox_id?: string
+          owner_user_id?: string
+          revoked_at?: string | null
+          storage_path?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_attachment_shares_mailbox_id_fkey"
+            columns: ["mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "mailbox_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_direction_forward_log: {
+        Row: {
+          error_message: string | null
+          forwarded_at: string | null
+          mailbox_id: string
+          sender: string
+          status: string
+          subject: string
+          uid: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          error_message?: string | null
+          forwarded_at?: string | null
+          mailbox_id: string
+          sender?: string
+          status: string
+          subject?: string
+          uid: number
+          updated_at?: string
+        }
+        Update: {
+          error_message?: string | null
+          forwarded_at?: string | null
+          mailbox_id?: string
+          sender?: string
+          status?: string
+          subject?: string
+          uid?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_direction_forward_log_mailbox_id_fkey"
+            columns: ["mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "mailbox_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_direction_forward_state: {
+        Row: {
+          enabled_at: string
+          last_uid: number
+          locked_until: string | null
+          mailbox_id: string
+          singleton: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled_at?: string
+          last_uid?: number
+          locked_until?: string | null
+          mailbox_id: string
+          singleton?: boolean
+          updated_at?: string
+        }
+        Update: {
+          enabled_at?: string
+          last_uid?: number
+          locked_until?: string | null
+          mailbox_id?: string
+          singleton?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_direction_forward_state_mailbox_id_fkey"
+            columns: ["mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "mailbox_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_distribution_lists: {
+        Row: {
+          alias_email: string
+          created_at: string
+          display_name: string
+          enabled: boolean
+          member_emails: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          alias_email: string
+          created_at?: string
+          display_name: string
+          enabled?: boolean
+          member_emails?: string[]
+          updated_at?: string
+        }
+        Update: {
+          alias_email?: string
+          created_at?: string
+          display_name?: string
+          enabled?: boolean
+          member_emails?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       mail_drafts: {
         Row: {
           attachments: NonNullable<Json>
@@ -8647,7 +9592,7 @@ export type Database = {
           created_at: string
           html_body: string
           id: string
-          mailbox_id: string
+          mailbox_id: string | null
           owner_user_id: string
           subject: string
           text_body: string
@@ -8662,7 +9607,7 @@ export type Database = {
           created_at?: string
           html_body?: string
           id?: string
-          mailbox_id: string
+          mailbox_id?: string | null
           owner_user_id: string
           subject?: string
           text_body?: string
@@ -8676,7 +9621,7 @@ export type Database = {
           created_at?: string
           html_body?: string
           id?: string
-          mailbox_id?: string
+          mailbox_id?: string | null
           owner_user_id?: string
           subject?: string
           text_body?: string
@@ -8697,17 +9642,24 @@ export type Database = {
         Row: {
           attachments: NonNullable<Json>
           bcc_addresses: NonNullable<Json>
+          bounce_reason: string | null
+          bounced_at: string | null
           cc_addresses: NonNullable<Json>
           created_at: string
+          delivery_status: string
+          envelope_to_addresses: string[] | null
           error_message: string | null
           html_body: string
           id: string
+          last_delivery_check_at: string | null
           mailbox_id: string
           owner_user_id: string
           processing_at: string | null
+          provider_message_id: string | null
           retry_of: string | null
           send_at: string
           sent_at: string | null
+          smtp_response: string | null
           status: string
           subject: string
           text_body: string
@@ -8718,17 +9670,24 @@ export type Database = {
         Insert: {
           attachments?: NonNullable<Json>
           bcc_addresses?: NonNullable<Json>
+          bounce_reason?: string | null
+          bounced_at?: string | null
           cc_addresses?: NonNullable<Json>
           created_at?: string
+          delivery_status?: string
+          envelope_to_addresses?: string[] | null
           error_message?: string | null
           html_body?: string
           id?: string
+          last_delivery_check_at?: string | null
           mailbox_id: string
           owner_user_id: string
           processing_at?: string | null
+          provider_message_id?: string | null
           retry_of?: string | null
           send_at: string
           sent_at?: string | null
+          smtp_response?: string | null
           status?: string
           subject: string
           text_body?: string
@@ -8738,17 +9697,24 @@ export type Database = {
         Update: {
           attachments?: NonNullable<Json>
           bcc_addresses?: NonNullable<Json>
+          bounce_reason?: string | null
+          bounced_at?: string | null
           cc_addresses?: NonNullable<Json>
           created_at?: string
+          delivery_status?: string
+          envelope_to_addresses?: string[] | null
           error_message?: string | null
           html_body?: string
           id?: string
+          last_delivery_check_at?: string | null
           mailbox_id?: string
           owner_user_id?: string
           processing_at?: string | null
+          provider_message_id?: string | null
           retry_of?: string | null
           send_at?: string
           sent_at?: string | null
+          smtp_response?: string | null
           status?: string
           subject?: string
           text_body?: string
@@ -8788,7 +9754,11 @@ export type Database = {
           password_ciphertext: string
           password_iv: string
           password_tag: string
+          signature_email: string | null
           signature_html: string
+          signature_name: string | null
+          signature_phone: string | null
+          signature_position: string | null
           smtp_host: string
           smtp_port: number
           smtp_secure: boolean
@@ -8810,7 +9780,11 @@ export type Database = {
           password_ciphertext: string
           password_iv: string
           password_tag: string
+          signature_email?: string | null
           signature_html?: string
+          signature_name?: string | null
+          signature_phone?: string | null
+          signature_position?: string | null
           smtp_host?: string
           smtp_port?: number
           smtp_secure?: boolean
@@ -8831,7 +9805,11 @@ export type Database = {
           password_ciphertext?: string
           password_iv?: string
           password_tag?: string
+          signature_email?: string | null
           signature_html?: string
+          signature_name?: string | null
+          signature_phone?: string | null
+          signature_position?: string | null
           smtp_host?: string
           smtp_port?: number
           smtp_secure?: boolean
@@ -8871,6 +9849,27 @@ export type Database = {
             columns: ["owner_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "mailbox_connections_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mailbox_connections_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "mailbox_connections_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -9007,6 +10006,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "notification_automations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_automations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "notification_automations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "notification_automations_updated_by_fkey"
             columns: ["updated_by"]
             isOneToOne: false
@@ -9039,6 +10059,27 @@ export type Database = {
             columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "notification_automations_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_automations_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "notification_automations_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -9148,6 +10189,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "notification_campaigns_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_campaigns_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "notification_campaigns_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "notification_campaigns_segment_id_fkey"
             columns: ["segment_id"]
             isOneToOne: false
@@ -9187,6 +10249,27 @@ export type Database = {
             columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "notification_campaigns_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_campaigns_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "notification_campaigns_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -9616,6 +10699,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "notification_segments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_segments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "notification_segments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "notification_segments_updated_by_fkey"
             columns: ["updated_by"]
             isOneToOne: false
@@ -9648,6 +10752,27 @@ export type Database = {
             columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "notification_segments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_segments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "notification_segments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -9752,6 +10877,7 @@ export type Database = {
           id: string
           message: string
           read: boolean | null
+          read_at: string | null
           title: string
           type: string
           updated_at: string | null
@@ -9765,6 +10891,7 @@ export type Database = {
           id?: string
           message: string
           read?: boolean | null
+          read_at?: string | null
           title: string
           type: string
           updated_at?: string | null
@@ -9777,6 +10904,7 @@ export type Database = {
           id?: string
           message?: string
           read?: boolean | null
+          read_at?: string | null
           title?: string
           type?: string
           updated_at?: string | null
@@ -10649,6 +11777,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "photos_plantation_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_plantation_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "photos_plantation_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       pipsi_gateway_config: {
@@ -11027,6 +12176,27 @@ export type Database = {
             columns: ["beneficiaire_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "plantations_beneficiaire_profile_id_fkey"
+            columns: ["beneficiaire_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plantations_beneficiaire_profile_id_fkey"
+            columns: ["beneficiaire_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "plantations_beneficiaire_profile_id_fkey"
+            columns: ["beneficiaire_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -11541,6 +12711,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "portefeuille_versements_paye_par_fkey"
+            columns: ["paye_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versements_paye_par_fkey"
+            columns: ["paye_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versements_paye_par_fkey"
+            columns: ["paye_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "portefeuille_versements_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
@@ -11576,6 +12767,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "portefeuille_versements_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versements_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versements_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "portefeuille_versements_valide_par_fkey"
             columns: ["valide_par"]
             isOneToOne: false
@@ -11608,6 +12820,27 @@ export type Database = {
             columns: ["valide_par"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versements_valide_par_fkey"
+            columns: ["valide_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versements_valide_par_fkey"
+            columns: ["valide_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "portefeuille_versements_valide_par_fkey"
+            columns: ["valide_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -11673,6 +12906,12 @@ export type Database = {
           equipe_id: string | null
           genre: string | null
           id: string
+          mail_reply_body: string | null
+          mail_reply_subject: string | null
+          mail_signature_email: string | null
+          mail_signature_name: string | null
+          mail_signature_phone: string | null
+          mail_signature_position: string | null
           nom: string | null
           nom_complet: string
           numero_piece_identite: string | null
@@ -11730,6 +12969,12 @@ export type Database = {
           equipe_id?: string | null
           genre?: string | null
           id?: string
+          mail_reply_body?: string | null
+          mail_reply_subject?: string | null
+          mail_signature_email?: string | null
+          mail_signature_name?: string | null
+          mail_signature_phone?: string | null
+          mail_signature_position?: string | null
           nom?: string | null
           nom_complet: string
           numero_piece_identite?: string | null
@@ -11786,6 +13031,12 @@ export type Database = {
           equipe_id?: string | null
           genre?: string | null
           id?: string
+          mail_reply_body?: string | null
+          mail_reply_subject?: string | null
+          mail_signature_email?: string | null
+          mail_signature_name?: string | null
+          mail_signature_phone?: string | null
+          mail_signature_position?: string | null
           nom?: string | null
           nom_complet?: string
           numero_piece_identite?: string | null
@@ -12698,6 +13949,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "rapports_visites_medias_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_medias_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_medias_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "rapports_visites_medias_plantation_id_fkey"
             columns: ["plantation_id"]
             isOneToOne: false
@@ -12824,6 +14096,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "rapports_visites_techniques_agent_technique_id_fkey"
+            columns: ["agent_technique_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_agent_technique_id_fkey"
+            columns: ["agent_technique_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_agent_technique_id_fkey"
+            columns: ["agent_technique_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "rapports_visites_techniques_client_id_fkey"
             columns: ["client_id"]
             isOneToOne: false
@@ -12877,6 +14170,27 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "rapports_visites_techniques_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -13334,6 +14648,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "strategic_actions_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "strategic_actions_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "strategic_actions_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "strategic_actions_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
@@ -13576,6 +14911,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "tickets_techniques_assigne_a_fkey"
+            columns: ["assigne_a"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_assigne_a_fkey"
+            columns: ["assigne_a"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_assigne_a_fkey"
+            columns: ["assigne_a"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "tickets_techniques_client_id_fkey"
             columns: ["client_id"]
             isOneToOne: false
@@ -13629,6 +14985,27 @@ export type Database = {
             columns: ["cree_par"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_cree_par_fkey"
+            columns: ["cree_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_cree_par_fkey"
+            columns: ["cree_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_cree_par_fkey"
+            columns: ["cree_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -13699,6 +15076,27 @@ export type Database = {
             columns: ["traite_par"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_traite_par_fkey"
+            columns: ["traite_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_traite_par_fkey"
+            columns: ["traite_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "tickets_techniques_traite_par_fkey"
+            columns: ["traite_par"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -14015,6 +15413,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "workspace_availability_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_availability_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_availability_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       workspace_decision_audit: {
@@ -14085,6 +15504,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "workspace_decision_audit_actor_profile_id_fkey"
+            columns: ["actor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_decision_audit_actor_profile_id_fkey"
+            columns: ["actor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_decision_audit_actor_profile_id_fkey"
+            columns: ["actor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       workspace_document_comments: {
@@ -14144,6 +15584,27 @@ export type Database = {
             columns: ["author_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_document_comments_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_document_comments_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_document_comments_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -14218,6 +15679,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_document_members_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_document_members_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_document_members_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_document_members_document_id_fkey"
             columns: ["document_id"]
             isOneToOne: false
@@ -14257,6 +15739,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_document_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_document_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_document_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -14324,6 +15827,27 @@ export type Database = {
             columns: ["changed_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_document_versions_changed_by_profile_id_fkey"
+            columns: ["changed_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_document_versions_changed_by_profile_id_fkey"
+            columns: ["changed_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_document_versions_changed_by_profile_id_fkey"
+            columns: ["changed_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -14407,6 +15931,27 @@ export type Database = {
             columns: ["owner_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_documents_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_documents_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_documents_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -14495,6 +16040,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "workspace_event_external_guests_invited_by_profile_id_fkey"
+            columns: ["invited_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_event_external_guests_invited_by_profile_id_fkey"
+            columns: ["invited_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_event_external_guests_invited_by_profile_id_fkey"
+            columns: ["invited_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       workspace_event_participants: {
@@ -14558,6 +16124,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_event_participants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_event_participants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_event_participants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -14661,6 +16248,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_events_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_events_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_events_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_events_linked_meeting_id_fkey"
             columns: ["linked_meeting_id"]
             isOneToOne: false
@@ -14744,6 +16352,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_job_assignments_assigned_by_profile_id_fkey"
+            columns: ["assigned_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_job_assignments_assigned_by_profile_id_fkey"
+            columns: ["assigned_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_job_assignments_assigned_by_profile_id_fkey"
+            columns: ["assigned_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_job_assignments_job_description_id_fkey"
             columns: ["job_description_id"]
             isOneToOne: false
@@ -14783,6 +16412,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_job_assignments_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_job_assignments_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_job_assignments_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -14883,6 +16533,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_job_descriptions_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_job_descriptions_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_job_descriptions_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_job_descriptions_reports_to_role_fkey"
             columns: ["reports_to_role"]
             isOneToOne: false
@@ -14943,6 +16614,27 @@ export type Database = {
             columns: ["updated_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_job_descriptions_updated_by_profile_id_fkey"
+            columns: ["updated_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_job_descriptions_updated_by_profile_id_fkey"
+            columns: ["updated_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_job_descriptions_updated_by_profile_id_fkey"
+            columns: ["updated_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -15028,6 +16720,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_leave_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_leave_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_leave_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_leave_requests_reviewed_by_profile_id_fkey"
             columns: ["reviewed_by_profile_id"]
             isOneToOne: false
@@ -15060,6 +16773,27 @@ export type Database = {
             columns: ["reviewed_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_leave_requests_reviewed_by_profile_id_fkey"
+            columns: ["reviewed_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_leave_requests_reviewed_by_profile_id_fkey"
+            columns: ["reviewed_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_leave_requests_reviewed_by_profile_id_fkey"
+            columns: ["reviewed_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -15145,6 +16879,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_notifications_actor_profile_id_fkey"
+            columns: ["actor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_notifications_actor_profile_id_fkey"
+            columns: ["actor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_notifications_actor_profile_id_fkey"
+            columns: ["actor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_notifications_recipient_profile_id_fkey"
             columns: ["recipient_profile_id"]
             isOneToOne: false
@@ -15177,6 +16932,27 @@ export type Database = {
             columns: ["recipient_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_notifications_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_notifications_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_notifications_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -15271,6 +17047,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_objectives_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_objectives_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_objectives_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_objectives_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
@@ -15306,6 +17103,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_objectives_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_objectives_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_objectives_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_objectives_updated_by_profile_id_fkey"
             columns: ["updated_by_profile_id"]
             isOneToOne: false
@@ -15338,6 +17156,27 @@ export type Database = {
             columns: ["updated_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_objectives_updated_by_profile_id_fkey"
+            columns: ["updated_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_objectives_updated_by_profile_id_fkey"
+            columns: ["updated_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_objectives_updated_by_profile_id_fkey"
+            columns: ["updated_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -15426,6 +17265,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_performance_reviews_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_performance_reviews_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_performance_reviews_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_performance_reviews_reviewer_profile_id_fkey"
             columns: ["reviewer_profile_id"]
             isOneToOne: false
@@ -15458,6 +17318,27 @@ export type Database = {
             columns: ["reviewer_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_performance_reviews_reviewer_profile_id_fkey"
+            columns: ["reviewer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_performance_reviews_reviewer_profile_id_fkey"
+            columns: ["reviewer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_performance_reviews_reviewer_profile_id_fkey"
+            columns: ["reviewer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
         ]
@@ -15516,6 +17397,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_project_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_project_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_project_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -15598,6 +17500,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "workspace_projects_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_projects_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_projects_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       workspace_reminders: {
@@ -15609,6 +17532,7 @@ export type Database = {
           event_id: string | null
           id: string
           last_error: string | null
+          meeting_id: string | null
           recipient_profile_id: string
           remind_at: string
           reminder_offset_minutes: number | null
@@ -15625,6 +17549,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           last_error?: string | null
+          meeting_id?: string | null
           recipient_profile_id: string
           remind_at: string
           reminder_offset_minutes?: number | null
@@ -15640,6 +17565,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           last_error?: string | null
+          meeting_id?: string | null
           recipient_profile_id?: string
           remind_at?: string
           reminder_offset_minutes?: number | null
@@ -15684,10 +17610,38 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_reminders_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_reminders_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_reminders_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_reminders_event_id_fkey"
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "workspace_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_reminders_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "internal_meetings"
             referencedColumns: ["id"]
           },
           {
@@ -15723,6 +17677,27 @@ export type Database = {
             columns: ["recipient_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_reminders_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_reminders_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_reminders_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -15806,6 +17781,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_reporting_lines_assigned_by_profile_id_fkey"
+            columns: ["assigned_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_reporting_lines_assigned_by_profile_id_fkey"
+            columns: ["assigned_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_reporting_lines_assigned_by_profile_id_fkey"
+            columns: ["assigned_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_reporting_lines_manager_profile_id_fkey"
             columns: ["manager_profile_id"]
             isOneToOne: false
@@ -15841,6 +17837,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_reporting_lines_manager_profile_id_fkey"
+            columns: ["manager_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_reporting_lines_manager_profile_id_fkey"
+            columns: ["manager_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_reporting_lines_manager_profile_id_fkey"
+            columns: ["manager_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_reporting_lines_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
@@ -15873,6 +17890,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_reporting_lines_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_reporting_lines_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_reporting_lines_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -15942,6 +17980,27 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_task_participants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_task_participants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_task_participants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -16037,6 +18096,27 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
           {
+            foreignKeyName: "workspace_tasks_assigned_to_profile_id_fkey"
+            columns: ["assigned_to_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_tasks_assigned_to_profile_id_fkey"
+            columns: ["assigned_to_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_tasks_assigned_to_profile_id_fkey"
+            columns: ["assigned_to_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
             foreignKeyName: "workspace_tasks_created_by_profile_id_fkey"
             columns: ["created_by_profile_id"]
             isOneToOne: false
@@ -16069,6 +18149,27 @@ export type Database = {
             columns: ["created_by_profile_id"]
             isOneToOne: false
             referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_tasks_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_tasks_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "workspace_tasks_created_by_profile_id_fkey"
+            columns: ["created_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
             referencedColumns: ["profile_id"]
           },
           {
@@ -16856,6 +18957,27 @@ export type Database = {
             referencedRelation: "v_workspace_organization_chart"
             referencedColumns: ["profile_id"]
           },
+          {
+            foreignKeyName: "commissions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commissions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "commissions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
         ]
       }
       v_prix_effectif_offres: {
@@ -16970,6 +19092,33 @@ export type Database = {
           district_name: string | null
           employee_gender: string | null
           employee_name: string | null
+          employee_photo_url: string | null
+          id: string | null
+          manager_name: string | null
+          manager_photo_url: string | null
+          manager_profile_id: string | null
+          profile_id: string | null
+          rattachement_a_verifier: boolean | null
+          region_id: string | null
+          region_name: string | null
+          reports_to_role: string | null
+          role_code: string | null
+          role_level: number | null
+          role_name: string | null
+          team_id: string | null
+          team_name: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_workspace_organization_chart_with_contacts: {
+        Row: {
+          district_id: string | null
+          district_name: string | null
+          employee_email: string | null
+          employee_gender: string | null
+          employee_name: string | null
+          employee_phone: string | null
           employee_photo_url: string | null
           id: string | null
           manager_name: string | null
@@ -18077,6 +20226,24 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: boolean
       }
+      internal_mark_messages_read: {
+        Args: { p_conversation_id: string; p_message_ids: string[] }
+        Returns: number
+      }
+      internal_send_message: {
+        Args: {
+          p_attachments?: Json
+          p_body: string
+          p_conversation_id: string
+          p_message_type?: string
+        }
+        Returns: {
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_profile_id: string
+        }[]
+      }
       internal_update_meeting: {
         Args: {
           p_agenda: string
@@ -18143,6 +20310,26 @@ export type Database = {
           user_id: string
         }[]
       }
+      mail_claim_direction_forward_mailbox: {
+        Args: { p_secret: string }
+        Returns: {
+          alias_email: string
+          display_name: string
+          email_address: string
+          enabled_at: string
+          id: string
+          imap_host: string
+          imap_port: number
+          last_uid: number
+          member_emails: string[]
+          owner_user_id: string
+          password_ciphertext: string
+          password_iv: string
+          password_tag: string
+          smtp_port: number
+          smtp_secure: boolean
+        }[]
+      }
       mail_claim_due_scheduled_messages: {
         Args: { p_secret: string }
         Returns: {
@@ -18151,6 +20338,7 @@ export type Database = {
           cc_addresses: Json
           display_name: string
           email_address: string
+          envelope_to_addresses: string[]
           html_body: string
           id: string
           mailbox_id: string
@@ -18166,6 +20354,23 @@ export type Database = {
           to_addresses: Json
         }[]
       }
+      mail_direction_forward_mark: {
+        Args: {
+          p_advance?: boolean
+          p_error?: string
+          p_mailbox_id: string
+          p_secret: string
+          p_sender?: string
+          p_status: string
+          p_subject?: string
+          p_uid: number
+        }
+        Returns: undefined
+      }
+      mail_direction_forward_release: {
+        Args: { p_mailbox_id: string; p_secret: string }
+        Returns: undefined
+      }
       mail_finish_scheduled_message: {
         Args: {
           p_error?: string
@@ -18177,6 +20382,14 @@ export type Database = {
       }
       mailbox_record_incoming_notifications: {
         Args: { p_folder: string; p_mailbox_id: string; p_messages: Json }
+        Returns: number
+      }
+      mark_all_notifications_read: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      mark_notification_read: {
+        Args: { p_notification_id: string }
         Returns: number
       }
       mark_overdue_payments: {
@@ -18713,16 +20926,6 @@ export type Database = {
           role_names: string[]
         }[]
       }
-      workspace_list_meeting_collaborators: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          email: string
-          id: string
-          nom_complet: string
-          photo_url: string | null
-          poste: string
-        }[]
-      }
       workspace_list_finance_users: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -18735,6 +20938,16 @@ export type Database = {
           role_codes: string[]
           role_names: string[]
           salaire_base: number
+        }[]
+      }
+      workspace_list_meeting_collaborators: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          id: string
+          nom_complet: string
+          photo_url: string
+          poste: string
         }[]
       }
       workspace_list_roles: {
