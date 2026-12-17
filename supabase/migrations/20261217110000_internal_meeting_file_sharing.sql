@@ -12,6 +12,8 @@ create table if not exists public.internal_meeting_files (
 create index if not exists internal_meeting_files_meeting_created_idx
   on public.internal_meeting_files(meeting_id, created_at desc);
 alter table public.internal_meeting_files enable row level security;
+revoke all on table public.internal_meeting_files from public, anon;
+grant select, insert on table public.internal_meeting_files to authenticated;
 drop policy if exists "Meeting members read shared files" on public.internal_meeting_files;
 create policy "Meeting members read shared files"
 on public.internal_meeting_files for select to authenticated
