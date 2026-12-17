@@ -150,15 +150,15 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
       toast({ variant: "destructive", title: "Rôle requis", description: "Sélectionnez un rôle officiel." });
       return;
     }
-    if (effectiveRole && roleCoverageLoading) {
+    if (canAssignRoles && effectiveRole && roleCoverageLoading) {
       toast({ variant: "destructive", title: "Référentiel en chargement", description: "La couverture du rôle attribué est en cours de vérification. Réessayez dans un instant." });
       return;
     }
-    if (effectiveRole && roleCoverage === null) {
+    if (canAssignRoles && effectiveRole && roleCoverage === null) {
       toast({ variant: "destructive", title: "Couverture indisponible", description: "Impossible de vérifier le niveau de couverture du rôle dans le référentiel." });
       return;
     }
-    const requiredGeo = needsCoverage ? requiredGeoLevel() : null;
+    const requiredGeo = canAssignRoles && needsCoverage ? requiredGeoLevel() : null;
     const existingGeoValue = requiredGeo ? (utilisateur?.[requiredGeo] || (requiredGeo === "departement_geo_id" ? utilisateur?.departement_geo_id : null)) : null;
     if (requiredGeo && !data[requiredGeo] && !existingGeoValue) {
       toast({ variant: "destructive", title: "Couverture requise", description: "Sélectionnez la zone géographique exigée par le rôle attribué." });
