@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { startIncomingCallAlert, stopIncomingCallAlert } from "@/lib/notificationFeedback";
-import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, FileText, Paperclip, Pencil, Trash2 } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, FileText, Paperclip, Pencil, Trash2, UserPlus } from "lucide-react";
 
 export type MeetingParticipant = {
   profileId: string;
@@ -75,6 +75,10 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const [incomingCall, setIncomingCall] = useState(false);
   const [ended, setEnded] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
+  const [invitePanelOpen, setInvitePanelOpen] = useState(false);
+  const [inviteCandidates, setInviteCandidates] = useState<Array<{ id: string; nom_complet: string; email?: string }>>([]);
+  const [selectedInvitees, setSelectedInvitees] = useState<string[]>([]);
+  const [remoteIdentities, setRemoteIdentities] = useState<Record<string, { name: string; role: string; avatarUrl?: string | null }>>({});
 
   const self = participants.find((p) => p.profileId === profileId);
   const canModerate = self?.role === "host" || self?.role === "moderator";
@@ -84,10 +88,10 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     const knownIds = new Set(known.map((p) => p.profileId));
     const remoteIds = new Set([...Object.keys(remoteStreams), ...Object.keys(remoteStates)]);
     const external = [...remoteIds]
-      .filter((id) => id.startsWith("guest-") && !knownIds.has(id))
-      .map((profileId) => ({ profileId, name: "Invité externe", role: "guest", avatarUrl: null }));
+      .filter((id) => !knownIds.has(id))
+      .map((profileId) => ({ profileId, name: remoteIdentities[profileId]?.name || (profileId.startsWith("guest-") ? "Invité externe" : "Collaborateur"), role: remoteIdentities[profileId]?.role || (profileId.startsWith("guest-") ? "guest" : "participant"), avatarUrl: remoteIdentities[profileId]?.avatarUrl || null }));
     return [...known, ...external];
-  }, [participants, profileId, remoteStreams, remoteStates]);
+  }, [participants, profileId, remoteStreams, remoteStates, remoteIdentities]);
   const visibleParticipants = useMemo(
     () => [...participants, ...remoteParticipants.filter((p) => p.role === "guest")],
     [participants, remoteParticipants],
@@ -222,6 +226,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       return;
     }
     if (signal.kind === "hello") {
+      if (signal.name || signal.avatarUrl || signal.role) setRemoteIdentities((current) => ({ ...current, [remoteId]: { name: signal.name || "Collaborateur", role: signal.role || "participant", avatarUrl: signal.avatarUrl || null } }));
       if (remoteId.startsWith("guest-")) {
         setRemoteStates((current) => ({ ...current, [remoteId]: current[remoteId] || {} }));
       }
@@ -354,7 +359,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
           if (status === "SUBSCRIBED" && active) {
             setConnected(true);
             await channel.track({ profileId, name: self?.name || "Collaborateur", role: self?.role || "participant", joinedAt: new Date().toISOString() });
-            sendSignal("hello");
+            sendSignal("hello", { name: self?.name || "Collaborateur", role: self?.role || "participant", avatarUrl: self?.avatarUrl || null });
             publishMediaState({ muted: !stream.getAudioTracks().length, cameraOff: !stream.getVideoTracks().length });
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             toast.error("Impossible de rejoindre la salle privée. Vérifiez votre invitation.");
@@ -431,6 +436,24 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     sendSignal("screen_allowed", {}, targetId);
     setScreenRequests((current) => { const next = { ...current }; delete next[targetId]; return next; });
   };
+  const openInvitePanel = async () => {
+    setInvitePanelOpen((current) => !current);
+    if (inviteCandidates.length) return;
+    const { data, error } = await supabase.rpc("workspace_list_collaborators_with_roles");
+    if (error) { toast.error("Impossible de charger la liste des collaborateurs."); return; }
+    const currentIds = new Set(participants.map((participant) => participant.profileId));
+    setInviteCandidates((data || []).filter((person: any) => person.id !== profileId && !currentIds.has(person.id)).map((person: any) => ({ id: person.id, nom_complet: person.nom_complet || "Collaborateur", email: person.email })));
+  };
+  const inviteSelectedParticipants = async () => {
+    if (!isHost || !selectedInvitees.length) return;
+    const rows = selectedInvitees.map((id) => ({ meeting_id: meetingId, profile_id: id, participant_role: "participant", response: "pending" }));
+    const { error } = await (supabase as any).from("internal_meeting_participants").upsert(rows, { onConflict: "meeting_id,profile_id", ignoreDuplicates: true });
+    if (error) { console.error("Invitation réunion", error); toast.error("Les invitations n’ont pas pu être envoyées."); return; }
+    toast.success(selectedInvitees.length === 1 ? "Invitation envoyée. Le collaborateur recevra une sonnerie et pourra accepter ou refuser." : "Invitations envoyées. Les collaborateurs recevront une sonnerie et pourront accepter ou refuser.");
+    setSelectedInvitees([]);
+    setInvitePanelOpen(false);
+  };
+
   const endForAll = async () => {
     if (!isHost) return;
     if (!window.confirm("Terminer cette réunion pour tous les participants ?")) return;
@@ -442,7 +465,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   return <div className="fixed inset-0 z-[120] flex h-[100dvh] w-screen min-w-0 flex-col overflow-hidden bg-slate-950 text-white">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
       <div className="min-w-0"><p className="truncate text-base font-semibold">{title}</p><p className="text-xs text-white/60">{connected ? "Salle connectée" : "Connexion en cours…"} · {visibleParticipants.length} participant(s)</p></div>
-      <div className="flex items-center gap-2"><Badge variant="outline" className="border-white/20 text-white">{canModerate ? "Organisateur / co-hôte" : "Participant"}</Badge><Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => setParticipantsOpen((v) => !v)}><Users className="mr-2 h-4 w-4" />Participants</Button></div>
+      <div className="flex items-center gap-2"><Badge variant="outline" className="border-white/20 text-white">{canModerate ? "Organisateur / co-hôte" : "Participant"}</Badge><Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => setParticipantsOpen((v) => !v)}><Users className="mr-2 h-4 w-4" />Participants</Button>{isHost && <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => void openInvitePanel()}><UserPlus className="mr-2 h-4 w-4" />Inviter</Button>}</div>
     </header>
     {incomingCall && <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"><div><p className="font-semibold text-white">Appel entrant d’un invité</p><p className="text-sm text-white/70">Un invité souhaite démarrer un échange audio/vidéo.</p></div><div className="flex gap-2"><Button type="button" onClick={acceptIncomingCall}>Accepter</Button><Button type="button" variant="destructive" onClick={rejectIncomingCall}>Refuser</Button></div></div>}
     {ended ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><PhoneOff className="h-12 w-12 text-rose-300" /><h2 className="text-xl font-semibold">La réunion est terminée</h2><Button onClick={onClose}>Fermer</Button></div> : <>
@@ -454,6 +477,11 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
           {canModerate && p.role !== "guest" && <div className="flex flex-wrap gap-1">{screenRequests[p.profileId] && <Button size="sm" variant="default" className="text-xs" onClick={() => allowScreenShare(p.profileId)}>Autoriser le partage d’écran</Button>}<Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "mute")}><MicOff className="mr-1 h-3 w-3" />Couper micro</Button><Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "camera_off")}><VideoOff className="mr-1 h-3 w-3" />Couper caméra</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_unmute")}>Autoriser micro</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_camera")}>Autoriser caméra</Button></div>}
         </div>)}
       </div>
+      {invitePanelOpen && isHost && <div className="max-h-56 overflow-y-auto border-t border-white/10 bg-slate-900 p-3">
+        <div className="mb-2 flex items-center justify-between gap-2"><p className="text-sm font-semibold">Inviter des collaborateurs</p><Button size="sm" variant="ghost" className="text-white" onClick={() => setInvitePanelOpen(false)}>Fermer</Button></div>
+        {inviteCandidates.length === 0 ? <p className="text-xs text-white/60">Aucun collaborateur disponible à inviter.</p> : <div className="grid gap-2 sm:grid-cols-2">{inviteCandidates.map((person) => <label key={person.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 p-2 text-sm"><input type="checkbox" checked={selectedInvitees.includes(person.id)} onChange={(event) => setSelectedInvitees((current) => event.target.checked ? [...current, person.id] : current.filter((id) => id !== person.id))} /><span className="min-w-0"><span className="block truncate font-medium">{person.nom_complet}</span>{person.email && <span className="block truncate text-xs text-white/50">{person.email}</span>}</span></label>)}</div>}
+        <div className="mt-3 flex justify-end"><Button size="sm" disabled={!selectedInvitees.length} onClick={() => void inviteSelectedParticipants()}>Envoyer l’invitation{selectedInvitees.length > 1 ? "s" : ""}</Button></div>
+      </div>}
       {participantsOpen && <div className="max-h-48 overflow-y-auto border-t border-white/10 bg-slate-900 p-3"><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" />Participants</div>{visibleParticipants.map((p) => <div key={p.profileId} className="flex items-center justify-between gap-2 border-b border-white/5 py-2 text-sm"><span className="truncate">{p.name}{p.profileId === profileId ? " (vous)" : ""}</span><span className="shrink-0 text-xs text-white/50">{p.role === "host" ? "Organisateur" : p.role === "moderator" ? "Co-hôte" : "Participant"}</span></div>)}</div>}
       <div className="border-t border-white/10 bg-slate-900/80 px-3 py-2">
         <div className="flex flex-wrap items-center justify-center gap-2">
