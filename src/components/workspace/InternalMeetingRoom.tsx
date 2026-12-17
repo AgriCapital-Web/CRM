@@ -86,16 +86,13 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const remoteParticipants = useMemo(() => {
     const known = participants.filter((p) => p.profileId !== profileId);
     const knownIds = new Set(known.map((p) => p.profileId));
-    const remoteIds = new Set([...Object.keys(remoteStreams), ...Object.keys(remoteStates)]);
+    const remoteIds = new Set([...Object.keys(remoteStreams), ...Object.keys(remoteStates), ...Object.keys(remoteIdentities)]);
     const external = [...remoteIds]
       .filter((id) => !knownIds.has(id))
       .map((profileId) => ({ profileId, name: remoteIdentities[profileId]?.name || (profileId.startsWith("guest-") ? "Invité externe" : "Collaborateur"), role: remoteIdentities[profileId]?.role || (profileId.startsWith("guest-") ? "guest" : "participant"), avatarUrl: remoteIdentities[profileId]?.avatarUrl || null }));
     return [...known, ...external];
   }, [participants, profileId, remoteStreams, remoteStates, remoteIdentities]);
-  const visibleParticipants = useMemo(
-    () => [...participants, ...remoteParticipants.filter((p) => p.role === "guest")],
-    [participants, remoteParticipants],
-  );
+  const visibleParticipants = useMemo(() => remoteParticipants, [remoteParticipants]);
 
   const sendSignal = useCallback((kind: string, payload: Record<string, any> = {}, to?: string) => {
     if (!channelRef.current) return;
@@ -439,7 +436,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const openInvitePanel = async () => {
     setInvitePanelOpen((current) => !current);
     if (inviteCandidates.length) return;
-    const { data, error } = await supabase.rpc("workspace_list_collaborators_with_roles");
+    const { data, error } = await supabase.rpc("workspace_list_meeting_collaborators");
     if (error) { toast.error("Impossible de charger la liste des collaborateurs."); return; }
     const currentIds = new Set(participants.map((participant) => participant.profileId));
     setInviteCandidates((data || []).filter((person: any) => person.id !== profileId && !currentIds.has(person.id)).map((person: any) => ({ id: person.id, nom_complet: person.nom_complet || "Collaborateur", email: person.email })));
