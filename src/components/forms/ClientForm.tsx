@@ -143,25 +143,36 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       : (form.paiement_personnalise && Object.keys(form.paiement_personnalise).length
         ? { nom: form.formule_nom || "Offre personnalisée", code: form.formule_code || "PERSONNALISEE" } : null));
   const snapshotFormulas = Array.isArray(offer?.formules_configuration) ? offer.formules_configuration : [];
-  const availableFormulas = snapshotFormulas.length ? snapshotFormulas : catalogFormulas;
   useEffect(() => {
     let active = true;
     const loadFormulaCatalog = async () => {
       const offerId = form.offre_id || offerSnapshot?.offer?.id || client?.offre_id;
-      if (!offerId || snapshotFormulas.length) { setCatalogFormulas([]); return; }
+      if (!offerId) { setCatalogFormulas([]); return; }
+      // Un instantané client contient souvent uniquement la formule choisie à l'origine.
+      // Il ne constitue donc pas le catalogue complet des formules autorisées.
       const { data, error } = await (supabase as any).from("offres")
-        .select("formules_configuration").eq("id", offerId).maybeSingle();
-      if (active && !error && Array.isArray(data?.formules_configuration)) {
-        setCatalogFormulas(data.formules_configuration);
+        .select("formules_configuration,actif").eq("id", offerId).maybeSingle();
+      if (active && !error && data?.actif && Array.isArray(data?.formules_configuration)) {
+        setCatalogFormulas(data.formules_configuration.filter((item: any) => item?.code && item?.nom));
+      } else if (active && (error || !data?.actif)) {
+        setCatalogFormulas([]);
       }
     };
     void loadFormulaCatalog();
     return () => { active = false; };
-  }, [client?.id, form.offre_id, offerSnapshot?.offer?.id, snapshotFormulas.length]);
+  }, [client?.id, form.offre_id, offerSnapshot?.offer?.id]);
+  // Le catalogue apporte les autres formules ; l'instantané conserve la formule
+  // historique et ses tarifs pour ne jamais réécrire le contrat d'origine.
+  const availableFormulas = [
+    ...snapshotFormulas,
+    ...catalogFormulas.filter((item: any) => !snapshotFormulas.some((saved: any) => saved?.code === item?.code)),
+  ];
   const currentFormulaCode = form.formule_code || snapshotFormula.code || "";
-  const selectedFormula = availableFormulas.find((item: any) => item?.code === currentFormulaCode) ||
-    (currentFormulaCode ? { ...formulaConfiguration, code: currentFormulaCode,
-      nom: snapshotFormula.nom || form.formule_nom || formulaConfiguration.nom } : null);
+  const selectedFormula = currentFormulaCode === snapshotFormula.code && Object.keys(formulaConfiguration).length
+    ? { ...formulaConfiguration, code: currentFormulaCode, nom: snapshotFormula.nom || formulaConfiguration.nom }
+    : availableFormulas.find((item: any) => item?.code === currentFormulaCode) ||
+      (currentFormulaCode ? { ...formulaConfiguration, code: currentFormulaCode,
+        nom: snapshotFormula.nom || form.formule_nom || formulaConfiguration.nom } : null);
   const originalFormulaCode = snapshotFormula.code || client?.formule_code || "";
   const formulaChanged = Boolean(originalFormulaCode && currentFormulaCode && currentFormulaCode !== originalFormulaCode);
   const snapshotSurface = Math.max(Number(snapshotContract.superficie_ha ?? client?.superficie_ha ?? client?.total_hectares ?? 0), 0);
