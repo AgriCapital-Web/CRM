@@ -296,6 +296,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       connect: "mail_professionnel.manage_mailboxes",
       "update-signature": "mail_professionnel.manage_signatures",
       "update-reply-template": "mail_professionnel.manage_signatures",
+      "update-auto-reply": "mail_professionnel.manage_signatures",
       "save-draft": "mail_professionnel.view", "delete-draft": "mail_professionnel.view",
       scheduled: "mail_professionnel.view", "cancel-scheduled": "mail_professionnel.send",
       "update-scheduled": "mail_professionnel.send", schedule: "mail_professionnel.send",
@@ -333,7 +334,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "status") {
       const { data, error } = await client.from("mailbox_connections")
-        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,last_sync_at,last_error")
+        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,last_sync_at,last_error,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at")
         .eq("owner_user_id", user.id).order("is_default", { ascending: false });
       if (error) throw error;
       return res.status(200).json({ mailboxes: data || [] });
@@ -427,6 +428,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { error } = await client.from("profiles").update({ mail_reply_subject: subjectTemplate || "Re: {objet}", mail_reply_body: bodyTemplate, updated_at: new Date().toISOString() }).eq("user_id", user.id);
       if (error) throw error;
       return res.status(200).json({ ok: true });
+    }
+
+    if (action === "update-auto-reply") {
+      if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+      const mailboxId = String(body.mailboxId || "").trim();
+      if (!mailboxId) return res.status(400).json({ error: "Choisissez une boîte professionnelle." });
+      const { data: current, error: currentError } = await client.from("mailbox_connections")
+        .select("auto_reply_enabled,auto_reply_enabled_at").eq("id", mailboxId).eq("owner_user_id", user.id).maybeSingle();
+      if (currentError) throw currentError;
+      if (!current) return res.status(404).json({ error: "Boîte professionnelle introuvable." });
+      const enabled = body.enabled === true;
+      const subjectTemplate = String(body.subjectTemplate || "Re: {objet}").trim().slice(0, 300) || "Re: {objet}";
+      const bodyTemplate = String(body.bodyTemplate || "").trim().slice(0, 5000);
+      if (enabled && !bodyTemplate) return res.status(400).json({ error: "Renseignez le message automatique avant de l’activer." });
+      const update: any = {
+        auto_reply_enabled: enabled,
+        auto_reply_subject: subjectTemplate,
+        auto_reply_body: bodyTemplate,
+        updated_at: new Date().toISOString(),
+      };
+      if (enabled && !current.auto_reply_enabled) {
+        update.auto_reply_enabled_at = new Date().toISOString();
+        update.auto_reply_last_uid = 0;
+      }
+      if (!enabled) update.auto_reply_enabled_at = null;
+      const { error } = await client.from("mailbox_connections").update(update)
+        .eq("id", mailboxId).eq("owner_user_id", user.id);
+      if (error) throw error;
+      return res.status(200).json({ ok: true, enabled });
     }
 
     if (action === "save-draft") {
