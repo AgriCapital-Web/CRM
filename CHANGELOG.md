@@ -1,3 +1,15 @@
+## 3.1.9 — 17 décembre 2026 · Identité et ergonomie des appels
+
+- Les notifications d'appel transportent désormais le nom réel, l'identifiant du profil et le chemin de la photo de l'appelant ; l'interface résout la photo depuis le stockage privé des profils.
+- Les tuiles des réunions résolvent les photos des participants au lieu d'afficher un chemin de stockage brut.
+- Les appels audio sont centrés dans une interface plein écran ; les appels vidéo et les réunions occupent tout l'écran disponible.
+- Le refus d'un appel par le destinataire est signalé immédiatement à l'appelant, suivi d'une tonalité occupé avant fermeture.
+- La salle de réunion conserve les fonctions existantes de partage d'écran, réactions emoji, main levée, gestion du micro/caméra des participants et départ individuel ; l'organisateur conserve l'action de fin de réunion pour tous.
+- Migration versionnée : `20261217103000_internal_call_caller_identity.sql`.
+- Version package, verrou npm, manifeste PWA et Service Worker alignés sur `3.1.9`.
+
+**À terminer avant validation de la 3.1.9 :** invitations de nouveaux participants en direct avec sonnerie individuelle, partage de documents directement dans l'appel, annotations collaboratives sur l'écran partagé, vérification des autorisations de modération, tests sur deux appareils et tests TypeScript/lint/Vitest/build. La migration n'est pas encore appliquée à Supabase et aucun déploiement n'est effectué à cette étape.
+
 # Journal des versions AgriCapital 360
 
 ## 3.1.7 — 16 décembre 2026 · Sécurisation de la création des comptes
