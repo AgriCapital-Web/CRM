@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { startIncomingCallAlert, stopIncomingCallAlert } from "@/lib/notificationFeedback";
-import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, FileText, Paperclip } from "lucide-react";
 
 export type MeetingParticipant = {
   profileId: string;
@@ -52,6 +52,8 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const channelRef = useRef<any>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [sharedFiles, setSharedFiles] = useState<any[]>([]);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [localPreviewStream, setLocalPreviewStream] = useState<MediaStream | null>(null);
   const mediaStateRef = useRef<MediaState>({ muted: false, cameraOff: false, screenSharing: false, handRaised: false });
@@ -92,6 +94,42 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     if (!channelRef.current) return;
     void channelRef.current.send({ type: "broadcast", event: "signal", payload: { kind, from: profileId, ...(to ? { to } : {}), ...payload } });
   }, [profileId]);
+  const loadSharedFiles = useCallback(async () => {
+    const { data, error } = await (supabase as any).from("internal_meeting_files")
+      .select("id,file_name,storage_path,content_type,file_size,uploader_profile_id,created_at")
+      .eq("meeting_id", meetingId).order("created_at", { ascending: true });
+    if (error) { console.error("Chargement des documents partagés", error); return; }
+    setSharedFiles(data || []);
+  }, [meetingId]);
+  const shareDocument = async (file?: File) => {
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) { toast.error("Le document dépasse la limite de 25 Mo."); return; }
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const storagePath = meetingId + "/" + profileId + "/" + crypto.randomUUID() + "-" + safeName;
+    try {
+      const { error: uploadError } = await supabase.storage.from("internal-meeting-files").upload(storagePath, file, { contentType: file.type || "application/octet-stream", upsert: false });
+      if (uploadError) throw uploadError;
+      const { data, error } = await (supabase as any).from("internal_meeting_files").insert({
+        meeting_id: meetingId, uploader_profile_id: profileId, file_name: file.name,
+        storage_path: storagePath, content_type: file.type || null, file_size: file.size,
+      }).select("id,file_name,storage_path,content_type,file_size,uploader_profile_id,created_at").single();
+      if (error) {
+        await supabase.storage.from("internal-meeting-files").remove([storagePath]);
+        throw error;
+      }
+      setSharedFiles((current) => [...current, data]);
+      sendSignal("file_shared", { fileId: data.id });
+      toast.success("Document partagé avec les participants.");
+    } catch (error: any) {
+      console.error("Partage de document", error);
+      toast.error(error?.message || "Le document n'a pas pu être partagé.");
+    }
+  };
+  const openSharedFile = async (file: any) => {
+    const { data, error } = await supabase.storage.from("internal-meeting-files").createSignedUrl(file.storage_path, 120);
+    if (error || !data?.signedUrl) { toast.error("Document inaccessible."); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  };
 
   const publishMediaState = useCallback((next?: Partial<MediaState>) => {
     mediaStateRef.current = { ...mediaStateRef.current, ...next };
@@ -175,6 +213,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       return;
     }
     if (signal.kind === "media") { setRemoteStates((current) => ({ ...current, [remoteId]: signal.state || {} })); return; }
+    if (signal.kind === "file_shared") { await loadSharedFiles(); return; }
     if (signal.kind === "screen_request") {
       if (canModerate) { setScreenRequests((current) => ({ ...current, [remoteId]: true })); toast.info("Un participant demande à partager son écran."); }
       return;
@@ -217,7 +256,9 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         setForceCameraOff(false); toast.info("L'organisateur vous autorise à réactiver votre caméra.");
       }
     }
-  }, [meetingId, profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate]);
+  }, [meetingId, profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate, loadSharedFiles]);
+
+  useEffect(() => { void loadSharedFiles(); }, [loadSharedFiles]);
 
   useEffect(() => {
     if (incomingCall) startIncomingCallAlert();
@@ -370,6 +411,13 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         </div>)}
       </div>
       {participantsOpen && <div className="max-h-48 overflow-y-auto border-t border-white/10 bg-slate-900 p-3"><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" />Participants</div>{visibleParticipants.map((p) => <div key={p.profileId} className="flex items-center justify-between gap-2 border-b border-white/5 py-2 text-sm"><span className="truncate">{p.name}{p.profileId === profileId ? " (vous)" : ""}</span><span className="shrink-0 text-xs text-white/50">{p.role === "host" ? "Organisateur" : p.role === "moderator" ? "Co-hôte" : "Participant"}</span></div>)}</div>}
+      <div className="border-t border-white/10 bg-slate-900/80 px-3 py-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <input ref={fileInputRef} type="file" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void shareDocument(file); event.currentTarget.value = ""; }} />
+          <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => fileInputRef.current?.click()}><Paperclip className="mr-2 h-4 w-4" />Partager un document</Button>
+          {sharedFiles.map((file) => <Button key={file.id} size="sm" variant="ghost" className="max-w-[220px] text-white/80 hover:bg-white/10" onClick={() => void openSharedFile(file)}><FileText className="mr-2 h-4 w-4 shrink-0" /><span className="truncate">{file.file_name}</span></Button>)}
+        </div>
+      </div>
       <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-slate-900 p-3">
         <Button size="icon" variant={micMuted ? "destructive" : "secondary"} onClick={toggleMic} title={forceMuted ? "Micro bloqué par l'organisateur" : "Micro"}><>{micMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</></Button>
         <Button size="icon" variant={cameraOff ? "destructive" : "secondary"} onClick={toggleCamera} title={forceCameraOff ? "Caméra bloquée par l'organisateur" : "Caméra"}>{cameraOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}</Button>
