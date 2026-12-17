@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { startIncomingCallAlert, stopIncomingCallAlert } from "@/lib/notificationFeedback";
 import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users } from "lucide-react";
 
@@ -20,12 +21,14 @@ function VideoTile({ name, stream, local, avatarUrl, state, reaction }: {
   name: string; stream: MediaStream | null; local?: boolean; avatarUrl?: string | null; state?: MediaState; reaction?: string;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const avatarBucket = avatarUrl?.startsWith("pending/") ? "account-request-photos" : "photos-profils";
+  const signedAvatar = useSignedUrl(avatarBucket, avatarUrl);
   useEffect(() => { if (videoRef.current) videoRef.current.srcObject = stream; }, [stream]);
   const cameraOff = !state?.screenSharing && (Boolean(state?.cameraOff) || (!local && !stream?.getVideoTracks().length));
   return <div className="relative flex min-h-[190px] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-lg sm:min-h-[230px]">
     {stream && <video ref={videoRef} autoPlay playsInline muted={local} className={cameraOff ? "absolute h-px w-px opacity-0" : "h-full min-h-[190px] w-full object-cover sm:min-h-[230px]"} />}
     {cameraOff && <div className="flex flex-col items-center gap-3 p-5 text-center">
-      {avatarUrl ? <img src={avatarUrl} alt="" className="h-20 w-20 rounded-full object-cover ring-2 ring-white/20" /> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-bold">{name.split(" ").map((v) => v[0]).join("").slice(0, 2).toUpperCase()}</div>}
+      {signedAvatar ? <img src={signedAvatar} alt={name} className="h-20 w-20 rounded-full object-cover ring-2 ring-white/20" /> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-bold">{name.split(" ").map((v) => v[0]).join("").slice(0, 2).toUpperCase()}</div>}
       <span className="text-sm text-white/80">{state?.screenSharing ? "Partage d'écran" : "Caméra désactivée"}</span>
     </div>}
     {!stream && !cameraOff && <div className="flex flex-col items-center gap-3 p-5 text-center"><div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-bold">{name.split(" ").map((v) => v[0]).join("").slice(0, 2).toUpperCase()}</div><span className="text-sm text-white/80">En attente de la caméra</span></div>}
@@ -352,14 +355,14 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     setEnded(true);
   };
 
-  return <div className="flex min-h-[70vh] min-w-0 flex-col overflow-hidden rounded-2xl bg-slate-950 text-white">
+  return <div className="fixed inset-0 z-[120] flex h-[100dvh] w-screen min-w-0 flex-col overflow-hidden bg-slate-950 text-white">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
       <div className="min-w-0"><p className="truncate text-base font-semibold">{title}</p><p className="text-xs text-white/60">{connected ? "Salle connectée" : "Connexion en cours…"} · {visibleParticipants.length} participant(s)</p></div>
       <div className="flex items-center gap-2"><Badge variant="outline" className="border-white/20 text-white">{canModerate ? "Organisateur / co-hôte" : "Participant"}</Badge><Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => setParticipantsOpen((v) => !v)}><Users className="mr-2 h-4 w-4" />Participants</Button></div>
     </header>
     {incomingCall && <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"><div><p className="font-semibold text-white">Appel entrant d’un invité</p><p className="text-sm text-white/70">Un invité souhaite démarrer un échange audio/vidéo.</p></div><div className="flex gap-2"><Button type="button" onClick={acceptIncomingCall}>Accepter</Button><Button type="button" variant="destructive" onClick={rejectIncomingCall}>Refuser</Button></div></div>}
     {ended ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><PhoneOff className="h-12 w-12 text-rose-300" /><h2 className="text-xl font-semibold">La réunion est terminée</h2><Button onClick={onClose}>Fermer</Button></div> : <>
-      <div className="grid flex-1 grid-cols-1 content-start gap-3 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid min-h-0 flex-1 grid-cols-1 content-center gap-3 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
         <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localPreviewStream || localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /></div>
         {remoteParticipants.map((p) => <div key={p.profileId} className="min-w-0 space-y-2">
           <VideoTile name={p.name} stream={remoteStreams[p.profileId] || null} avatarUrl={p.avatarUrl} state={remoteStates[p.profileId]} reaction={reactions[p.profileId]} />
