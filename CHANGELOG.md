@@ -5,10 +5,10 @@
 - Les appels audio sont centrés dans une interface plein écran ; les appels vidéo et les réunions occupent tout l'écran disponible.
 - Le refus d'un appel par le destinataire est signalé immédiatement à l'appelant, suivi d'une tonalité occupé avant fermeture.
 - La salle de réunion conserve les fonctions existantes de partage d'écran, réactions emoji, main levée, gestion du micro/caméra des participants et départ individuel ; l'organisateur conserve l'action de fin de réunion pour tous.
-- Migration versionnée : `20261217103000_internal_call_caller_identity.sql`.
+- Migrations versionnées : `20261217103000_internal_call_caller_identity.sql` et `20261217110000_internal_meeting_file_sharing.sql` (table privée, bucket privé et droits limités aux membres autorisés).
 - Version package, verrou npm, manifeste PWA et Service Worker alignés sur `3.1.9`.
 
-**À terminer avant validation de la 3.1.9 :** invitations de nouveaux participants en direct avec sonnerie individuelle, partage de documents directement dans l'appel, annotations collaboratives sur l'écran partagé, vérification des autorisations de modération, tests sur deux appareils et tests TypeScript/lint/Vitest/build. La migration n'est pas encore appliquée à Supabase et aucun déploiement n'est effectué à cette étape.
+**À terminer avant validation de la 3.1.9 :** invitations de nouveaux participants en direct avec sonnerie individuelle, vérification des autorisations de modération, tests sur deux appareils et tests TypeScript/lint/Vitest/build. La migration n'est pas encore appliquée à Supabase et aucun déploiement n'est effectué à cette étape.
 
 # Journal des versions AgriCapital 360
 
