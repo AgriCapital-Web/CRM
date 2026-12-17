@@ -280,7 +280,11 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   };
 
   const scheduleReminders = async (eventId: string, starts: Date) => {
-    if (reminder === "none" || !profileId) return;
+    if (!profileId) return;
+    const { error: cleanupError } = await (supabase as any).from("workspace_reminders")
+      .update({ status: "cancelled" }).eq("event_id", eventId).eq("status", "pending");
+    if (cleanupError) throw cleanupError;
+    if (reminder === "none") return;
     const count = repeat === "none" ? 1 : repeat === "daily" ? 30 : repeat === "weekly" ? 16 : repeat === "monthly" ? 12 : 3;
     const out: { occurrence: number; remindAt: number }[] = [];
     let occ = new Date(starts);
@@ -288,9 +292,6 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       if (i > 0) { occ = new Date(occ); if (repeat === "daily") occ.setDate(occ.getDate()+1); else if (repeat === "weekly") occ.setDate(occ.getDate()+7); else if (repeat === "monthly") occ.setMonth(occ.getMonth()+1); else occ.setFullYear(occ.getFullYear()+1); }
       out.push({ occurrence: occ.getTime(), remindAt: occ.getTime() - Number(reminder)*60000 });
     }
-    const { error: cleanupError } = await (supabase as any).from("workspace_reminders")
-      .update({ status: "cancelled" }).eq("event_id", eventId).eq("status", "pending");
-    if (cleanupError) throw cleanupError;
     const recipients = Array.from(new Set([profileId, ...participantIds]));
     const now = Date.now();
     const reminderRows = out.filter(item => item.occurrence > now).flatMap(item => recipients.map(recipient_profile_id => ({
