@@ -607,7 +607,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           {utilisateur && <div className="space-y-2">
             <Label>Relation RH (facultatif)</Label>
             <Select
-              defaultValue={utilisateur?.relation_rh || "__none__"}
+              value={watch("relation_rh") || "__none__"}
               onValueChange={(value) => {
                 setValue("relation_rh", value === "__none__" ? null : value);
               }}
@@ -621,7 +621,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           </div>}
           {utilisateur && <div className="space-y-2">
             <Label>Département *</Label>
-            <Select defaultValue={utilisateur?.departement} onValueChange={(value) => {
+            <Select value={watch("departement") || ""} onValueChange={(value) => {
               setValue("departement", value);
               if (value !== "Commercial" && value !== "Technique") setValue("equipe_id", null);
             }}>
@@ -635,7 +635,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           </div>}
           {utilisateur && showEquipe && <div className="space-y-2">
             <Label>Équipe</Label>
-            <Select defaultValue={utilisateur?.equipe_id} onValueChange={(value) => setValue("equipe_id", value)}>
+            <Select value={watch("equipe_id") || ""} onValueChange={(value) => setValue("equipe_id", value)}>
               <SelectTrigger><SelectValue placeholder="Sélectionner une équipe" /></SelectTrigger>
               <SelectContent>{equipes.map((eq) => <SelectItem key={eq.id} value={eq.id}>{eq.nom}</SelectItem>)}</SelectContent>
             </Select>
