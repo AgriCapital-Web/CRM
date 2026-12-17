@@ -36,7 +36,7 @@ const SignaturePreview = ({ name, position, phone, photoUrl }: { name: string; p
       <p className="text-[9px] leading-3 text-slate-500">AgriCapital – Investir la terre. Cultiver l’avenir.</p>
     </div>
     <div className="flex w-[46px] shrink-0 items-center justify-start">
-      <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-8 w-[46px] object-contain" />
+      <img src="/logo-agricapital.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-8 w-[46px] object-contain" />
     </div>
   </div>
 );
@@ -415,7 +415,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const normalizedName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || profileMailPosition(currentProfile));
     const phone = signaturePhone.trim();
-    const logoUrl = window.location.origin + "/images/Logo%20%20AgriCapital%20-360%C2%B0.png";
+    const logoUrl = window.location.origin + "/logo-agricapital.png";
     
     const photo = currentProfile?.photo_url ? '<td width="54" style="width:54px;padding:2px 8px 2px 0;vertical-align:middle"><img src="cid:agricapital-profile-photo" alt="' + safe(name) + '" width="54" height="54" style="display:block;width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #e5eee8"></td>' : "";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="46" height="32" style="display:block;width:46px;height:32px;object-fit:contain">';
