@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Star, Undo2, Redo2, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
-type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; last_sync_at?: string | null };
+type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; last_sync_at?: string | null; auto_reply_enabled?: boolean; auto_reply_subject?: string; auto_reply_body?: string; auto_reply_enabled_at?: string | null };
 type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[]; directionForwarded?: boolean };
 type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null; downloadUrl?: string | null; shareUrl?: string | null; storagePath?: string; cid?: string };
@@ -402,8 +402,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [signatureEmail, setSignatureEmail] = useState("");
   const [replySubjectTemplate, setReplySubjectTemplate] = useState(String((profile as any)?.mail_reply_subject || "Re: {objet}"));
   const [replyBodyTemplate, setReplyBodyTemplate] = useState(normalizeReplyTemplate((profile as any)?.mail_reply_body));
+  const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
+  const [autoReplySubject, setAutoReplySubject] = useState("Re: {objet}");
+  const [autoReplyBody, setAutoReplyBody] = useState("Bonjour,\n\nMerci pour votre message. Nous en confirmons la bonne réception et reviendrons vers vous dans les meilleurs délais.\n\nCordialement,");
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
   const orderedFolders = useMemo(() => [...folders].sort((a, b) => String(a.path || "").localeCompare(String(b.path || ""), "fr")), [folders]);
+  useEffect(() => {
+    setAutoReplyEnabled(Boolean(selectedMailbox?.auto_reply_enabled));
+    setAutoReplySubject(String(selectedMailbox?.auto_reply_subject || "Re: {objet}"));
+    setAutoReplyBody(String(selectedMailbox?.auto_reply_body || "Bonjour,\n\nMerci pour votre message. Nous en confirmons la bonne réception et reviendrons vers vous dans les meilleurs délais.\n\nCordialement,"));
+  }, [selectedMailbox?.id, selectedMailbox?.auto_reply_enabled, selectedMailbox?.auto_reply_subject, selectedMailbox?.auto_reply_body]);
   const currentProfile = profile as any;
   useEffect(() => {
     if (currentProfile?.mail_reply_subject) setReplySubjectTemplate(String(currentProfile.mail_reply_subject));
@@ -1255,6 +1263,29 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <div className="space-y-1"><Label>Objet de réponse</Label><Input value={replySubjectTemplate} onChange={event => setReplySubjectTemplate(event.target.value)} placeholder="Re: {objet}" /></div>
           <div className="space-y-1"><Label>Message de réponse</Label><textarea value={replyBodyTemplate} onChange={event => setReplyBodyTemplate(event.target.value)} rows={5} className="w-full rounded-md border bg-background px-3 py-2 text-sm" /></div>
           <Button type="button" variant="outline" onClick={async () => { try { await api("update-reply-template", { subjectTemplate: replySubjectTemplate, bodyTemplate: replyBodyTemplate }); toast.success("Modèle de réponse enregistré."); } catch (error: any) { toast.error(error.message || "Enregistrement impossible."); } }}><Save className="mr-2 h-4 w-4" />Enregistrer le modèle de réponse</Button>
+        </div>
+        <div className="space-y-3 border-t pt-4">
+          <div className="flex items-center justify-between gap-3">
+            <div><Label>Répondeur automatique</Label><p className="text-xs text-muted-foreground">Répond seul aux nouveaux messages reçus sur cette boîte, même lorsque vous n’êtes pas connecté.</p></div>
+            <Button type="button" variant={autoReplyEnabled ? "default" : "outline"} onClick={async () => {
+              if (!selectedMailbox) return;
+              const next = !autoReplyEnabled;
+              try {
+                await api("update-auto-reply", { mailboxId: selectedMailbox.id, enabled: next, subjectTemplate: autoReplySubject, bodyTemplate: autoReplyBody });
+                setAutoReplyEnabled(next);
+                setMailboxes(current => current.map(item => item.id === selectedMailbox.id ? { ...item, auto_reply_enabled: next, auto_reply_subject: autoReplySubject, auto_reply_body: autoReplyBody, auto_reply_enabled_at: next ? new Date().toISOString() : null } : item));
+                toast.success(next ? "Répondeur automatique activé." : "Répondeur automatique désactivé.");
+              } catch (error: any) { toast.error(error.message || "Modification impossible."); }
+            }} disabled={!selectedMailbox}>{autoReplyEnabled ? "Activé" : "Désactivé"}</Button>
+          </div>
+          <div className="space-y-1"><Label>Objet de la réponse automatique</Label><Input value={autoReplySubject} onChange={event => setAutoReplySubject(event.target.value)} placeholder="Re: {objet}" /></div>
+          <div className="space-y-1"><Label>Message envoyé automatiquement</Label><textarea value={autoReplyBody} onChange={event => setAutoReplyBody(event.target.value)} rows={5} className="w-full rounded-md border bg-background px-3 py-2 text-sm" /></div>
+          <Button type="button" variant="outline" onClick={async () => { try {
+            await api("update-auto-reply", { mailboxId: selectedMailbox?.id, enabled: autoReplyEnabled, subjectTemplate: autoReplySubject, bodyTemplate: autoReplyBody });
+            setMailboxes(current => current.map(item => item.id === selectedMailbox?.id ? { ...item, auto_reply_enabled: autoReplyEnabled, auto_reply_subject: autoReplySubject, auto_reply_body: autoReplyBody } : item));
+            toast.success("Paramètres du répondeur enregistrés.");
+          } catch (error: any) { toast.error(error.message || "Enregistrement impossible."); } }} disabled={!selectedMailbox}><Save className="mr-2 h-4 w-4" />Enregistrer le répondeur</Button>
+          <p className="text-xs text-muted-foreground">Les messages antérieurs à l’activation sont ignorés. Les réponses automatiques, les messages système et les messages envoyés par la boîte sont exclus.</p>
         </div>
         <div className="border-t pt-4"><Button type="button" variant="outline" onClick={() => { setSettingsOpen(false); setConnectOpen(true); }}><ShieldCheck className="mr-2 h-4 w-4" />Ajouter une autre boîte professionnelle</Button></div>
       </DialogContent></Dialog>
