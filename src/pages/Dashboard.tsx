@@ -228,6 +228,7 @@ const Dashboard = () => {
   const [regional, setRegional] = useState<any[]>([]);
   const [teamPerformance, setTeamPerformance] = useState<any[]>([]);
   const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ periodLabel: "", zones: [], teams: [], bestSeller: null, bestTechnician: null });
+  const [monthlyActivity, setMonthlyActivity] = useState({ sales: 0, hectares: 0, interventions: 0 });
   const fetchStats = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -267,7 +268,7 @@ const Dashboard = () => {
         zoneAssignmentsRes
       ] = await runDashboardTasks([
         canClients || canTechnical || canPlantations || canCommercialTeamPerformance
-          ? () => fetchAllDashboardPages((supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant"))
+          ? () => fetchAllDashboardPages((supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,contrat_debut_at,contrat_fin_at,duree_paiement_mois,echeancier,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant"))
           : () => Promise.resolve({ data: [], count: 0 }),
         canViewIndependentServiceCustomers
           ? () => fetchAllDashboardPages((supabase as any).from("independent_service_customers").select("id").is("archived_at", null))
@@ -279,7 +280,7 @@ const Dashboard = () => {
           ? () => fetchAllDashboardPages((supabase as any).from("independent_service_items").select("proforma_id,hectares"))
           : () => Promise.resolve({ data: [] }),
         canClients || canPlantations
-          ? () => fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by"))
+          ? () => fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by,duree_paiement_mois,mensualite_montant,montant_total_contrat,echeancier,formule_code"))
           : () => Promise.resolve({ data: [] }),
         canPlantations || canTechnical || canTechnicalTeamPerformance
           ? () => fetchAllDashboardPages((supabase as any).from("plantations").select("id,id_unique,client_id,parcelle_id,lot_id,role_attribution,acquisition_id,superficie_ha,superficie_activee,surface_reellement_plantee,date_plantation,date_activation,statut_global,created_at,region_id,departement_id,sous_prefecture_id,localite,village_nom,village,alerte_non_paiement,alerte_visite_retard,nombre_plants_prevus,nombre_plants_mis_en_terre,taux_reussite,localisation_gps_lat,localisation_gps_lng,prochaine_visite"))
@@ -438,6 +439,43 @@ const Dashboard = () => {
           p.est_paiement_initial !== true
         )
         .reduce((sum: number, p: any) => sum + Number(p.montant_paye ?? p.montant ?? 0), 0);
+      // Première mensualité à J+30, puis échéances mensuelles au même jour
+      // (ramené au dernier jour du mois lorsque celui-ci est plus court).
+      const addCalendarMonths = (date: Date, months: number) => {
+        const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
+        const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+        target.setDate(Math.min(date.getDate(), lastDay));
+        return target;
+      };
+      const monthStart = new Date(nowForFinance.getFullYear(), nowForFinance.getMonth(), 1);
+      const monthEnd = new Date(nowForFinance.getFullYear(), nowForFinance.getMonth() + 1, 1);
+      const monthlyForecast = commercialClients
+        .filter((client: any) =>
+          client.validation_statut === "valide" &&
+          ["actif", "active"].includes(String(client.statut || client.statut_global || "").toLowerCase()) &&
+          !client.contrat_solde_at &&
+          Number(client.montant_total_contrat || 0) > 0
+        )
+        .reduce((sum: number, client: any) => {
+          const clientAcquisitions = acquisitions
+            .filter((item: any) => item.client_id === client.id && !["annule", "annulee", "refuse", "supprime"].includes(String(item.statut || "").toLowerCase()))
+            .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+          const latestAcquisition = clientAcquisitions[0];
+          const monthlyAmount = Number(client.mensualite_montant || latestAcquisition?.mensualite_montant || 0);
+          const startValue = client.paiement_initial_paye_at || client.pi_paye_at || client.contrat_debut_at || latestAcquisition?.created_at || client.created_at;
+          if (!startValue || monthlyAmount <= 0) return sum;
+          const startDate = new Date(startValue);
+          if (!Number.isFinite(startDate.getTime())) return sum;
+          const firstDue = new Date(startDate);
+          firstDue.setDate(firstDue.getDate() + 30);
+          firstDue.setHours(0, 0, 0, 0);
+          const duration = Math.max(0, Number(client.duree_paiement_mois || latestAcquisition?.duree_paiement_mois || 0));
+          for (let cycleIndex = 0; cycleIndex < duration; cycleIndex += 1) {
+            const dueDate = addCalendarMonths(firstDue, cycleIndex);
+            if (dueDate >= monthStart && dueDate < monthEnd) return sum + monthlyAmount;
+          }
+          return sum;
+        }, 0);
       const overdue = payments.filter((p: any) => {
         if (!commercialClients.some((client: any) => client.id === p.client_id)) return false;
         if (p.statut === "valide" || p.statut === "annule" || p.statut === "planifie") return false;
@@ -582,9 +620,7 @@ const Dashboard = () => {
         return sum + hectares * (formula.includes("PALMINVEST") ? 2 : 1);
       }, 0);
       remainingHa = Math.max(0, plantingTargetHa - plantedHa);
-      const monthlyForecast = commercialClients
-        .filter((client: any) => client.validation_statut === "valide" && ["actif", "active"].includes(String(client.statut || client.statut_global || "").toLowerCase()) && Number(client.montant_total_contrat || 0) > 0)
-        .reduce((sum: number, client: any) => sum + Math.max(0, Number(client.mensualite_montant || 0)), 0);
+      // Le prévisionnel mensuel est calculé à partir des échéances individuelles ci-dessus.
       const internalRemainingHa = Math.max(0, internalAreaHa - internalPlantedHa);
 
       // Le prévisionnel commercial dépend de la validation du contrat, pas de l'activation
@@ -824,10 +860,11 @@ const Dashboard = () => {
           ...saleEvents.map((item: any) => String(item.created_at).slice(0, 7)),
           ...doneInterventions.map((item: any) => String(item.date_intervention).slice(0, 7)),
         ].filter((month: string) => /^\d{4}-\d{2}$/.test(month)))].sort().reverse();
-        const rankingMonth = activityMonths.includes(currentMonth) ? currentMonth : (activityMonths[0] || currentMonth);
+        const rankingMonth = currentMonth;
         const periodLabel = new Date(rankingMonth + "-01T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
         const monthSales = saleEvents.filter((item: any) => String(item.created_at).slice(0, 7) === rankingMonth);
         const monthInterventions = doneInterventions.filter((item: any) => String(item.date_intervention).slice(0, 7) === rankingMonth);
+        setMonthlyActivity({ sales: monthSales.length, hectares: monthSales.reduce((total: number, sale: any) => total + Math.max(0, Number(sale.superficie_ha || 0)), 0), interventions: monthInterventions.length });
 
         const monthlyTeamScores = new Map<string, MonthlyTeamScore>();
         const addTeamActivity = (actorId: string, kind: "sale" | "intervention") => {
@@ -1529,6 +1566,17 @@ const Dashboard = () => {
                       {regional.length ? regional.map((r) => (
                         <div key={r.name} className="mb-3"><div className="flex justify-between text-xs"><span>{r.name}</span><span>{r.value}</span></div><Progress value={regional[0]?.value ? (r.value / regional[0].value) * 100 : 0} className="mt-1" /></div>
                       )) : <p className="text-sm text-muted-foreground">Aucune plantation dans votre périmètre.</p>}
+                    </CardContent>
+                  </Card>
+                )}
+                {(canClients || canPlantations || canTechnical) && (
+                  <Card className="lg:col-span-1">
+                    <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Target className="h-5 w-5 text-primary" />Dynamique commerciale du mois</CardTitle></CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Ventes enregistrées</span><strong className="text-lg tabular-nums">{monthlyActivity.sales}</strong></div>
+                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Surface vendue</span><strong className="text-lg tabular-nums">{num(monthlyActivity.hectares)} ha</strong></div>
+                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Interventions réalisées</span><strong className="text-lg tabular-nums">{monthlyActivity.interventions}</strong></div>
+                      <p className="text-xs text-muted-foreground">Du 1er au dernier jour du mois en cours.</p>
                     </CardContent>
                   </Card>
                 )}
