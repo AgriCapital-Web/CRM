@@ -228,6 +228,7 @@ const Dashboard = () => {
   const [regional, setRegional] = useState<any[]>([]);
   const [teamPerformance, setTeamPerformance] = useState<any[]>([]);
   const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ periodLabel: "", zones: [], teams: [], bestSeller: null, bestTechnician: null });
+  const [monthlyActivity, setMonthlyActivity] = useState({ sales: 0, hectares: 0, interventions: 0 });
   const fetchStats = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -863,6 +864,7 @@ const Dashboard = () => {
         const periodLabel = new Date(rankingMonth + "-01T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
         const monthSales = saleEvents.filter((item: any) => String(item.created_at).slice(0, 7) === rankingMonth);
         const monthInterventions = doneInterventions.filter((item: any) => String(item.date_intervention).slice(0, 7) === rankingMonth);
+        setMonthlyActivity({ sales: monthSales.length, hectares: monthSales.reduce((total: number, sale: any) => total + Math.max(0, Number(sale.superficie_ha || 0)), 0), interventions: monthInterventions.length });
 
         const monthlyTeamScores = new Map<string, MonthlyTeamScore>();
         const addTeamActivity = (actorId: string, kind: "sale" | "intervention") => {
@@ -1571,9 +1573,9 @@ const Dashboard = () => {
                   <Card className="lg:col-span-1">
                     <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Target className="h-5 w-5 text-primary" />Dynamique commerciale du mois</CardTitle></CardHeader>
                     <CardContent className="space-y-3">
-                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Ventes enregistrées</span><strong className="text-lg tabular-nums">{monthSales.length}</strong></div>
-                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Surface vendue</span><strong className="text-lg tabular-nums">{num(monthSales.reduce((total: number, sale: any) => total + Math.max(0, Number(sale.superficie_ha || 0)), 0))} ha</strong></div>
-                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Interventions réalisées</span><strong className="text-lg tabular-nums">{monthInterventions.length}</strong></div>
+                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Ventes enregistrées</span><strong className="text-lg tabular-nums">{monthlyActivity.sales}</strong></div>
+                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Surface vendue</span><strong className="text-lg tabular-nums">{num(monthlyActivity.hectares)} ha</strong></div>
+                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Interventions réalisées</span><strong className="text-lg tabular-nums">{monthlyActivity.interventions}</strong></div>
                       <p className="text-xs text-muted-foreground">Du 1er au dernier jour du mois en cours.</p>
                     </CardContent>
                   </Card>
