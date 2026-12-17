@@ -8,7 +8,15 @@
 - Migrations versionnées : `20261217103000_internal_call_caller_identity.sql` et `20261217110000_internal_meeting_file_sharing.sql` (table privée, bucket privé et droits limités aux membres autorisés).
 - Version package, verrou npm, manifeste PWA et Service Worker alignés sur `3.1.9`.
 
-**À terminer avant validation de la 3.1.9 :** invitations de nouveaux participants en direct avec sonnerie individuelle, vérification des autorisations de modération, tests sur deux appareils et tests TypeScript/lint/Vitest/build. La migration n'est pas encore appliquée à Supabase et aucun déploiement n'est effectué à cette étape.
+### Corrections complémentaires — formulaires et contrats clients
+- Le formulaire de modification des collaborateurs conserve maintenant l'état des sélecteurs Relation RH, Département et Équipe et enregistre aussi les identifiants de couverture géographique département/sous-préfecture.
+- Le contrôle d'un éventuel trop-perçu lors d'une réduction de superficie utilise le montant effectivement encaissé (montant_paye) lorsqu'il est renseigné, avec repli sur montant.
+- Migration 20261217140000_client_contract_credit_use_actual_paid_amount appliquée : le calcul du crédit de monnaie client s'appuie désormais sur les encaissements réels, sans assimiler systématiquement le montant théorique à un montant reçu.
+
+### Livraison et contrôles
+- Les migrations d'identité des appels, de partage de fichiers et d'invitations de réunion sont présentes dans l'historique Supabase.
+- Les contrôles GitHub du commit de publication 3.1.9 ont réussi ; le déploiement de production du commit de publication a été déclaré READY.
+- Les tests réels sur deux appareils et la vérification interactive des parcours authentifiés restent à effectuer avant de déclarer ces scénarios validés de bout en bout.
 
 # Journal des versions AgriCapital 360
 
