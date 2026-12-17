@@ -5,14 +5,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { startIncomingCallAlert, stopIncomingCallAlert, unlockNotificationFeedback } from "@/lib/notificationFeedback";
+import { useSignedUrl } from "@/hooks/useSignedUrl";
 
-type IncomingCall = { roomId: string; conversationId?: string; callType: "audio" | "video"; callerName: string };
+type IncomingCall = { roomId: string; conversationId?: string; callType: "audio" | "video"; callerName: string; callerPhoto?: string | null };
 
 /** Écran d'appel entrant global : sonne sur toutes les pages du CRM. */
 export default function IncomingCallOverlay() {
   const navigate = useNavigate();
   const { profile } = useAuth();
   const [call, setCall] = useState<IncomingCall | null>(null);
+  const callerPhotoUrl = useSignedUrl("photos-profils", call?.callerPhoto);
   const handled = useRef(new Set<string>());
   const channelRef = useRef<any>(null);
 
@@ -22,7 +24,7 @@ export default function IncomingCallOverlay() {
       const d = (event as CustomEvent<any>).detail || {};
       if (!d.roomId || handled.current.has(d.roomId)) return;
       handled.current.add(d.roomId);
-      setCall({ roomId: d.roomId, conversationId: d.conversationId, callType: d.callType === "video" ? "video" : "audio", callerName: d.callerName || "Collaborateur" });
+      setCall({ roomId: d.roomId, conversationId: d.conversationId, callType: d.callType === "video" ? "video" : "audio", callerName: d.callerName || "Collaborateur", callerPhoto: d.callerPhoto || d.caller_photo_url || null });
     };
     const onServiceWorkerMessage = (event: MessageEvent) => {
       if (event.data?.type !== "INCOMING_CALL_PUSH") return;
@@ -35,6 +37,7 @@ export default function IncomingCallOverlay() {
         conversationId: data.conversation_id || payload.conversation_id,
         callType: (data.call_type || payload.call_type) === "video" ? "video" : "audio",
         callerName: data.caller_name || payload.caller_name || payload.title?.replace(/^Appel de /i, "") || "Collaborateur",
+        callerPhoto: data.caller_photo_url || payload.caller_photo_url || null,
       }}));
     };
     window.addEventListener("agricapital:incoming-call", onCall);
@@ -61,7 +64,7 @@ export default function IncomingCallOverlay() {
         window.dispatchEvent(new CustomEvent("agricapital:incoming-call", { detail: {
           roomId, conversationId: data.conversation_id,
           callType: data.call_type === "video" ? "video" : "audio",
-          callerName
+          callerName, callerPhoto: data.caller_photo_url || null
         }}));
       }).subscribe();
     return () => { void supabase.removeChannel(channel); };
@@ -91,6 +94,7 @@ export default function IncomingCallOverlay() {
     const c = call; setCall(null);
     const params = new URLSearchParams({ module: "messages", call_room_id: c.roomId, call_type: c.callType, caller: c.callerName, accepted: "1" });
     if (c.conversationId) params.set("conversation", c.conversationId);
+    if (c.callerPhoto) params.set("caller_photo", c.callerPhoto);
     navigate("/messages?" + params.toString());
   };
   const reject = () => {
@@ -101,7 +105,7 @@ export default function IncomingCallOverlay() {
     <div role="alertdialog" aria-label={"Appel de " + call.callerName} className="fixed inset-0 z-[100] flex flex-col items-center justify-between bg-foreground/95 px-6 py-16 text-background">
       <div className="flex flex-col items-center gap-4 text-center">
         <p className="text-sm uppercase tracking-widest opacity-70">Appel {call.callType === "video" ? "vidéo" : "audio"} entrant</p>
-        <div className="flex h-28 w-28 animate-pulse items-center justify-center rounded-full bg-primary text-4xl font-semibold text-primary-foreground">{initials}</div>
+        <div className="flex h-32 w-32 animate-pulse items-center justify-center overflow-hidden rounded-full bg-primary text-4xl font-semibold text-primary-foreground ring-4 ring-white/20">{callerPhotoUrl ? <img src={callerPhotoUrl} alt={call.callerName} className="h-full w-full object-cover" /> : initials}</div>
         <p className="text-3xl font-semibold">{call.callerName}</p>
       </div>
       <div className="flex w-full max-w-xs items-center justify-between">

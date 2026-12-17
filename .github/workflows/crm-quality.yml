@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/calls-mobile-data-integrity
+      - feat/android-native-fcm-apk-3-1-9
   pull_request:
     branches:
       - main

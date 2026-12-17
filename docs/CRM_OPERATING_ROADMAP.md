@@ -5,6 +5,27 @@
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
 
+## Préparation 3.1.9 — amélioration des appels audio/vidéo — 17 décembre 2026
+
+Branche de travail : `feat/android-native-fcm-apk-3-1-9`. Aucune fusion vers `main`, migration Supabase appliquée ou publication Vercel n'est autorisée à ce stade.
+
+### Changements préparés
+- `IncomingCallOverlay.tsx` reçoit le nom et le chemin de photo de l'appelant depuis les notifications Realtime et Web Push ; la photo est résolue via le bucket privé `photos-profils`.
+- `internal-call-push` ajoute le nom, l'identifiant du profil et la photo de l'appelant dans le payload Push.
+- Migration `20261217103000_internal_call_caller_identity.sql` : le trigger de notification interne enregistre l'identité du profil appelant dans `notifications.data`.
+- `InternalMeetingRoom.tsx` résout les photos des participants avec les URL signées et passe la salle en plein écran.
+- `InternalMeetingRoom.tsx` permet aussi le partage de documents via un bucket privé (25 Mo maximum par fichier), avec accès réservé aux membres acceptés de la réunion ; les annotations collaboratives sont diffusées aux autres participants. Les réactions, la main levée, le partage d'écran et les commandes de modération déjà présentes sont conservés.
+- `InternalCallRoom.tsx` centre l'appel audio, affiche l'appel vidéo en plein écran, ajoute le contrôle haut-parleur et informe l'appelant d'un refus avec une tonalité occupé courte.
+- Les fonctions déjà présentes dans la salle de réunion restent disponibles : partage d'écran, réactions emoji, main levée, contrôle micro/caméra par l'organisateur, liste des participants et sortie individuelle. La fin pour tous reste réservée à l'organisateur.
+- `package.json`, `package-lock.json`, `public/manifest-crm.json`, `src/lib/registerAppServiceWorker.ts` et `public/sw.js` sont alignés sur 3.1.9.
+
+### Éléments encore non réalisés / à valider
+- Invitations de nouveaux participants pendant un appel avec notification/sonnerie individuelle et acceptation pour rejoindre la salle.
+- Invitations de nouveaux participants pendant l'appel avec notification/sonnerie individuelle et acceptation pour rejoindre la salle.
+- Vérifier la logique d'appel à deux : refus et raccrochage propagés immédiatement dans les deux sens ; tonalité et fermeture après refus.
+- Tests sur deux comptes et appareils réels, TypeScript, lint, Vitest et build complet.
+- Appliquer la migration Supabase seulement après validation du lot complet, puis fusionner en un seul commit et déployer une seule fois après autorisation.
+
 ## 0.00. Refonte AgriCapital 360 — plan en 3 phases (décidé le 10 décembre 2026)
 
 **Nom officiel du module : AgriCapital 360** (le nom « Connect » est abandonné). Référence visuelle : module LT GROUP Communication (ltgroup-ci.com/mail, /agenda, /reunion, /workspace, /drive), à égaler et dépasser en clarté, modernité et responsive.
