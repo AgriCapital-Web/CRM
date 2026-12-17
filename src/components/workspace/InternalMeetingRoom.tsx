@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { startIncomingCallAlert, stopIncomingCallAlert } from "@/lib/notificationFeedback";
 import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users } from "lucide-react";
 
 export type MeetingParticipant = {
@@ -182,7 +183,17 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       window.setTimeout(() => setReactions((current) => { const next = { ...current }; delete next[remoteId]; return next; }), 3200);
       return;
     }
-    if (signal.kind === "end") { setEnded(true); return; }
+    if (signal.kind === "end") {
+      setIncomingCall(false);
+      stopIncomingCallAlert();
+      setEnded(true);
+      return;
+    }
+    if (signal.kind === "cancel" || signal.kind === "hangup" || signal.kind === "reject") {
+      setIncomingCall(false);
+      stopIncomingCallAlert();
+      return;
+    }
     if (signal.kind === "control") {
       const sender = participants.find((p) => p.profileId === remoteId);
       if (!sender || !["host", "moderator"].includes(sender.role)) return;
@@ -206,21 +217,9 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   }, [meetingId, profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate]);
 
   useEffect(() => {
-    if (!incomingCall) return;
-    let context: AudioContext | null = null;
-    const beep = () => {
-      try {
-        context ||= new AudioContext();
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        oscillator.frequency.value = 880; gain.gain.value = 0.08;
-        oscillator.connect(gain); gain.connect(context.destination);
-        oscillator.start(); oscillator.stop(context.currentTime + 0.22);
-      } catch { /* La bannière d'appel reste disponible si l'audio est bloqué. */ }
-    };
-    beep();
-    const interval = window.setInterval(beep, 1400);
-    return () => { window.clearInterval(interval); void context?.close().catch(() => undefined); };
+    if (incomingCall) startIncomingCallAlert();
+    else stopIncomingCallAlert();
+    return () => stopIncomingCallAlert();
   }, [incomingCall]);
 
   const closeIncomingCallNotification = () => {

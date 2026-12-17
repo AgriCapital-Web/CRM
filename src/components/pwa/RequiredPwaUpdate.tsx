@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, ShieldCheck } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { acceptMandatoryPwaUpdate, APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
+import { unlockIncomingCallRingtone } from "@/lib/notificationFeedback";
 
 type UpdateDetail = { registration?: ServiceWorkerRegistration; version?: string };
 
@@ -28,22 +29,19 @@ export default function RequiredPwaUpdate() {
 
   if (!detail) return null;
   const apply = async () => {
+    unlockIncomingCallRingtone();
     setInstalling(true);
     try { await acceptMandatoryPwaUpdate(detail.registration); }
     catch { setInstalling(false); }
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/75 p-4" role="alertdialog" aria-modal="true" aria-labelledby="pwa-update-title">
-      <div className="w-full max-w-md rounded-2xl bg-background p-6 shadow-2xl">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><ShieldCheck className="h-6 w-6" /></div>
-        <h2 id="pwa-update-title" className="text-xl font-bold">Mise à jour obligatoire</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Une nouvelle version d’AgriCapital 360 est disponible. Installez-la pour continuer à utiliser le CRM avec la version à jour.</p>
-        <Button className="mt-5 w-full" onClick={apply} disabled={installing}>
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/75 p-4" role="alertdialog" aria-modal="true" aria-label="Mise à jour">
+      <div className="w-full max-w-sm rounded-2xl bg-background p-5 shadow-2xl">
+        <Button className="w-full" onClick={apply} disabled={installing} aria-label="Mettre à jour AgriCapital 360">
           <RefreshCw className={installing ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />
-          {installing ? "Installation en cours…" : "Installer la mise à jour"}
+          {installing ? "Mise à jour…" : "Mettre à jour"}
         </Button>
-        <p className="mt-3 text-center text-xs text-muted-foreground">Si Android conserve l’ancienne icône, supprimez le raccourci de l’écran d’accueil puis ajoutez à nouveau AgriCapital 360 depuis le navigateur. Le site ne peut pas désinstaller ce raccourci à votre place.</p>
       </div>
     </div>
   );

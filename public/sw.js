@@ -1,9 +1,9 @@
-const CACHE_NAME = "agricapital-crm-v70";
+const CACHE_NAME = "agricapital-crm-v71";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
 const HTTP_QUEUE_STORE = "http_mutations";
-const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261208-v219", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261208-v219", "/apple-touch-icon.png?v=20261208-v219"];
+const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261217-v318", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261217-v318", "/apple-touch-icon.png?v=20261217-v318"];
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", (event) => {
@@ -53,7 +53,7 @@ self.addEventListener("install", (event) => {
         for (const entry of entries) {
           const files = [entry.file, ...(entry.css || []), ...(entry.assets || [])];
           for (const file of files) {
-            if (typeof file !== "string" || !/\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|svg|webp|ico)$/i.test(file.split("?")[0])) continue;
+            if (typeof file !== "string" || !/\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|svg|webp|ico|mp3)$/i.test(file.split("?")[0])) continue;
             try {
               const asset = new URL(file.startsWith("/") ? file : "/" + file, self.location.origin);
               if (asset.origin === self.location.origin) assets.add(asset.href);
@@ -96,6 +96,11 @@ self.addEventListener("push", (event) => {
     const isIncomingCall = Boolean(payload.data?.call_room_id) || payload.type === "internal_call_incoming" || payload.data?.type === "internal_call_incoming";
     // A foreground tab may miss its Realtime event. Keep the native call alert
     // as a fallback; ordinary notifications remain suppressed while the app is visible.
+    if (isIncomingCall) {
+      for (const client of openClients) {
+        try { client.postMessage({ type: "INCOMING_CALL_PUSH", payload }); } catch { /* Client indisponible. */ }
+      }
+    }
     if (!isIncomingCall && openClients.some((client) => client.visibilityState === "visible")) return;
     const unreadCount = Number(payload.unreadCount ?? payload.badgeCount ?? payload.badge_count);
     if (Number.isFinite(unreadCount) && unreadCount > 0 && self.navigator && typeof self.navigator.setAppBadge === "function") {
@@ -103,7 +108,7 @@ self.addEventListener("push", (event) => {
     }
     await self.registration.showNotification(payload.title || "AgriCapital 360", {
       body: payload.body || payload.message || "",
-      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261208-v219",
+      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261217-v318",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
       tag: isIncomingCall ? "agricapital-incoming-call" : "agricapital-notification-" + id,
       renotify: isIncomingCall,

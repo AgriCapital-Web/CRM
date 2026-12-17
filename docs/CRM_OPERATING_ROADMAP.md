@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 10 décembre 2026 — refonte AgriCapital 360, phase 1 en cours**  
+**Dernière mise à jour : 17 décembre 2026 — version 3.1.8**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -1055,3 +1055,18 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - La barre d'onglets interne est masquée dans les routes dédiées afin que chaque module occupe sa propre page. Les formulaires et dialogues d'action restent des fenêtres secondaires, conformément aux règles UI du dépôt.
 - Les ouvertures de documents et créations de documents depuis Workspace pointent désormais vers `/workspace`, et non vers l'onglet intégré de `/connect`.
 - Vérifications de transformation source : routes et onglets existants contrôlés statiquement avant commit. Les tests TypeScript, tests unitaires, build, CI, revue de diff, fusion et déploiement restent à exécuter avant toute déclaration de mise en production.
+
+
+## Livraison 3.1.8 — sonnerie MP3 des appels et visioconférences
+
+**Intervention du 17 décembre 2026 — branche `feat/v3-1-8-mp3-call-ringtone`.**
+
+- Le fichier `src/assets/AgriCapital - Investir la terre..mp3` est utilisé comme sonnerie commune des appels audio, appels vidéo et appels entrants dans les salles de visioconférence.
+- Le MP3 est joué en boucle pendant la sonnerie et arrêté dès l'acceptation, le refus, l'annulation, le raccrochage ou la fermeture de l'alerte. La vibration reste active lorsque l'appareil et le navigateur la prennent en charge ; une tonalité de secours reste disponible si la lecture MP3 est refusée par le navigateur.
+- L'événement Web Push d'appel est retransmis aux fenêtres CRM encore ouvertes, y compris lorsqu'elles sont en arrière-plan, afin que l'interface déclenche la sonnerie MP3 en plus de la notification système.
+- Le MP3 est inclus dans le préchargement des ressources PWA. Le clic sur l'unique action de mise à jour déverrouille également la lecture audio, puis active le nouveau Service Worker.
+- Version applicative, verrou npm, manifeste PWA et cache Service Worker alignés sur `3.1.8`.
+- Aucun changement de schéma ou de données métier Supabase n'est requis pour cette évolution.
+- Limite navigateur/OS : lorsque la PWA et tous ses contextes sont entièrement fermés ou arrêtés par le système, un Service Worker ne peut pas lire un MP3 personnalisé. Dans ce cas, la notification Push native et sa vibration restent le mécanisme d'alerte disponible ; la sonnerie MP3 démarre dès que l'application est ouverte et que le navigateur autorise la lecture.
+
+**Contrôles à effectuer avant déclaration de production :** TypeScript, lint, tests, build, CI sur la branche, fusion unique, déploiement Vercel `READY`, vérification de la version 3.1.8 servie par `app.agricapital.ci`, puis essai réel entre deux appareils pour appels audio, vidéo et invitations de visioconférence.
