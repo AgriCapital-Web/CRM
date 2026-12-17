@@ -49,6 +49,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const { toast } = useToast();
   const [form, setForm] = useState<any>(() => ({ ...client }));
   const [loading, setLoading] = useState(false);
+  const [catalogFormulas, setCatalogFormulas] = useState<any[]>([]);
   const [overpayment, setOverpayment] = useState<{ paid: number; total: number; credit: number; previousSurface: number } | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [pieceRectoFile, setPieceRectoFile] = useState<File | null>(null);
@@ -140,7 +141,22 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         parcours_code: form.parcours_code, formules_configuration: [] }
       : (form.paiement_personnalise && Object.keys(form.paiement_personnalise).length
         ? { nom: form.formule_nom || "Offre personnalisée", code: form.formule_code || "PERSONNALISEE" } : null));
-  const availableFormulas = Array.isArray(offer?.formules_configuration) ? offer.formules_configuration : [];
+  const snapshotFormulas = Array.isArray(offer?.formules_configuration) ? offer.formules_configuration : [];
+  const availableFormulas = snapshotFormulas.length ? snapshotFormulas : catalogFormulas;
+  useEffect(() => {
+    let active = true;
+    const loadFormulaCatalog = async () => {
+      const offerId = form.offre_id || offerSnapshot?.offer?.id || client?.offre_id;
+      if (!offerId || snapshotFormulas.length) { setCatalogFormulas([]); return; }
+      const { data, error } = await (supabase as any).from("offres")
+        .select("formules_configuration").eq("id", offerId).maybeSingle();
+      if (active && !error && Array.isArray(data?.formules_configuration)) {
+        setCatalogFormulas(data.formules_configuration);
+      }
+    };
+    void loadFormulaCatalog();
+    return () => { active = false; };
+  }, [client?.id, form.offre_id, offerSnapshot?.offer?.id, snapshotFormulas.length]);
   const currentFormulaCode = form.formule_code || snapshotFormula.code || "";
   const selectedFormula = availableFormulas.find((item: any) => item?.code === currentFormulaCode) ||
     (currentFormulaCode ? { ...formulaConfiguration, code: currentFormulaCode,
@@ -157,14 +173,18 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   // Lorsqu'une formule change, chaque tarif doit exister dans l'instantané
   // historique de cette offre. Ne jamais compléter une donnée manquante avec
   // le prix de l'ancienne formule ou le catalogue courant.
-  const hasHistoricalFormulaPricing = Boolean(selectedFormula)
-    && selectedFormula?.montant_total_par_ha != null
-    && (selectedFormula?.montant_cash_par_ha != null || selectedFormula?.montant_total_par_ha != null)
-    && selectedFormula?.montant_pi_par_ha != null
-    && selectedFormula?.mensualite_par_ha != null;
-  const frozenTotalPerHa = Number(selectedFormula?.montant_total_par_ha ?? selectedFormula?.montant_cash_par_ha ?? 0);
-  const frozenInitialPerHa = Number(selectedFormula?.montant_pi_par_ha ?? 0);
   const frozenMonthlyPerHa = Number(selectedFormula?.mensualite_par_ha ?? 0);
+  const frozenDuration = Math.max(0, Number(selectedFormula?.duree_paiement_mois ?? snapshotContract.duree_paiement_mois ?? offer?.duree_paiement_mois ?? 0));
+  const frozenTotalPerHa = Number(selectedFormula?.montant_total_par_ha ?? selectedFormula?.montant_cash_par_ha ?? 0);
+  // Les anciennes configurations PalmInvest/TerraPalm ne stockaient pas toujours
+  // le paiement initial par hectare : il correspond au total moins les mensualités.
+  const frozenInitialPerHa = selectedFormula?.montant_pi_par_ha != null
+    ? Number(selectedFormula.montant_pi_par_ha)
+    : Math.max(0, frozenTotalPerHa - frozenMonthlyPerHa * frozenDuration);
+  const hasHistoricalFormulaPricing = Boolean(selectedFormula)
+    && frozenTotalPerHa > 0
+    && selectedFormula?.mensualite_par_ha != null
+    && frozenDuration > 0;
   const unitPrice = formulaChanged ? frozenTotalPerHa : (originalSurface > 0 ? originalTotal / originalSurface : 0);
   const initialUnitPrice = formulaChanged ? frozenInitialPerHa : (originalSurface > 0 ? originalInitial / originalSurface : 0);
   const monthlyUnitPrice = formulaChanged ? frozenMonthlyPerHa : (originalSurface > 0 ? originalMonthly / originalSurface : 0);
@@ -173,6 +193,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
     && Number.isFinite(frozenTotalPerHa) && frozenTotalPerHa > 0
     && Number.isFinite(frozenInitialPerHa) && frozenInitialPerHa >= 0
     && Number.isFinite(frozenMonthlyPerHa) && frozenMonthlyPerHa >= 0
+    && frozenDuration > 0
   );
   const recalculatedTotal = Math.round(unitPrice * hectares);
   const recalculatedInitial = Math.round(initialUnitPrice * hectares);
