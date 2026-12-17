@@ -52,7 +52,7 @@ export default function IncomingMeetingInviteOverlay() {
   }, [invite]);
 
   const markRead = async () => {
-    if (invite) await supabase.from("notifications").update({ read: true, read_at: new Date().toISOString() }).eq("id", invite.id);
+    if (invite) await supabase.from("notifications").update({ read: true }).eq("id", invite.id);
   };
   const accept = async () => {
     if (!invite || !profile?.id) return;
