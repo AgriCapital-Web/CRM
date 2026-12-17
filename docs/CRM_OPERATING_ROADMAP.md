@@ -1,13 +1,13 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 17 décembre 2026 — version 3.1.8**  
+**Dernière mise à jour : 17 décembre 2026 — version 3.1.9**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
 
 ## Préparation 3.1.9 — amélioration des appels audio/vidéo — 17 décembre 2026
 
-Branche de travail : `feat/android-native-fcm-apk-3-1-9`. Aucune fusion vers `main`, migration Supabase appliquée ou publication Vercel n'est autorisée à ce stade.
+La version 3.1.9 est intégrée sur `main`. Les migrations d'appels, de partage de fichiers et d'invitations de réunion sont appliquées sur Supabase ; le déploiement de publication 3.1.9 a été vérifié READY sur Vercel.
 
 ### Changements préparés
 - `IncomingCallOverlay.tsx` reçoit le nom et le chemin de photo de l'appelant depuis les notifications Realtime et Web Push ; la photo est résolue via le bucket privé `photos-profils`.
@@ -24,7 +24,17 @@ Branche de travail : `feat/android-native-fcm-apk-3-1-9`. Aucune fusion vers `ma
 - Invitations de nouveaux participants pendant l'appel avec notification/sonnerie individuelle et acceptation pour rejoindre la salle.
 - Vérifier la logique d'appel à deux : refus et raccrochage propagés immédiatement dans les deux sens ; tonalité et fermeture après refus.
 - Tests sur deux comptes et appareils réels, TypeScript, lint, Vitest et build complet.
-- Appliquer la migration Supabase seulement après validation du lot complet, puis fusionner en un seul commit et déployer une seule fois après autorisation.
+- Les tests interactifs sur deux appareils réels restent à réaliser ; ne pas déclarer les appels et invitations validés sur appareils tant que ces essais ne sont pas effectués.
+
+
+
+## Correctifs complémentaires 3.1.9 — formulaires collaborateurs et contrats clients — 17 décembre 2026
+
+- Le formulaire collaborateur synchronise désormais les sélecteurs Relation RH, Département et Équipe et persiste les champs departement_geo_id et sous_prefecture_id lors de la modification.
+- Le contrôle du trop-perçu client lit montant_paye avant de se rabattre sur montant.
+- La fonction private.record_client_contract_surface_credit() a été corrigée dans la migration 20261217140000_client_contract_credit_use_actual_paid_amount pour calculer la monnaie sur les encaissements effectifs.
+- La fiche client conserve l'offre d'origine ; la formule et la superficie restent modifiables selon les tarifs figés dans l'instantané contractuel. Les déclencheurs existants assurent la propagation vers l'acquisition et l'enregistrement du crédit de monnaie.
+- La validation interactive des parcours de modification avec des comptes autorisés et des appareils réels reste requise ; les contrôles CI de la publication précédente ne remplacent pas ces essais.
 
 ## 0.00. Refonte AgriCapital 360 — plan en 3 phases (décidé le 10 décembre 2026)
 
