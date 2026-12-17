@@ -130,9 +130,9 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
           {compact ? <Sprout className="h-7 w-7 text-[#00643C]"/> : <img src={logoAgriCapital} alt="Logo officiel AgriCapital" className="w-full max-w-[220px] h-auto object-contain" />}
           <span className="sr-only">AgriCapital 360 — La plateforme métier intelligente d’AgriCapital</span>
         </button>
-        <div className={cn("mt-2 flex items-center", compact ? "justify-center" : "justify-between gap-2")}>
-          {!compact && <p className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-left text-[8px] leading-tight tracking-[-0.035em] text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>}
-          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-[#00643C] hover:bg-[#00643C]/10" title={compact ? "Épingler le menu" : "Désépingler le menu"} aria-label={compact ? "Épingler le menu" : "Désépingler le menu"} onClick={() => setSidebarPinned(value => !value)}>{compact ? <Pin className="h-4 w-4"/> : <PinOff className="h-4 w-4"/>}</Button>
+        <div className={cn("mt-2 flex items-center", compact ? "justify-center" : "relative justify-center")}>
+          {!compact && <p className="w-full min-w-0 max-w-full px-8 text-center text-[10px] font-medium leading-snug tracking-normal text-muted-foreground [overflow-wrap:anywhere]">La plateforme métier intelligente d’AgriCapital.</p>}
+          <Button type="button" size="icon" variant="ghost" className={cn("h-7 w-7 shrink-0 text-[#00643C] hover:bg-[#00643C]/10", !compact && "absolute right-0 top-1/2 -translate-y-1/2")} title={compact ? "Épingler le menu" : "Désépingler le menu"} aria-label={compact ? "Épingler le menu" : "Désépingler le menu"} onClick={() => setSidebarPinned(value => !value)}>{compact ? <Pin className="h-4 w-4"/> : <PinOff className="h-4 w-4"/>}</Button>
         </div>
       </div>
 
