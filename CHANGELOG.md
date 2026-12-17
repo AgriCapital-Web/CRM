@@ -254,3 +254,13 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Pièces jointes entièrement cliquables et logo de signature intégré aux e-mails envoyés.
 - Correction des libellés des actions d’acquisition, des raccourcis mobiles et du sous-titre du menu latéral.
 - Harmonisation du département « Relation Client et Support » et des droits de gestion des rôles.
+
+
+## 3.1.8 — 17 décembre 2026
+
+- Utilisation du MP3 AgriCapital comme sonnerie commune des appels audio, vidéo et des appels entrants en visioconférence.
+- Lecture en boucle avec arrêt automatique à la prise d'appel, au refus, à l'annulation ou à la fin de l'appel.
+- Transmission des événements Push aux fenêtres CRM ouvertes en arrière-plan pour déclencher la sonnerie MP3.
+- Préchargement du MP3 dans le cache PWA et déverrouillage audio lors du clic de mise à jour.
+- Mise à jour PWA simplifiée à une seule action, sans texte explicatif ni action secondaire.
+- Version applicative, manifeste et cache Service Worker alignés sur 3.1.8.

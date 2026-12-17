@@ -24,8 +24,25 @@ export default function IncomingCallOverlay() {
       handled.current.add(d.roomId);
       setCall({ roomId: d.roomId, conversationId: d.conversationId, callType: d.callType === "video" ? "video" : "audio", callerName: d.callerName || "Collaborateur" });
     };
+    const onServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type !== "INCOMING_CALL_PUSH") return;
+      const payload = event.data.payload || {};
+      const data = payload.data || {};
+      const roomId = data.call_room_id || payload.call_room_id;
+      if (!roomId) return;
+      window.dispatchEvent(new CustomEvent("agricapital:incoming-call", { detail: {
+        roomId,
+        conversationId: data.conversation_id || payload.conversation_id,
+        callType: (data.call_type || payload.call_type) === "video" ? "video" : "audio",
+        callerName: data.caller_name || payload.caller_name || payload.title?.replace(/^Appel de /i, "") || "Collaborateur",
+      }}));
+    };
     window.addEventListener("agricapital:incoming-call", onCall);
-    return () => window.removeEventListener("agricapital:incoming-call", onCall);
+    navigator.serviceWorker?.addEventListener("message", onServiceWorkerMessage);
+    return () => {
+      window.removeEventListener("agricapital:incoming-call", onCall);
+      navigator.serviceWorker?.removeEventListener("message", onServiceWorkerMessage);
+    };
   }, []);
 
   // Écoute les notifications ciblées du collaborateur, pas toute la table des messages.
