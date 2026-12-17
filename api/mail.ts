@@ -392,7 +392,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (defaultsError) throw defaultsError;
       stage = "mailbox-persistence";
       const { data, error } = await client.from("mailbox_connections").upsert(payload, { onConflict: "owner_user_id,email_address" })
-        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default").single();
+        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at").single();
       if (error) throw error;
       return res.status(200).json({ mailbox: data, message: "Boîte professionnelle connectée." });
     }
