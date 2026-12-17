@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "680484153372",
+    "project_id": "agricapital360",
+    "storage_bucket": "agricapital360.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:680484153372:android:bb04d12ea6028d1e4dd7d9",
+        "android_client_info": {
+          "package_name": "ci.agricapital.agricapital360"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6v2kMr6KEiloGIJUqVJvOpx67yotCdUE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
