@@ -3,10 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Video, VideoOff, PhoneOff, Volume2 } from "lucide-react";
 import { toast } from "sonner";
+import { useSignedUrl } from "@/hooks/useSignedUrl";
 
 type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject" | "cancel" | "hangup"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean }; video?: boolean };
 
-export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false, callType = "audio", role, peerName = "", autoAccept = false }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean; callType?: "audio" | "video"; role?: "caller" | "callee"; peerName?: string; autoAccept?: boolean }) {
+export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false, callType = "audio", role, peerName = "", peerPhoto = null, autoAccept = false }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean; callType?: "audio" | "video"; role?: "caller" | "callee"; peerName?: string; peerPhoto?: string | null; autoAccept?: boolean }) {
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const remoteAudio = useRef<HTMLAudioElement>(null);
@@ -26,6 +27,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
   const isGuestCaller = profileId.startsWith("guest-");
   const isCaller = isGuestCaller || role === "caller";
   const peerLabel = peerName || (isGuestCaller ? "AgriCapital" : "votre correspondant");
+  const peerPhotoUrl = useSignedUrl("photos-profils", peerPhoto);
   const [outgoingRinging, setOutgoingRinging] = useState(false);
   const acceptRef = useRef<() => Promise<void>>();
   const [retryKey, setRetryKey] = useState(0);
@@ -283,7 +285,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     {incomingCall && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4"><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Appel {callType === "video" ? "vidéo" : "audio"} entrant</p><p className="text-lg font-semibold">{peerLabel}</p></div><div className="flex flex-wrap gap-2"><Button type="button" onClick={() => void acceptIncoming()}>Décrocher en {callType === "video" ? "vidéo" : "audio"}</Button><Button type="button" variant="destructive" onClick={() => void rejectIncoming()}>Refuser</Button></div></div>}
     {callType === "audio" ? <div className="flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 rounded-3xl bg-slate-900/80 p-8 text-center shadow-2xl"><div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-white/10 text-3xl font-semibold">{peerPhotoUrl ? <img src={peerPhotoUrl} alt={peerLabel} className="h-full w-full object-cover" /> : peerLabel.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase() || <Mic className="h-12 w-12" />}</div><p className="text-xl font-semibold">{peerLabel}</p><div className="flex items-center gap-1" aria-label="Appel audio en cours">{[0,1,2,3,4,5,6,7,8].map(n => <span key={n} className="h-3 w-1 animate-pulse rounded-full bg-emerald-400" style={{ animationDelay: `${n * 90}ms` }} />)}</div><p className="text-sm text-white/80">{status}</p></div> : <div className="relative min-h-0 flex-1 w-full overflow-hidden bg-black">
       <video ref={remoteVideo} autoPlay playsInline muted className="absolute inset-0 h-full w-full object-cover" />
-      {!remoteConnected && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-white"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10"><Video className="h-7 w-7"/></div><p className="text-sm font-medium">{peerLabel}</p><p className="text-xs text-white/70">{status}</p></div>}
+      {!remoteConnected && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-white"><div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-white/10">{peerPhotoUrl ? <img src={peerPhotoUrl} alt={peerLabel} className="h-full w-full object-cover" /> : <Video className="h-7 w-7" />}</div><p className="text-sm font-medium">{peerLabel}</p><p className="text-xs text-white/70">{status}</p></div>}
       <div className="absolute right-3 top-3 w-[clamp(5rem,22%,12rem)] overflow-hidden rounded-lg border border-white/30 bg-black shadow-lg">
         <video ref={localVideo} autoPlay playsInline muted className="aspect-video w-full object-cover" />
         <p className="px-2 py-1 text-[10px] text-white">Vous{cameraOff ? " · caméra désactivée" : ""}</p>
