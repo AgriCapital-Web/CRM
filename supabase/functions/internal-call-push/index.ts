@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     if (!messageId) return json({ ok: false, error: "message_id requis." }, 400);
 
     const { data: sender, error: senderError } = await admin.from("profiles")
-      .select("id,nom_complet").eq("user_id", authData.user.id).maybeSingle();
+      .select("id,nom_complet,photo_url").eq("user_id", authData.user.id).maybeSingle();
     if (senderError || !sender) return json({ ok: false, error: "Profil collaborateur introuvable." }, 403);
 
     const { data: message, error: messageError } = await admin.from("internal_messages")
@@ -90,6 +90,8 @@ Deno.serve(async (req) => {
         call_type: callType,
         conversation_id: message.conversation_id,
         caller_name: sender.nom_complet || "Collaborateur",
+        caller_profile_id: sender.id,
+        caller_photo_url: sender.photo_url || null,
       };
       try {
         await webpush.sendNotification(
@@ -97,6 +99,8 @@ Deno.serve(async (req) => {
           JSON.stringify({
             notificationId: notification.id,
             title: "Appel de " + (sender.nom_complet || "Collaborateur"),
+            caller_name: sender.nom_complet || "Collaborateur",
+            caller_photo_url: sender.photo_url || null,
             body: callType === "video" ? "Appel vidéo entrant — touchez pour répondre." : "Appel audio entrant — touchez pour répondre.",
             type: "internal_call_incoming",
             tag: notification.dedupe_key || notification.id,
