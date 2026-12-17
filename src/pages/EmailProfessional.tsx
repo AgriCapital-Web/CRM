@@ -459,7 +459,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     if (!raw) { setSignaturePhotoUrl(""); return ""; }
     const path = profilePhotoPath(raw);
     if (!path) { setSignaturePhotoUrl(raw); return raw; }
-    const { data, error } = await supabase.storage.from("photos-profils").createSignedUrl(path, 3600);
+    const photoBucket = path.startsWith("pending/") ? "account-request-photos" : "photos-profils";
+    const { data, error } = await supabase.storage.from(photoBucket).createSignedUrl(path, 3600);
     if (error || !data?.signedUrl) throw error || new Error("Photo de profil indisponible.");
     setSignaturePhotoUrl(data.signedUrl);
     return data.signedUrl;
