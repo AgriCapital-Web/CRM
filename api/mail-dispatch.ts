@@ -141,6 +141,140 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
 };
 
 
+
+const processAutomaticReplies = async (client: any, secret: string) => {
+  const { data: mailboxes, error } = await client.rpc("mail_claim_auto_reply_mailboxes", { p_secret: secret })
+    .abortSignal(AbortSignal.timeout(12_000));
+  if (error) throw error;
+  const results: any[] = [];
+  try {
+    for (const mailbox of (mailboxes || []) as any[]) {
+      let imap: ImapFlow | null = null;
+      let lock: any = null;
+      let transport: any = null;
+      let sent = 0, ignored = 0, failed = 0;
+      try {
+        const password = decrypt(mailbox);
+        const hosts = Array.from(new Set([mailbox.imap_host, "mail.agricapital.ci", process.env.MAIL_CONNECT_HOST || "91.204.209.51"].filter(Boolean)));
+        let connectionError: any = null;
+        for (const host of hosts) {
+          const candidate = new ImapFlow({
+            host, port: Number(mailbox.imap_port || 993), secure: true,
+            auth: { user: mailbox.email_address, pass: password }, logger: false,
+            connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000,
+            tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci", minVersion: "TLSv1.2" },
+          });
+          try { await candidate.connect(); imap = candidate; break; }
+          catch (error: any) { connectionError = error; try { candidate.close(); } catch { /* autre hôte */ } }
+        }
+        if (!imap) throw connectionError || new Error("Connexion IMAP impossible.");
+        lock = await imap.getMailboxLock("INBOX");
+        const startUid = Math.max(1, Number(mailbox.auto_reply_last_uid || 0) + 1);
+        const found = await imap.search({ uid: String(startUid) + ":*" }, { uid: true });
+        const uids = (Array.isArray(found) ? found : []).map(Number)
+          .filter(uid => Number.isInteger(uid) && uid >= startUid).sort((a,b) => a-b).slice(0, 25);
+        if (!uids.length) {
+          results.push({ mailbox: mailbox.email_address, checked: 0, sent, ignored, failed });
+          continue;
+        }
+        transport = nodemailer.createTransport({
+          host: process.env.MAIL_CONNECT_HOST || "91.204.209.51",
+          port: Number(mailbox.smtp_port || 465), secure: Boolean(mailbox.smtp_secure),
+          requireTLS: Number(mailbox.smtp_port) === 587,
+          connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 25000,
+          auth: { user: mailbox.email_address, pass: password },
+          tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci", minVersion: "TLSv1.2" },
+        });
+        for (const uid of uids) {
+          const item = await imap.fetchOne(uid, { uid: true, source: true, internalDate: true }, { uid: true });
+          if (!item || !item.source) {
+            await client.rpc("mail_auto_reply_finish_uid", { p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "ignored", p_error: "Message introuvable." });
+            ignored++; continue;
+          }
+          const parsed = await simpleParser(item.source);
+          const sender = String(parsed.from?.value?.[0]?.address || "").trim().toLowerCase();
+          const senderName = String(parsed.from?.value?.[0]?.name || "").trim();
+          const subject = String(parsed.subject || "(Sans objet)").trim().slice(0, 500);
+          const receivedAt = item.internalDate ? new Date(item.internalDate) : parsed.date ? new Date(parsed.date) : new Date();
+          const autoSubmitted = String(parsed.headers.get("auto-submitted") || "no").toLowerCase();
+          const precedence = String(parsed.headers.get("precedence") || "").toLowerCase();
+          const isAutomated = autoSubmitted !== "no"
+            || /bulk|list|junk/.test(precedence)
+            || parsed.headers.has("list-id")
+            || parsed.headers.has("x-auto-response-suppress")
+            || parsed.headers.has("x-loop")
+            || /^(no-?reply|mailer-daemon|postmaster)([+@._-]|$)/i.test(sender)
+            || /mailer-daemon|postmaster|delivery status|undeliverable|delivery failure|returned mail/i.test(subject);
+          const isInternal = !sender || sender === String(mailbox.email_address).toLowerCase()
+            || sender.endsWith("@agricapital.ci");
+          const enabledAt = mailbox.auto_reply_enabled_at ? new Date(mailbox.auto_reply_enabled_at) : new Date();
+          if (receivedAt < enabledAt || isAutomated || isInternal) {
+            await client.rpc("mail_auto_reply_finish_uid", { p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "ignored", p_error: null });
+            ignored++; continue;
+          }
+          const { data: claimed, error: claimError } = await client.rpc("mail_auto_reply_claim_uid", {
+            p_secret: secret, p_mailbox_id: mailbox.id, p_owner_user_id: mailbox.owner_user_id,
+            p_uid: uid, p_sender_email: sender, p_subject: subject,
+          });
+          if (claimError) throw claimError;
+          if (claimed !== true) { ignored++; continue; }
+          try {
+            const subjectTemplate = String(mailbox.auto_reply_subject || "Re: {objet}");
+            const replySubject = subjectTemplate.replace(/\{objet\}/gi, subject).trim() || "Re: " + subject;
+            const plain = String(mailbox.auto_reply_body || "").trim();
+            if (!plain) throw new Error("Le message automatique est vide.");
+            const htmlBody = plain.split(/\n{2,}/).map((paragraph: string) =>
+              "<p>" + paragraph.split("\n").map(escapeHtml).join("<br>") + "</p>"
+            ).join("");
+            const signature = String(mailbox.signature_html || "").replace(/<img\b[^>]*\bcid:[^>]*>/gi, "");
+            const messageId = parsed.messageId ? String(parsed.messageId) : undefined;
+            const references = parsed.references ? (Array.isArray(parsed.references) ? parsed.references.join(" ") : String(parsed.references)) : messageId;
+            await transport.sendMail({
+              from: { name: mailbox.display_name || "AgriCapital", address: mailbox.email_address },
+              to: [{ address: sender, name: senderName || undefined }],
+              replyTo: mailbox.email_address,
+              subject: replySubject,
+              text: plain + (signature ? "\n\n" + signature.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : ""),
+              html: safeHtml(htmlBody + (signature ? "<br><br>" + signature : "")),
+              ...(messageId ? { inReplyTo: messageId } : {}),
+              ...(references ? { references } : {}),
+              headers: {
+                "Auto-Submitted": "auto-replied",
+                "X-Auto-Response-Suppress": "All",
+                "X-AgriCapital-Auto-Reply": "1",
+              },
+            });
+            const { error: finishError } = await client.rpc("mail_auto_reply_finish_uid", {
+              p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "sent", p_error: null,
+            });
+            if (finishError) throw finishError;
+            sent++;
+          } catch (sendError: any) {
+            await client.rpc("mail_auto_reply_finish_uid", {
+              p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "failed",
+              p_error: String(sendError?.message || sendError).slice(0, 1500),
+            });
+            failed++;
+            break;
+          }
+        }
+        results.push({ mailbox: mailbox.email_address, checked: uids.length, sent, ignored, failed });
+      } catch (mailboxError: any) {
+        results.push({ mailbox: mailbox.email_address, error: String(mailboxError?.message || mailboxError).slice(0, 300), sent, ignored, failed });
+      } finally {
+        if (transport) transport.close();
+        if (lock) lock.release();
+        if (imap) { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch { /* fermeture de secours */ } } }
+      }
+    }
+    return results;
+  } finally {
+    await client.rpc("mail_auto_reply_release", { p_secret: secret });
+  }
+};
+
+
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
@@ -203,7 +337,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
     const direction = await forwardDirectionInbox(client, secret);
-    return res.status(200).json({ processed: sent + failed, sent, failed, direction });
+    const automaticReplies = await processAutomaticReplies(client, secret);
+    return res.status(200).json({ processed: sent + failed, sent, failed, direction, automaticReplies });
   } catch (error: any) {
     const diagnostic = summarizeDispatchError(error);
     console.error("[api/mail-dispatch]", diagnostic);
