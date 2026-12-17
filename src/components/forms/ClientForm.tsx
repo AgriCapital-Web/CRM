@@ -25,6 +25,7 @@ import { useSystemReferences } from "@/hooks/useSystemReferences";
 
 interface ClientFormProps { client?: any; onSuccess: () => void; onCancel: () => void; readOnly?: boolean; lockCommercialAssignment?: boolean; }
 
+import { contractOverpayment, recalculateContract } from "@/lib/clientContract";
 const upperName=(value:string)=>value.toLocaleUpperCase("fr-FR");
 
 const CLIENT_COLUMNS = new Set([
@@ -185,9 +186,6 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
     && frozenTotalPerHa > 0
     && selectedFormula?.mensualite_par_ha != null
     && frozenDuration > 0;
-  const unitPrice = formulaChanged ? frozenTotalPerHa : (originalSurface > 0 ? originalTotal / originalSurface : 0);
-  const initialUnitPrice = formulaChanged ? frozenInitialPerHa : (originalSurface > 0 ? originalInitial / originalSurface : 0);
-  const monthlyUnitPrice = formulaChanged ? frozenMonthlyPerHa : (originalSurface > 0 ? originalMonthly / originalSurface : 0);
   const formulaPricingComplete = !formulaChanged || (
     hasHistoricalFormulaPricing
     && Number.isFinite(frozenTotalPerHa) && frozenTotalPerHa > 0
@@ -195,9 +193,14 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
     && Number.isFinite(frozenMonthlyPerHa) && frozenMonthlyPerHa >= 0
     && frozenDuration > 0
   );
-  const recalculatedTotal = Math.round(unitPrice * hectares);
-  const recalculatedInitial = Math.round(initialUnitPrice * hectares);
-  const recalculatedMonthly = Math.round(monthlyUnitPrice * hectares);
+  const recalculated = recalculateContract(
+    { surface: originalSurface, total: originalTotal, initial: originalInitial, monthly: originalMonthly },
+    hectares,
+    formulaChanged ? { totalPerHa: frozenTotalPerHa, initialPerHa: frozenInitialPerHa, monthlyPerHa: frozenMonthlyPerHa } : null,
+  );
+  const recalculatedTotal = recalculated.total;
+  const recalculatedInitial = recalculated.initial;
+  const recalculatedMonthly = recalculated.monthly;
   const formatContractAmount = (value: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value) + " FCFA";
 
   const isBeneficiary = form.type_client === "beneficiaire_particulier";
@@ -226,8 +229,9 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         const actualPaid = Number(payment.montant_paye);
         return sum + (Number.isFinite(actualPaid) && actualPaid > 0 ? actualPaid : Number(payment.montant || 0));
       }, 0);
-      if (paid > recalculatedTotal) {
-        setOverpayment({ paid, total: recalculatedTotal, credit: paid - recalculatedTotal, previousSurface });
+      const credit = contractOverpayment(paid, recalculatedTotal);
+      if (credit > 0) {
+        setOverpayment({ paid, total: recalculatedTotal, credit, previousSurface });
         return;
       }
     }
