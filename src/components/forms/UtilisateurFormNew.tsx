@@ -268,6 +268,8 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             taux_commission: data.taux_commission === "" || data.taux_commission == null ? null : Number(data.taux_commission),
             district_id: data.district_id || null,
             region_id: data.region_id || null,
+            departement_geo_id: data.departement_geo_id || null,
+            sous_prefecture_id: data.sous_prefecture_id || null,
             equipe_id: showEquipe ? (data.equipe_id || null) : null,
             photo_url: photoUrl || null,
             type_piece_identite: data.type_piece_identite || null,
