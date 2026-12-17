@@ -94,6 +94,7 @@ export default function IncomingCallOverlay() {
     const c = call; setCall(null);
     const params = new URLSearchParams({ module: "messages", call_room_id: c.roomId, call_type: c.callType, caller: c.callerName, accepted: "1" });
     if (c.conversationId) params.set("conversation", c.conversationId);
+    if (c.callerPhoto) params.set("caller_photo", c.callerPhoto);
     navigate("/messages?" + params.toString());
   };
   const reject = () => {
