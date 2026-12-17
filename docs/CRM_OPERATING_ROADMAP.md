@@ -14,14 +14,14 @@ Branche de travail : `feat/android-native-fcm-apk-3-1-9`. Aucune fusion vers `ma
 - `internal-call-push` ajoute le nom, l'identifiant du profil et la photo de l'appelant dans le payload Push.
 - Migration `20261217103000_internal_call_caller_identity.sql` : le trigger de notification interne enregistre l'identité du profil appelant dans `notifications.data`.
 - `InternalMeetingRoom.tsx` résout les photos des participants avec les URL signées et passe la salle en plein écran.
+- `InternalMeetingRoom.tsx` permet aussi le partage de documents via un bucket privé (25 Mo maximum par fichier), avec accès réservé aux membres acceptés de la réunion ; les annotations collaboratives sont diffusées aux autres participants. Les réactions, la main levée, le partage d'écran et les commandes de modération déjà présentes sont conservés.
 - `InternalCallRoom.tsx` centre l'appel audio, affiche l'appel vidéo en plein écran, ajoute le contrôle haut-parleur et informe l'appelant d'un refus avec une tonalité occupé courte.
 - Les fonctions déjà présentes dans la salle de réunion restent disponibles : partage d'écran, réactions emoji, main levée, contrôle micro/caméra par l'organisateur, liste des participants et sortie individuelle. La fin pour tous reste réservée à l'organisateur.
 - `package.json`, `package-lock.json`, `public/manifest-crm.json`, `src/lib/registerAppServiceWorker.ts` et `public/sw.js` sont alignés sur 3.1.9.
 
 ### Éléments encore non réalisés / à valider
 - Invitations de nouveaux participants pendant un appel avec notification/sonnerie individuelle et acceptation pour rejoindre la salle.
-- Partage de documents dans la salle (upload sécurisé, accès des seuls membres, aperçu et téléchargement).
-- Annotations collaboratives sur le partage d'écran.
+- Invitations de nouveaux participants pendant l'appel avec notification/sonnerie individuelle et acceptation pour rejoindre la salle.
 - Vérifier la logique d'appel à deux : refus et raccrochage propagés immédiatement dans les deux sens ; tonalité et fermeture après refus.
 - Tests sur deux comptes et appareils réels, TypeScript, lint, Vitest et build complet.
 - Appliquer la migration Supabase seulement après validation du lot complet, puis fusionner en un seul commit et déployer une seule fois après autorisation.
