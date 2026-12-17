@@ -1285,7 +1285,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             setMailboxes(current => current.map(item => item.id === selectedMailbox?.id ? { ...item, auto_reply_enabled: autoReplyEnabled, auto_reply_subject: autoReplySubject, auto_reply_body: autoReplyBody } : item));
             toast.success("Paramètres du répondeur enregistrés.");
           } catch (error: any) { toast.error(error.message || "Enregistrement impossible."); } }} disabled={!selectedMailbox}><Save className="mr-2 h-4 w-4" />Enregistrer le répondeur</Button>
-          <p className="text-xs text-muted-foreground">Les messages antérieurs à l’activation sont ignorés. Les réponses automatiques, les messages système et les messages envoyés par la boîte sont exclus.</p>
+          <p className="text-xs text-muted-foreground">Une réponse maximum toutes les 48 heures pour un même expéditeur et un même objet. Si le même expéditeur écrit avec un objet différent, une nouvelle réponse part immédiatement. Les messages antérieurs à l’activation, les réponses automatiques et les messages système sont ignorés.</p>
         </div>
         <div className="border-t pt-4"><Button type="button" variant="outline" onClick={() => { setSettingsOpen(false); setConnectOpen(true); }}><ShieldCheck className="mr-2 h-4 w-4" />Ajouter une autre boîte professionnelle</Button></div>
       </DialogContent></Dialog>
