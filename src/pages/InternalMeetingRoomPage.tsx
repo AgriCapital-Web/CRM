@@ -31,7 +31,7 @@ const InternalMeetingRoomPage = () => {
         if (["completed", "cancelled"].includes(meetingRow.status)) throw new Error("Cette réunion est terminée ou a été annulée.");
         const [{ data: participantRows, error: participantError }, { data: staffRows, error: staffError }] = await Promise.all([
           supabase.from("internal_meeting_participants").select("profile_id,participant_role,response").eq("meeting_id", meetingRow.id),
-          supabase.rpc("workspace_list_collaborators_with_roles"),
+          supabase.rpc("workspace_list_meeting_collaborators"),
         ]);
         if (participantError) throw participantError;
         if (staffError) throw staffError;
