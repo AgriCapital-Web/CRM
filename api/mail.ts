@@ -262,7 +262,8 @@ const resolveSignaturePhoto = async (client: any, userId: string, html: string):
   if (profileError) throw profileError;
   const path = profile?.photo_url ? profilePhotoPath(String(profile.photo_url)) : "";
   if (!path) return { html: resolvedHtml.replace(photoMarkup, ""), attachments };
-  const { data: photo, error } = await client.storage.from("photos-profils").download(path);
+  const photoBucket = path.startsWith("pending/") ? "account-request-photos" : "photos-profils";
+  const { data: photo, error } = await client.storage.from(photoBucket).download(path);
   if (error || !photo) return { html: resolvedHtml.replace(photoMarkup, ""), attachments };
   const bytes = Buffer.from(await photo.arrayBuffer());
   if (!bytes.length || bytes.length > 5 * 1024 * 1024) return { html: resolvedHtml.replace(photoMarkup, ""), attachments };
