@@ -201,7 +201,10 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         toast({ variant: "destructive", title: "Vérification des versements impossible", description: "La modification est suspendue tant que le total des versements validés ne peut pas être vérifié." });
         return;
       }
-      const paid = (payments || []).reduce((sum: number, payment: any) => sum + Number(payment.montant || 0), 0);
+      const paid = (payments || []).reduce((sum: number, payment: any) => {
+        const actualPaid = Number(payment.montant_paye);
+        return sum + (Number.isFinite(actualPaid) && actualPaid > 0 ? actualPaid : Number(payment.montant || 0));
+      }, 0);
       if (paid > recalculatedTotal) {
         setOverpayment({ paid, total: recalculatedTotal, credit: paid - recalculatedTotal, previousSurface });
         return;
