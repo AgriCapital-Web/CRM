@@ -279,7 +279,7 @@ const Dashboard = () => {
           ? () => fetchAllDashboardPages((supabase as any).from("independent_service_items").select("proforma_id,hectares"))
           : () => Promise.resolve({ data: [] }),
         canClients || canPlantations
-          ? () => fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by"))
+          ? () => fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by,duree_paiement_mois,mensualite_montant,montant_total_contrat,echeancier,formule_code"))
           : () => Promise.resolve({ data: [] }),
         canPlantations || canTechnical || canTechnicalTeamPerformance
           ? () => fetchAllDashboardPages((supabase as any).from("plantations").select("id,id_unique,client_id,parcelle_id,lot_id,role_attribution,acquisition_id,superficie_ha,superficie_activee,surface_reellement_plantee,date_plantation,date_activation,statut_global,created_at,region_id,departement_id,sous_prefecture_id,localite,village_nom,village,alerte_non_paiement,alerte_visite_retard,nombre_plants_prevus,nombre_plants_mis_en_terre,taux_reussite,localisation_gps_lat,localisation_gps_lng,prochaine_visite"))
@@ -453,21 +453,25 @@ const Dashboard = () => {
           client.validation_statut === "valide" &&
           ["actif", "active"].includes(String(client.statut || client.statut_global || "").toLowerCase()) &&
           !client.contrat_solde_at &&
-          Number(client.montant_total_contrat || 0) > 0 &&
-          Number(client.mensualite_montant || 0) > 0
+          Number(client.montant_total_contrat || 0) > 0
         )
         .reduce((sum: number, client: any) => {
-          const startValue = client.paiement_initial_paye_at || client.pi_paye_at || client.contrat_debut_at || client.created_at;
-          if (!startValue) return sum;
+          const clientAcquisitions = acquisitions
+            .filter((item: any) => item.client_id === client.id && !["annule", "annulee", "refuse", "supprime"].includes(String(item.statut || "").toLowerCase()))
+            .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+          const latestAcquisition = clientAcquisitions[0];
+          const monthlyAmount = Number(client.mensualite_montant || latestAcquisition?.mensualite_montant || 0);
+          const startValue = client.paiement_initial_paye_at || client.pi_paye_at || client.contrat_debut_at || latestAcquisition?.created_at || client.created_at;
+          if (!startValue || monthlyAmount <= 0) return sum;
           const startDate = new Date(startValue);
           if (!Number.isFinite(startDate.getTime())) return sum;
           const firstDue = new Date(startDate);
           firstDue.setDate(firstDue.getDate() + 30);
           firstDue.setHours(0, 0, 0, 0);
-          const duration = Math.max(0, Number(client.duree_paiement_mois || 0));
+          const duration = Math.max(0, Number(client.duree_paiement_mois || latestAcquisition?.duree_paiement_mois || 0));
           for (let cycleIndex = 0; cycleIndex < duration; cycleIndex += 1) {
             const dueDate = addCalendarMonths(firstDue, cycleIndex);
-            if (dueDate >= monthStart && dueDate < monthEnd) return sum + Number(client.mensualite_montant || 0);
+            if (dueDate >= monthStart && dueDate < monthEnd) return sum + monthlyAmount;
           }
           return sum;
         }, 0);
