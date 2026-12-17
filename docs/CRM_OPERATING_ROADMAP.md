@@ -1101,3 +1101,30 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Limite navigateur/OS : lorsque la PWA et tous ses contextes sont entièrement fermés ou arrêtés par le système, un Service Worker ne peut pas lire un MP3 personnalisé. Dans ce cas, la notification Push native et sa vibration restent le mécanisme d'alerte disponible ; la sonnerie MP3 démarre dès que l'application est ouverte et que le navigateur autorise la lecture.
 
 **Contrôles à effectuer avant déclaration de production :** TypeScript, lint, tests, build, CI sur la branche, fusion unique, déploiement Vercel `READY`, vérification de la version 3.1.8 servie par `app.agricapital.ci`, puis essai réel entre deux appareils pour appels audio, vidéo et invitations de visioconférence.
+
+
+## Correctifs de modification des membres et contrats clients — 17 décembre 2026
+
+### Membres
+- Les contrôles de couverture géographique et d’affectation du rôle ne bloquent plus une modification de profil effectuée par un utilisateur qui dispose de `utilisateurs.update` sans disposer des permissions de gestion des rôles.
+- Les validations de formulaire disposent d’un retour toast en cas d’échec Zod ; les champs géographiques optionnels acceptent les valeurs nulles ou vides conformes au schéma.
+
+### Clients, formules et prix
+- Le catalogue de formules de l’offre d’origine est chargé même si l’instantané client ne contient que la formule choisie à la souscription.
+- La formule initiale continue d’utiliser son instantané historique. Une formule différente est calculée depuis la configuration active de la même offre.
+- Le changement d’offre reste refusé pour les dossiers disposant d’un instantané contractuel ; seule la formule de l’offre d’origine peut changer.
+- La base valide le code de formule contre l’instantané historique ou, si celui-ci est incomplet, contre le catalogue actif de l’offre d’origine. L’instantané est complété au changement.
+- Les champs financiers recalculés par hectare sont synchronisés, ainsi que la durée et le taux journalier.
+- Exemple de contrôle arithmétique attendu : 24 000 000 FCFA / 10 ha = 2 400 000 FCFA/ha ; à 1 ha, le total devient 2 400 000 FCFA, avant prise en compte d’éventuels paiements déjà effectués et des règles de monnaie.
+
+### Monnaie client
+- Le déclencheur SQL de réduction du contrat inscrit le trop-perçu dans `client_monnaie_mouvements` en crédit.
+- `v_monnaie_clients` calcule le solde à partir des mouvements, sans dépendre de la valeur de cache des métadonnées.
+- La migration `allow_client_formula_change_from_offer_catalog` a été appliquée et les définitions des fonctions SQL ont été contrôlées après application.
+
+### Contrôles encore nécessaires
+- Test connecté avec un utilisateur autorisé : modifier un membre, enregistrer, recharger et confirmer la persistance.
+- Test connecté client : modifier la superficie, vérifier les totaux avant enregistrement, enregistrer, recharger et contrôler les acquisitions et le solde de monnaie.
+- Test connecté client : changer de formule sur la même offre, vérifier les tarifs, enregistrer et contrôler le contrat, l’acquisition et les prochaines mensualités.
+- Vérifier le refus de changement d’offre après paiement.
+- Le build Vercel et le déploiement de production restent à confirmer ; aucun parcours connecté ne doit être déclaré testé sans exécution réelle avec un compte autorisé.
