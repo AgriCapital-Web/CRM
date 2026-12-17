@@ -217,7 +217,8 @@ const processAutomaticReplies = async (client: any, secret: string) => {
             p_uid: uid, p_sender_email: sender, p_subject: subject,
           });
           if (claimError) throw claimError;
-          if (claimed !== true) { ignored++; break; }
+          if (claimed === "cooldown") { ignored++; continue; }
+          if (claimed !== "claimed") { ignored++; break; }
           try {
             const subjectTemplate = String(mailbox.auto_reply_subject || "Re: {objet}");
             const replySubject = subjectTemplate.replace(/\{objet\}/gi, subject).trim() || "Re: " + subject;
