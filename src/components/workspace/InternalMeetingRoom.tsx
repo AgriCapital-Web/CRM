@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { startIncomingCallAlert, stopIncomingCallAlert } from "@/lib/notificationFeedback";
-import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, FileText, Paperclip } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, FileText, Paperclip, Pencil, Trash2 } from "lucide-react";
 
 export type MeetingParticipant = {
   profileId: string;
@@ -53,6 +53,9 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const channelRef = useRef<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const annotationCanvasRef = useRef<HTMLCanvasElement>(null);
+  const annotationPathRef = useRef<Array<{ x: number; y: number }>>([]);
+  const [annotationMode, setAnnotationMode] = useState(false);
   const [sharedFiles, setSharedFiles] = useState<any[]>([]);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [localPreviewStream, setLocalPreviewStream] = useState<MediaStream | null>(null);
@@ -94,6 +97,44 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     if (!channelRef.current) return;
     void channelRef.current.send({ type: "broadcast", event: "signal", payload: { kind, from: profileId, ...(to ? { to } : {}), ...payload } });
   }, [profileId]);
+  const drawAnnotation = useCallback((points: Array<{ x: number; y: number }>) => {
+    const canvas = annotationCanvasRef.current;
+    if (!canvas || points.length < 2) return;
+    const rect = canvas.getBoundingClientRect();
+    const ratio = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(rect.width * ratio) || canvas.height !== Math.round(rect.height * ratio)) {
+      canvas.width = Math.round(rect.width * ratio); canvas.height = Math.round(rect.height * ratio);
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3 * ratio; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(points[0].x * canvas.width, points[0].y * canvas.height);
+    points.slice(1).forEach((point) => ctx.lineTo(point.x * canvas.width, point.y * canvas.height));
+    ctx.stroke();
+  }, []);
+  const clearAnnotations = () => {
+    const canvas = annotationCanvasRef.current;
+    if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    sendSignal("annotation_clear");
+  };
+  const annotationPoint = (event: any) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
+  };
+  const beginAnnotation = (event: any) => {
+    if (!annotationMode) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    const point = annotationPoint(event); annotationPathRef.current = [point];
+  };
+  const moveAnnotation = (event: any) => {
+    if (!annotationMode || !annotationPathRef.current.length) return;
+    const point = annotationPoint(event); const path = [...annotationPathRef.current, point];
+    drawAnnotation(path.slice(-2)); annotationPathRef.current = path;
+  };
+  const finishAnnotation = () => {
+    if (annotationPathRef.current.length > 1) sendSignal("annotation", { points: annotationPathRef.current });
+    annotationPathRef.current = [];
+  };
   const loadSharedFiles = useCallback(async () => {
     const { data, error } = await (supabase as any).from("internal_meeting_files")
       .select("id,file_name,storage_path,content_type,file_size,uploader_profile_id,created_at")
@@ -214,6 +255,8 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     }
     if (signal.kind === "media") { setRemoteStates((current) => ({ ...current, [remoteId]: signal.state || {} })); return; }
     if (signal.kind === "file_shared") { await loadSharedFiles(); return; }
+    if (signal.kind === "annotation") { drawAnnotation(signal.points || []); return; }
+    if (signal.kind === "annotation_clear") { const canvas = annotationCanvasRef.current; if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height); return; }
     if (signal.kind === "screen_request") {
       if (canModerate) { setScreenRequests((current) => ({ ...current, [remoteId]: true })); toast.info("Un participant demande à partager son écran."); }
       return;
@@ -256,7 +299,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         setForceCameraOff(false); toast.info("L'organisateur vous autorise à réactiver votre caméra.");
       }
     }
-  }, [meetingId, profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate, loadSharedFiles]);
+  }, [meetingId, profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate, loadSharedFiles, drawAnnotation]);
 
   useEffect(() => { void loadSharedFiles(); }, [loadSharedFiles]);
 
@@ -403,8 +446,9 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     </header>
     {incomingCall && <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"><div><p className="font-semibold text-white">Appel entrant d’un invité</p><p className="text-sm text-white/70">Un invité souhaite démarrer un échange audio/vidéo.</p></div><div className="flex gap-2"><Button type="button" onClick={acceptIncomingCall}>Accepter</Button><Button type="button" variant="destructive" onClick={rejectIncomingCall}>Refuser</Button></div></div>}
     {ended ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><PhoneOff className="h-12 w-12 text-rose-300" /><h2 className="text-xl font-semibold">La réunion est terminée</h2><Button onClick={onClose}>Fermer</Button></div> : <>
-      <div className="grid min-h-0 flex-1 grid-cols-1 content-center gap-3 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="relative grid min-h-0 flex-1 grid-cols-1 content-center gap-3 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
         <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localPreviewStream || localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /></div>
+        <canvas ref={annotationCanvasRef} className={annotationMode ? "absolute inset-0 z-20 h-full w-full touch-none cursor-crosshair" : "pointer-events-none absolute inset-0 z-20 h-full w-full"} onPointerDown={beginAnnotation} onPointerMove={moveAnnotation} onPointerUp={finishAnnotation} onPointerCancel={finishAnnotation} />
         {remoteParticipants.map((p) => <div key={p.profileId} className="min-w-0 space-y-2">
           <VideoTile name={p.name} stream={remoteStreams[p.profileId] || null} avatarUrl={p.avatarUrl} state={remoteStates[p.profileId]} reaction={reactions[p.profileId]} />
           {canModerate && p.role !== "guest" && <div className="flex flex-wrap gap-1">{screenRequests[p.profileId] && <Button size="sm" variant="default" className="text-xs" onClick={() => allowScreenShare(p.profileId)}>Autoriser le partage d’écran</Button>}<Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "mute")}><MicOff className="mr-1 h-3 w-3" />Couper micro</Button><Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "camera_off")}><VideoOff className="mr-1 h-3 w-3" />Couper caméra</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_unmute")}>Autoriser micro</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_camera")}>Autoriser caméra</Button></div>}
@@ -423,6 +467,8 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         <Button size="icon" variant={cameraOff ? "destructive" : "secondary"} onClick={toggleCamera} title={forceCameraOff ? "Caméra bloquée par l'organisateur" : "Caméra"}>{cameraOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}</Button>
         <Button size="icon" variant={screenSharing ? "default" : "secondary"} onClick={() => screenSharing ? void stopScreenShare() : void shareScreen()} title={canModerate || screenShareAllowed ? "Partager l’écran" : "Demander le partage d’écran"}><MonitorUp className="h-4 w-4" /></Button>
         <Button size="icon" variant={handRaised ? "default" : "secondary"} onClick={toggleHand} title="Lever la main"><Hand className="h-4 w-4" /></Button>
+        <Button size="icon" variant={annotationMode ? "default" : "secondary"} onClick={() => setAnnotationMode((v) => !v)} title="Annoter l'écran"><Pencil className="h-4 w-4" /></Button>
+        <Button size="icon" variant="secondary" onClick={clearAnnotations} title="Effacer les annotations"><Trash2 className="h-4 w-4" /></Button>
         {["👍","👎","❤️","👏","🎉","😮","🙏"].map((emoji) => <Button key={emoji} size="icon" variant="ghost" className="text-lg text-white hover:bg-white/10" onClick={() => react(emoji)} title={`Réagir ${emoji}`}>{emoji}</Button>)}
         {canModerate && <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => controlParticipant("all", "mute_all")}><MicOff className="mr-1 h-4 w-4" />Couper tous les micros</Button>}
         {canModerate && <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => controlParticipant("all", "camera_off_all")}><VideoOff className="mr-1 h-4 w-4" />Couper toutes les caméras</Button>}
