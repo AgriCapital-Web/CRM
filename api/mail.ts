@@ -246,7 +246,7 @@ const resolveSignaturePhoto = async (client: any, userId: string, html: string):
   const logoMarkup = /<img\b(?=[^>]*\balt=["']Logo AgriCapital["'])[^>]*>/i;
   if (logoMarkup.test(resolvedHtml) && !/src=["']cid:agricapital-logo["']/i.test(resolvedHtml)) {
     try {
-      const logo = await readFile(resolvePath(process.cwd(), "public/images/Logo  AgriCapital -360°.png"));
+      const logo = await readFile(resolvePath(process.cwd(), "public/logo-agricapital.png"));
       if (logo.length && logo.length <= 5 * 1024 * 1024) {
         resolvedHtml = resolvedHtml.replace(logoMarkup, tag => tag.replace(/\bsrc=(["'])[^"']*\1/i, 'src="cid:agricapital-logo"'));
         attachments.push({ filename: "logo-agricapital.png", contentType: "image/png", contentBase64: logo.toString("base64"), size: logo.length, cid: "agricapital-logo" });
