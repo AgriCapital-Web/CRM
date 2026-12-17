@@ -284,3 +284,15 @@ Ce journal est maintenu à chaque livraison. Chaque entrée précise les changem
 - Préchargement du MP3 dans le cache PWA et déverrouillage audio lors du clic de mise à jour.
 - Mise à jour PWA simplifiée à une seule action, sans texte explicatif ni action secondaire.
 - Version applicative, manifeste et cache Service Worker alignés sur 3.1.8.
+
+
+## Correctifs contrats clients et gestion des membres — 17 décembre 2026
+
+- Formulaire client : chargement du catalogue complet de formules de l’offre rattachée, même lorsque l’instantané historique ne contient que la formule initialement choisie. La formule d’origine conserve ses tarifs historiques ; une nouvelle formule est calculée à partir de sa configuration active.
+- Base Supabase : validation de la formule alignée sur le catalogue de la même offre lorsque la formule demandée n’est pas présente dans l’instantané initial. L’offre d’origine reste verrouillée ; aucun changement d’offre n’est autorisé par cette opération.
+- Base Supabase : l’instantané contractuel est complété avec le catalogue des formules au moment du changement, puis la configuration de la formule sélectionnée est enregistrée.
+- Synchronisation des prix unitaires, de la durée et du tarif journalier lors du changement de formule.
+- Formulaire utilisateur : un utilisateur disposant de `utilisateurs.update` peut modifier les données du profil sans être bloqué par le contrôle de couverture géographique réservé à la gestion des rôles.
+- Monnaie client : contrôle live confirmé — le déclencheur de réduction de contrat crée une écriture `credit` dans `client_monnaie_mouvements`; la vue `v_monnaie_clients` calcule le solde à partir des mouvements. La fonction privilégie `montant_paye` et utilise `montant` en repli.
+- Migration appliquée : `allow_client_formula_change_from_offer_catalog`.
+- Limites de validation : aucun test de modification avec un compte utilisateur autorisé ni parcours UI réel connecté n’a été exécuté dans cette intervention. La compilation et le déploiement de production doivent être confirmés avant de déclarer la livraison terminée.
