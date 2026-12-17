@@ -18713,6 +18713,16 @@ export type Database = {
           role_names: string[]
         }[]
       }
+      workspace_list_meeting_collaborators: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          id: string
+          nom_complet: string
+          photo_url: string | null
+          poste: string
+        }[]
+      }
       workspace_list_finance_users: {
         Args: Record<PropertyKey, never>
         Returns: {
