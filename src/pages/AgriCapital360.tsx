@@ -28,7 +28,7 @@ import EmailProfessional from "@/pages/EmailProfessional";
 
 type Conversation = { id: string; conversation_type: "direct" | "group" | "channel"; title: string | null; last_message_at: string; created_by_profile_id: string; participant_profile_ids?: string[] };
 type Message = { id: string; conversation_id: string; sender_profile_id: string; body: string; created_at: string; edited_at: string | null; message_type: string };
-type Staff = { id: string; nom_complet: string; email: string | null; poste: string | null; role_codes?: string[]; role_names?: string[] };
+type Staff = { id: string; nom_complet: string; email: string | null; poste: string | null; photo_url?: string | null; role_codes?: string[]; role_names?: string[] };
 type StaffRole = { code: string; nom: string; court: string | null };
 type StaffTeam = { id: string; nom: string; member_profile_ids: string[] };
 type Meeting = { id: string; title: string; description: string | null; agenda: string | null; starts_at: string; ends_at: string; status: string; provider: string; provider_room_id?: string | null; join_url: string | null; created_by_profile_id: string };
@@ -139,6 +139,7 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
   const [callRoomId, setCallRoomId] = useState("");
   const [incomingCallMode, setIncomingCallMode] = useState(false);
   const [callPeer, setCallPeer] = useState("");
+  const [callPeerPhoto, setCallPeerPhoto] = useState<string | null>(null);
   const [callAutoAccept, setCallAutoAccept] = useState(false);
   const [callType, setCallType] = useState<"audio" | "video">("audio");
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -182,7 +183,7 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
 
   const loadStaff = useCallback(async () => {
     const [{ data, error }, { data: roleData, error: roleError }, { data: teamData, error: teamError }] = await Promise.all([
-      (supabase as any).rpc("workspace_list_collaborators_with_roles"),
+      (supabase as any).rpc("workspace_list_meeting_collaborators"),
       (supabase as any).rpc("workspace_list_roles"),
       (supabase as any).rpc("workspace_list_teams_with_members"),
     ]);
@@ -290,7 +291,7 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
   useEffect(() => {
     if (!canViewMessaging) return;
     const openIncomingCall = (event: Event) => {
-      const detail = (event as CustomEvent<{ roomId?: string; conversationId?: string; callType?: "audio" | "video"; callerName?: string; accepted?: boolean }>).detail || {};
+      const detail = (event as CustomEvent<{ roomId?: string; conversationId?: string; callType?: "audio" | "video"; callerName?: string; callerPhoto?: string | null; accepted?: boolean }>).detail || {};
       if (!detail.roomId) return;
       setTab("messages");
       if (detail.conversationId) setSelected(detail.conversationId);
@@ -298,6 +299,7 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
       setCallType(detail.callType === "video" ? "video" : "audio");
       setIncomingCallMode(true);
       setCallPeer(detail.callerName || "");
+      setCallPeerPhoto(detail.callerPhoto || null);
       setCallAutoAccept(Boolean(detail.accepted));
       setCallOpen(true);
     };
@@ -310,6 +312,7 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
       setCallType(requestedCallType === "video" ? "video" : "audio");
       setIncomingCallMode(true);
       setCallPeer(searchParams.get("caller") || "");
+      setCallPeerPhoto(searchParams.get("caller_photo") || null);
       setCallAutoAccept(searchParams.get("accepted") === "1");
       setCallOpen(true);
     }
@@ -401,7 +404,7 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
     // L'alerte push est déclenchée immédiatement, sans attendre le traitement périodique de la file.
     const { error: pushError } = await supabase.functions.invoke("internal-call-push", { body: { message_id: callMessage.id } });
     if (pushError) console.warn("Alerte d'appel immédiate indisponible ; le traitement de secours reste actif.", pushError);
-    setCallType(type); setIncomingCallMode(false); setCallAutoAccept(false); setCallPeer(conversationLabel(selectedConversation)); setCallRoomId(roomToken); setCallOpen(true); await loadMessages(selected);
+    setCallType(type); setIncomingCallMode(false); setCallAutoAccept(false); setCallPeer(conversationLabel(selectedConversation)); const otherId = (selectedConversation?.participant_profile_ids || []).find((id) => id !== profileId); setCallPeerPhoto(staff.find((person) => person.id === otherId)?.photo_url || null); setCallRoomId(roomToken); setCallOpen(true); await loadMessages(selected);
   };
 
   const enablePushNotifications = async () => {
@@ -631,7 +634,7 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
             <TabsContent value="rh" className="m-0 min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto p-2 sm:p-4"><WorkspacePeople360 embedded /></TabsContent>
           </Tabs>
         </section>
-        <Dialog open={callOpen} onOpenChange={open => { setCallOpen(open); if (!open) { setCallRoomId(""); setIncomingCallMode(false); } }}><DialogContent fullScreen hideClose className="gap-3 bg-foreground text-background"><DialogHeader className="shrink-0"><DialogTitle>{incomingCallMode ? "Appel de " + (callPeer || "collaborateur") : "Appel vers " + (callPeer || "collaborateur")}</DialogTitle></DialogHeader>{callOpen && callRoomId && profileId && <InternalCallRoom roomId={callRoomId} profileId={profileId} role={incomingCallMode ? "callee" : "caller"} peerName={callPeer} autoAccept={callAutoAccept} incomingCallInitially={incomingCallMode} callType={callType} onClose={() => { setCallOpen(false); setCallRoomId(""); setIncomingCallMode(false); setCallAutoAccept(false); const next = new URLSearchParams(searchParams); ["call_room_id", "call_type", "caller", "accepted"].forEach(key => next.delete(key)); setSearchParams(next, { replace: true }); }} />}</DialogContent></Dialog>
+        <Dialog open={callOpen} onOpenChange={open => { setCallOpen(open); if (!open) { setCallRoomId(""); setIncomingCallMode(false); } }}><DialogContent fullScreen hideClose className="gap-3 bg-foreground text-background"><DialogHeader className="shrink-0"><DialogTitle>{incomingCallMode ? "Appel de " + (callPeer || "collaborateur") : "Appel vers " + (callPeer || "collaborateur")}</DialogTitle></DialogHeader>{callOpen && callRoomId && profileId && <InternalCallRoom roomId={callRoomId} profileId={profileId} role={incomingCallMode ? "callee" : "caller"} peerName={callPeer} peerPhoto={callPeerPhoto} autoAccept={callAutoAccept} incomingCallInitially={incomingCallMode} callType={callType} onClose={() => { setCallOpen(false); setCallRoomId(""); setIncomingCallMode(false); setCallAutoAccept(false); const next = new URLSearchParams(searchParams); ["call_room_id", "call_type", "caller", "accepted"].forEach(key => next.delete(key)); setSearchParams(next, { replace: true }); }} />}</DialogContent></Dialog>
       </MainLayout>
     </ProtectedRoute>
   );
