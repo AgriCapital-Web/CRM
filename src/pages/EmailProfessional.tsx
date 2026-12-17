@@ -372,9 +372,12 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [bcc, setBcc] = useState("");
   const [subject, setSubject] = useState("");
   const [bodyHtml, setBodyHtml] = useState("");
+  const editorBodyRef = useRef("");
+  const getCurrentEditorHtml = () => editorRef.current?.innerHTML ?? editorBodyRef.current ?? bodyHtml;
   const [editorLoadVersion, setEditorLoadVersion] = useState(0);
   const loadEditorContent = (html: string) => {
     editorContentPendingRef.current = true;
+    editorBodyRef.current = html;
     setBodyHtml(html);
     setEditorLoadVersion(version => version + 1);
   };
@@ -760,7 +763,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       to_addresses: to.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean),
       cc_addresses: cc.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean),
       bcc_addresses: bcc.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean),
-      subject, html_body: bodyHtml, text_body: editorRef.current?.innerText || "",
+      subject, html_body: getCurrentEditorHtml(), text_body: editorRef.current?.innerText || "",
       attachments: storedAttachments, localFiles: attachments,
     };
     try {
@@ -787,7 +790,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         setScheduledId(null);
       }
       const result = await api("save-draft", {
-        id: draftId || undefined, mailboxId: mailboxId || null, to, cc, bcc, subject, html: bodyHtml,
+        id: draftId || undefined, mailboxId: mailboxId || null, to, cc, bcc, subject, html: getCurrentEditorHtml(),
         text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...uploaded],
       });
       if (localDraftId) await deleteLocalMailDraft(localDraftId);
@@ -823,7 +826,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setSavingDraft(true);
     try {
       const uploaded = await uploadFilesToStorage(attachments, mailboxId);
-      const payload = { mailboxId, to: toAddresses.join(", "), cc: ccAddresses.join(", "), bcc: bccAddresses.join(", "), subject, html: bodyHtml, text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...uploaded] };
+      const payload = { mailboxId, to: toAddresses.join(", "), cc: ccAddresses.join(", "), bcc: bccAddresses.join(", "), subject, html: getCurrentEditorHtml(), text: editorRef.current?.innerText || "", attachments: [...storedAttachments, ...uploaded] };
       if (scheduledId) {
         await api("update-scheduled", { ...payload, id: scheduledId });
         toast.success("Message programmé modifié.");
@@ -836,7 +839,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       }
       if (draftId) { await api("delete-draft", { id: draftId }); setDraftId(null); }
       if (localDraftId) { await deleteLocalMailDraft(localDraftId); setLocalDraftId(null); }
-      setScheduledId(null); setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); setAttachments([]); setStoredAttachments([]); setSendAt("");
+      setScheduledId(null); setComposeOpen(false); setTo(""); setCc(""); setBcc(""); setSubject(""); setBodyHtml(""); editorBodyRef.current = ""; setAttachments([]); setStoredAttachments([]); setSendAt("");
       await loadQueues();
     } catch (error: any) { toast.error(error.message); }
     finally { setSavingDraft(false); }
@@ -887,7 +890,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   };
   useEffect(() => {
     if (!composeOpen || !editorContentPendingRef.current || !editorRef.current) return;
-    editorRef.current.innerHTML = bodyHtml || "";
+    editorRef.current.innerHTML = editorBodyRef.current || bodyHtml || "";
+    editorBodyRef.current = editorRef.current.innerHTML;
     editorContentPendingRef.current = false;
     editorSelectionRef.current = null;
   }, [composeOpen, bodyHtml, editorLoadVersion]);
@@ -903,8 +907,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       selection.addRange(savedRange);
     }
     document.execCommand(command, false, value);
+    editorBodyRef.current = editor.innerHTML;
+    setBodyHtml(editorBodyRef.current);
     rememberEditorSelection();
-    setBodyHtml(editor.innerHTML);
   };
   const selectDraft = async (draft: any) => {
     setScheduledId(null);
@@ -1271,7 +1276,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un tableau" onClick={() => runEditorCommand("insertHTML", "<table><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>")}><Table2 className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Insérer un emoji" onClick={() => runEditorCommand("insertText", "🙂")}><Smile className="h-4 w-4" /></Button>
           <select aria-label="Style de paragraphe" title="Paragraphe" defaultValue="P" className="h-7 w-[82px] shrink-0 rounded border bg-background px-1 text-[11px]" onChange={(event) => runEditorCommand("formatBlock", event.target.value)}><option value="P">Paragraphe</option><option value="H1">Titre 1</option><option value="H2">Titre 2</option><option value="H3">Titre 3</option><option value="BLOCKQUOTE">Citation</option></select>
         </div>
-        <div ref={editorRef} dir="ltr" style={{ direction: "ltr", textAlign: "left", unicodeBidi: "plaintext" }} contentEditable suppressContentEditableWarning onMouseUp={rememberEditorSelection} onKeyUp={rememberEditorSelection} onBlur={rememberEditorSelection} onInput={(e) => { setBodyHtml(e.currentTarget.innerHTML); rememberEditorSelection(); }} onKeyDown={(e) => {
+        <div ref={editorRef} dir="ltr" style={{ direction: "ltr", textAlign: "left", unicodeBidi: "normal", writingMode: "horizontal-tb" }} contentEditable suppressContentEditableWarning onMouseUp={rememberEditorSelection} onKeyUp={rememberEditorSelection} onBlur={(e) => { editorBodyRef.current = e.currentTarget.innerHTML; setBodyHtml(editorBodyRef.current); rememberEditorSelection(); }} onInput={(e) => { editorBodyRef.current = e.currentTarget.innerHTML; rememberEditorSelection(); }} onKeyDown={(e) => {
           if (e.key === " " && !e.shiftKey) {
             const selection = window.getSelection();
             if (selection?.rangeCount) {
@@ -1286,7 +1291,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
                   selection.removeAllRanges();
                   selection.addRange(range);
                   document.execCommand("insertUnorderedList");
-                  setBodyHtml(editorRef.current?.innerHTML || "");
+                  editorBodyRef.current = editorRef.current?.innerHTML || "";
+                  setBodyHtml(editorBodyRef.current);
                   rememberEditorSelection();
                   return;
                 }
@@ -1294,7 +1300,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             }
           }
           if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
-            window.requestAnimationFrame(() => { setBodyHtml(e.currentTarget?.innerHTML || editorRef.current?.innerHTML || ""); rememberEditorSelection(); });
+            window.requestAnimationFrame(() => { editorBodyRef.current = editorRef.current?.innerHTML || ""; setBodyHtml(editorBodyRef.current); rememberEditorSelection(); });
           }
         }} className="mail-editor-content min-h-64 p-3 text-sm outline-none focus:ring-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-0.5 [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2" />
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length + storedAttachments.length} pièce(s) jointe(s) · {formatMailFileSize(attachments.reduce((sum, file) => sum + file.size, 0) + storedAttachments.reduce((sum, file) => sum + Number(file.size || 0), 0))} · 95 Mo par fichier · 500 Mo cumulés</span></div>
