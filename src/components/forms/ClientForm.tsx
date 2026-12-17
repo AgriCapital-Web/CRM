@@ -196,7 +196,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
     }
     if (contractChanged && !confirmedOverpayment) {
       const { data: payments, error: paymentsError } = await (supabase as any)
-        .from("paiements").select("montant").eq("client_id", client.id).eq("statut", "valide");
+        .from("paiements").select("montant,montant_paye").eq("client_id", client.id).eq("statut", "valide");
       if (paymentsError) {
         toast({ variant: "destructive", title: "Vérification des versements impossible", description: "La modification est suspendue tant que le total des versements validés ne peut pas être vérifié." });
         return;
