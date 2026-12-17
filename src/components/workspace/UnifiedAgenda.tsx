@@ -287,10 +287,20 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       if (i > 0) { occ = new Date(occ); if (repeat === "daily") occ.setDate(occ.getDate()+1); else if (repeat === "weekly") occ.setDate(occ.getDate()+7); else if (repeat === "monthly") occ.setMonth(occ.getMonth()+1); else occ.setFullYear(occ.getFullYear()+1); }
       out.push(occ.getTime() - Number(reminder)*60000);
     }
-    const reminderRows = out.filter(t => t > Date.now()).map(t => ({ recipient_profile_id: profileId, event_id: eventId, remind_at: new Date(t).toISOString(), channel: "in_app", status: "pending", attempts: 0, reminder_offset_minutes: Number(reminder), created_by_profile_id: profileId }));
+    const { error: cleanupError } = await (supabase as any).from("workspace_reminders")
+      .update({ status: "cancelled" }).eq("event_id", eventId).eq("status", "pending");
+    if (cleanupError) throw cleanupError;
+    const recipients = Array.from(new Set([profileId, ...participantIds]));
+    const now = Date.now();
+    const reminderRows = out.filter(t => t <= starts.getTime()).flatMap(t => recipients.map(recipient_profile_id => ({
+      recipient_profile_id, event_id: eventId,
+      remind_at: new Date(Math.max(t, now + 5000)).toISOString(),
+      channel: "in_app", status: "pending", attempts: 0,
+      reminder_offset_minutes: Number(reminder), created_by_profile_id: profileId,
+    })));
     if (reminderRows.length) {
       const { error } = await (supabase as any).from("workspace_reminders").insert(reminderRows);
-      if (error) { console.warn("Rappels", error); toast.warning("Enregistré, mais les rappels n'ont pas pu être programmés."); }
+      if (error) throw error;
     }
   };
 
