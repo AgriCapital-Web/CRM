@@ -6,7 +6,6 @@ import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/com
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import GeographieCascade from "@/components/common/GeographieCascade";
 import CountryNationalitySelect from "@/components/common/CountryNationalitySelect";
-import PieceTypeSelect from "@/components/common/PieceTypeSelect";
 import { useSystemReferences } from "@/hooks/useSystemReferences";
 import { EtapeDocumentsContratsDynamiques } from "@/components/forms/acquisition/EtapeDocumentsContratsDynamiques";
 
@@ -20,7 +19,6 @@ export const EtapeClientDynamique=({formData,updateFormData}:Props)=>{
  const isPhysical = typePersonne === "personne_physique";
  const isFamily = typePersonne === "famille_informelle";
  const isOrganisation = typePersonne === "personne_morale";
- const offerFamily = String(formData.offre?.famille_offre || formData.famille_offre || formData.offre_snapshot?.offer?.famille_offre || "").toUpperCase();
 
  const phone=(field:"telephone"|"telephone_secondaire",label:string)=> <CountryPhoneInput label={label} required={field==="telephone"} countryCode={formData[field+"_indicatif"]||undefined} localValue={formData[field+"_local"]||formData[field]||""} onChange={v=>updateFormData({[field+"_indicatif"]:v.callingCode,[field+"_local"]:v.localValue,[field]:v.internationalValue})}/>;
  return <div className="space-y-4">

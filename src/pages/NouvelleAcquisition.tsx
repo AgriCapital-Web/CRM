@@ -593,7 +593,7 @@ const NouvelleAcquisition = () => {
   // Sauvegarde automatique après une courte pause de saisie. Le brouillon reste
   // conservé même si l’étape finale échoue; aucune actualisation n’est requise.
   useEffect(() => {
-    if (draftLoading || saving || !user || !Object.keys(formData).length) return;
+    if (recordId || draftLoading || saving || !user || !Object.keys(formData).length) return;
     const hasMeaningfulData = Boolean(formData.offre_id || formData.lead_id || formData.prospect_id || formData.nom || formData.telephone);
     if (!hasMeaningfulData) return;
     const timer = window.setTimeout(async () => {
@@ -625,7 +625,7 @@ const NouvelleAcquisition = () => {
 
   useEffect(() => {
     const persistDraft = () => {
-      if (!user || draftLoading || saving || !Object.keys(formData).length) return;
+      if (recordId || !user || draftLoading || saving || !Object.keys(formData).length) return;
       void saveDraft(current).catch((error) => console.warn("[Client] Conservation du brouillon impossible", error));
     };
     const onVisibilityChange = () => { if (document.visibilityState === "hidden") persistDraft(); };
