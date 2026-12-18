@@ -3,6 +3,10 @@ import React from "react";
 type Props = { children: React.ReactNode };
 type State = { hasError: boolean; message?: string };
 
+const RECOVERY_BUILD = "3.1.11";
+let runtimeRecoveryAttempted = false;
+const isStaleModuleError = (error: unknown) => /failed to fetch dynamically imported module|importing a module script failed|loading chunk .* failed|chunkloaderror|unable to preload css|cannot read properties of undefined.*default/i.test(error instanceof Error ? error.message : String(error || ""));
+
 export class AppErrorBoundary extends React.Component<Props, State> {
   state: State = { hasError: false };
 
@@ -15,8 +19,14 @@ export class AppErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: unknown, info: React.ErrorInfo) {
     console.error("[AgriCapital] Runtime render error", error, info);
-    // L'erreur est journalisée telle quelle : aucune récupération automatique
-    // ne doit masquer un défaut d'import ou de rendu.
+    if (!isStaleModuleError(error) || runtimeRecoveryAttempted) return;
+    runtimeRecoveryAttempted = true;
+    try {
+      const key = `agricapital:runtime-recovery:${RECOVERY_BUILD}`;
+      if (window.sessionStorage.getItem(key) === "1") return;
+      window.sessionStorage.setItem(key, "1");
+    } catch { /* La récupération reste limitée à une tentative par chargement. */ }
+    window.location.reload();
   }
 
   handleRetry = () => {
