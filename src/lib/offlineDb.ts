@@ -155,7 +155,39 @@ function openDB(): Promise<IDBDatabase> {
       const db = request.result;
       if (!clearLegacyDeviceData) {
         dbInstance = db;
-        resolve(db);
+        // Nettoyage local borné : seules les réponses HTTP mises en cache
+        // expirent. Les données métier et les mutations hors ligne en attente
+        // ou en erreur ne sont jamais supprimées automatiquement.
+        try {
+          const cacheTx = db.transaction([STORES.HTTP_CACHE], 'readwrite');
+          const cacheStore = cacheTx.objectStore(STORES.HTTP_CACHE);
+          const cacheRequest = cacheStore.getAll();
+          cacheRequest.onsuccess = () => {
+            const now = Date.now();
+            const maxAge = 7 * 24 * 60 * 60 * 1000;
+            const maxEntries = 250;
+            const maxBytes = 16 * 1024 * 1024;
+            const entries = (cacheRequest.result || [])
+              .sort((a: HttpCacheEntry, b: HttpCacheEntry) => Number(b.cachedAt || 0) - Number(a.cachedAt || 0));
+            let kept = 0;
+            let bytes = 0;
+            for (const entry of entries) {
+              const size = new TextEncoder().encode(String(entry.body || '')).byteLength;
+              const expired = !entry.cachedAt || now - entry.cachedAt > maxAge;
+              if (expired || kept >= maxEntries || bytes + size > maxBytes) {
+                cacheStore.delete(entry.key);
+                continue;
+              }
+              kept++;
+              bytes += size;
+            }
+          };
+          cacheTx.oncomplete = () => resolve(db);
+          cacheTx.onerror = () => resolve(db);
+          cacheTx.onabort = () => resolve(db);
+        } catch {
+          resolve(db);
+        }
         return;
       }
       // One-time cleanup on every device after the server-authoritative rollout:
