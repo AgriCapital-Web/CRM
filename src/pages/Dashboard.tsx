@@ -89,7 +89,21 @@ const runDashboardTasks = async (tasks: Array<() => Promise<any>>, batchSize = 4
   const results: any[] = [];
   for (let index = 0; index < tasks.length; index += batchSize) {
     const batch = tasks.slice(index, index + batchSize);
-    results.push(...await Promise.all(batch.map(task => task())));
+    const settled = await Promise.allSettled(batch.map(task => task()));
+    settled.forEach((result, batchIndex) => {
+      if (result.status === "fulfilled") {
+        results.push(result.value);
+        return;
+      }
+      const error = result.reason;
+      console.warn("[Dashboard] Une source de données est indisponible", {
+        taskIndex: index + batchIndex,
+        message: error instanceof Error ? error.message : String(error || "Erreur inconnue"),
+      });
+      // Une table ou une permission indisponible ne doit pas empêcher
+      // l'affichage des autres indicateurs du tableau de bord.
+      results.push({ data: [], error });
+    });
   }
   return results;
 };
