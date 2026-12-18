@@ -986,6 +986,7 @@ const NouvelleAcquisition = () => {
           mensualite_par_ha: monthlyPerHa, mensualite_montant: contractMonthly,
           duree_paiement_mois: paymentMonths, jours_contrat_total: contractDurationDays,
           taux_journalier_ha: contractMonthly / contractSurface / 30,
+          echeancier: selectedFormula.tranches_paiement || historicalContract.echeancier || [],
         },
         snapshot_at: new Date().toISOString(),
       };
@@ -1023,6 +1024,7 @@ const NouvelleAcquisition = () => {
         jours_contrat_total:contractDurationDays,
         montant_total_par_ha:totalPerHa,montant_pi_par_ha:initialPerHa,mensualite_par_ha:monthlyPerHa,
         taux_journalier_ha:contractSurface > 0 ? contractMonthly / contractSurface / 30 : 0,
+        echeancier:selectedFormula.tranches_paiement || historicalContract.echeancier || [],
         mode_paiement:formData.mode_paiement || existingRecord.client.mode_paiement || "echeancier",
         district_id:formData.district_id||null,region_id:formData.region_id||null,
         departement_id:formData.departement_id||null,sous_prefecture_id:formData.sous_prefecture_id||null,village_id:formData.village_id||null,
@@ -1099,6 +1101,7 @@ const NouvelleAcquisition = () => {
           montant_total_par_ha:totalPerHa,montant_total_contrat:contractTotal,
           mensualite_par_ha:monthlyPerHa,mensualite_montant:contractMonthly,
           duree_paiement_mois:paymentMonths,mode_paiement:payload.mode_paiement,
+          echeancier:selectedFormula.tranches_paiement || historicalContract.echeancier || [],
           offre_snapshot:updatedSnapshot,updated_at:new Date().toISOString(),
         });
         if(acquisitionError)throw acquisitionError;
