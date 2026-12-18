@@ -74,7 +74,9 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
 
   const visibleMenuItems = menuItems.filter(item => item.path === "/finance"
     ? (can("finance.view") || can("finance.payroll") || can("finance.expenses") || can("finance.manage_accounting") || can("finance.manage"))
-    : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : !item.permission || can(item.permission));
+    : item.path === "/commissions" || item.path === "/portefeuilles"
+      ? (can(PERMISSIONS.VIEW_COMMISSIONS) || can(PERMISSIONS.VIEW_PORTEFEUILLES))
+      : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : !item.permission || can(item.permission));
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/agricapital-360"].includes(item.path)) },
     { label: "DÉVELOPPEMENT & CLIENTS", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions", "/messagerie"].includes(item.path)) },
