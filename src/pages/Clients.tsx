@@ -28,6 +28,7 @@ import ContactLauncher from "@/components/common/ContactLauncher";
 import KanbanPipeline from "@/components/acquisitions/KanbanPipeline";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/hooks/useAuth";
 
 const formatHectares = (value: unknown) => {
   const hectares = Number(value || 0);
@@ -61,8 +62,10 @@ const Clients = () => {
   const navigate = useNavigate();
   const acquisitionsView = location.pathname === "/acquisitions";
   const { can } = usePermissions();
+  const { userRoles } = useAuth();
+  const isPdg = userRoles.some((role) => String(role).trim().toLowerCase() === "pdg");
   const canEditClient = (client: any) => can(client?.type_client === "beneficiaire_particulier" ? "clients.update_private_beneficiary" : "clients.update");
-  const canDeleteClient = can("clients.delete");
+  const canDeleteClient = isPdg;
   const [clients, setClients] = useState<any[]>([]);
   const [financeAssociates, setFinanceAssociates] = useState<any[]>([]);
   const [salesPendingValidation, setSalesPendingValidation] = useState(0);
@@ -321,7 +324,7 @@ const Clients = () => {
   };
 
   const handleDelete = async () => {
-    if (!canDeleteClient || !clientToDelete) return;
+    if (!isPdg || !clientToDelete) return;
     try {
       const { error } = await offlineDelete("clients", clientToDelete.id);
       if (error) throw error;
@@ -595,7 +598,7 @@ const Clients = () => {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                  {canEditClient(client) && <DropdownMenuItem onClick={() => navigate(getRecordPath(client))}><Edit className="mr-2 h-4 w-4" />"Modifier"</DropdownMenuItem>}
+                                  {canEditClient(client) && <DropdownMenuItem onClick={() => navigate(getRecordPath(client))}><Eye className="mr-2 h-4 w-4" />Consulter</DropdownMenuItem>}
                                   {canEditClient(client) && <DropdownMenuSeparator />}
                                   {canEditClient(client) && client.statut !== 'actif' && (
                                     <DropdownMenuItem onClick={() => handleStatusChange(client.id, 'actif')}>
