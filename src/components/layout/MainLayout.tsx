@@ -27,6 +27,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 interface MainLayoutProps { children: ReactNode; immersive?: boolean; }
 
+const readSidebarPinned = () => {
+  try { return window.localStorage.getItem("agricapital-main-sidebar-pinned") === "true"; }
+  catch { return false; }
+};
+
 const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
   const { signOut, profile, userRoles } = useAuth();
   const { can } = usePermissions();
@@ -35,8 +40,8 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
   const queryClient = useQueryClient();
   const refreshCurrentPage = () => { invalidateOnlineReadCacheForPath(location.pathname); void queryClient.refetchQueries({ type: "active" }); };
   const [open, setOpen] = useState(false);
-  const [sidebarPinned, setSidebarPinned] = useState(() => localStorage.getItem("agricapital-main-sidebar-pinned") === "true");
-  useEffect(() => { localStorage.setItem("agricapital-main-sidebar-pinned", String(sidebarPinned)); }, [sidebarPinned]);
+  const [sidebarPinned, setSidebarPinned] = useState(readSidebarPinned);
+  useEffect(() => { try { window.localStorage.setItem("agricapital-main-sidebar-pinned", String(sidebarPinned)); } catch { /* Le menu reste utilisable sans stockage local. */ } }, [sidebarPinned]);
   useEffect(() => {
     document.body.classList.add("agricapital-has-sidebar");
     const previousRestoration = window.history.scrollRestoration;
@@ -65,8 +70,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     { icon: Wallet, label: can("finance.view") || can("finance.expenses") || can("finance.manage_accounting") || can("finance.manage") ? "Finance & Comptabilité" : "Paie", path: "/finance", permission: "finance.view" as any },
     
     { icon: CreditCard, label: "Paiements", path: "/paiements", permission: PERMISSIONS.VIEW_PAIEMENTS },
-    { icon: Receipt, label: "Commissions", path: "/commissions", permission: PERMISSIONS.VIEW_COMMISSIONS },
-    { icon: Wallet, label: "Portefeuilles", path: "/portefeuilles", permission: PERMISSIONS.VIEW_PORTEFEUILLES },
+    { icon: Receipt, label: "Rémunérations", path: "/commissions", permission: PERMISSIONS.VIEW_COMMISSIONS },
     { icon: Users, label: "Équipes", path: "/parametres?tab=equipes", permission: PERMISSIONS.VIEW_PARAMETRES },
     { icon: Ticket, label: "Support", path: "/support", permission: PERMISSIONS.VIEW_TICKETS },
     { icon: Layers, label: "AgriCapital 360", path: "/agricapital-360" },
@@ -75,12 +79,14 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
 
   const visibleMenuItems = menuItems.filter(item => item.path === "/finance"
     ? (can("finance.view") || can("finance.payroll") || can("finance.expenses") || can("finance.manage_accounting") || can("finance.manage"))
-    : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : !item.permission || can(item.permission));
+    : item.path === "/commissions"
+      ? (can("commissions.view") || can("portefeuilles.view"))
+      : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : !item.permission || can(item.permission));
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/agricapital-360"].includes(item.path)) },
     { label: "DÉVELOPPEMENT & CLIENTS", items: visibleMenuItems.filter(item => ["/leads", "/acquisitions", "/messagerie"].includes(item.path)) },
     { label: "FONCIER & AGRICULTURE", items: visibleMenuItems.filter(item => ["/proprietaires-terres", "/parcelles", "/plantations", "/terrain"].includes(item.path)) },
-    { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/demandes-depenses", "/paiements", "/commissions", "/portefeuilles"].includes(item.path)) },
+    { label: "FINANCES", items: visibleMenuItems.filter(item => ["/finance", "/demandes-depenses", "/paiements", "/commissions"].includes(item.path)) },
     { label: "ORGANISATION", items: visibleMenuItems.filter(item => ["/parametres?tab=equipes", "/support", "/synchronisation"].includes(item.path)) },
   ].filter(group => group.items.length > 0);
   const handleLogout = async () => { await signOut(); navigate("/"); };
@@ -147,7 +153,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
           <div key={group.label} className="mb-1">
             {!compact && <p className="px-2 pb-0 pt-2 text-[9px] font-bold tracking-[0.16em] text-[#E89C31]/90">{group.label}</p>}
             {group.items.map((item) => {
-              const active = location.pathname === item.path.split("?")[0];
+              const active = location.pathname === item.path.split("?")[0] || (item.path === "/commissions" && location.pathname === "/portefeuilles");
               return (
                 <div key={item.path} className="w-full shrink-0">
                   <Button asChild variant="ghost" className={cn(
