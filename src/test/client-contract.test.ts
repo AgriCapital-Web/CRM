@@ -13,6 +13,21 @@ describe("recalcul du contrat client", () => {
     expect(next).toEqual({ total: 1_037_200, initial: 130_000, monthly: 25_200 });
   });
 
+  it("recalcule les trois montants PALMINVEST pour 10 ha puis 5 ha", () => {
+    const librePerHa = { totalPerHa: 2_467_900, initialPerHa: 90_700, monthlyPerHa: 56_600 };
+    const ten = recalculateContract(
+      { surface: 1, total: librePerHa.totalPerHa, initial: librePerHa.initialPerHa, monthly: librePerHa.monthlyPerHa },
+      10,
+    );
+    expect(ten).toEqual({ total: 24_679_000, initial: 907_000, monthly: 566_000 });
+
+    const five = recalculateContract(
+      { surface: 1, total: librePerHa.totalPerHa, initial: librePerHa.initialPerHa, monthly: librePerHa.monthlyPerHa },
+      5,
+    );
+    expect(five).toEqual({ total: 12_339_500, initial: 453_500, monthly: 283_000 });
+  });
+
   it("le surplus déjà versé devient de la monnaie client", () => {
     expect(contractOverpayment(3_000_000, 2_400_000)).toBe(600_000);
     expect(contractOverpayment(190_700, 2_400_000)).toBe(0);
