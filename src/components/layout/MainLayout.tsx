@@ -65,8 +65,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     { icon: Wallet, label: can("finance.view") || can("finance.expenses") || can("finance.manage_accounting") || can("finance.manage") ? "Finance & Comptabilité" : "Paie", path: "/finance", permission: "finance.view" as any },
     
     { icon: CreditCard, label: "Paiements", path: "/paiements", permission: PERMISSIONS.VIEW_PAIEMENTS },
-    { icon: Receipt, label: "Commissions", path: "/commissions", permission: PERMISSIONS.VIEW_COMMISSIONS },
-    { icon: Wallet, label: "Portefeuilles", path: "/portefeuilles", permission: PERMISSIONS.VIEW_PORTEFEUILLES },
+    { icon: Wallet, label: "Commissions & portefeuilles", path: can(PERMISSIONS.VIEW_COMMISSIONS) ? "/commissions" : "/portefeuilles" },
     { icon: Users, label: "Équipes", path: "/parametres?tab=equipes", permission: PERMISSIONS.VIEW_PARAMETRES },
     { icon: Ticket, label: "Support", path: "/support", permission: PERMISSIONS.VIEW_TICKETS },
     { icon: Layers, label: "AgriCapital 360", path: "/agricapital-360" },
