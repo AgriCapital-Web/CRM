@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import MainLayout from "@/components/layout/MainLayout";
+import CompensationNavigation from "@/components/finance/CompensationNavigation";
 import { formatUserShortName, formatTablePersonName, formatRecipientName, formatTableRecipientName } from "@/lib/utils";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
@@ -245,6 +246,7 @@ export default function Commissions() {
             <div><h1 className="text-2xl font-bold">Commissions</h1></div>
             <Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
           </div>
+          <CompensationNavigation active="commissions" />
 
           <MetricProgressList items={[
             { label:"Total", value:money(stats.total), progress:100 },
