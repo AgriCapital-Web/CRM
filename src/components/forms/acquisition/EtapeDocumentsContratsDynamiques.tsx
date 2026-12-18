@@ -96,6 +96,16 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
           </CardContent>
         </Card>
       )}
+      {showSignedContract && (!showIdentityAndContracts || (formData.type_personne || "personne_physique") !== "personne_physique") && (
+        <Card><CardContent className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
+          {contractItems.map((contract: any) => {
+            const field = "contrat_" + contract.type_contrat;
+            return <div className="min-w-0" key={contract.id || contract.type_contrat}>
+              <FileUploadVisual label={contract.obligatoire ? "Contrat signé *" : "Contrat signé"} field={field} accept=".pdf,image/*" required={Boolean(contract.obligatoire)} currentFile={formData[field + "_file"] || null} currentPreview={formData[field + "_preview"] || ""} onFileChange={(name, file, preview) => updateFormData({ [field + "_file"]: file, [field + "_preview"]: preview })} />
+            </div>;
+          })}
+        </CardContent></Card>
+      )}
       {showAdditionalDocuments && (
         <Card><CardHeader className="py-3"><CardTitle>Documents complémentaires</CardTitle></CardHeader><CardContent className="space-y-3">
           {visibleDocuments.length === 0 && <p className="text-sm text-muted-foreground">Aucune pièce supplémentaire à téléverser à cette étape.</p>}
