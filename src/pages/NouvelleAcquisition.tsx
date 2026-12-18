@@ -413,7 +413,7 @@ const NouvelleAcquisition = () => {
     // The explicit "Nouveau client" action must start from a clean form.
     // Keep the saved draft untouched until the user starts entering the new record,
     // but never preload it into a newly requested client form.
-    if (searchParams.get("nouveau") === "1") {
+    if (searchParams.get("nouveau") === "1" && !(user?.id && window.localStorage.getItem(`agricapital:client-draft:${user.id}`))) {
       setFormData({});
       setBrouillonId(null);
       setCurrent(0);
@@ -622,6 +622,20 @@ const NouvelleAcquisition = () => {
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [formData, current, brouillonId, draftLoading, saving, user]);
+
+  useEffect(() => {
+    const persistDraft = () => {
+      if (!user || draftLoading || saving || !Object.keys(formData).length) return;
+      void saveDraft(current).catch((error) => console.warn("[Client] Conservation du brouillon impossible", error));
+    };
+    const onVisibilityChange = () => { if (document.visibilityState === "hidden") persistDraft(); };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", persistDraft);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", persistDraft);
+    };
+  }, [current, formData, draftLoading, saving, user]);
 
   const next=async()=>{if(recordId){setCurrent(v=>Math.min(activeSteps.length-1,v+1));return;}if(!(await validateStep()))return;setSaving(true);try{const i=Math.min(activeSteps.length-1,current+1);await saveDraft(i);setCurrent(i);}finally{setSaving(false);}};
 
@@ -949,20 +963,20 @@ const NouvelleAcquisition = () => {
       const sameHistoricalFormula = formData.formule_code === originalFormulaCode;
       const historicalContract:any = savedSnapshot.contract || {};
       const originalSurface = Number(historicalContract.superficie_ha || existingRecord.acquisition?.superficie_ha || existingRecord.client.superficie_ha || existingRecord.client.total_hectares || 0);
-      const historicalUnit = (snapshotValue:any, clientValue:any, formulaValue:any, totalValue:any) => {
-        const direct = Number(snapshotValue ?? clientValue ?? formulaValue ?? 0);
+      const historicalUnit = (snapshotValue:any, clientValue:any, totalValue:any) => {
+        const direct = Number(snapshotValue ?? clientValue ?? 0);
         if (direct > 0) return direct;
         const total = Number(totalValue || 0);
         return originalSurface > 0 && total > 0 ? total / originalSurface : 0;
       };
       const totalPerHa = sameHistoricalFormula
-        ? historicalUnit(historicalContract.montant_total_par_ha, existingRecord.client.montant_total_par_ha, selectedFormula.montant_total_par_ha ?? selectedFormula.montant_cash_par_ha, existingRecord.client.montant_total_contrat)
+        ? historicalUnit(historicalContract.montant_total_par_ha, existingRecord.client.montant_total_par_ha, existingRecord.client.montant_total_contrat)
         : Number(selectedFormula.montant_total_par_ha ?? selectedFormula.montant_cash_par_ha ?? 0);
       const initialPerHa = sameHistoricalFormula
-        ? historicalUnit(historicalContract.montant_pi_par_ha, existingRecord.client.montant_pi_par_ha, selectedFormula.montant_pi_par_ha, existingRecord.client.paiement_initial_montant)
+        ? historicalUnit(historicalContract.montant_pi_par_ha, existingRecord.client.montant_pi_par_ha, existingRecord.client.paiement_initial_montant)
         : Number(selectedFormula.montant_pi_par_ha ?? 0);
       const monthlyPerHa = sameHistoricalFormula
-        ? historicalUnit(historicalContract.mensualite_par_ha, existingRecord.client.mensualite_par_ha, selectedFormula.mensualite_par_ha, existingRecord.client.mensualite_montant)
+        ? historicalUnit(historicalContract.mensualite_par_ha, existingRecord.client.mensualite_par_ha, existingRecord.client.mensualite_montant)
         : Number(selectedFormula.mensualite_par_ha ?? 0);
       const paymentMonths = Number(sameHistoricalFormula
         ? (historicalContract.duree_paiement_mois ?? existingRecord.client.duree_paiement_mois ?? selectedFormula.duree_paiement_mois)
@@ -1122,11 +1136,7 @@ const NouvelleAcquisition = () => {
       void submit(0);
     };
     window.addEventListener("online", resumePendingSubmission);
-    const timer = window.setInterval(resumePendingSubmission, 30000);
-    return () => {
-      window.removeEventListener("online", resumePendingSubmission);
-      window.clearInterval(timer);
-    };
+    return () => window.removeEventListener("online", resumePendingSubmission);
   }, [saving, draftLoading, loadingSteps, brouillonId, current, activeSteps.length, formData]);
 
   useEffect(() => {

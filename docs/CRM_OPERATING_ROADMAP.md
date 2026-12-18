@@ -1128,3 +1128,16 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Test connecté client : changer de formule sur la même offre, vérifier les tarifs, enregistrer et contrôler le contrat, l’acquisition et les prochaines mensualités.
 - Vérifier le refus de changement d’offre après paiement.
 - Le build Vercel et le déploiement de production restent à confirmer ; aucun parcours connecté ne doit être déclaré testé sans exécution réelle avec un compte autorisé.
+
+
+## Correction formulaire client — 18 décembre 2026
+
+- Champs d'identité, coordonnées, WhatsApp et documents réorganisés pour une meilleure adaptation aux écrans.
+- Sélecteur de pays compact avec drapeau seul.
+- Numéro de pièce masqué avant téléversement puis affiché et modifiable ; OCR actif sur recto et verso.
+- Suppression du titre redondant du contrat et regroupement des pièces et du contrat.
+- Brouillon conservé au changement d'application et lors du masquage de l'onglet ; un paramètre nouveau ne doit plus écraser un brouillon existant.
+- Suppression de la relance automatique toutes les 30 secondes ; reprise au retour en ligne.
+- Recalcul sur les tarifs historiques uniquement pour une formule inchangée ; aucune substitution par le catalogue actuel.
+
+Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, essais desktop/mobile, OCR, reprise du brouillon, prix historiques et déploiement final READY. Aucun contrôle connecté ni déploiement n'est déclaré effectué à ce stade.

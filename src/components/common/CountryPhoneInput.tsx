@@ -132,8 +132,8 @@ export const CountryPhoneInput = ({ label, countryCode, localValue = "", require
         searchPlaceholder="Rechercher un pays..."
         emptyText="Aucun pays trouvé."
         disabled={disabled}
-        className="h-9 min-h-9 w-[112px] min-w-[112px] shrink-0 px-2"
-        triggerLabel={selected.callingCode}
+        className="h-9 min-h-9 w-11 min-w-[44px] max-w-12 shrink-0 justify-center px-1"
+        triggerLabel={selected.flag}
         triggerFlagUrl={flagUrl(selected.code)}
         contentClassName="w-max min-w-[260px] max-w-[calc(100vw-24px)]"
       />
