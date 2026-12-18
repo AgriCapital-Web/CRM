@@ -90,8 +90,9 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const qc = useQueryClient();
-  const { user } = useAuth();
+  const { user, userRoles } = useAuth();
   const { can, capabilities } = usePermissions();
+  const isPdg = userRoles.some((role) => String(role).trim().toLowerCase() === "pdg");
   const canCreateLeads = can("leads.create");
   const canUpdateLeads = can("leads.update");
   const canAssignLeads = can("leads.assign");
@@ -442,7 +443,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
 
   const deleteLeadOrProspect = useMutation({
     mutationFn: async (record: any) => {
-      if (!can("leads.delete")) throw new Error("Votre rôle ne permet pas de supprimer les leads et prospects.");
+      if (!isPdg) throw new Error("Seul le PDG peut supprimer un lead ou un prospect.");
       if (!navigator.onLine) throw new Error("Une connexion Internet est nécessaire pour supprimer ce dossier.");
       const prospectId = record.prospect_id || (record._record_type === "prospect" ? record.id : null);
       const leadId = record._record_type === "prospect" ? (record.lead_id || null) : (record.lead_id || record.id);
@@ -727,12 +728,9 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
-                              <DropdownMenuItem onSelect={() => openOfficialLeadForm(l, "view")}><Eye className="mr-2 h-4 w-4" />Fiche</DropdownMenuItem>
-                              {canUpdateLeads && (
-                                <DropdownMenuItem onSelect={() => openOfficialLeadForm(l, "edit")}><Pencil className="mr-2 h-4 w-4" />Modifier</DropdownMenuItem>
-                              )}
+                              <DropdownMenuItem onSelect={() => openOfficialLeadForm(l, "view")}><Eye className="mr-2 h-4 w-4" />Consulter</DropdownMenuItem>
                               <DropdownMenuItem onSelect={() => startContact(l)}><Contact className="mr-2 h-4 w-4" />Contacter</DropdownMenuItem>
-                              {can("leads.delete") && (
+                              {isPdg && (
                                 <DropdownMenuItem
                                   className="text-destructive focus:text-destructive"
                                   disabled={deleteLeadOrProspect.isPending}
