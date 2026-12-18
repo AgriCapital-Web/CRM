@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { formatUserShortName, formatTablePersonName, formatRecipientName, formatTableRecipientName } from "@/lib/utils";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -245,6 +246,11 @@ export default function Commissions() {
             <div><h1 className="text-2xl font-bold">Commissions</h1></div>
             <Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
           </div>
+
+          <nav aria-label="Rémunérations" className="flex flex-wrap gap-2 border-b pb-2">
+            <span aria-current="page" className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Commissions</span>
+            {(can("portefeuilles.view") || can("portefeuilles.manage_payouts")) && <Link to="/portefeuilles" className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Portefeuilles</Link>}
+          </nav>
 
           <MetricProgressList items={[
             { label:"Total", value:money(stats.total), progress:100 },
