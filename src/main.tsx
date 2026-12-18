@@ -3,7 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
 import { AppErrorBoundary } from "./components/common/AppErrorBoundary";
 import "./index.css";
-import { APP_BUILD_VERSION, registerAppServiceWorker } from "./lib/registerAppServiceWorker";
+import { registerAppServiceWorker } from "./lib/registerAppServiceWorker";
 import { toast as sonnerToast } from "sonner";
 import { toUserText } from "./lib/userMessage";
 import { installGlobalTextNormalization } from "./lib/utils";

@@ -380,7 +380,7 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(request);
       const isScript = sameOrigin && (
         request.destination === "script" ||
-        /\\.(?:js|mjs)$/i.test(url.pathname)
+        /\.(?:js|mjs)$/i.test(url.pathname)
       );
 
       // Les modules JavaScript sont toujours vérifiés sur le réseau en premier.
