@@ -936,38 +936,59 @@ const NouvelleAcquisition = () => {
         id: existingRecord.client.offre_id, nom: existingRecord.client.formule_nom || "Offre enregistrée",
       };
       const typePersonne=formData.type_personne||existingRecord.client.type_personne||"personne_physique";
-      const selectedOffer:any = formData.offre || offer;
-      const selectedFormula = (Array.isArray(selectedOffer?.formules_configuration) ? selectedOffer.formules_configuration : [])
-        .find((item:any) => item?.code === formData.formule_code);
+      // Les prix d'une fiche existante proviennent exclusivement de l'instantané
+      // contractuel de la souscription, jamais du catalogue vivant.
+      const historicalOffer:any = savedSnapshot.offer || offer;
+      const historicalFormulaList = Array.isArray(historicalOffer?.formules_configuration) ? historicalOffer.formules_configuration : [];
+      const selectedFormula = historicalFormulaList.find((item:any) => item?.code === formData.formule_code)
+        || (savedSnapshot.formula?.code === formData.formule_code ? savedSnapshot.formula.configuration : null);
       const contractSurface = Number(formData.superficie_prevue);
-      if (!Number.isFinite(contractSurface) || contractSurface <= 0) {
-        throw new Error("Renseignez une superficie contractuelle valide avant l’enregistrement.");
-      }
-      if (!selectedFormula) {
-        throw new Error("Sélectionnez une formule active du catalogue avant d’enregistrer les conditions contractuelles.");
-      }
-      const useSharedTariff = selectedFormula.utilise_tarif_commun === true;
-      const formulaValue = (key:string, fallbackKey?:string) => {
-        const raw = selectedFormula[key] ?? (fallbackKey ? selectedFormula[fallbackKey] : null)
-          ?? (useSharedTariff ? selectedOffer?.[key] ?? (fallbackKey ? selectedOffer?.[fallbackKey] : null) : null);
-        return Number(raw ?? 0);
+      if (!Number.isFinite(contractSurface) || contractSurface <= 0) throw new Error("Renseignez une superficie contractuelle valide avant l’enregistrement.");
+      if (!selectedFormula) throw new Error("La formule choisie ne figure pas dans l’instantané de la souscription. Aucun tarif du catalogue actuel ne sera appliqué.");
+      const originalFormulaCode = savedSnapshot.formula?.code || existingRecord.client.formule_code || "";
+      const sameHistoricalFormula = formData.formule_code === originalFormulaCode;
+      const historicalContract:any = savedSnapshot.contract || {};
+      const originalSurface = Number(historicalContract.superficie_ha || existingRecord.acquisition?.superficie_ha || existingRecord.client.superficie_ha || existingRecord.client.total_hectares || 0);
+      const historicalUnit = (snapshotValue:any, clientValue:any, formulaValue:any, totalValue:any) => {
+        const direct = Number(snapshotValue ?? clientValue ?? formulaValue ?? 0);
+        if (direct > 0) return direct;
+        const total = Number(totalValue || 0);
+        return originalSurface > 0 && total > 0 ? total / originalSurface : 0;
       };
-      const totalPerHa = formulaValue("montant_total_par_ha", "montant_cash_par_ha");
-      const initialPerHa = formulaValue("montant_pi_par_ha");
-      const monthlyPerHa = formulaValue("mensualite_par_ha");
-      const paymentMonths = Number(selectedFormula.duree_paiement_mois ?? (useSharedTariff ? selectedOffer?.duree_paiement_mois : 0) ?? 0);
-      if (![totalPerHa, initialPerHa, monthlyPerHa, paymentMonths].every(Number.isFinite)
-        || totalPerHa <= 0 || initialPerHa < 0 || monthlyPerHa <= 0 || paymentMonths <= 0) {
-        throw new Error("La formule sélectionnée ne possède pas un tarif complet (paiement initial, coût global, mensualité et durée).");
+      const totalPerHa = sameHistoricalFormula
+        ? historicalUnit(historicalContract.montant_total_par_ha, existingRecord.client.montant_total_par_ha, selectedFormula.montant_total_par_ha ?? selectedFormula.montant_cash_par_ha, existingRecord.client.montant_total_contrat)
+        : Number(selectedFormula.montant_total_par_ha ?? selectedFormula.montant_cash_par_ha ?? 0);
+      const initialPerHa = sameHistoricalFormula
+        ? historicalUnit(historicalContract.montant_pi_par_ha, existingRecord.client.montant_pi_par_ha, selectedFormula.montant_pi_par_ha, existingRecord.client.paiement_initial_montant)
+        : Number(selectedFormula.montant_pi_par_ha ?? 0);
+      const monthlyPerHa = sameHistoricalFormula
+        ? historicalUnit(historicalContract.mensualite_par_ha, existingRecord.client.mensualite_par_ha, selectedFormula.mensualite_par_ha, existingRecord.client.mensualite_montant)
+        : Number(selectedFormula.mensualite_par_ha ?? 0);
+      const paymentMonths = Number(sameHistoricalFormula
+        ? (historicalContract.duree_paiement_mois ?? existingRecord.client.duree_paiement_mois ?? selectedFormula.duree_paiement_mois)
+        : selectedFormula.duree_paiement_mois);
+      if (![totalPerHa, initialPerHa, monthlyPerHa, paymentMonths].every(Number.isFinite) || totalPerHa <= 0 || initialPerHa < 0 || monthlyPerHa <= 0 || paymentMonths <= 0) {
+        throw new Error("Les prix historiques de la formule sont incomplets. La fiche n'a pas été modifiée afin de protéger le contrat.");
       }
-      const recalculatedTerms = recalculateContract(
-        { surface: 1, total: totalPerHa, initial: initialPerHa, monthly: monthlyPerHa },
-        contractSurface,
-      );
+      const recalculatedTerms = recalculateContract({ surface: 1, total: totalPerHa, initial: initialPerHa, monthly: monthlyPerHa }, contractSurface);
       const contractTotal = recalculatedTerms.total;
       const contractInitial = recalculatedTerms.initial;
       const contractMonthly = recalculatedTerms.monthly;
       const contractDurationDays = paymentMonths * 30;
+      const selectedOffer:any = { ...historicalOffer, formule_code: selectedFormula.code, formule_nom: selectedFormula.nom, gestion_type: selectedFormula.gestion_type || historicalOffer?.gestion_type || null };
+      const updatedSnapshot = {
+        ...savedSnapshot, offer: historicalOffer,
+        formula: { nom: selectedFormula.nom, code: selectedFormula.code, configuration: selectedFormula },
+        contract: {
+          ...historicalContract, superficie_ha: contractSurface, montant_pi_par_ha: initialPerHa,
+          montant_pi_total: contractInitial, paiement_initial_montant: contractInitial,
+          montant_total_par_ha: totalPerHa, montant_total_contrat: contractTotal,
+          mensualite_par_ha: monthlyPerHa, mensualite_montant: contractMonthly,
+          duree_paiement_mois: paymentMonths, jours_contrat_total: contractDurationDays,
+          taux_journalier_ha: contractMonthly / contractSurface / 30,
+        },
+        snapshot_at: new Date().toISOString(),
+      };
       const organisationOrFamily=typePersonne==="personne_morale"||typePersonne==="famille_informelle";
       const displayName=organisationOrFamily?(formData.denomination_sociale||existingRecord.client.denomination_sociale||formData.nom_complet||""):(formData.nom||"");
       const payload:any={type_personne:typePersonne,denomination_sociale:formData.denomination_sociale||null,
@@ -988,6 +1009,7 @@ const NouvelleAcquisition = () => {
         email:formData.email||null,domicile:formData.domicile||formData.domicile_residence||null,
         domicile_residence:formData.domicile||formData.domicile_residence||null,
         metadata:{...(existingRecord.client.metadata||{}),informations_foncieres:buildLandInformation(formData,selectedOffer)},
+        offre_snapshot:updatedSnapshot,
         offre_id:existingRecord.client.offre_id || selectedOffer?.id || null,
         offre_code:selectedOffer?.code || existingRecord.client.offre_code || null,
         offre_nom:selectedOffer?.nom || existingRecord.client.offre_nom || null,
@@ -1065,9 +1087,23 @@ const NouvelleAcquisition = () => {
       }
       const {error:clientError}=await offlineUpdate("clients",existingClientId,payload);
       if(clientError)throw clientError;
-      // Les déclencheurs SQL synchronisent les nouvelles conditions contractuelles
-      // vers l’acquisition liée et actualisent son instantané sans créer de doublon.
-      toast({title:"Dossier mis à jour",description:"La formule, la superficie et les montants du contrat ont été enregistrés."});
+      if(existingAcquisitionId){
+        const {error:acquisitionError}=await offlineUpdate("acquisitions",existingAcquisitionId,{
+          offre_id:existingRecord.acquisition?.offre_id || selectedOffer?.id || null,
+          offre_code:selectedOffer?.code || existingRecord.acquisition?.offre_code || null,
+          offre_nom:selectedOffer?.nom || existingRecord.acquisition?.offre_nom || null,
+          famille_offre:selectedOffer?.famille_offre || existingRecord.acquisition?.famille_offre || null,
+          formule_code:selectedFormula.code,formule_nom:selectedFormula.nom,
+          gestion_type:selectedFormula.gestion_type || selectedOffer?.gestion_type || null,
+          superficie_ha:contractSurface,montant_pi_par_ha:initialPerHa,montant_pi_total:contractInitial,
+          montant_total_par_ha:totalPerHa,montant_total_contrat:contractTotal,
+          mensualite_par_ha:monthlyPerHa,mensualite_montant:contractMonthly,
+          duree_paiement_mois:paymentMonths,mode_paiement:payload.mode_paiement,
+          offre_snapshot:updatedSnapshot,updated_at:new Date().toISOString(),
+        });
+        if(acquisitionError)throw acquisitionError;
+      }
+      toast({title:"Dossier mis à jour",description:"Les prix de souscription ont été conservés et les montants recalculés selon la nouvelle superficie."});
       setEditExisting(false);
     }catch(error:any){toast({variant:"destructive",title:"Modification impossible",description:getSafeErrorMessage(error)});}
     finally{setSaving(false);}
