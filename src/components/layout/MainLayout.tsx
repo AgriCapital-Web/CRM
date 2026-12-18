@@ -62,7 +62,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     { icon: LandPlot, label: "Parcelles", path: "/parcelles", permission: PERMISSIONS.VIEW_PARCELLES },
     { icon: Sprout, label: "Plantations", path: "/plantations", permission: PERMISSIONS.VIEW_PLANTATIONS },
     { icon: Sprout, label: "Opérations techniques", path: "/terrain", permission: PERMISSIONS.VIEW_RAPPORTS_TECHNIQUES },
-    { icon: Wallet, label: can("finance.view") ? "Finance & Comptabilité" : "Paie", path: "/finance", permission: "finance.view" as any },
+    { icon: Wallet, label: can("finance.view") || can("finance.expenses") || can("finance.manage_accounting") || can("finance.manage") ? "Finance & Comptabilité" : "Paie", path: "/finance", permission: "finance.view" as any },
     
     { icon: CreditCard, label: "Paiements", path: "/paiements", permission: PERMISSIONS.VIEW_PAIEMENTS },
     { icon: Receipt, label: "Commissions", path: "/commissions", permission: PERMISSIONS.VIEW_COMMISSIONS },
@@ -74,7 +74,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
   ];
 
   const visibleMenuItems = menuItems.filter(item => item.path === "/finance"
-    ? (can("finance.view") || can("finance.payroll"))
+    ? (can("finance.view") || can("finance.payroll") || can("finance.expenses") || can("finance.manage_accounting") || can("finance.manage"))
     : item.path === "/demandes-depenses" ? profile?.type_compte === "interne" : !item.permission || can(item.permission));
   const navigationGroups = [
     { label: "PILOTAGE", items: visibleMenuItems.filter(item => ["/dashboard", "/agricapital-360"].includes(item.path)) },
