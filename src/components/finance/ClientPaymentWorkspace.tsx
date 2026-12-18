@@ -5,7 +5,7 @@ import { useKkiapay } from "@/hooks/useKkiapay";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 import { getSafeErrorMessage } from "@/lib/safeError";
-import { formatStructuredPersonName, formatStructuredTablePersonName } from "@/lib/utils";
+import { formatStructuredPersonName, formatStructuredTablePersonName, matchesAccentInsensitive } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
@@ -146,10 +146,13 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
   });
 
   const visibleClients = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = search.trim();
     if (!term) return clients;
     return clients.filter((c: ClientFinanceRow) =>
-      [c.nom_complet, c.id_unique, c.telephone, c.formule_nom].some(v => String(v || "").toLowerCase().includes(term))
+      [
+        c.nom_complet, c.nom, c.prenoms, c.id_unique, c.telephone,
+        c.email, c.formule_nom, c.type_client, c.type_client_foncier,
+      ].some(value => matchesAccentInsensitive(value, term))
     );
   }, [clients, search]);
 
@@ -442,7 +445,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table className="responsive-data-table">
+            <Table searchable={false} className="responsive-data-table">
               <TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Offre</TableHead><TableHead>Montant du contrat</TableHead><TableHead>Déjà payé</TableHead><TableHead>Reste à payer</TableHead><TableHead>État</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
               <TableBody>
                 {isLoading ? <TableRow><TableCell colSpan={7} className="py-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
