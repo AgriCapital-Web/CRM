@@ -25,15 +25,27 @@ export function SyncQueueContent() {
   const [syncStats, setSyncStats] = useState({ pending: 0, error: 0, total: 0 });
   const [httpMutations, setHttpMutations] = useState<any[]>([]);
   const [search, setSearch] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const queue = await getAllItems(STORES.SYNC_QUEUE);
-    setOps((queue as any[]).filter((o) => o.status !== "synced"));
-    setSyncStats(await getSyncQueueStats());
-    setFiles(await getAllQueuedFiles());
-    setFileStats(await getFileQueueStats());
-    await getPendingHttpMutations();
-    setHttpMutations(await getAllItems(STORES.HTTP_MUTATIONS));
-    setHttpStats(await getHttpMutationStats());
+    try {
+      const queue = await getAllItems(STORES.SYNC_QUEUE);
+      const syncStatsNext = await getSyncQueueStats();
+      const filesNext = await getAllQueuedFiles();
+      const fileStatsNext = await getFileQueueStats();
+      await getPendingHttpMutations();
+      const httpMutationsNext = await getAllItems(STORES.HTTP_MUTATIONS);
+      const httpStatsNext = await getHttpMutationStats();
+      setOps((queue as any[]).filter((o) => o.status !== "synced"));
+      setSyncStats(syncStatsNext);
+      setFiles(filesNext);
+      setFileStats(fileStatsNext);
+      setHttpMutations(httpMutationsNext);
+      setHttpStats(httpStatsNext);
+      setLoadError(null);
+    } catch (error: any) {
+      console.error("[AgriCapital] Synchronisation: chargement impossible", error);
+      setLoadError(error?.message || "Impossible de lire la file de synchronisation sur cet appareil.");
+    }
   }, []);
 
   useEffect(() => {
@@ -59,6 +71,7 @@ export function SyncQueueContent() {
 
   return (
     <div className="min-w-0 space-y-6">
+      {loadError && <Card className="border-destructive/40"><CardContent className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"><p role="alert" className="min-w-0 text-sm text-destructive">{loadError}</p><Button size="sm" variant="outline" onClick={() => void load()}>Réessayer</Button></CardContent></Card>}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold">Synchronisation</h1>
