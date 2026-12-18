@@ -7,16 +7,20 @@ import { supabase } from '@/integrations/supabase/client';
  * Les événements invalident seulement le cache de la table concernée ;
  * ils ne déclenchent jamais un rechargement global des pages.
  */
+// Le canal global reste limité aux données transversales indispensables.
+// Les autres tables sont suivies à la demande par les pages qui les utilisent.
 const TABLES = [
-  'paiements', 'clients', 'plantations', 'commissions', 'portefeuilles',
-  'notifications', 'documents_acquisition', 'parcelles', 'proprietaires_terres',
-  'user_roles', 'role_permissions', 'user_permission_overrides', 'app_permissions',
-  'offres', 'promotions', 'leads', 'profiles', 'offre_formulaire_etapes',
-  'offre_formulaire_documents', 'offre_formulaire_contrats', 'portail_messages',
-  'client_enquetes', 'client_cotitulaires_mandataires', 'interventions_techniques',
-  'rapports_visites_techniques', 'tickets_techniques', 'photos_plantation',
-  'beneficiaire_attributions', 'beneficiaire_documents',
+  'paiements',
+  'clients',
+  'notifications',
+  'profiles',
+  'user_roles',
+  'role_permissions',
+  'user_permission_overrides',
+  'app_permissions',
 ];
+
+let lastRealtimeWarningAt = 0;
 
 export const useGlobalRealtime = (enabled = true) => {
   useEffect(() => {
@@ -55,7 +59,11 @@ export const useGlobalRealtime = (enabled = true) => {
       channel = next;
       channel.subscribe((status) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          console.warn('CRM Realtime:', status);
+          const now = Date.now();
+          if (now - lastRealtimeWarningAt >= 5 * 60 * 1000) {
+            lastRealtimeWarningAt = now;
+            console.warn('CRM Realtime indisponible temporairement.');
+          }
         }
       });
     };
