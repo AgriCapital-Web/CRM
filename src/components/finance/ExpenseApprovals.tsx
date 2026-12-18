@@ -152,8 +152,10 @@ export default function ExpenseApprovals({ mode = "mine" }: Props) {
   const profileById = (id?: string | null) => profiles.find((p) => p.id === id || p.user_id === id);
   const statusLabel = (status: string) => status === "approved" ? "Validée" : status === "auto_approved" ? "Clôturée par le PDG" : status === "rejected" ? "Rejetée" : status === "cancelled" ? "Non exécutée" : "En attente";
   const currentApproverLabel = (row: any) => {
+    if (row.status === "approved") return "Traitement terminé";
+    if (row.status === "rejected") return "Demande rejetée";
     const step = currentApproval(row);
-    if (!step) return row.status === "approved" ? "Traitement terminé" : "Responsable non défini";
+    if (!step) return "Responsable non défini";
     if (step.step_type === "accounting") return "Équipe comptable habilitée";
     return profileById(step.assigned_approver_profile_id)?.nom_complet || profileById(step.assigned_approver_user_id)?.nom_complet || step.step_label || "Responsable désigné";
   };
