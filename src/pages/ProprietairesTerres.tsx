@@ -588,7 +588,6 @@ const ProprietairesTerres = () => {
   const lotsAgriDisponibles = agriLots.filter(l => !l.client_id && String(l.statut || "").toLowerCase() === "disponible");
   const surfaceAgriRestante = Math.max(0, partAgriCapital - surfaceAgriAttribuee);
   const surfaceAgriADecouper = Math.max(0, partAgriCapital - surfaceAgriLotifiee);
-  const pendingOwnerCount = proprietaires.filter(p => p.validation_statut === "a_valider").length;
   const filtered = proprietaires.filter(p =>
     p.id !== "1cf798ac-5940-4961-9f3e-b75145945494" &&
     (!pendingOnly || p.validation_statut === "a_valider") &&
