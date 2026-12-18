@@ -175,7 +175,7 @@ export default function Finance(){
   const canManage=can("finance.manage");
   const canAccountingQueue=can("finance.expenses") || can("finance.manage_accounting") || canManage || can("system.global_admin");
   const canBudgetWorkspace = canAccountingQueue || canManage;
-  const initialBudgetTab = requestedTab === "allocations" || !canAccountingQueue ? "allocations" : "depenses-soumises";
+  const initialBudgetTab = requestedTab === "demandes-depenses" || !canManage ? "depenses-soumises" : "allocations";
   // La gestion financière donne aussi accès à la consultation.
   const canView=can("finance.view") || canManage;
   const canPayroll=can("finance.payroll");
