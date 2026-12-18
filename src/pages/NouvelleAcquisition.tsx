@@ -994,6 +994,7 @@ const NouvelleAcquisition = () => {
         famille_offre:selectedOffer?.famille_offre || existingRecord.client.famille_offre || null,
         formule_code:formData.formule_code,
         formule_nom:selectedFormula.nom || formData.formule_nom || formData.formule_code,
+        gestion_type:selectedFormula.gestion_type || selectedOffer?.gestion_type || null,
         superficie_ha:contractSurface,total_hectares:contractSurface,
         montant_total_contrat:contractTotal,paiement_initial_montant:contractInitial,montant_pi_total:contractInitial,
         mensualite_montant:contractMonthly,duree_paiement_mois:paymentMonths,
