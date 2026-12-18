@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { formatUserShortName, formatTablePersonName } from "@/lib/utils";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -214,6 +215,11 @@ export default function Portefeuilles(){
           <div><h1 className="text-2xl font-bold">Portefeuilles</h1></div>
           <Button variant="outline" size="sm" onClick={()=>void load()}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
         </div>
+
+        <nav aria-label="Rémunérations" className="flex flex-wrap gap-2 border-b pb-2">
+          {(can("commissions.view") || can("commissions.manage_payouts")) && <Link to="/commissions" className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Commissions</Link>}
+          <span aria-current="page" className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Portefeuilles</span>
+        </nav>
 
         <div className="max-w-xl"><TableSearchInput value={search} onChange={setSearch} placeholder="Rechercher un collaborateur, un versement ou une commission…" /></div>
 
