@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -14,8 +14,32 @@ import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/hooks/useAuth";
 
-const Index = lazy(() => import("./pages/Index"));
-const Login = lazy(() => import("./pages/Login"));
+const lazyPage = (loader: () => Promise<{ default: ComponentType<any> }>) =>
+  lazy(async () => {
+    try {
+      const page = await loader();
+      try { sessionStorage.removeItem(`agricapital:chunk-reload:${window.location.pathname}`); } catch { /* Session storage may be unavailable. */ }
+      return page;
+    } catch (error) {
+      const message = String(error instanceof Error ? error.message : error || "");
+      const isChunkLoadError = /failed to fetch dynamically imported module|importing a module script failed|loading chunk .* failed|error loading dynamically imported module/i.test(message);
+      if (isChunkLoadError && typeof window !== "undefined") {
+        const key = `agricapital:chunk-reload:${window.location.pathname}`;
+        try {
+          if (sessionStorage.getItem(key) !== "1") {
+            sessionStorage.setItem(key, "1");
+            window.location.reload();
+          }
+        } catch {
+          window.location.reload();
+        }
+      }
+      throw error;
+    }
+  });
+
+const Index = lazyPage(() => import("./pages/Index"));
+const Login = lazyPage(() => import("./pages/Login"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const ForcePasswordChange = lazy(() => import("./pages/ForcePasswordChange"));
