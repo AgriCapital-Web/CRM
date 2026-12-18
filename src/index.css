@@ -2231,7 +2231,8 @@ table [data-slot="table-row"], table tr { height: auto !important; }
 .metric-progress-item .metric-visual-row { min-height:2.4rem; }
 .metric-progress-item .metric-bar-track { min-width:2rem; }
 .metric-progress-item .metric-segments { min-width:2rem; }
-@media (min-width:768px) { .metric-progress-list, .metric-progress-list.metric-progress-three-mobile { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:.65rem; overflow:visible; } }
+@media (min-width:768px) { .metric-progress-list, .metric-progress-list.metric-progress-three-mobile { grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:.65rem; overflow:visible; } }
+@media (min-width:1024px) { .metric-progress-list.metric-progress-three-mobile { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media (max-width:767px) {
   .metric-progress-item { min-height:4.7rem; padding:.5rem .55rem; }
   .metric-progress-list.metric-progress-three-mobile .metric-progress-item { min-height:4.9rem; padding:.42rem; }
