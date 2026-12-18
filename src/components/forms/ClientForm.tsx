@@ -453,10 +453,10 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
 
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Pièce d’identité</CardTitle></CardHeader>
-        <CardContent className="grid md:grid-cols-3 gap-2 px-4 pb-3 pt-0">
-          <div><Label className="text-xs">Type de pièce</Label><PieceTypeSelect compact value={form.type_piece||""} onChange={v=>setField("type_piece",v)}/></div>
-          <div><Label className="text-xs">Numéro de pièce</Label><Input className="h-8" value={form.numero_piece || ""} onChange={e=>setField("numero_piece",e.target.value)}/></div>
-          <div><Label className="text-xs">Date de délivrance</Label><Input className="h-8" type="date" value={form.date_delivrance_piece || ""} onChange={e=>setField("date_delivrance_piece",e.target.value)}/></div>
+        <CardContent className={`grid ${form.numero_piece || pieceRectoFile || pieceVersoFile || pieceRectoPreview || pieceVersoPreview || storedRectoPreview || storedVersoPreview ? "md:grid-cols-3" : "md:grid-cols-2"} grid-cols-1 gap-2 px-4 pb-3 pt-0`}>
+          <div className="min-w-0"><Label className="text-xs">Type de pièce</Label><PieceTypeSelect compact value={form.type_piece||""} onChange={v=>setField("type_piece",v)}/></div>
+          {(form.numero_piece || pieceRectoFile || pieceVersoFile || pieceRectoPreview || pieceVersoPreview || storedRectoPreview || storedVersoPreview) && <div className="min-w-0"><Label className="text-xs">Numéro de pièce</Label><Input className="h-8" value={form.numero_piece || ""} onChange={e=>setField("numero_piece",e.target.value)}/></div>}
+          <div className="min-w-0"><Label className="text-xs">Date de délivrance</Label><Input className="h-8" type="date" value={form.date_delivrance_piece || ""} onChange={e=>setField("date_delivrance_piece",e.target.value)}/></div>
         </CardContent>
       </Card>
 
@@ -508,7 +508,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       </Card>
 
       <Card className="overflow-hidden">
-        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Documents du client</CardTitle></CardHeader>
+        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité, photos du client et contrat</CardTitle></CardHeader>
         <CardContent className="grid min-w-0 grid-cols-2 gap-2 px-3 pb-3 pt-0 sm:grid-cols-4 sm:gap-3">
           <div className="min-w-0"><Label className="text-xs">Recto</Label>{fileUpload("Recto","piece_recto",pieceRectoFile,form.fichier_piece_recto_url,pieceRectoPreview,setPieceRectoFile,setPieceRectoPreview,true)}</div>
           <div className="min-w-0"><Label className="text-xs">Verso</Label>{fileUpload("Verso","piece_verso",pieceVersoFile,form.fichier_piece_verso_url,pieceVersoPreview,setPieceVersoFile,setPieceVersoPreview)}</div>

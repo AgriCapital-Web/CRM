@@ -14,7 +14,7 @@ interface Props {
     villageName?: string | null; regionName?: string | null; departementName?: string | null;
     sousPrefectureName?: string | null;
   }) => void;
-  required?: boolean; showDistrict?: boolean; showDepartement?: boolean; showSousPrefecture?: boolean; showVillage?: boolean; className?: string;
+  required?: boolean; showDistrict?: boolean; showRegion?: boolean; showDepartement?: boolean; showSousPrefecture?: boolean; showVillage?: boolean; className?: string;
 }
 type GeoRow = { id: string; nom: string; [key: string]: any };
 const isActiveGeoRow = (row: any) => (row?.est_actif === true && row?.est_actif_effectif === true) || (row?.est_active === true && row?.est_active_effectif === true);
@@ -31,7 +31,7 @@ function geoNameMatches(name: string, search: string): boolean {
 
 export default function GeographieCascade({
   districtId, regionId, departementId, sousPrefectureId, villageId, onChange,
-  required = false, showDistrict = true, showDepartement = true, showSousPrefecture = true, showVillage = true,
+  required = false, showDistrict = true, showRegion = true, showDepartement = true, showSousPrefecture = true, showVillage = true,
   className = "grid md:grid-cols-2 gap-4", extraField,
 }: Props) {
   const [districts, setDistricts] = useState<GeoRow[]>([]);
@@ -247,14 +247,14 @@ export default function GeographieCascade({
         placeholder="Sélectionner le district" searchPlaceholder="Rechercher un district" />
     </div>}
     {hasChildren && <>
-      <div className="space-y-2"><Label>Région{required ? " *" : ""}</Label>
+      {showRegion && <div className="space-y-2"><Label>Région{required ? " *" : ""}</Label>
         <SearchableSelect value={regionId || ""} disabled={!districtId} options={regions.map((x) => ({ value: x.id, label: x.nom }))}
           placeholder="Sélectionner la région" searchPlaceholder="Rechercher une région"
           onValueChange={(value) => { const x = regions.find((r) => r.id === value); onChange({
             districtId: districtId || null, districtName: selectedDistrict?.nom || null, regionId: value,
             departementId: null, sousPrefectureId: null, villageId: null, regionName: x?.nom || null
           }); }} />
-      </div>
+      </div>}
       {showDepartement && <div className="space-y-2"><Label>Département{required ? " *" : ""}</Label>
         <SearchableSelect value={departementId || ""} disabled={!regionId} options={departements.map((x) => ({ value: x.id, label: x.nom }))}
           placeholder="Sélectionner le département" searchPlaceholder="Rechercher un département"
