@@ -51,7 +51,7 @@ export default function PaiementsAValider() {
 
   return (
     <Card className="border-l-4 border-l-accent">
-      <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base">Paiements à valider <Badge variant="secondary">{rows.filter(canAct).length}</Badge></CardTitle></CardHeader>
+      <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base">Paiements en attente de validation <Badge variant="secondary">{rows.filter(canAct).length}</Badge></CardTitle><p className="text-xs text-muted-foreground">Vérification comptable, puis validation finale par le PDG.</p></CardHeader>
       <CardContent>
         {rows.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">Aucun paiement en attente.</p> : (
           <Table>
