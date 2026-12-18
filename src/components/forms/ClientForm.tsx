@@ -385,7 +385,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       currentPreview={currentPreview}
       existingPreview={field === "photo_profil" ? storedPhotoPreview : field === "piece_recto" ? storedRectoPreview : storedVersoPreview}
       onFileChange={(_, f, p) => { onSelect(f); onPreview(p); }}
-      onIdentityNumberDetected={ocr ? n => { if (!String(form.numero_piece || "").trim()) setField("numero_piece", n); } : undefined}
+      onIdentityNumberDetected={ocr ? n => { if (!String(form.numero_piece || "").trim()) setField("numero_piece", n); setShowManualIdentityNumber(true); } : undefined}
       identityDocumentType={form.type_piece}
       compact
     />
