@@ -1,3 +1,11 @@
+## 4.0.0 — 18 décembre 2026 · Version majeure et identité PWA
+
+- Version de référence portée à 4.0.0 dans le paquet, le verrou npm, le code de build et le manifeste PWA.
+- Version du manifeste publiée explicitement pour les navigateurs et gestionnaires d’applications compatibles.
+- Cache du Service Worker renouvelé (agricapital-crm-v73) afin d’écarter les anciens bundles lors de la mise à jour.
+- URL du manifeste versionnée dans le document HTML pour déclencher son actualisation côté navigateur.
+- Les données locales et les données métier ne sont pas supprimées par ce changement de version.
+
 ## 3.1.9 — 17 décembre 2026 · Identité et ergonomie des appels
 
 - Les notifications d'appel transportent désormais le nom réel, l'identifiant du profil et le chemin de la photo de l'appelant ; l'interface résout la photo depuis le stockage privé des profils.
