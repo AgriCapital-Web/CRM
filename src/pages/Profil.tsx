@@ -24,6 +24,7 @@ import FileUploadVisual from "@/components/ui/file-upload-visual";
 import PieceTypeSelect from "@/components/common/PieceTypeSelect";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import PersonalBudget from "@/components/finance/PersonalBudget";
+import ExpenseApprovals from "@/components/finance/ExpenseApprovals";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const FileField = ({ label, onPick, current, bucket }: { label: string; onPick: (f: File) => Promise<void> | void; current?: string | null; bucket: string }) => {
@@ -44,6 +45,7 @@ const FileField = ({ label, onPick, current, bucket }: { label: string; onPick: 
 const Profil = () => {
   const { user, refreshProfile } = useAuth();
   const { can } = usePermissions();
+  const canSeeExpenseApprovals = can("finance.approve_expenses") || can("system.global_admin");
   const isAdmin = can("utilisateurs.update") || can("parametres.manage_users");
   const { toast } = useToast();
   const [profile, setProfile] = useState<any>({});
@@ -236,9 +238,10 @@ const Profil = () => {
             
           </div>
           <Tabs defaultValue="profil" className="space-y-4">
-            <TabsList className="grid h-auto min-h-10 w-full grid-cols-3 gap-1 p-1 sm:h-10 sm:w-[520px]">
+            <TabsList className={`grid h-auto min-h-10 w-full ${canSeeExpenseApprovals ? "grid-cols-4 sm:w-[680px]" : "grid-cols-3 sm:w-[520px]"} gap-1 p-1 sm:h-10`}>
               <TabsTrigger value="profil" className="min-w-0 whitespace-normal px-1 text-[11px] leading-tight sm:text-sm">Profil</TabsTrigger>
               <TabsTrigger value="depenses" className="min-w-0 whitespace-normal px-1 text-[11px] leading-tight sm:text-sm">Mon budget</TabsTrigger>
+              {canSeeExpenseApprovals && <TabsTrigger value="validations" className="min-w-0 whitespace-normal px-1 text-[11px] leading-tight sm:text-sm">Dépenses à valider</TabsTrigger>}
               <TabsTrigger value="carte" className="min-w-0 whitespace-normal px-1 text-[11px] leading-tight sm:text-sm">Carte pro</TabsTrigger>
             </TabsList>
             <TabsContent value="profil" className="mt-0 space-y-4">
@@ -356,6 +359,7 @@ const Profil = () => {
           </Card>
           </TabsContent>
             <TabsContent value="depenses" className="mt-0"><PersonalBudget mode="personal" /></TabsContent>
+          {canSeeExpenseApprovals && <TabsContent value="validations" className="mt-0"><ExpenseApprovals mode="approvals" /></TabsContent>}
           <TabsContent value="carte" className="mt-0 space-y-4">          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><IdCard className="h-5 w-5 text-primary" />Ma carte professionnelle</CardTitle>
