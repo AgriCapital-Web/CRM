@@ -270,7 +270,7 @@ export default function ExpenseApprovals({ mode = "mine" }: Props) {
 
   const title = mode === "accounting" ? "Dépenses soumises" : mode === "approvals" ? "Dépenses à valider" : "Mes dépenses transmises";
   const subtitle = mode === "accounting"
-    ? "Réception, contrôle et traitement comptable des dépenses validées par la hiérarchie."
+    ? "Réception, suivi et traitement comptable des dépenses transmises par les équipes."
     : mode === "approvals"
       ? isDgReadOnly ? "Consultation et suivi des dépenses, sans action de validation." : "Demandes relevant de votre niveau hiérarchique et de votre périmètre."
       : "Transmettez vos dépenses et suivez chaque étape de leur traitement.";
