@@ -23,6 +23,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { PERMISSIONS } from "@/lib/roles";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
+import { recalculateContract } from "@/lib/clientContract";
 
 
 type Step = { code:string; titre:string; description?:string; ordre:number; obligatoire:boolean };
@@ -959,9 +960,13 @@ const NouvelleAcquisition = () => {
         || totalPerHa <= 0 || initialPerHa < 0 || monthlyPerHa <= 0 || paymentMonths <= 0) {
         throw new Error("La formule sélectionnée ne possède pas un tarif complet (paiement initial, coût global, mensualité et durée).");
       }
-      const contractTotal = Math.round(totalPerHa * contractSurface);
-      const contractInitial = Math.round(initialPerHa * contractSurface);
-      const contractMonthly = Math.round(monthlyPerHa * contractSurface);
+      const recalculatedTerms = recalculateContract(
+        { surface: 1, total: totalPerHa, initial: initialPerHa, monthly: monthlyPerHa },
+        contractSurface,
+      );
+      const contractTotal = recalculatedTerms.total;
+      const contractInitial = recalculatedTerms.initial;
+      const contractMonthly = recalculatedTerms.monthly;
       const contractDurationDays = paymentMonths * 30;
       const organisationOrFamily=typePersonne==="personne_morale"||typePersonne==="famille_informelle";
       const displayName=organisationOrFamily?(formData.denomination_sociale||existingRecord.client.denomination_sociale||formData.nom_complet||""):(formData.nom||"");
