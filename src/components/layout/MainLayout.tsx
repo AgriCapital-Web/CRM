@@ -35,8 +35,14 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
   const queryClient = useQueryClient();
   const refreshCurrentPage = () => { invalidateOnlineReadCacheForPath(location.pathname); void queryClient.refetchQueries({ type: "active" }); };
   const [open, setOpen] = useState(false);
-  const [sidebarPinned, setSidebarPinned] = useState(() => localStorage.getItem("agricapital-main-sidebar-pinned") === "true");
-  useEffect(() => { localStorage.setItem("agricapital-main-sidebar-pinned", String(sidebarPinned)); }, [sidebarPinned]);
+  const [sidebarPinned, setSidebarPinned] = useState(() => {
+    try { return window.localStorage.getItem("agricapital-main-sidebar-pinned") === "true"; }
+    catch { return false; }
+  });
+  useEffect(() => {
+    try { window.localStorage.setItem("agricapital-main-sidebar-pinned", String(sidebarPinned)); }
+    catch { /* Le CRM reste utilisable si le stockage local est désactivé. */ }
+  }, [sidebarPinned]);
   useEffect(() => {
     document.body.classList.add("agricapital-has-sidebar");
     const previousRestoration = window.history.scrollRestoration;
