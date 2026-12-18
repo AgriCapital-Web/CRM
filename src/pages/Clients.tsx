@@ -598,7 +598,7 @@ const Clients = () => {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                  {canEditClient(client) && <DropdownMenuItem onClick={() => navigate(getRecordPath(client))}><Eye className="mr-2 h-4 w-4" />Consulter</DropdownMenuItem>}
+                                  <DropdownMenuItem onClick={() => navigate(getRecordPath(client))}><Eye className="mr-2 h-4 w-4" />Consulter</DropdownMenuItem>
                                   {canEditClient(client) && <DropdownMenuSeparator />}
                                   {canEditClient(client) && client.statut !== 'actif' && (
                                     <DropdownMenuItem onClick={() => handleStatusChange(client.id, 'actif')}>
