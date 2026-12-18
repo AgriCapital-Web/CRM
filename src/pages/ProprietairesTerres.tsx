@@ -1041,7 +1041,6 @@ const ProprietairesTerres = () => {
             {canValidateOwners && <Card>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
-                  <p className="font-semibold">Conventions foncières à valider</p>
                 </div>
                 <Button type="button" variant={pendingOnly ? "default" : "outline"} onClick={() => setPendingOnly(value => !value)}>
                   {pendingOnly ? "Afficher tous les propriétaires" : "Voir les dossiers à valider"}
