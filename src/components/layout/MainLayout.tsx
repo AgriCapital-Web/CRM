@@ -131,7 +131,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
           <span className="sr-only">AgriCapital 360 — La plateforme métier intelligente d’AgriCapital</span>
         </button>
         <div className={cn("mt-2 flex items-center", compact ? "justify-center" : "relative justify-center")}>
-          {!compact && <p className="w-full min-w-0 max-w-full px-8 text-center text-[10px] font-medium leading-snug tracking-normal text-muted-foreground [overflow-wrap:anywhere]">La plateforme métier intelligente d’AgriCapital.</p>}
+          {!compact && <p className="w-full min-w-0 max-w-full whitespace-nowrap px-0 pr-8 text-center text-[10px] font-medium leading-none tracking-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>}
           <Button type="button" size="icon" variant="ghost" className={cn("h-7 w-7 shrink-0 text-[#00643C] hover:bg-[#00643C]/10", !compact && "absolute right-0 top-1/2 -translate-y-1/2")} title={compact ? "Épingler le menu" : "Désépingler le menu"} aria-label={compact ? "Épingler le menu" : "Désépingler le menu"} onClick={() => setSidebarPinned(value => !value)}>{compact ? <Pin className="h-4 w-4"/> : <PinOff className="h-4 w-4"/>}</Button>
         </div>
       </div>
