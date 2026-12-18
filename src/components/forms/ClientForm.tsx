@@ -55,6 +55,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [pieceRectoFile, setPieceRectoFile] = useState<File | null>(null);
   const [pieceVersoFile, setPieceVersoFile] = useState<File | null>(null);
+  const [showManualIdentityNumber, setShowManualIdentityNumber] = useState(false);
   const [photoPreview, setPhotoPreview] = useState("");
   const [storedPhotoPreview, setStoredPhotoPreview] = useState("");
   const [storedRectoPreview, setStoredRectoPreview] = useState("");
@@ -461,10 +462,11 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
 
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Pièce d’identité</CardTitle></CardHeader>
-        <CardContent className={`grid ${form.numero_piece || pieceRectoFile || pieceVersoFile || pieceRectoPreview || pieceVersoPreview || storedRectoPreview || storedVersoPreview ? "md:grid-cols-3" : "md:grid-cols-2"} grid-cols-1 gap-2 px-4 pb-3 pt-0`}>
+        <CardContent className={`grid ${form.numero_piece || showManualIdentityNumber ? "md:grid-cols-3" : "md:grid-cols-2"} grid-cols-1 gap-2 px-4 pb-3 pt-0`}>
           <div className="min-w-0"><Label className="text-xs">Type de pièce</Label><PieceTypeSelect compact value={form.type_piece||""} onChange={v=>setField("type_piece",v)}/></div>
-          {(form.numero_piece || pieceRectoFile || pieceVersoFile || pieceRectoPreview || pieceVersoPreview || storedRectoPreview || storedVersoPreview) && <div className="min-w-0"><Label className="text-xs">Numéro de pièce</Label><Input className="h-8" value={form.numero_piece || ""} onChange={e=>setField("numero_piece",e.target.value)}/></div>}
+          {(form.numero_piece || showManualIdentityNumber) && <div className="min-w-0"><Label className="text-xs">Numéro de pièce</Label><Input className="h-8" value={form.numero_piece || ""} onChange={e=>setField("numero_piece",e.target.value)}/></div>}
           <div className="min-w-0"><Label className="text-xs">Date de délivrance</Label><Input className="h-8" type="date" value={form.date_delivrance_piece || ""} onChange={e=>setField("date_delivrance_piece",e.target.value)}/></div>
+          {!form.numero_piece && !showManualIdentityNumber && (pieceRectoFile || pieceVersoFile || pieceRectoPreview || pieceVersoPreview || storedRectoPreview || storedVersoPreview) && <button type="button" className="text-xs font-medium text-primary underline underline-offset-2 md:col-span-2" onClick={() => setShowManualIdentityNumber(true)}>Saisir le numéro manuellement</button>}
         </CardContent>
       </Card>
 

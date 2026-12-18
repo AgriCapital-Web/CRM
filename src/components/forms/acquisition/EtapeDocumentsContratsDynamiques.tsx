@@ -30,6 +30,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
   const [documents, setDocuments] = useState<any[]>([]);
   const [contracts, setContracts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showIdentityNumber, setShowIdentityNumber] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -75,10 +76,10 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
         <Card>
           <CardHeader className="py-3"><CardTitle>Identité, photos du client et contrat</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className={`grid grid-cols-2 gap-2 ${formData.numero_piece || showIdentityNumber ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
               <div className="min-w-0"><Label>Type de pièce *</Label><PieceTypeSelect value={formData.type_piece || ""} onChange={(value) => updateFormData({ type_piece: value })} /></div>
               <div className="min-w-0"><Label>Date de délivrance</Label><Input type="date" value={formData.date_delivrance_piece || ""} onChange={(event) => updateFormData({ date_delivrance_piece: event.target.value })} /></div>
-              {(formData.numero_piece || formData.photo_piece_recto_file || formData.photo_piece_verso_file || formData.photo_piece_recto_preview || formData.photo_piece_verso_preview) && (
+              {(formData.numero_piece || showIdentityNumber) && (
                 <div className="col-span-2 min-w-0 sm:col-span-1"><Label>Numéro de pièce *</Label><Input value={formData.numero_piece || ""} onChange={(event) => updateFormData({ numero_piece: event.target.value })} placeholder="Numéro détecté, modifiable" /></div>
               )}
             </div>
@@ -93,6 +94,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
                 </div>;
               })}
             </div>
+            {!formData.numero_piece && !showIdentityNumber && (formData.photo_piece_recto_file || formData.photo_piece_verso_file || formData.photo_piece_recto_preview || formData.photo_piece_verso_preview) && <button type="button" className="text-xs font-medium text-primary underline underline-offset-2" onClick={() => setShowIdentityNumber(true)}>Saisir le numéro manuellement</button>}
           </CardContent>
         </Card>
       )}
