@@ -29,28 +29,29 @@ const Tickets = () => {
   const canUpdate = can("tickets.update");
 
   const fetchTickets = async () => {
-    const { data, error } = await (supabase as any)
-      .from("tickets_techniques")
-      .select(`
-        *,
-        plantation:plantations(id_unique, nom_plantation),
-        cree_par_profile:profiles!tickets_techniques_cree_par_fkey(nom_complet),
-        assigne_a_profile:profiles!tickets_techniques_assigne_a_fkey(nom_complet)
-      `)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      toast({ variant: "destructive", title: "Erreur", description: getSafeErrorMessage(error) });
-    } else {
+    try {
+      const { data, error } = await (supabase as any)
+        .from("tickets_techniques")
+        .select(`
+          *,
+          plantation:plantations(id_unique, nom_plantation),
+          cree_par_profile:profiles!tickets_techniques_cree_par_fkey(nom_complet),
+          assigne_a_profile:profiles!tickets_techniques_assigne_a_fkey(nom_complet)
+        `)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
       setTickets(data || []);
       const requestedId = searchParams.get("ticket");
       if (requestedId) {
-        const found = (data || []).find((t:any) => t.id === requestedId);
+        const found = (data || []).find((t: any) => t.id === requestedId);
         if (found) { setSelectedTicket(found); setDialogOpen(true); }
       } else if (searchParams.get("create") === "1" && canCreate) {
         setSelectedTicket(null);
         setDialogOpen(true);
       }
+    } catch (error: any) {
+      console.error("[AgriCapital] Support: chargement des tickets impossible", error);
+      toast({ variant: "destructive", title: "Chargement du support impossible", description: getSafeErrorMessage(error) });
     }
   };
 
