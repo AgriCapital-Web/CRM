@@ -1,4 +1,4 @@
-const CACHE_NAME = "agricapital-crm-v71";
+const CACHE_NAME = "agricapital-crm-v72";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
@@ -378,7 +378,31 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const cached = await cache.match(request);
-      // Vite assets are content-hashed: cache-first is safe and fastest on 2G.
+      const isScript = sameOrigin && (
+        request.destination === "script" ||
+        /\\.(?:js|mjs)$/i.test(url.pathname)
+      );
+
+      // Les modules JavaScript sont toujours vérifiés sur le réseau en premier.
+      // Un ancien chunk ne doit jamais prendre le pas sur le graphe de modules
+      // publié avec le HTML courant. Le cache ne sert qu'en mode hors connexion.
+      if (isScript) {
+        try {
+          const response = await fetch(request, { cache: "no-store" });
+          const contentType = response.headers.get("content-type") || "";
+          const isJavaScript = /(?:javascript|ecmascript)/i.test(contentType);
+          if (response.ok && isJavaScript) {
+            await cache.put(request, response.clone());
+            return response;
+          }
+          if (cached && !response.ok) return cached;
+          return response;
+        } catch {
+          if (cached) return cached;
+          throw new Error("Module JavaScript indisponible: " + url.pathname);
+        }
+      }
+
       if (cached && (url.pathname.startsWith("/assets/") || request.destination === "font" || allowedFontHost)) return cached;
       try {
         const response = await fetch(request);
