@@ -173,12 +173,15 @@ export default function Finance(){
   const [payrollPaymentWithFees,setPayrollPaymentWithFees]=useState(false);
 
   const canManage=can("finance.manage");
+  const canAccountingQueue=can("finance.expenses") || can("finance.manage_accounting") || canManage || can("system.global_admin");
   // La gestion financière donne aussi accès à la consultation.
   const canView=can("finance.view") || canManage;
   const canPayroll=can("finance.payroll");
   const canValidatePayroll=can("finance.manage")||can("finance.payouts");
   const canPayPayroll=can("finance.payouts")||can("finance.manage");
-  const activeInitialTab=canView?(initialTab==="salaires"&&!canPayroll?"journal":initialTab):"salaires";
+  const activeInitialTab=canView
+    ? (initialTab==="salaires"&&!canPayroll?"journal":initialTab==="demandes-depenses"&&!canAccountingQueue?"journal":initialTab)
+    : canAccountingQueue ? "demandes-depenses" : "salaires";
 
   const reportSources=useMemo(()=>{
     const map=new Map<string,{source:string;entrees:number;sorties:number;count:number}>();
@@ -252,7 +255,7 @@ export default function Finance(){
       toast({title:"Chargement financier indisponible",description:error?.message||"Les données n’ont pas pu être chargées. Réessayez.",variant:"destructive"});
     } finally {setLoading(false);}
   };
-  useEffect(()=>{if(canView||canPayroll)void load();},[canView,canPayroll]);
+  useEffect(()=>{if(canView||canPayroll||canAccountingQueue)void load();},[canView,canPayroll,canAccountingQueue]);
 
   const independentForecast=useMemo(()=>independentProformas.filter((p:any)=>["emise","modification_demandee"].includes(String(p.status||"").toLowerCase())).reduce((sum:number,p:any)=>sum+Math.max(0,Number(p.total_amount||0)),0),[independentProformas]);
   const independentPipeline=useMemo(()=>independentProformas.filter((p:any)=>["acceptee","en_cours","terminee"].includes(String(p.status||"").toLowerCase())).reduce((sum:number,p:any)=>sum+Math.max(0,Number(p.total_amount||0)),0),[independentProformas]);
@@ -688,7 +691,7 @@ export default function Finance(){
 
   return <ProtectedRoute><MainLayout><div className="finance-page min-w-0 space-y-3 overflow-x-hidden">
     <div className="flex items-center justify-between gap-2">
-      <div className="min-w-0"><h1 className="whitespace-nowrap text-lg font-bold leading-tight sm:text-2xl">{canView?"Finance & Comptabilité":"Gestion de la paie"}</h1></div>
+      <div className="min-w-0"><h1 className="whitespace-nowrap text-lg font-bold leading-tight sm:text-2xl">{canView?"Finance & Comptabilité":canAccountingQueue?"Traitement comptable":"Gestion de la paie"}</h1></div>
       <Button variant="outline" size="sm" className="shrink-0 px-2 text-xs sm:px-3 sm:text-sm" onClick={()=>void load()} disabled={loading}><RefreshCw className="mr-1 h-3.5 w-3.5 sm:mr-2 sm:h-4 sm:w-4"/>Actualiser</Button>
     </div>
     {canView && <MetricProgressList items={[
@@ -701,11 +704,11 @@ export default function Finance(){
       { label:"Reste à encaisser", value:money(independentOutstanding), progress:independentPipeline ? independentOutstanding / independentPipeline * 100 : 0, color:"bg-amber-500" },
     ]} />}
     <Tabs key={activeInitialTab} defaultValue={activeInitialTab}>
-      <TabsList className={canView?"grid h-auto w-full min-w-0 grid-cols-2 gap-1.5 rounded-xl bg-muted/70 p-1.5 sm:grid-cols-4 xl:grid-cols-9":"grid h-auto w-full min-w-0 grid-cols-1 gap-1.5 rounded-xl bg-muted/70 p-1.5"}>
+      <TabsList className={canView?"grid h-auto w-full min-w-0 grid-cols-2 gap-1.5 rounded-xl bg-muted/70 p-1.5 sm:grid-cols-4 xl:grid-cols-9":canPayroll&&canAccountingQueue?"grid h-auto w-full min-w-0 grid-cols-2 gap-1.5 rounded-xl bg-muted/70 p-1.5":"grid h-auto w-full min-w-0 grid-cols-1 gap-1.5 rounded-xl bg-muted/70 p-1.5"}>
         {canView && <TabsTrigger value="journal" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><Wallet className="mb-1 h-4 w-4 shrink-0" />Journal financier</TabsTrigger>}
         {canView && <TabsTrigger value="entrees" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><ArrowDownLeft className="mb-1 h-4 w-4 shrink-0" />Entrées</TabsTrigger>}
         {canView && <TabsTrigger value="a-payer" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><Banknote className="mb-1 h-4 w-4 shrink-0" />Dépenses à payer</TabsTrigger>}
-        {<TabsTrigger value="demandes-depenses" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><FileText className="mb-1 h-4 w-4 shrink-0" />Dépenses soumises</TabsTrigger>}
+        {{canAccountingQueue && <TabsTrigger value="demandes-depenses" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><FileText className="mb-1 h-4 w-4 shrink-0" />Dépenses soumises</TabsTrigger>}}
         {canView && <TabsTrigger value="depenses" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><ArrowUpRight className="mb-1 h-4 w-4 shrink-0" />Sorties</TabsTrigger>}
         {canPayroll && <TabsTrigger value="salaires" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><Banknote className="mb-1 h-4 w-4 shrink-0" />Salaires & paie</TabsTrigger>}
         {canView && <TabsTrigger value="agricapital-pay" className="min-w-0 flex-col whitespace-normal rounded-lg border border-transparent px-2 py-3 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:text-sm"><CreditCard className="mb-1 h-4 w-4 shrink-0" />AgriCapital Pay</TabsTrigger>}
@@ -796,7 +799,7 @@ export default function Finance(){
         </tbody></table></div></CardContent></Card>
         {paymentTarget&&<Dialog open={!!paymentTarget} onOpenChange={open=>{if(!open&&!saving)setPaymentTarget(null);}}><DialogContent className="max-w-xl"><DialogHeader><DialogTitle>Enregistrer un paiement</DialogTitle></DialogHeader><div className="grid gap-3 sm:grid-cols-2"><div className="sm:col-span-2 rounded-md bg-muted p-3"><p className="text-sm">{paymentTarget.expense_category} · {paymentTarget.beneficiary_name||paymentTarget.supplier_name||"Bénéficiaire non renseigné"}</p><p className="font-semibold">Solde : {money(Number(paymentTarget.total_amount)-Number(paymentTarget.paid_amount||0))}</p></div><div className="space-y-1"><Label>Montant payé (FCFA)</Label><Input type="number" min="1" value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)}/></div><div className="space-y-1"><Label>Date de paiement</Label><Input type="date" value={paymentDate} onChange={e=>setPaymentDate(e.target.value)}/></div><div className="space-y-1"><Label>Moyen de paiement</Label><Select value={paymentMethod} onValueChange={v=>{if(v==="especes"&&paymentWithFees){setPaymentAmount(changeDisplayedAmount(paymentAmount,false,"add"));setPaymentWithFees(false);}setPaymentMethod(v);}}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="especes">Espèces</SelectItem><SelectItem value="mobile_money">Mobile Money</SelectItem><SelectItem value="virement">Bancaire</SelectItem></SelectContent></Select></div>{paymentMethod!=="especes"&&<FeeChoiceButtons value={paymentWithFees?"with":"without"} onChange={mode=>{const withFees=mode==="with";setPaymentAmount(changeDisplayedAmount(paymentAmount,withFees,"add"));setPaymentWithFees(withFees);}}/>}<div className="space-y-2 sm:col-span-2"><div className="flex items-center gap-2"><input id="payment-reference-file" type="checkbox" checked={paymentReferenceAsFile} onChange={e=>{setPaymentReferenceAsFile(e.target.checked);setPaymentReference("");setPaymentProof([]);}} className="h-4 w-4"/><Label htmlFor="payment-reference-file" className="cursor-pointer">Joindre un justificatif</Label></div>{paymentReferenceAsFile?<div className="space-y-1"><Label>Preuve de paiement / reçu</Label><Input type="file" accept="image/*,.pdf" multiple={true} onChange={e=>setPaymentProof(Array.from(e.target.files||[]).slice(0,25))}/></div>:<div className="space-y-1"><Label>Référence (facultative)</Label><Input value={paymentReference} onChange={e=>setPaymentReference(e.target.value)}/></div>}</div><div className="flex gap-2 sm:col-span-2"><Button onClick={()=>void registerExpensePayment()} disabled={saving}>{saving?"Enregistrement…":"Confirmer le paiement"}</Button><Button variant="outline" onClick={()=>setPaymentTarget(null)} disabled={saving}>Annuler</Button></div></div></DialogContent></Dialog>}
       </TabsContent>}
-      <TabsContent value="demandes-depenses" className="mt-3 min-w-0"><ExpenseApprovals /></TabsContent>
+      {canAccountingQueue && <TabsContent value="demandes-depenses" className="mt-3 min-w-0"><ExpenseApprovals mode="accounting" /></TabsContent>}
       {canView && <TabsContent value="depenses" className="mt-3 min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
           <h2 className="font-semibold">Sorties enregistrées</h2>
