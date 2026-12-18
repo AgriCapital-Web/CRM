@@ -150,7 +150,7 @@ export default function ExpenseApprovals({ mode = "mine" }: Props) {
   );
 
   const profileById = (id?: string | null) => profiles.find((p) => p.id === id || p.user_id === id);
-  const statusLabel = (status: string) => status === "approved" ? "Validée" : status === "auto_approved" ? "Clôturée par le PDG" : status === "rejected" ? "Rejetée" : "En attente";
+  const statusLabel = (status: string) => status === "approved" ? "Validée" : status === "auto_approved" ? "Clôturée par le PDG" : status === "rejected" ? "Rejetée" : status === "cancelled" ? "Non exécutée" : "En attente";
   const currentApproverLabel = (row: any) => {
     const step = currentApproval(row);
     if (!step) return row.status === "approved" ? "Traitement terminé" : "Responsable non défini";
