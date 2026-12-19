@@ -146,7 +146,7 @@ const importFile = async (file: File): Promise<{ type: OfficeDocumentType; conte
   }
   if (["pptx"].includes(ext || "")) return { type: "presentation", content: await readPptx(file) };
   if (ext === "pdf") return { type: "document", content: "<h1>" + file.name.replace(/[<>]/g, "") + "</h1><pre>" + (await readPdf(file)).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</pre>" };
-  if (/^image\\/(png|jpeg|webp|gif)$/i.test(file.type) || ["png", "jpg", "jpeg", "webp", "gif"].includes(ext || "")) return { type: "file", content: "" };
+  if (["image/png", "image/jpeg", "image/webp", "image/gif"].includes(String(file.type || "").toLowerCase()) || ["png", "jpg", "jpeg", "webp", "gif"].includes(ext || "")) return { type: "file", content: "" };
   if (["csv", "tsv", "txt"].includes(ext || "")) return { type: ext === "txt" ? "document" : "spreadsheet", content: await file.text() };
   throw new Error("Format non pris en charge pour la conversion directe. Formats reconnus : DOCX, XLSX, PPTX, PDF, CSV, TSV, TXT, PNG, JPG, WEBP et GIF.");
 };
