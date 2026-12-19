@@ -1141,3 +1141,35 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Recalcul sur les tarifs historiques uniquement pour une formule inchangée ; aucune substitution par le catalogue actuel.
 
 Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, essais desktop/mobile, OCR, reprise du brouillon, prix historiques et déploiement final READY. Aucun contrôle connecté ni déploiement n'est déclaré effectué à ce stade.
+
+
+## Reprise AgriCapital 360 — audit et corrections initiales — 19 décembre 2026
+
+**Branche de travail :** `feat/agricapital-360-finalisation`  
+**État :** corrections initiales engagées, non fusionnées, non déployées.
+
+### Corrections de code engagées
+- `PublicClient.tsx` : correction de l'expression régulière du numéro commercial. Le motif était doublement échappé et rejetait les numéros transmis dans le chemin `/client/:id`.
+- `ClientForm.tsx` : les champs de référent sont désormais inclus dans la liste blanche des colonnes, rechargés depuis le client existant et réinjectés dans le payload de sauvegarde.
+- `ClientForm.tsx` et `Clients.tsx` : le bouton « Nouveau client » ouvre désormais le composant commun en mode création ; la création insère d'abord le client avec son créateur, son périmètre et le statut de validation, puis rattache les fichiers et finalise les champs.
+- Ces changements sont en cours de vérification ; ils ne sont pas encore considérés comme livrés en production.
+
+### Réconciliation Supabase — constat à traiter
+- Le dépôt contient 736 fichiers SQL sous `supabase/migrations`, avec 706 préfixes de version uniques.
+- 30 préfixes sont dupliqués ; certains préfixes portent plusieurs migrations indépendantes (jusqu'à quatre fichiers pour un même préfixe).
+- L'historique Supabase contient 1 264 entrées, avec des versions dont les horodatages ne correspondent pas aux préfixes Git et des noms historiques parfois UUID ou vides.
+- La comparaison des seuls préfixes ne permet donc pas de conclure qu'une migration est absente ou non appliquée. Il faut rapprocher les contenus et l'état effectif du schéma, pas réexécuter les fichiers selon leur nom.
+- Les trois migrations fonctionnelles récentes liées au moteur contractuel et à l'intake public sont présentes dans Git sous les noms `20261219090000_unified_contract_document_engine.sql`, `20261219120000_public_client_intake_and_referrals.sql` et `20261219133000_public_client_same_validation_pipeline.sql`. Dans l'historique Supabase, elles apparaissent avec les versions `20261219012526`, `20261219022509`, `20261219022814` et les noms `unified_contract_document_engine_20261219`, `public_client_intake_and_referrals`, `public_client_intake_submit_rpc`, `public_client_same_validation_pipeline_v239`. Leur contenu et leurs effets doivent être comparés avant toute opération de réconciliation.
+
+### Version
+- Le dépôt et la feuille de route actifs indiquent actuellement **3.1.9**. Ne pas rétrograder vers 2.3.9 sur la base d'une ancienne référence isolée. Toute évolution de version sera alignée sur les consignes de versionnage du dépôt après la validation du lot complet.
+
+### Prochaines tâches obligatoires
+1. Finaliser les trois modes du formulaire client et la validation réelle du rapprochement référent.
+2. Corriger le RPC public de rapprochement référent afin qu'une correspondance multiple ne sélectionne jamais arbitrairement un client.
+3. Compléter le formulaire de demande de compte : identité recto/verso, OCR complet, recruteur vérifié côté serveur, signature et contrat conditionnel.
+4. Implémenter et tester le moteur contractuel et le coffre-fort à partir des modèles et ressources officiels.
+5. Réconcilier toutes les migrations, fonctions, vues, RLS et Storage avant toute migration de production.
+6. Exécuter TypeScript, lint, Vitest, build et tests d'intégration ; puis livrer en un seul commit, une seule fusion et un seul déploiement.
+
+**Important :** aucune migration n'a été appliquée au projet Supabase de production et aucun déploiement de production n'a été déclenché dans cette reprise.
