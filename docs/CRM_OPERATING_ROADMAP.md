@@ -1187,3 +1187,35 @@ Cette entrée remplace les anciens statuts de PR et de déploiement qui précèd
 - Recalcul sur les tarifs historiques uniquement pour une formule inchangée ; aucune substitution par le catalogue actuel.
 
 Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, essais desktop/mobile, OCR, reprise du brouillon, prix historiques et déploiement final READY. Aucun contrôle connecté ni déploiement n'est déclaré effectué à ce stade.
+
+
+## Reprise et finalisation des phases AgriCapital 360 — 19 décembre 2026
+
+### Phase 1 — socle et navigation
+- Les huit modules restent intégrés dans le même espace AgriCapital 360 ; les routes directes et alias sont conservés.
+- La navigation est pilotée par les permissions disponibles et sélectionne le premier module accessible lorsque le module demandé ne l'est pas.
+- Les cartes d'indicateurs superflues et le composant `TabInsights` ne sont plus présents dans l'en-tête des modules.
+- Le contrôle statique du code et les contrôles CI sont effectués sur `main`.
+- **Validation encore requise :** parcours visuel réel des huit modules sur téléphone et ordinateur, avec des comptes représentant les profils de permissions.
+
+### Phase 2 — communication et collaboration
+- Mail professionnel, messagerie interne, agenda unifié, appels et Drive restent accessibles par leurs routes directes.
+- L'Agenda conserve les vues Jour, Semaine, Mois et Liste, les vues étendues, les invitations et les rappels.
+- Le Drive accepte le glisser-déposer et l'import bureautique ; l'import d'images PNG/JPG/WEBP/GIF et leur aperçu privé sont maintenant pris en charge. Les PDF disposent également d'un aperçu à partir d'une URL signée du bucket privé.
+- Les fichiers importés restent stockés dans le bucket privé `documents` ; l'aperçu utilise une URL signée temporaire.
+- Les contrôles de sonnerie et de notifications Push sont présents dans le code.
+- **Validation encore requise :** lecture Mail sur téléphone, tests d'appels audio/vidéo et notifications entre deux comptes et deux appareils, vérification des rappels Agenda et tests réels du Drive avec fichiers PDF et images.
+
+### Phase 3 — organisation, RH, budgets et décision
+- Les listes métier RH et les fiches de poste utilisent le composant partagé `@/components/ui/table`, avec recherche, export CSV et pagination.
+- L'organigramme conserve sa présentation hiérarchique.
+- Les formulaires de ligne budgétaire et de plan d'action sont présentés dans des fenêtres de saisie ; les montants des tableaux budgétaires ne se coupent plus sur plusieurs lignes.
+- Le Centre de décision présente une synthèse plus compacte et des alertes sans le bloc explicatif redondant.
+- Les permissions de lecture et de gestion restent vérifiées dans les composants et les politiques de données.
+- **Validation encore requise :** contrôle avec des comptes RH, Finance et Direction ayant des droits différents ; vérification des états vides/erreurs et parcours visuel sur téléphone et ordinateur.
+
+### Contrôle de livraison
+- Les changements ont été commis directement sur `main`. Aucun déploiement Vercel n'a été déclaré.
+- Les workflows GitHub Actions déclenchés sur la dernière série de commits doivent être confirmés terminés et réussis avant livraison.
+- Le dernier contrôle Vercel a signalé une limite de builds du compte ; un statut en attente ou un échec lié à cette limite ne vaut pas déploiement READY.
+- Ne pas déclarer les trois phases validées en production avant les tests réels et une publication autorisée.
