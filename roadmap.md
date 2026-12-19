@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 17 décembre 2026 — version 3.1.9**  
+**Dernière mise à jour : 19 décembre 2026 — version 2.3.9**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.

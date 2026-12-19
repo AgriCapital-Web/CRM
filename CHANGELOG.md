@@ -1,3 +1,10 @@
+## 2.3.9 — 19 décembre 2026 · Référence applicative restaurée
+
+- Référence applicative alignée sur le cahier des charges : `2.3.9` dans le paquet npm, le verrou, le code de build et le manifeste PWA.
+- Cache du Service Worker renouvelé (`agricapital-crm-v78`) pour forcer la prise en compte du nouveau build sans supprimer les données locales.
+- Phase 2 : migration d'identité/recruteur appliquée en production ; classement des recruteurs par hiérarchie et périmètre effectif ; formulaire de demande réordonné avec l'identité en premier.
+- Le moteur contractuel unifié reste en cours d'intégration ; les fonctionnalités non livrées ne sont pas déclarées terminées.
+
 ## 4.0.0 — 18 décembre 2026 · Version majeure et identité PWA
 
 - Version de référence portée à 4.0.0 dans le paquet, le verrou npm, le code de build et le manifeste PWA.

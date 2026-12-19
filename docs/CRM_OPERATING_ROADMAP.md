@@ -36,7 +36,7 @@
 - 939 migrations DB-only déjà archivées ; 102 migrations DB-only supplémentaires récupérées depuis l'historique Supabase dans `migration/recovered-sql-history/app/part-011.sql`. Les archives ne sont pas exécutables.
 - Migration `20261219180435_phase1_scope_public_client_intakes.sql` appliquée : permission client effective et contrôle du périmètre géographique sur la politique RLS des demandes publiques. Table vide, aucune donnée touchée.
 - Les deux vues d'organigramme sont en `security_invoker` ; la validation client vérifie permission et périmètre ; aucune table publique sans RLS et aucune fonction SECURITY DEFINER publique sans `search_path` fixé n'ont été relevées.
-- Version : le cahier des charges mentionne 2.3.9, mais le manifeste PWA et le CHANGELOG déclarent déjà 4.0.0. La branche conserve 4.0.0 et aligne paquet, verrou npm, code de build et README ; aucune rétrogradation n'est effectuée.
+- Version : le cahier des charges mentionne 2.3.9, mais le manifeste PWA et le CHANGELOG déclarent déjà 4.0.0. La référence active est restaurée à 2.3.9 dans le paquet, le verrou npm, le code de build et le manifeste PWA, conformément au cahier des charges.
 - **Phase 1 non clôturée** : les 472 versions Git-only, les 23 groupes de doublons et les 234 correspondances doivent encore être comparés sémantiquement ; baseline à restaurer sur une base de test ; revue des RPC mail et CI à confirmer.
 - Aucun déploiement intermédiaire déclenché. La validation CI de la branche et les contrôles de build restent requis.
 
