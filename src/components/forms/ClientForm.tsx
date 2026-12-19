@@ -45,7 +45,8 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   }, [isBeneficiaryRecord, client?.id, navigate]);
   const { user } = useAuth();
   const { can } = usePermissions();
-  const canEditClient = publicMode || can(client?.type_client === "beneficiaire_particulier" ? "clients.update_private_beneficiary" : "clients.update");
+  const isCreatingClient = !publicMode && !client?.id;
+  const canEditClient = publicMode || (isCreatingClient ? can("clients.create") : can(client?.type_client === "beneficiaire_particulier" ? "clients.update_private_beneficiary" : "clients.update"));
   const [isEditing, setIsEditing] = useState(!readOnly && canEditClient);
   const { toast } = useToast();
   const [form, setForm] = useState<any>(() => ({ ...(client || {}) }));
@@ -250,7 +251,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       toast({ variant: "destructive", title: "Accès refusé", description: "Votre compte ne dispose pas de la permission de modification de cette fiche." });
       return;
     }
-    if (!user || !client?.id) return;
+    if (!user || (isCreatingClient && !can("clients.create"))) return;
     const previousSurface = Math.max(Number(client?.superficie_ha ?? client?.total_hectares ?? originalSurface), 0);
     const surfaceChanged = !isBeneficiary && Boolean(offer) && hectares > 0 && Math.abs(hectares - previousSurface) > 0.0001;
     const contractChanged = surfaceChanged || formulaChanged;
@@ -277,25 +278,39 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
     }
     setLoading(true);
     try {
+      let targetClientId = client?.id || null;
+      if (isCreatingClient) {
+        const nom = String(form.nom || "").trim();
+        const prenoms = String(form.prenoms || "").trim();
+        const telephone = String(form.telephone || "").trim();
+        if (!nom || !prenoms || !telephone || !form.region_id || !form.district_id) throw new Error("Nom, prénom, téléphone, district et région sont obligatoires pour créer le dossier.");
+        const initialPayload = {};
+        for (const key of CLIENT_COLUMNS) if (key in form) initialPayload[key] = form[key];
+        Object.assign(initialPayload, { nom, prenoms, nom_complet: [nom, prenoms].join(" "), created_by: user.id, updated_by: user.id, commercial_id: form.commercial_id || null, validation_statut: "a_valider", validation_demande_at: new Date().toISOString(), has_referrer: hasReferrer, referrer_client_id: null, referrer_name_snapshot: hasReferrer ? (referrerName.trim() || null) : null, referrer_phone_snapshot: hasReferrer ? (referrerPhone.trim() || null) : null, referrer_identifier_snapshot: hasReferrer ? (referrerIdentifier.trim() || null) : null });
+        const { data: createdClient, error: createError } = await (supabase as any).from("clients").insert(initialPayload).select("id").single();
+        if (createError || !createdClient?.id) throw createError || new Error("La création du dossier client a échoué.");
+        targetClientId = createdClient.id;
+      }
+      if (!targetClientId) throw new Error("Identifiant du dossier client indisponible.");
       let photo_profil_url = form.photo_profil_url || null;
       let fichier_piece_recto_url = form.fichier_piece_recto_url || null;
       let fichier_piece_verso_url = form.fichier_piece_verso_url || null;
       let filesQueued = false;
 
       if (photoFile) {
-        const result = await uploadFile("photos-profils", photoFile, `${user.id}/clients/${client.id}`, undefined, { table: "clients", record_id: client.id, column: "photo_profil_url", field: "photo_profil" });
+        const result = await uploadFile("photos-profils", photoFile, `${user.id}/clients/${targetClientId}`, undefined, { table: "clients", record_id: client.id, column: "photo_profil_url", field: "photo_profil" });
         if (!result?.path) throw new Error("La photo de profil n’a pas été enregistrée. Réessayez.");
         photo_profil_url = result.path;
         filesQueued ||= result.queued;
       }
       if (pieceRectoFile) {
-        const result = await uploadFile("pieces-identite", pieceRectoFile, `${user.id}/clients/${client.id}`, undefined, { table: "clients", record_id: client.id, column: "fichier_piece_recto_url", field: "piece_recto" });
+        const result = await uploadFile("pieces-identite", pieceRectoFile, `${user.id}/clients/${targetClientId}`, undefined, { table: "clients", record_id: client.id, column: "fichier_piece_recto_url", field: "piece_recto" });
         if (!result?.path) throw new Error("Le recto de la pièce d’identité n’a pas été enregistré. Réessayez.");
         fichier_piece_recto_url = result.path;
         filesQueued ||= result.queued;
       }
       if (pieceVersoFile) {
-        const result = await uploadFile("pieces-identite", pieceVersoFile, `${user.id}/clients/${client.id}`, undefined, { table: "clients", record_id: client.id, column: "fichier_piece_verso_url", field: "piece_verso" });
+        const result = await uploadFile("pieces-identite", pieceVersoFile, `${user.id}/clients/${targetClientId}`, undefined, { table: "clients", record_id: client.id, column: "fichier_piece_verso_url", field: "piece_verso" });
         if (!result?.path) throw new Error("Le verso de la pièce d’identité n’a pas été enregistré. Réessayez.");
         fichier_piece_verso_url = result.path;
         filesQueued ||= result.queued;
@@ -303,14 +318,14 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
 
       if (contractFile) {
         const contractId = contractDocument?.id || crypto.randomUUID();
-        const contractUpload = await uploadFile("documents", contractFile, `${user.id}/clients/${client.id}/contrats`, undefined, {
+        const contractUpload = await uploadFile("documents", contractFile, `${user.id}/clients/${targetClientId}/contrats`, undefined, {
           table: "documents_acquisition", record_id: contractId, column: "fichier_url", field: "fiche_contrat",
         });
         if (!contractUpload?.path) throw new Error("Le contrat n’a pas été enregistré. Réessayez.");
         filesQueued ||= contractUpload.queued;
         const { data: savedContract, error: contractSaveError, offline: contractOffline } = await offlineUpsert("documents_acquisition", {
           id: contractId,
-          client_id: client.id,
+          client_id: targetClientId,
           type_document: "fiche_contrat",
           code_document: "fiche_contrat",
           categorie: "souscription",
@@ -381,7 +396,16 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         clientPayload.validation_at = null;
       }
 
-      const { error, offline: clientOffline } = await offlineUpdate("clients", client.id, clientPayload);
+      let error = null;
+      let clientOffline = false;
+      if (isCreatingClient) {
+        const result = await (supabase as any).from("clients").update(clientPayload).eq("id", targetClientId);
+        error = result.error;
+      } else {
+        const result = await offlineUpdate("clients", targetClientId, clientPayload);
+        error = result.error;
+        clientOffline = result.offline;
+      }
       if (error) throw error;
       filesQueued ||= clientOffline;
 
@@ -580,7 +604,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       </fieldset>
       <div className="flex justify-end gap-3 sticky bottom-0 bg-background py-2 border-t">
         <Button type="button" variant="secondary" onClick={() => { if (readOnly) { setForm({ ...(client || {}) }); setIsEditing(false); setPhotoFile(null); setPieceRectoFile(null); setPieceVersoFile(null); } else onCancel(); }}>{isEditing ? "Annuler" : "Retour"}</Button>
-        {(publicMode || (isEditing && canEditClient)) && <Button type="button" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Transmission..." : publicMode ? "Soumettre ma demande" : "Enregistrer les modifications"}</Button>}
+        {(publicMode || (isEditing && canEditClient)) && <Button type="button" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Enregistrement..." : publicMode ? "Soumettre ma demande" : isCreatingClient ? "Créer le client" : "Enregistrer les modifications"}</Button>}
       </div>
       <Dialog open={!!overpayment} onOpenChange={() => undefined}>
         <DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>
