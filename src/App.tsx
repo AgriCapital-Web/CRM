@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useParams } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { AppErrorBoundary } from "@/components/common/AppErrorBoundary";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
@@ -81,6 +81,8 @@ const AgriCapitalIntelligence = lazyPage(() => import("./pages/AgriCapitalIntell
 const ExternalMeetingGuest = lazyPage(() => import("./pages/ExternalMeetingGuest"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
 
+const ClientPathRouter = () => { const { id = "" } = useParams(); if (/^\d{8,15}$/.test(id)) return <PublicClient />; return <ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><ClientDetail /></ProtectedRoute>; };
+
 const IS_CARD_VERIFICATION_HOST = typeof window !== "undefined" && window.location.hostname.toLowerCase() === "verify.agricapital.ci";
 
 const LegacyVerificationRedirect = () => {
@@ -147,7 +149,7 @@ const DomainRouter = () => {
       <Route path="/synchronisation" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_DASHBOARD}><SyncQueue /></ProtectedRoute>} />
       <Route path="/clients" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><Clients /></ProtectedRoute>} />
       <Route path="/clients/new" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_ACQUISITION}><NouvelleAcquisition /></ProtectedRoute>} />
-      <Route path="/client/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><ClientDetail /></ProtectedRoute>} />
+      <Route path="/client/:id" element={<ClientPathRouter />} />
       <Route path="/client/:id/historique" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><HistoriqueComplet /></ProtectedRoute>} />
       <Route path="/plantations" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PLANTATIONS}><Plantations /></ProtectedRoute>} />
       <Route path="/plantations/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PLANTATIONS}><PlantationDetail /></ProtectedRoute>} />
