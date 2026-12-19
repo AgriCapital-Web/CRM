@@ -205,6 +205,28 @@ serve(async (req) => {
       }
     }
 
+    step = "copy_identity_documents";
+    const copyIdentityDocument = async (sourcePath: string | null, side: string) => {
+      if (!sourcePath) return null;
+      const { data: file, error: downloadError } = await admin.storage.from("account-request-photos").download(sourcePath);
+      if (downloadError || !file) throw new Error(`Téléchargement de la pièce ${side} impossible: ${downloadError?.message || "fichier absent"}`);
+      const ext = sourcePath.split(".").pop()?.toLowerCase() || "jpg";
+      const destination = `profiles/${userId}/account-requests/${request_id}-${side}.${ext}`;
+      const { error: uploadError } = await admin.storage.from("pieces-identite").upload(destination, file, {
+        contentType: file.type || "image/jpeg", upsert: true, cacheControl: "3600",
+      });
+      if (uploadError) throw new Error(`Archivage sécurisé de la pièce ${side} impossible: ${uploadError.message}`);
+      return destination;
+    };
+    let approvedIdentityFront: string | null = null;
+    let approvedIdentityBack: string | null = null;
+    try {
+      approvedIdentityFront = await copyIdentityDocument(reqRow.piece_identite_recto_url ?? null, "recto");
+      approvedIdentityBack = await copyIdentityDocument(reqRow.piece_identite_verso_url ?? null, "verso");
+    } catch (copyError) {
+      return json({ error: (copyError as Error).message, step, logs }, 400);
+    }
+
     step = "upsert_profile";
     const profilePayload = {
       user_id: userId,
@@ -220,6 +242,15 @@ serve(async (req) => {
       poste: reqRow.poste_souhaite || finalRole,
       departement: reqRow.departement ?? null,
       photo_url: reqRow.photo_url ?? null,
+      type_piece_identite: reqRow.type_piece_identite ?? null,
+      numero_piece_identite: reqRow.numero_piece_identite ?? null,
+      date_delivrance_piece_identite: reqRow.date_delivrance_piece ?? null,
+      date_naissance: reqRow.date_naissance ?? null,
+      lieu_naissance: reqRow.lieu_naissance ?? null,
+      piece_identite_recto_url: approvedIdentityFront,
+      piece_identite_verso_url: approvedIdentityBack,
+      ocr_identity_data: reqRow.ocr_identity_data ?? {},
+      recruteur_user_id: reqRow.recruteur_user_id ?? null,
       district_id: reqRow.district_id,
       region_id: reqRow.region_id,
       actif: false,
@@ -242,6 +273,19 @@ serve(async (req) => {
       const { error: profileInsertError } = await admin.from("profiles").insert({ id: userId, ...profilePayload });
       if (profileInsertError) return json({ error: `Profil: ${profileInsertError.message}`, step, logs }, 400);
     }
+    const { error: identitySyncError } = await admin.from("profiles").update({
+      type_piece_identite: reqRow.type_piece_identite ?? null,
+      numero_piece_identite: reqRow.numero_piece_identite ?? null,
+      date_delivrance_piece_identite: reqRow.date_delivrance_piece ?? null,
+      date_naissance: reqRow.date_naissance ?? null,
+      lieu_naissance: reqRow.lieu_naissance ?? null,
+      piece_identite_recto_url: approvedIdentityFront,
+      piece_identite_verso_url: approvedIdentityBack,
+      ocr_identity_data: reqRow.ocr_identity_data ?? {},
+      recruteur_user_id: reqRow.recruteur_user_id ?? null,
+    }).eq("user_id", userId);
+    if (identitySyncError) return json({ error: `Synchronisation des pièces d'identité: ${identitySyncError.message}`, step: "sync_identity", logs }, 400);
+
     step = "assign_role";
     const { error: roleErr } = await admin.rpc("admin_set_user_roles_with_primary_authorized", {
       p_user_id: userId,

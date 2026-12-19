@@ -23,8 +23,16 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
-    const auth = await admin.auth.getUser(token);
-    if (!auth.data.user) return response({ error: "Non authentifié." }, 401);
+    const auth = token ? await admin.auth.getUser(token) : { data: { user: null } };
+    if (!auth.data.user) {
+      const clientIp = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown").slice(0, 120);
+      const windowStart = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const { count } = await admin.from("rate_limits").select("*", { count: "exact", head: true })
+        .eq("identifier", clientIp).eq("action", "public_identity_ocr").gt("first_attempt_at", windowStart);
+      if ((count || 0) >= 6) return response({ error: "Trop d'analyses de pièces. Réessayez plus tard." }, 429);
+      const { error: rateError } = await admin.from("rate_limits").insert({ identifier: clientIp, action: "public_identity_ocr" });
+      if (rateError) return response({ error: "Service d'analyse momentanément indisponible." }, 503);
+    }
 
     const parsed = Schema.safeParse(await req.json());
     if (!parsed.success) return response({ error: "Image invalide." }, 400);
@@ -65,7 +73,7 @@ Type annoncé par le formulaire : ${parsed.data.documentType || "non précisé"}
       type_piece: clean(result.type_piece, 40).toLowerCase(),
       nom: clean(result.nom).toLocaleUpperCase("fr-FR"),
       prenoms: clean(result.prenoms).toLocaleUpperCase("fr-FR"),
-      date_naissance: /^\\d{4}-\\d{2}-\\d{2}$/.test(clean(result.date_naissance, 10)) ? clean(result.date_naissance, 10) : "",
+      date_naissance: /^\d{4}-\d{2}-\d{2}$/.test(clean(result.date_naissance, 10)) ? clean(result.date_naissance, 10) : "",
       lieu_naissance: clean(result.lieu_naissance),
       numero_piece: clean(result.numero_piece, 120),
       confiance: Number.isFinite(confidence) ? Math.max(0, Math.min(1, confidence)) : 0,

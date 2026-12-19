@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 const BUCKET = "account-request-photos";
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
 const attempts = new Map<string, { count: number; resetAt: number }>();
 
@@ -69,8 +69,14 @@ serve(async (req) => {
     const body = await req.json();
     if (!body || typeof body !== "object") return json({ error: "Requête invalide" }, 400);
 
-    // This endpoint is intentionally upload-only. There is no public delete path.
-    if (body?.mode === "delete") return json({ error: "Suppression non disponible depuis le point d'entrée public" }, 403);
+    if (body?.mode === "delete") {
+      const target = String(body?.path || "");
+      if (!/^pending\/(profile|identity_front|identity_back)\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(target)) return json({ error: "Chemin de suppression invalide" }, 400);
+      const admin = createClient(Deno.env.get("SUPABASE_URL") || "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", { auth: { autoRefreshToken: false, persistSession: false } });
+      const { error: deleteError } = await admin.storage.from(BUCKET).remove([target]);
+      if (deleteError) return json({ error: "Suppression impossible" }, 400);
+      return json({ success: true, deleted: true });
+    }
 
     const mime = String(body?.mime || "").toLowerCase();
     if (!ALLOWED.has(mime)) return json({ error: "Format photo non pris en charge" }, 415);
@@ -98,7 +104,8 @@ serve(async (req) => {
     await admin.from("rate_limits").insert({ identifier: clientIp, action: "account_request_photo" });
 
     const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
-    const path = "pending/" + crypto.randomUUID() + "." + ext;
+    const kind = ["profile", "identity_front", "identity_back"].includes(String(body?.kind || "profile")) ? String(body?.kind || "profile") : "profile";
+    const path = "pending/" + kind + "/" + crypto.randomUUID() + "." + ext;
 
     const { error } = await admin.storage.from(BUCKET).upload(path, bytes, {
       contentType: mime,
@@ -112,7 +119,7 @@ serve(async (req) => {
     const { error: auditError } = await admin.from("admin_audit_logs").insert({
       acteur_user_id: null,
       acteur_libelle: "Visiteur",
-      action: "photo_demande_compte_deposee",
+      action: kind === "profile" ? "photo_demande_compte_deposee" : "piece_identite_demande_compte_deposee",
       entite: "account_request_photo",
       entite_id: null,
       nouvelle_valeur: { bucket: BUCKET, path, mime, bytes: bytes.byteLength },
@@ -121,7 +128,7 @@ serve(async (req) => {
     });
     if (auditError) console.warn("audit photo demande compte non enregistré", auditError.message);
 
-    return json({ success: true, bucket: BUCKET, path });
+    return json({ success: true, bucket: BUCKET, path, kind });
   } catch (error) {
     console.error("upload-account-request-photo", error);
     return json({ error: error instanceof Error ? error.message : "Upload impossible" }, 400);

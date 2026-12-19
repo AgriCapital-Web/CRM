@@ -23,7 +23,7 @@ import GeographieCascade from "@/components/common/GeographieCascade";
 import CommercialCombobox from "@/components/common/CommercialCombobox";
 import { useSystemReferences } from "@/hooks/useSystemReferences";
 
-interface ClientFormProps { client?: any; onSuccess: () => void; onCancel: () => void; readOnly?: boolean; lockCommercialAssignment?: boolean; publicMode?: boolean; initialCommercialPhone?: string; }
+interface ClientFormProps { client?: any; onSuccess: () => void; onCancel: () => void; createMode?: boolean; readOnly?: boolean; lockCommercialAssignment?: boolean; publicMode?: boolean; initialCommercialPhone?: string; }
 
 import { contractOverpayment, recalculateContract } from "@/lib/clientContract";
 const upperName=(value:string)=>value.toLocaleUpperCase("fr-FR");
@@ -34,10 +34,10 @@ const CLIENT_COLUMNS = new Set([
   "district_id","region_id","departement_id","sous_prefecture_id","village_id","commercial_id","type_compte","banque_operateur",
   "numero_compte","nom_titulaire_compte","photo_profil_url","fichier_piece_url","fichier_piece_recto_url",
   "fichier_piece_verso_url","localite","nationalite","type_client","telephone_indicatif","telephone_local",
-  "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","updated_by"
+  "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","has_referrer","referrer_client_id","referrer_name_snapshot","referrer_phone_snapshot","referrer_identifier_snapshot","updated_by"
 ]);
 
-const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommercialAssignment = false, publicMode = false, initialCommercialPhone = "" }: ClientFormProps) => {
+const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly = false, lockCommercialAssignment = false, publicMode = false, initialCommercialPhone = "" }: ClientFormProps) => {
   const navigate = useNavigate();
   const isBeneficiaryRecord = String(client?.id_unique || "").startsWith("AC_B");
   useEffect(() => {
@@ -45,13 +45,15 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   }, [isBeneficiaryRecord, client?.id, navigate]);
   const { user } = useAuth();
   const { can } = usePermissions();
-  const canEditClient = publicMode || can(client?.type_client === "beneficiaire_particulier" ? "clients.update_private_beneficiary" : "clients.update");
-  const [isEditing, setIsEditing] = useState(!readOnly && canEditClient);
+  const canEditClient = publicMode || (createMode ? can("clients.create") : can(client?.type_client === "beneficiaire_particulier" ? "clients.update_private_beneficiary" : "clients.update"));
+  const [isEditing, setIsEditing] = useState(createMode || (!readOnly && canEditClient));
   const { toast } = useToast();
   const [form, setForm] = useState<any>(() => ({ ...(client || {}) }));
   const [loading, setLoading] = useState(false);
   const [commercialPhone, setCommercialPhone] = useState(initialCommercialPhone.replace(/[^0-9]/g, ""));
-  const [hasReferrer, setHasReferrer] = useState(false);
+  const [hasReferrer, setHasReferrer] = useState(Boolean(client?.has_referrer));
+  const [referrerClientId, setReferrerClientId] = useState<string | null>(client?.referrer_client_id || null);
+  const [referrerMatches, setReferrerMatches] = useState<any[]>([]);
   const [referrerName, setReferrerName] = useState("");
   const [referrerPhone, setReferrerPhone] = useState("");
   const [referrerIdentifier, setReferrerIdentifier] = useState("");
@@ -75,12 +77,54 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
 
   const setField = (key: string, value: any) => setForm((x: any) => ({ ...x, [key]: value }));
 
+  const selectReferrer = (match: any) => {
+    setReferrerClientId(match.id);
+    setReferrerName(match.nom_complet || "");
+    setReferrerPhone(match.telephone || "");
+    setReferrerIdentifier(match.id_unique || match.numero_contrat || "");
+    setReferrerMatches([]);
+  };
+
+  const searchReferrers = async () => {
+    if (!hasReferrer) return;
+    const identifier = referrerIdentifier.trim();
+    const phone = referrerPhone.replace(/[^0-9]/g, "");
+    const name = referrerName.trim();
+    const requests: Promise<any>[] = [];
+    if (identifier) {
+      const safeIdentifier = identifier.replace(/[,().]/g, "");
+      requests.push((supabase as any).from("clients").select("id,id_unique,nom_complet,telephone,numero_contrat")
+        .or(`id_unique.eq.${safeIdentifier},numero_contrat.eq.${safeIdentifier}`).limit(8));
+    }
+    if (phone.length >= 6) requests.push((supabase as any).from("clients").select("id,id_unique,nom_complet,telephone,numero_contrat")
+      .ilike("telephone", `%${phone.slice(-8)}%`).limit(8));
+    if (name.length >= 3) requests.push((supabase as any).from("clients").select("id,id_unique,nom_complet,telephone,numero_contrat")
+      .ilike("nom_complet", `%${name}%`).limit(8));
+    if (!requests.length) { setReferrerMatches([]); return; }
+    const results = await Promise.all(requests);
+    const unique = new Map<string, any>();
+    for (const result of results) {
+      if (result.error) throw result.error;
+      for (const row of result.data || []) unique.set(row.id, row);
+    }
+    const matches = [...unique.values()];
+    setReferrerMatches(matches);
+    if (matches.length === 1) selectReferrer(matches[0]);
+    else setReferrerClientId(null);
+  };
+
   // Reuse du composant d'édition entre deux clients : ne jamais conserver les
   // valeurs ou les médias du client précédent lorsque l'identifiant change.
   useEffect(() => {
     setForm({ ...(client || {}) });
     if (publicMode && initialCommercialPhone) setCommercialPhone(initialCommercialPhone.replace(/[^0-9]/g, ""));
-    setIsEditing(publicMode || (!readOnly && canEditClient));
+    setIsEditing(publicMode || createMode || (!readOnly && canEditClient));
+    setHasReferrer(Boolean(client?.has_referrer));
+    setReferrerClientId(client?.referrer_client_id || null);
+    setReferrerName(client?.referrer_name_snapshot || "");
+    setReferrerPhone(client?.referrer_phone_snapshot || "");
+    setReferrerIdentifier(client?.referrer_identifier_snapshot || "");
+    setReferrerMatches([]);
     setPhotoFile(null);
     setPieceRectoFile(null);
     setPieceVersoFile(null);
@@ -93,7 +137,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
     setContractFile(null);
     setContractPreview("");
     setStoredContractPreview("");
-    setContractDocument(null);  }, [client?.id, readOnly, canEditClient, publicMode, initialCommercialPhone]);
+    setContractDocument(null);  }, [client?.id, readOnly, canEditClient, publicMode, createMode, initialCommercialPhone]);
 
   useEffect(() => {
     let active = true;
@@ -242,6 +286,87 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       return;
     }
 
+    if (createMode) {
+      if (!canEditClient || !user) {
+        toast({ variant: "destructive", title: "Accès refusé", description: "Votre compte ne dispose pas de la permission de création de clients." });
+        return;
+      }
+      if (!String(form.nom || "").trim() || !String(form.prenoms || "").trim() || !String(form.telephone || "").trim()) {
+        toast({ variant: "destructive", title: "Informations incomplètes", description: "Le nom, le prénom et le téléphone sont obligatoires." });
+        return;
+      }
+      setLoading(true);
+      try {
+        const newClientId = crypto.randomUUID();
+        const payload: Record<string, any> = {};
+        for (const key of CLIENT_COLUMNS) if (key in form && key !== "updated_by") payload[key] = form[key];
+        Object.assign(payload, {
+          id: newClientId,
+          nom: String(form.nom).trim().toLocaleUpperCase("fr-FR"),
+          prenoms: String(form.prenoms).trim(),
+          nom_complet: [String(form.nom).trim(), String(form.prenoms).trim()].filter(Boolean).join(" "),
+          telephone: String(form.telephone).trim(),
+          commercial_id: form.commercial_id || null,
+          created_by: user.id,
+          updated_by: user.id,
+          validation_statut: "a_valider",
+          validation_demande_at: new Date().toISOString(),
+          has_referrer: hasReferrer,
+          referrer_client_id: hasReferrer ? referrerClientId : null,
+          referrer_name_snapshot: hasReferrer ? (referrerName.trim() || null) : null,
+          referrer_phone_snapshot: hasReferrer ? (referrerPhone.trim() || null) : null,
+          referrer_identifier_snapshot: hasReferrer ? (referrerIdentifier.trim() || null) : null,
+          whatsapp: form.telephone_principal_whatsapp ? form.telephone : form.telephone_secondaire_whatsapp ? (form.telephone_secondaire || null) : null,
+        });
+        const { data: created, error: createError } = await (supabase as any).from("clients").insert(payload).select("id,id_unique").single();
+        if (createError) throw createError;
+
+        const uploaded: Record<string, string> = {};
+        const uploadErrors: string[] = [];
+        const uploadOne = async (bucket: string, file: File | null, field: string, column: string) => {
+          if (!file) return;
+          try {
+            const result = await uploadFile(bucket, file, `${user.id}/clients/${newClientId}`, undefined, { table: "clients", record_id: newClientId, column, field });
+            if (!result?.path) throw new Error("Upload non confirmé");
+            uploaded[column] = result.path;
+          } catch { uploadErrors.push(field); }
+        };
+        await Promise.all([
+          uploadOne("photos-profils", photoFile, "photo_profil", "photo_profil_url"),
+          uploadOne("pieces-identite", pieceRectoFile, "piece_recto", "fichier_piece_recto_url"),
+          uploadOne("pieces-identite", pieceVersoFile, "piece_verso", "fichier_piece_verso_url"),
+        ]);
+        if (Object.keys(uploaded).length) {
+          const { error: mediaError } = await (supabase as any).from("clients").update({ ...uploaded, updated_by: user.id }).eq("id", newClientId);
+          if (mediaError) uploadErrors.push("rattachement des pièces");
+        }
+        if (contractFile) {
+          try {
+            const contractId = crypto.randomUUID();
+            const upload = await uploadFile("documents", contractFile, `${user.id}/clients/${newClientId}/contrats`, undefined, { table: "documents_acquisition", record_id: contractId, column: "fichier_url", field: "fiche_contrat" });
+            if (!upload?.path) throw new Error("Upload non confirmé");
+            const { error: docError } = await (supabase as any).from("documents_acquisition").insert({
+              id: contractId, client_id: newClientId, type_document: "fiche_contrat", code_document: "fiche_contrat",
+              categorie: "souscription", obligatoire: false, source_contractuelle: "fiche_contrat", fichier_url: upload.path,
+              statut: "en_attente", uploaded_by: user.id, metadata: { libelle: "Contrat", source_formulaire: "client", storage_bucket: "documents" },
+            });
+            if (docError) uploadErrors.push("contrat");
+          } catch { uploadErrors.push("contrat"); }
+        }
+        toast({
+          title: uploadErrors.length ? "Client créé — pièces à compléter" : "Client créé",
+          description: uploadErrors.length ? `La fiche ${created?.id_unique || ""} est enregistrée, mais certaines pièces n'ont pas pu être rattachées : ${uploadErrors.join(", ")}.` : `La fiche ${created?.id_unique || ""} est enregistrée et transmise à la validation.`,
+          variant: uploadErrors.length ? "destructive" : "default",
+        });
+        onSuccess();
+      } catch (error: any) {
+        toast({ variant: "destructive", title: "Création impossible", description: getSafeErrorMessage(error) });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     if (!canEditClient) {
       toast({ variant: "destructive", title: "Accès refusé", description: "Votre compte ne dispose pas de la permission de modification de cette fiche." });
       return;
@@ -364,6 +489,11 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         };
       }
       clientPayload.whatsapp = form.telephone_principal_whatsapp ? form.telephone : form.telephone_secondaire_whatsapp ? (form.telephone_secondaire || null) : null;
+      clientPayload.has_referrer = hasReferrer;
+      clientPayload.referrer_client_id = hasReferrer ? referrerClientId : null;
+      clientPayload.referrer_name_snapshot = hasReferrer ? (referrerName.trim() || null) : null;
+      clientPayload.referrer_phone_snapshot = hasReferrer ? (referrerPhone.trim() || null) : null;
+      clientPayload.referrer_identifier_snapshot = hasReferrer ? (referrerIdentifier.trim() || null) : null;
       clientPayload.updated_by = user.id;
       if (client?.validation_statut === "modification_demandee") {
         clientPayload.validation_statut = "a_valider";
@@ -494,10 +624,12 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden"><CardHeader className="px-4 py-2"><CardTitle className="text-sm">Client référent</CardTitle></CardHeader><CardContent className="space-y-3 px-4 pb-3 pt-0">
+      {!publicMode && (<Card className="overflow-hidden"><CardHeader className="px-4 py-2"><CardTitle className="text-sm">Client référent</CardTitle></CardHeader><CardContent className="space-y-3 px-4 pb-3 pt-0">
 <label className="flex items-center gap-2 text-sm"><Checkbox checked={hasReferrer} onCheckedChange={v=>setHasReferrer(v===true)}/> Client recommandé par un client AgriCapital</label>
-{hasReferrer && <div className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><Label className="text-xs">Nom du référent</Label><Input value={referrerName} onChange={e=>setReferrerName(e.target.value)}/></div><div><Label className="text-xs">Téléphone</Label><Input value={referrerPhone} onChange={e=>setReferrerPhone(e.target.value)}/></div><div><Label className="text-xs">Identifiant / N° contrat</Label><Input value={referrerIdentifier} onChange={e=>setReferrerIdentifier(e.target.value)}/></div></div>}
-</CardContent></Card><Card className="overflow-hidden">
+{hasReferrer && <div className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><Label className="text-xs">Nom du référent</Label><Input value={referrerName} onChange={e=>{setReferrerName(e.target.value);setReferrerClientId(null);}} onBlur={() => void searchReferrers().catch(error => toast({variant:"destructive",title:"Recherche impossible",description:getSafeErrorMessage(error)}))}/></div><div><Label className="text-xs">Téléphone</Label><Input value={referrerPhone} onChange={e=>{setReferrerPhone(e.target.value);setReferrerClientId(null);}} onBlur={() => void searchReferrers().catch(error => toast({variant:"destructive",title:"Recherche impossible",description:getSafeErrorMessage(error)}))}/></div><div><Label className="text-xs">Identifiant / N° contrat</Label><Input value={referrerIdentifier} onChange={e=>{setReferrerIdentifier(e.target.value);setReferrerClientId(null);}} onBlur={() => void searchReferrers().catch(error => toast({variant:"destructive",title:"Recherche impossible",description:getSafeErrorMessage(error)}))}/></div></div>}
+
+{referrerMatches.length > 1 && <div className="rounded-md border p-2 space-y-1">{referrerMatches.map((match:any)=><button type="button" key={match.id} className="block w-full rounded px-2 py-1 text-left text-sm hover:bg-muted" onMouseDown={event=>event.preventDefault()} onClick={()=>selectReferrer(match)}>{match.nom_complet || "Client"} · {match.telephone || "—"} · {match.id_unique || match.numero_contrat || "—"}</button>)}</div>}
+</CardContent></Card>)}{!createMode && (<Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Offre et parcours</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
           <div className="grid md:grid-cols-3 gap-2">
@@ -542,10 +674,10 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>)}
 
       <Card className="overflow-hidden">
-        {publicMode && <Card className="overflow-hidden"><CardHeader className="px-4 py-2"><CardTitle className="text-sm">Recommandation</CardTitle></CardHeader><CardContent className="space-y-2 px-4 pb-3 pt-0"><div className="flex items-center gap-2"><Checkbox id="client-referrer" checked={hasReferrer} onCheckedChange={(value)=>setHasReferrer(value===true)}/><Label htmlFor="client-referrer" className="text-sm">Un client AgriCapital vous a recommandé</Label></div>{hasReferrer && <div className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><Label className="text-xs">Nom du client référent</Label><Input value={referrerName} onChange={e=>setReferrerName(e.target.value)} placeholder="Nom et prénoms"/></div><div><Label className="text-xs">Téléphone</Label><Input value={referrerPhone} onChange={e=>setReferrerPhone(e.target.value)} placeholder="Numéro du client"/></div><div><Label className="text-xs">Identifiant client / contrat</Label><Input value={referrerIdentifier} onChange={e=>setReferrerIdentifier(e.target.value)} placeholder="Identifiant connu"/></div></div>}<p className="text-xs text-muted-foreground">Le rapprochement avec un dossier client existant sera vérifié avant toute attribution d’avantage.</p></CardContent></Card>}
+        {publicMode && <Card className="overflow-hidden"><CardHeader className="px-4 py-2"><CardTitle className="text-sm">Recommandation</CardTitle></CardHeader><CardContent className="space-y-2 px-4 pb-3 pt-0"><div className="flex items-center gap-2"><Checkbox id="client-referrer" checked={hasReferrer} onCheckedChange={(value)=>setHasReferrer(value===true)}/><Label htmlFor="client-referrer" className="text-sm">Un client AgriCapital vous a recommandé</Label></div>{hasReferrer && <div className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><Label className="text-xs">Nom du client référent</Label><Input value={referrerName} onChange={e=>{setReferrerName(e.target.value);setReferrerClientId(null);}} placeholder="Nom et prénoms"/></div><div><Label className="text-xs">Téléphone</Label><Input value={referrerPhone} onChange={e=>{setReferrerPhone(e.target.value);setReferrerClientId(null);}} placeholder="Numéro du client"/></div><div><Label className="text-xs">Identifiant client / contrat</Label><Input value={referrerIdentifier} onChange={e=>{setReferrerIdentifier(e.target.value);setReferrerClientId(null);}} placeholder="Identifiant connu"/></div></div>}<p className="text-xs text-muted-foreground">Le rapprochement avec un dossier client existant sera vérifié avant toute attribution d’avantage.</p></CardContent></Card>}
       <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité, photos du client et contrat</CardTitle></CardHeader>
         <CardContent className="grid min-w-0 grid-cols-1 gap-2 px-3 pb-3 pt-0 sm:grid-cols-4 sm:gap-3">
           <div className="min-w-0"><Label className="text-xs">Recto</Label>{fileUpload("Recto","piece_recto",pieceRectoFile,form.fichier_piece_recto_url,pieceRectoPreview,setPieceRectoFile,setPieceRectoPreview,true)}</div>
@@ -571,7 +703,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       </fieldset>
       <div className="flex justify-end gap-3 sticky bottom-0 bg-background py-2 border-t">
         <Button type="button" variant="secondary" onClick={() => { if (readOnly) { setForm({ ...(client || {}) }); setIsEditing(false); setPhotoFile(null); setPieceRectoFile(null); setPieceVersoFile(null); } else onCancel(); }}>{isEditing ? "Annuler" : "Retour"}</Button>
-        {(publicMode || (isEditing && canEditClient)) && <Button type="button" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Transmission..." : publicMode ? "Soumettre ma demande" : "Enregistrer les modifications"}</Button>}
+        {(publicMode || (isEditing && canEditClient)) && <Button type="button" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Enregistrement..." : publicMode ? "Soumettre ma demande" : createMode ? "Créer le client" : "Enregistrer les modifications"}</Button>}
       </div>
       <Dialog open={!!overpayment} onOpenChange={() => undefined}>
         <DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>

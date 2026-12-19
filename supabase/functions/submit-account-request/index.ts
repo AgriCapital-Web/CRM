@@ -27,7 +27,7 @@ serve(async (req) => {
       username, email, nom_complet, nom, prenoms, genre, telephone, telephone_indicatif, telephone_local, role_souhaite,
       poste_souhaite, district_id: requestedDistrictId, region_id: requestedRegionId,
       departement_geo_id: requestedDepartementGeoId, sous_prefecture_id: requestedSousPrefectureId,
-      departement, justification, photo_url,
+      departement, justification, photo_url, type_piece_identite, numero_piece_identite, date_delivrance_piece, date_naissance, lieu_naissance, piece_identite_recto_url, piece_identite_verso_url, ocr_identity_data, recruteur_user_id,
     } = body ?? {};
     step = "validate_body";
     const cleanNomComplet = String(nom_complet || [nom, prenoms].filter(Boolean).join(" ")).trim();
@@ -44,6 +44,25 @@ serve(async (req) => {
     }
     if (!String(username).trim()) {
       return json({ error: "Veuillez saisir un nom d'utilisateur.", step: "validate_username" }, 400);
+    }
+
+    if (!photo_url || !piece_identite_recto_url || !piece_identite_verso_url || !type_piece_identite || !recruteur_user_id) {
+      return json({ error: "Photo de profil, type de pièce, recto, verso et recruteur sont obligatoires.", step: "validate_identity" }, 400);
+    }
+    const identityType = String(type_piece_identite).trim().toLowerCase();
+    if (!["cni", "passeport", "attestation", "carte_consulaire", "autre"].includes(identityType)) {
+      return json({ error: "Type de pièce d'identité non reconnu.", step: "validate_identity" }, 400);
+    }
+    const expectedPaths = [
+      { path: String(photo_url), prefix: "pending/profile/" },
+      { path: String(piece_identite_recto_url), prefix: "pending/identity_front/" },
+      { path: String(piece_identite_verso_url), prefix: "pending/identity_back/" },
+    ];
+    for (const item of expectedPaths) {
+      if (!item.path.startsWith(item.prefix)) return json({ error: "Une pièce jointe ne provient pas du circuit de dépôt autorisé.", step: "validate_identity" }, 400);
+      const segments = item.path.split("/");
+      const { data: objects, error: objectError } = await admin.storage.from("account-request-photos").list(segments.slice(0, 2).join("/"), { search: segments[2], limit: 1 });
+      if (objectError || !(objects || []).some((object: any) => object.name === segments[2])) return json({ error: "Une pièce jointe est introuvable. Veuillez la déposer à nouveau.", step: "validate_identity" }, 400);
     }
     step = "validate_role";
     const roleCode = String(role_souhaite) === "responsable_zone" ? "responsable_district" : String(role_souhaite);
@@ -98,6 +117,18 @@ serve(async (req) => {
           district_id = parentRegion?.district_id || null;
         }
       }
+    }
+
+    step = "validate_recruiter";
+    const { data: eligibleRecruiters, error: recruiterError } = await admin.rpc("list_public_recruiters", {
+      p_district_id: district_id,
+      p_region_id: region_id,
+      p_departement_id: departement_geo_id,
+      p_sous_prefecture_id: sous_prefecture_id,
+    });
+    if (recruiterError) return json({ error: "Impossible de vérifier le recruteur sélectionné.", step }, 500);
+    if (!(eligibleRecruiters || []).some((item: any) => item.user_id === recruteur_user_id)) {
+      return json({ error: "Le recruteur choisi n'est pas actif ou ne couvre pas la zone géographique de cette demande.", step }, 400);
     }
 
     step = "check_existing_account";
@@ -155,6 +186,15 @@ serve(async (req) => {
       departement: departement ?? null,
       justification: justification ?? null,
       photo_url: photo_url ?? null,
+      type_piece_identite: identityType,
+      numero_piece_identite: numero_piece_identite ?? null,
+      date_delivrance_piece: date_delivrance_piece || null,
+      date_naissance: date_naissance || null,
+      lieu_naissance: lieu_naissance ?? null,
+      piece_identite_recto_url: piece_identite_recto_url,
+      piece_identite_verso_url: piece_identite_verso_url,
+      ocr_identity_data: ocr_identity_data && typeof ocr_identity_data === "object" ? ocr_identity_data : {},
+      recruteur_user_id,
       statut: "en_attente",
     }).select("id").single();
 

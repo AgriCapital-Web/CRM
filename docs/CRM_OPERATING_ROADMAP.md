@@ -1,5 +1,30 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
+## Phase 2 — formulaires client et demande de compte (en cours, 19 décembre 2026)
+
+- Le formulaire client commun dispose d'un mode création interne dédié ; « Nouveau client » ouvre le formulaire client au lieu de détourner vers une souscription.
+- La création utilise la table canonique `clients`, l'utilisateur créateur, le statut de validation normal et les contrôles RLS/géographiques existants. Les fichiers sont rattachés après création avec retour explicite en cas de pièce non enregistrée.
+- Le référent client est réhydraté depuis la fiche, recherché dans les clients accessibles et sélectionné explicitement lorsqu'il existe plusieurs correspondances. Le formulaire public laisse le rapprochement au RPC sécurisé afin de ne pas exposer les fiches clients à `anon`.
+- Correction du contrôle du téléphone commercial public : le motif vérifie maintenant des chiffres, et non le caractère littéral `\\d`.
+- La demande de création de compte reçoit le premier lot d'implémentation : champs d'identité, recto/verso privés, OCR avec limite de débit publique, confirmation/correction manuelle, recruteur filtré par permission `utilisateurs.create` et périmètre géographique effectif.
+- Les nouveaux champs sont ajoutés par une migration additive et les données d'identité sont reprises dans `profiles` à l'approbation. Les pièces recto/verso sont copiées vers le bucket privé `pieces-identite` sous le compte utilisateur.
+- L'écran d'administration des demandes affiche le recto/verso privés et le recruteur associé ; l'approbation copie les pièces dans le bucket privé des identités et synchronise les données d'identité et de recruteur dans le profil.
+- **Non clôturé :** migration Phase 2 non appliquée en production ; tests de bout en bout, vérification OCR réelle et contrat de prestation conditionnel restent à terminer ; tests et CI à confirmer.
+- Aucune publication de production n'est autorisée à ce stade.
+
+
+## Phase 2 — harmonisation des formulaires (en cours, 19 décembre 2026)
+
+- La branche `work/phase2-client-forms-20261219` démarre l'implémentation du parcours client unifié.
+- `ClientForm` prend maintenant en charge un vrai mode création interne, distinct de la modification d'une fiche existante ; l'insertion utilise la table métier `clients`, le créateur connecté, le statut `a_valider` et les contrôles RLS/geo existants.
+- Le bouton « Nouveau client » de la page Clients ouvre ce composant commun au lieu de détourner vers le parcours de souscription `/nouvelle-acquisition`.
+- Les pièces jointes de création sont téléversées dans les buckets privés existants puis rattachées à la fiche ; les erreurs de pièces sont signalées séparément sans prétendre que le dépôt est complet.
+- Les champs de client référent sont initialisés depuis la fiche, recherchés dans les clients existants, sélectionnables sans rapprochement arbitraire et persistés lors de la création/modification.
+- Correction du motif d'expression régulière du lien commercial public dans `PublicClient.tsx` ; le formulaire public reste le même `ClientForm` et conserve le RPC canonique `submit_public_client_intake`.
+- **À poursuivre avant de valider la phase 2 :** tests réels création/consultation/modification, pièces publiques et rapprochement commercial, contrôle des demandes publiques non rapprochées dans la file normale, OCR/identité et recruteur du formulaire de création de compte, contrats de prestation conditionnels, puis build/CI.
+- Aucun déploiement de production déclenché. Aucun aperçu Vercel ne doit être conservé pour ce lot.
+
+
 # Audit et réconciliation du socle AgriCapital 360 — 19 décembre 2026
 
 - Projet confirmé : dépôt `AgriCapital-Web/CRM`, base Supabase `App` (`rfzfsmpsuempafhkqhra`), projet actif PostgreSQL 17.6.

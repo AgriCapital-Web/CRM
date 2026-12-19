@@ -71,13 +71,27 @@ const AccountRequest = () => {
   const [formData, setFormData] = useState({
     nom: "", prenoms: "", genre: "", email: "", telephone: "", telephone_indicatif: "", telephone_local: "", poste: "",
     region: "", departement: "", district: "", sous_prefecture: "", message: "",
-    username: "",
+    username: "", recruteur_user_id: "", type_piece_identite: "", numero_piece_identite: "", date_delivrance_piece: "", date_naissance: "", lieu_naissance: "",
   });
   const [photoPreview, setPhotoPreview] = useState("");
   const [photoPath, setPhotoPath] = useState("");
   const [photoUploading, setPhotoUploading] = useState(false);
+  const [identityFrontPath, setIdentityFrontPath] = useState("");
+  const [identityBackPath, setIdentityBackPath] = useState("");
+  const [identityFrontPreview, setIdentityFrontPreview] = useState("");
+  const [identityBackPreview, setIdentityBackPreview] = useState("");
+  const [identityFrontDataUrl, setIdentityFrontDataUrl] = useState("");
+  const [identityFrontUploading, setIdentityFrontUploading] = useState(false);
+  const [identityBackUploading, setIdentityBackUploading] = useState(false);
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [ocrResult, setOcrResult] = useState<any>(null);
+  const [ocrConfirmed, setOcrConfirmed] = useState(false);
+  const [recruiters, setRecruiters] = useState<any[]>([]);
+  const [recruitersLoading, setRecruitersLoading] = useState(false);
   const [errorDetail, setErrorDetail] = useState<any>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const identityFrontInputRef = useRef<HTMLInputElement>(null);
+  const identityBackInputRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -104,6 +118,34 @@ const AccountRequest = () => {
     })();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!formData.poste) {
+      setRecruiters([]);
+      setRecruitersLoading(false);
+      return () => { active = false; };
+    }
+    setRecruitersLoading(true);
+    void (async () => {
+      try {
+        const { data, error } = await (supabase as any).rpc("list_public_recruiters", {
+          p_district_id: formData.district || null,
+          p_region_id: formData.region || null,
+          p_departement_id: formData.departement || null,
+          p_sous_prefecture_id: formData.sous_prefecture || null,
+        });
+        if (error) throw error;
+        if (active) setRecruiters(data || []);
+      } catch (error) {
+        console.error("Chargement des recruteurs habilités impossible", error);
+        if (active) setRecruiters([]);
+      } finally {
+        if (active) setRecruitersLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [formData.poste, formData.district, formData.region, formData.departement, formData.sous_prefecture]);
 
   const deletePendingPhoto = async (pathToDelete: string) => {
     if (!pathToDelete) return;
@@ -137,6 +179,63 @@ const AccountRequest = () => {
     }
   };
 
+  const runIdentityOcr = async (imageDataUrl: string) => {
+    setOcrLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("analyze-id-document", {
+        body: { imageDataUrl, documentType: formData.type_piece_identite || undefined },
+      });
+      if (error || data?.error || data?.success !== true) throw new Error(data?.error || error?.message || "Analyse OCR indisponible");
+      setOcrResult(data);
+      setFormData((prev) => ({
+        ...prev,
+        nom: data.nom || prev.nom,
+        prenoms: data.prenoms || prev.prenoms,
+        type_piece_identite: data.type_piece || prev.type_piece_identite,
+        numero_piece_identite: data.numero_piece || prev.numero_piece_identite,
+        date_naissance: data.date_naissance || prev.date_naissance,
+        lieu_naissance: data.lieu_naissance || prev.lieu_naissance,
+      }));
+      setOcrConfirmed(false);
+      toast({ title: "Lecture de la pièce terminée", description: "Vérifiez et corrigez chaque information avant de confirmer." });
+    } catch (error: any) {
+      setOcrResult({ error: getSafeErrorMessage(error) });
+      setOcrConfirmed(false);
+      toast({ variant: "destructive", title: "OCR indisponible", description: "Vous pouvez renseigner les champs manuellement puis confirmer." });
+    } finally {
+      setOcrLoading(false);
+    }
+  };
+
+  const handleIdentityPhoto = async (file: File | undefined, side: "front" | "back") => {
+    if (!file) return;
+    const setBusy = side === "front" ? setIdentityFrontUploading : setIdentityBackUploading;
+    const setPath = side === "front" ? setIdentityFrontPath : setIdentityBackPath;
+    const setPreview = side === "front" ? setIdentityFrontPreview : setIdentityBackPreview;
+    const previousPath = side === "front" ? identityFrontPath : identityBackPath;
+    setBusy(true);
+    try {
+      if (previousPath) await deletePendingPhoto(previousPath);
+      const compressed = await compressPhoto(file);
+      const kind = side === "front" ? "identity_front" : "identity_back";
+      const { data, error } = await supabase.functions.invoke("upload-account-request-photo", { body: { ...compressed, kind } });
+      if (error || data?.error || !data?.path) throw new Error(data?.error || error?.message || "Dépôt impossible");
+      setPath(String(data.path));
+      setPreview(URL.createObjectURL(file));
+      if (side === "front") {
+        setIdentityFrontDataUrl(compressed.data);
+        await runIdentityOcr(compressed.data);
+      }
+      toast({ title: side === "front" ? "Recto enregistré" : "Verso enregistré", description: "La pièce a été déposée dans l'espace privé de la demande." });
+    } catch (error: any) {
+      setPath("");
+      setPreview("");
+      toast({ variant: "destructive", title: "Pièce non enregistrée", description: getSafeErrorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorDetail(null);
@@ -146,6 +245,15 @@ const AccountRequest = () => {
     }
     if (!formData.poste) {
       toast({ variant: "destructive", title: "Poste requis", description: "Sélectionnez le poste souhaité." });
+      return;
+    }
+
+    if (!photoPath || !identityFrontPath || !identityBackPath || !formData.type_piece_identite || !ocrConfirmed) {
+      toast({ variant: "destructive", title: "Dossier d'identité incomplet", description: "La photo de profil, le type de pièce, le recto, le verso et la confirmation des informations sont obligatoires." });
+      return;
+    }
+    if (!formData.recruteur_user_id) {
+      toast({ variant: "destructive", title: "Recruteur requis", description: "Sélectionnez un collaborateur habilité pour la zone de votre demande." });
       return;
     }
     setIsSubmitting(true);
@@ -178,6 +286,15 @@ const AccountRequest = () => {
           region: regionName || null,
           justification: formData.message || null,
           photo_url: photoPath,
+          type_piece_identite: formData.type_piece_identite,
+          numero_piece_identite: formData.numero_piece_identite || null,
+          date_delivrance_piece: formData.date_delivrance_piece || null,
+          date_naissance: formData.date_naissance || null,
+          lieu_naissance: formData.lieu_naissance || null,
+          piece_identite_recto_url: identityFrontPath,
+          piece_identite_verso_url: identityBackPath,
+          ocr_identity_data: ocrResult || {},
+          recruteur_user_id: formData.recruteur_user_id,
         },
       });
       const payload: any = data;
@@ -225,19 +342,19 @@ const AccountRequest = () => {
         <CardContent className="px-4 sm:px-6">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <Field label="Nom *" icon={<User />}><Input required value={formData.nom} onChange={(e) => setFormData({ ...formData, nom: e.target.value.toLocaleUpperCase("fr-FR") })} placeholder="Nom" /></Field>
-               <Field label="Prénom *" icon={<User />}><Input required value={formData.prenoms} onChange={(e) => setFormData({ ...formData, prenoms: e.target.value.toLocaleUpperCase("fr-FR") })} placeholder="Prénom" /></Field>
+              <Field label="Nom *" icon={<User />}><Input required value={formData.nom} onChange={(e) => { setFormData({ ...formData, nom: e.target.value.toLocaleUpperCase("fr-FR") }); setOcrConfirmed(false); }} placeholder="Nom" /></Field>
+               <Field label="Prénom *" icon={<User />}><Input required value={formData.prenoms} onChange={(e) => { setFormData({ ...formData, prenoms: e.target.value.toLocaleUpperCase("fr-FR") }); setOcrConfirmed(false); }} placeholder="Prénom" /></Field>
               <Field label="Genre *" icon={<User />}><Select value={formData.genre} onValueChange={(value) => setFormData((prev) => ({ ...prev, genre: value }))}><SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Sélectionner le genre" /></SelectTrigger><SelectContent><SelectItem value="F">Féminin (F)</SelectItem><SelectItem value="M">Masculin (M)</SelectItem></SelectContent></Select></Field>
               <Field label="Email *" icon={<Mail />}><Input required type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="votre@email.com" /></Field>
               <Field label="Téléphone *" icon={<Phone />}><CountryPhoneInput label="" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>setFormData(x=>({...x,telephone_indicatif:v.callingCode,telephone_local:v.localValue,telephone:v.internationalValue}))}/></Field>
-              <Field label="Poste souhaité *" icon={<Briefcase />}><Select value={formData.poste} disabled={rolesLoading || roles.length === 0} onValueChange={(value) => setFormData((prev) => ({ ...prev, poste: value, district: "", region: "", departement: "", sous_prefecture: "" }))}><SelectTrigger><SelectValue placeholder={rolesLoading ? "Chargement des postes…" : roles.length ? "Sélectionner un poste" : "Aucun poste publié pour le moment"} /></SelectTrigger><SelectContent>{roles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent></Select></Field>
+              <Field label="Poste souhaité *" icon={<Briefcase />}><Select value={formData.poste} disabled={rolesLoading || roles.length === 0} onValueChange={(value) => setFormData((prev) => ({ ...prev, poste: value, district: "", region: "", departement: "", sous_prefecture: "", recruteur_user_id: "" }))}><SelectTrigger><SelectValue placeholder={rolesLoading ? "Chargement des postes…" : roles.length ? "Sélectionner un poste" : "Aucun poste publié pour le moment"} /></SelectTrigger><SelectContent>{roles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent></Select></Field>
             </div>
 
             <div className="rounded-xl border-2 border-primary/20 bg-primary/5 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Camera className="h-5 w-5 text-primary" />
                 <div className="min-w-0">
-                  <Label className="text-sm font-semibold">Photo de profil (facultatif)</Label>
+                  <Label className="text-sm font-semibold">Photo de profil *</Label>
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[150px_1fr] sm:items-center">
@@ -250,15 +367,67 @@ const AccountRequest = () => {
                     <Camera className="mr-2 h-4 w-4" />Prendre une photo ou importer une image
                   </Button>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    {photoUploading ? <span className="inline-flex items-center gap-1 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Enregistrement...</span> : photoPath ? <span className="inline-flex items-center gap-1 text-primary"><CheckCircle2 className="h-4 w-4" />Photo enregistrée</span> : <span className="text-muted-foreground">JPG, PNG ou WebP · 10 Mo maximum avant compression</span>}
+                    {photoUploading ? <span className="inline-flex items-center gap-1 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Enregistrement...</span> : photoPath ? <span className="inline-flex items-center gap-1 text-primary"><CheckCircle2 className="h-4 w-4" />Photo enregistrée</span> : <span className="text-muted-foreground">Obligatoire · JPG, PNG ou WebP · 10 Mo maximum avant compression</span>}
                   </div>
                 </div>
               </div>
             </div>
 
+            <div className="rounded-xl border-2 border-primary/20 p-4 space-y-3">
+              <div className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary"/><Label className="text-sm font-semibold">Pièce d'identité *</Label></div>
+              <Field label="Type de pièce *">
+                <Select value={formData.type_piece_identite} onValueChange={(value) => { setFormData((prev) => ({ ...prev, type_piece_identite: value })); setOcrConfirmed(false); }}>
+                  <SelectTrigger><SelectValue placeholder="Sélectionner le type de pièce"/></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cni">Carte nationale d'identité</SelectItem>
+                    <SelectItem value="passeport">Passeport</SelectItem>
+                    <SelectItem value="attestation">Attestation d'identité</SelectItem>
+                    <SelectItem value="carte_consulaire">Carte consulaire</SelectItem>
+                    <SelectItem value="autre">Autre pièce officielle</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label className="text-xs">Recto *</Label>
+                  <input ref={identityFrontInputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => { void handleIdentityPhoto(e.target.files?.[0], "front"); e.currentTarget.value = ""; }}/>
+                  <Button type="button" variant="outline" className="w-full" onClick={() => identityFrontInputRef.current?.click()} disabled={identityFrontUploading}><Camera className="mr-2 h-4 w-4"/>{identityFrontUploading ? "Enregistrement…" : "Importer le recto"}</Button>
+                  {identityFrontPreview && <img src={identityFrontPreview} alt="Aperçu du recto" className="h-36 w-full rounded-md border object-contain bg-background"/>}
+                  {identityFrontPath && <span className="text-xs text-primary">Recto enregistré</span>}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs">Verso *</Label>
+                  <input ref={identityBackInputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => { void handleIdentityPhoto(e.target.files?.[0], "back"); e.currentTarget.value = ""; }}/>
+                  <Button type="button" variant="outline" className="w-full" onClick={() => identityBackInputRef.current?.click()} disabled={identityBackUploading}><Camera className="mr-2 h-4 w-4"/>{identityBackUploading ? "Enregistrement…" : "Importer le verso"}</Button>
+                  {identityBackPreview && <img src={identityBackPreview} alt="Aperçu du verso" className="h-36 w-full rounded-md border object-contain bg-background"/>}
+                  {identityBackPath && <span className="text-xs text-primary">Verso enregistré</span>}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 p-3">
+                <p className="text-xs text-muted-foreground">{ocrLoading ? "Lecture automatique de la pièce…" : ocrResult?.error ? "Lecture automatique indisponible : saisie manuelle possible." : ocrResult ? `Lecture terminée · confiance ${Math.round(Number(ocrResult.confiance || 0) * 100)} %` : "Le recto sera analysé pour préremplir les champs."}</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => identityFrontDataUrl && void runIdentityOcr(identityFrontDataUrl)} disabled={!identityFrontDataUrl || ocrLoading}>{ocrLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}Relancer l'OCR</Button>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field label="Numéro de pièce"><Input value={formData.numero_piece_identite} onChange={(e) => { setFormData((prev) => ({ ...prev, numero_piece_identite: e.target.value })); setOcrConfirmed(false); }}/></Field>
+                <Field label="Date de délivrance"><Input type="date" value={formData.date_delivrance_piece} onChange={(e) => { setFormData((prev) => ({ ...prev, date_delivrance_piece: e.target.value })); setOcrConfirmed(false); }}/></Field>
+                <Field label="Date de naissance"><Input type="date" value={formData.date_naissance} onChange={(e) => { setFormData((prev) => ({ ...prev, date_naissance: e.target.value })); setOcrConfirmed(false); }}/></Field>
+                <Field label="Lieu de naissance"><Input value={formData.lieu_naissance} onChange={(e) => { setFormData((prev) => ({ ...prev, lieu_naissance: e.target.value })); setOcrConfirmed(false); }}/></Field>
+              </div>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={ocrConfirmed} onChange={(e) => setOcrConfirmed(e.target.checked)}/><span>J'ai vérifié et corrigé les informations extraites de ma pièce d'identité. Elles correspondent à mon document.</span></label>
+            </div>
+
             <div className="space-y-3">
               <Label className="text-sm font-medium flex items-center gap-2"><MapPin className="h-4 w-4" /> Couverture géographique</Label>
-              <RoleGeographyFields required role={formData.poste} value={{ districtId: formData.district, regionId: formData.region, departementId: formData.departement, sousPrefectureId: formData.sous_prefecture }} className="grid grid-cols-1 gap-3 sm:grid-cols-2" onChange={(g) => setFormData((prev) => ({ ...prev, district: g.districtId || "", region: g.regionId || "", departement: g.departementId || "", sous_prefecture: g.sousPrefectureId || "" }))} />
+              <RoleGeographyFields required role={formData.poste} value={{ districtId: formData.district, regionId: formData.region, departementId: formData.departement, sousPrefectureId: formData.sous_prefecture }} className="grid grid-cols-1 gap-3 sm:grid-cols-2" onChange={(g) => setFormData((prev) => ({ ...prev, district: g.districtId || "", region: g.regionId || "", departement: g.departementId || "", sous_prefecture: g.sousPrefectureId || "", recruteur_user_id: "" }))} />
+            </div>
+
+            <div className="rounded-xl border p-4 space-y-2">
+              <Label className="text-sm font-semibold">Collaborateur recruteur *</Label>
+              <Select value={formData.recruteur_user_id} onValueChange={(value) => setFormData((prev) => ({ ...prev, recruteur_user_id: value }))} disabled={recruitersLoading || recruiters.length === 0}>
+                <SelectTrigger><SelectValue placeholder={recruitersLoading ? "Recherche des collaborateurs habilités…" : recruiters.length ? "Sélectionner le recruteur" : "Aucun recruteur habilité pour cette zone"}/></SelectTrigger>
+                <SelectContent>{recruiters.map((item) => <SelectItem key={item.user_id} value={item.user_id}>{item.nom_complet} · {item.poste || "Collaborateur"}</SelectItem>)}</SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">{recruitersLoading ? "Vérification des permissions et de la couverture géographique…" : recruiters.length ? "Seuls les collaborateurs actifs disposant du droit de création de comptes et couvrant la zone sélectionnée sont proposés." : "Modifiez la zone ou contactez AgriCapital : aucun collaborateur habilité n'est disponible pour cette couverture."}</p>
             </div>
 
             <div className="space-y-3 rounded-lg border border-primary/25 bg-primary/5 p-4">

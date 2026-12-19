@@ -20,6 +20,7 @@ import { GenderAvatar } from "@/components/common/GenderAvatar";
 const AccountRequests = () => {
   const [requests, setRequests] = useState<any[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<any>(null);
+  const [selectedRecruiterName, setSelectedRecruiterName] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [actionType, setActionType] = useState<"approve" | "reject" | "delete" | null>(null);
@@ -34,6 +35,17 @@ const AccountRequests = () => {
       fetchRequests();
     }
   }, [capabilities.manageAccountRequests]);
+
+  useEffect(() => {
+    let active = true;
+    const userId = selectedRequest?.recruteur_user_id;
+    if (!userId) { setSelectedRecruiterName(""); return () => { active = false; }; }
+    void (async () => {
+      const { data } = await (supabase as any).from("profiles").select("nom_complet,poste").eq("user_id", userId).maybeSingle();
+      if (active) setSelectedRecruiterName(data ? `${data.nom_complet || "Collaborateur"} · ${data.poste || ""}` : "Collaborateur non trouvé");
+    })();
+    return () => { active = false; };
+  }, [selectedRequest?.recruteur_user_id]);
 
   const fetchRequests = async () => {
     const { data, error } = await (supabase as any)
@@ -288,6 +300,17 @@ const AccountRequests = () => {
                   />
                 </div>
               )}
+
+              <div className="space-y-3 rounded-lg border p-3">
+                <Label>Pièce d'identité</Label>
+                <p className="text-sm">Type : {selectedRequest.type_piece_identite || "—"} · Numéro : {selectedRequest.numero_piece_identite || "—"}</p>
+                <p className="text-sm">Naissance : {selectedRequest.date_naissance || "—"} · {selectedRequest.lieu_naissance || "—"}</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div><Label>Recto</Label>{selectedRequest.piece_identite_recto_url ? <SignedImg bucket="account-request-photos" value={selectedRequest.piece_identite_recto_url} alt="Recto de la pièce d'identité" className="mt-2 max-h-56 w-full rounded-md border object-contain"/> : <p className="text-xs text-muted-foreground">Non fourni</p>}</div>
+                  <div><Label>Verso</Label>{selectedRequest.piece_identite_verso_url ? <SignedImg bucket="account-request-photos" value={selectedRequest.piece_identite_verso_url} alt="Verso de la pièce d'identité" className="mt-2 max-h-56 w-full rounded-md border object-contain"/> : <p className="text-xs text-muted-foreground">Non fourni</p>}</div>
+                </div>
+                <p className="text-sm">Recruteur : {selectedRecruiterName || selectedRequest.recruteur_user_id || "—"}</p>
+              </div>
 
               {actionType === 'approve' && (
                 <div className="rounded-lg border bg-muted/30 p-3">
