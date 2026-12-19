@@ -550,7 +550,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         <CardContent className="grid min-w-0 grid-cols-1 gap-2 px-3 pb-3 pt-0 sm:grid-cols-4 sm:gap-3">
           <div className="min-w-0"><Label className="text-xs">Recto</Label>{fileUpload("Recto","piece_recto",pieceRectoFile,form.fichier_piece_recto_url,pieceRectoPreview,setPieceRectoFile,setPieceRectoPreview,true)}</div>
           <div className="min-w-0"><Label className="text-xs">Verso</Label>{fileUpload("Verso","piece_verso",pieceVersoFile,form.fichier_piece_verso_url,pieceVersoPreview,setPieceVersoFile,setPieceVersoPreview,true)}</div>
-          <div className="min-w-0"><Label className="text-xs">Photo</Label>{fileUpload("Photo","photo_profil",photoFile,form.photo_profil_url,photoPreview,setPhotoFile,setPhotoPreview)}</div>
+          <div className="min-w-0">{fileUpload("Photo","photo_profil",photoFile,form.photo_profil_url,photoPreview,setPhotoFile,setPhotoPreview)}</div>
           <div className="min-w-0 space-y-1">
             <Label className="text-xs">Contrat</Label>
             {contractDocument && !contractFile && <p className="text-[11px] text-muted-foreground">Contrat déjà joint.</p>}
