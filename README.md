@@ -34,3 +34,9 @@ npm run test
 ```
 
 Le projet est conçu pour fonctionner en mode offline-first : les écritures compatibles sont mises en file localement et synchronisées au retour du réseau.
+
+## Moteur contractuel et documentaire unifié
+
+Le socle de données contractuel est défini dans `supabase/migrations/20261219090000_unified_contract_document_engine.sql`. Il centralise les conventions foncières, acquisitions, accompagnement agricole et contrats de prestataires, avec modes en ligne / scan papier, pièces d’identité, signature, métadonnées OCR, versions de documents et validation séquentielle. Les liens documentaires privés disposent d’une liste nominative de destinataires, d’une révocation et d’un journal d’accès.
+
+Les modèles officiels et leurs clauses ne sont pas embarqués par défaut : ils seront intégrés après réception et validation des fichiers AgriCapital. Voir `docs/CONTRACT_DOCUMENT_ENGINE_ROADMAP.md` pour le périmètre et les contrôles restants.
