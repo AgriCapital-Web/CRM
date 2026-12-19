@@ -146,14 +146,17 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
   });
 
   const visibleClients = useMemo(() => {
-    const term = search.trim();
-    if (!term) return clients;
-    return clients.filter((c: ClientFinanceRow) =>
-      [
-        c.nom_complet, c.nom, c.prenoms, c.id_unique, c.telephone,
-        c.email, c.formule_nom, c.type_client, c.type_client_foncier,
-      ].some(value => matchesAccentInsensitive(value, term))
-    );
+    const terms = search.trim().split(/\\s+/).filter(Boolean);
+    if (!terms.length) return clients;
+    return clients.filter((client: ClientFinanceRow) => {
+      const searchableText = [
+        client.nom_complet, client.nom, client.prenoms, client.id_unique, client.telephone,
+        client.email, client.formule_nom, client.type_client, client.type_client_foncier,
+        client.statut, client.montant_total_contrat, client.total_hectares,
+        client.mensualite_montant, client.summary?.total_paye, client.summary?.reste_a_payer,
+      ].map(value => String(value ?? "")).join(" ");
+      return terms.every(term => matchesAccentInsensitive(searchableText, term));
+    });
   }, [clients, search]);
 
   const activeContract = contracts.find(c => c.id === selectedContractId) || contracts[0] || null;
