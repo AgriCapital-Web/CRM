@@ -33,18 +33,20 @@ Les modèles contractuels définitifs seront intégrés après réception et val
 
 ## Extension client public et référent — 19 décembre 2026
 
+**Version de référence : 2.3.9**
+
 ### Socle de données appliqué
-- [x] Table privée `public_client_intakes` pour recevoir les demandes du formulaire public sans exposer directement la table métier `clients` à `anon`.
+- [x] Fonction serveur publique à droits limités : insertion directe dans `clients` pour recevoir les demandes du formulaire public sans exposer directement la table métier `clients` à `anon`.
 - [x] Champs de rapprochement du commercial par téléphone et statut de résolution (correspondance, absence ou ambiguïté).
 - [x] Champs de référent client dans `clients`, avec identifiant relationnel et instantanés du nom, téléphone et identifiant.
 - [x] RLS sur les demandes reçues : lecture et traitement réservés aux comptes disposant d'une permission client appropriée ; aucune permission d'écriture publique directe.
 - [x] Migration appliquée et vérifiée sur le projet Supabase de production ; fichier de migration ajouté au dépôt.
 
 ### Intégration applicative encore requise
-- [x] Ajouter la route publique exacte `/client`, distincte de `/client/:id`, en réutilisant le composant `ClientForm` en mode public.
+- [x] Ajouter la routes `/client` et `/client/:numéro-commercial`, en réutilisant le composant `ClientForm` en mode public.
 - [ ] Conserver les trois modes internes existants du même composant : création vierge, consultation en lecture seule et modification selon permissions.
 - [x] Ajouter au mode public le champ téléphone du commercial ; résolution serveur et stockage de l’UUID lorsqu’une correspondance unique est trouvée. Les numéros absents ou ambigus restent signalés pour contrôle.
-- [ ] Afficher les demandes reçues dans le CRM et les ouvrir dans le même `ClientForm` pour consultation, modification et validation.
+- [ ] Les dossiers publics apparaissent directement dans la file clients de `ValidationDossiers`, comme les fiches créées en interne.
 - [ ] Ajouter dans le formulaire client le contrôle référent, la recherche assistée du client existant et le contrôle d'éligibilité avant attribution d'un avantage.
 - [ ] Ajouter les tests de parcours, de permissions, de rapprochement téléphonique, de doublons et de compatibilité avec les fiches existantes.
 
