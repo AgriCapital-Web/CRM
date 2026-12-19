@@ -148,7 +148,7 @@ const RecipientField = ({ label, value, onChange, contacts, compact = false, pla
   </div>;
 }
 
-\nconst MAX_MAIL_FILE_BYTES = 95 * 1024 * 1024;
+const MAX_MAIL_FILE_BYTES = 95 * 1024 * 1024;
 const MAX_MAIL_TOTAL_BYTES = 500 * 1024 * 1024;
 const formatMailFileSize = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 const LOCAL_MAIL_DRAFT_DB = "agricapital-mail-drafts";
