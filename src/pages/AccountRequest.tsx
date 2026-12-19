@@ -405,7 +405,7 @@ const AccountRequest = () => {
                 <Field label="Lieu de naissance"><Input value={formData.lieu_naissance} onChange={(e) => { setFormData((prev) => ({ ...prev, lieu_naissance: e.target.value })); setOcrConfirmed(false); }}/></Field>
               </div>
               <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={ocrConfirmed} onChange={(e) => setOcrConfirmed(e.target.checked)}/><span>J'ai vérifié et corrigé les informations extraites de ma pièce d'identité. Elles correspondent à mon document.</span></label>
-            </div>
+            </div></div>
 
             <div className="space-y-3"><h3 className="text-sm font-semibold">Informations personnelles</h3><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               <Field label="Nom *" icon={<User />}><Input required value={formData.nom} onChange={(e) => { setFormData({ ...formData, nom: e.target.value.toLocaleUpperCase("fr-FR") }); setOcrConfirmed(false); }} placeholder="Nom" /></Field>
@@ -414,7 +414,7 @@ const AccountRequest = () => {
               <Field label="Email *" icon={<Mail />}><Input required type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="votre@email.com" /></Field>
               <Field label="Téléphone *" icon={<Phone />}><CountryPhoneInput label="" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>setFormData(x=>({...x,telephone_indicatif:v.callingCode,telephone_local:v.localValue,telephone:v.internationalValue}))}/></Field>
               <Field label="Poste souhaité *" icon={<Briefcase />}><Select value={formData.poste} disabled={rolesLoading || roles.length === 0} onValueChange={(value) => setFormData((prev) => ({ ...prev, poste: value, district: "", region: "", departement: "", sous_prefecture: "", recruteur_user_id: "" }))}><SelectTrigger><SelectValue placeholder={rolesLoading ? "Chargement des postes…" : roles.length ? "Sélectionner un poste" : "Aucun poste publié pour le moment"} /></SelectTrigger><SelectContent>{roles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent></Select></Field>
-            </div>
+            </div></div>
 
             <div className="space-y-3">
               <Label className="text-sm font-medium flex items-center gap-2"><MapPin className="h-4 w-4" /> Couverture géographique</Label>
