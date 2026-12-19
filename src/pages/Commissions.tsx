@@ -243,13 +243,13 @@ export default function Commissions() {
       <MainLayout>
         <div className="commission-page min-w-0 space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div><h1 className="text-2xl font-bold">Commissions</h1></div>
+            <div><h1 className="text-2xl font-bold">Rémunération · Calcul et validation</h1></div>
             <Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
           </div>
 
           <nav aria-label="Rémunérations" className="flex flex-wrap gap-2 border-b pb-2">
-            <span aria-current="page" className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Commissions</span>
-            {(can("portefeuilles.view") || can("portefeuilles.manage_payouts")) && <Link to="/portefeuilles" className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Portefeuilles</Link>}
+            <span aria-current="page" className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Calcul et validation</span>
+            {(can("portefeuilles.view") || can("portefeuilles.manage_payouts")) && <Link to="/portefeuilles" className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Portefeuille et versements</Link>}
           </nav>
 
           <MetricProgressList items={[
