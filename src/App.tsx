@@ -45,6 +45,7 @@ const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const ForcePasswordChange = lazyPage(() => import("./pages/ForcePasswordChange"));
 const Dashboard = lazyPage(() => import("./pages/Dashboard"));
 const Clients = lazyPage(() => import("./pages/Clients"));
+const PublicClient = lazyPage(() => import("./pages/PublicClient"));
 const ValidationDossiers = lazyPage(() => import("./pages/ValidationDossiers"));
 const ClientDetail = lazyPage(() => import("./pages/ClientDetail"));
 const Plantations = lazyPage(() => import("./pages/Plantations"));
@@ -124,6 +125,7 @@ const DomainRouter = () => {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/change-password-required" element={<ProtectedRoute><ForcePasswordChange /></ProtectedRoute>} />
       <Route path="/account-request" element={<AccountRequest />} />
+      <Route path="/client" element={<PublicClient />} />
 
       {/* Formulaire public prospects */}
       <Route path="/leads/public" element={<PublicLead />} />
