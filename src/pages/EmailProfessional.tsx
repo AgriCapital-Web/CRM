@@ -32,7 +32,8 @@ const senderDisplayName = (raw: string) => {
   return (match?.[1] || value).trim() || "Expéditeur inconnu";
 };
 const attachmentKey = (file: File) => [file.name, file.size, file.lastModified].join(":");
-\nconst SignaturePreview = ({ name, position, phone }: { name: string; position: string; phone: string }) => (
+
+const SignaturePreview = ({ name, position, phone }: { name: string; position: string; phone: string }) => (
   <div className="flex w-full max-w-[370px] min-w-0 items-center gap-2 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
     <div className="min-w-0 flex-1 text-left">
       <p className="truncate text-xs font-bold leading-4 text-emerald-900">{name || "Nom et prénom"}</p>
