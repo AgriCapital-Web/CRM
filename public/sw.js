@@ -110,7 +110,7 @@ self.addEventListener("push", (event) => {
       body: payload.body || payload.message || "",
       icon: payload.icon || "/icons/icon-crm-square.svg?v=20261219-v320",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
-      tag: isIncomingCall ? "agricapital-incoming-call" : "agricapital-notification-" + id,
+      tag: isIncomingCall ? "agricapital-incoming-call-" + (payload.data?.call_room_id || id) : "agricapital-notification-" + id,
       renotify: isIncomingCall,
       requireInteraction: isIncomingCall,
       vibrate: isIncomingCall ? [500, 250, 500, 250, 700] : [120, 60, 120],

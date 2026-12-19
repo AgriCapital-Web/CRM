@@ -48,7 +48,8 @@ const SignaturePreview = ({ name, position, phone }: { name: string; position: s
 );
 
 const extractEmailAddresses = (raw: string) => {
-  const matches = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || [];
+  const normalized = String(raw || "").replace(/[\\u200B-\\u200D\\uFEFF]/g, "");
+  const matches = normalized.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || [];
   return Array.from(new Set(matches.map(value => value.trim().toLocaleLowerCase("fr-FR"))));
 };
 const addressOnly = (raw: string) => {
