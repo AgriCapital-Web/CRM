@@ -681,7 +681,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const { error: finishError } = await client.from("mail_scheduled_messages").update({
           status: "sent", sent_at: new Date().toISOString(), delivery_status: "accepted",
           provider_message_id: String(info.messageId || ("<" + logRow.id + "@agricapital.ci>")),
-          smtp_response: String(info.response || "Accepté par le serveur SMTP").slice(0, 1000),
+          smtp_response: String(info.response || "Aucun détail de réponse fourni par le serveur de messagerie").slice(0, 1000),
           updated_at: new Date().toISOString(),
         }).eq("id", logRow.id).eq("owner_user_id", user.id);
         if (finishError) { console.error("[mail-share-log]", finishError); return res.status(200).json({ ok: true, sharedWith: newRecipients, subject, trackingWarning: true }); }
