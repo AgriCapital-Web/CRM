@@ -159,7 +159,17 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
     } finally { setLoading(false); }
   }, [user?.id, profile?.id]);
 
-  useEffect(() => { void loadDocuments(requestedDocumentId); }, [loadDocuments, requestedDocumentId]);\n  useEffect(() => {\n    let active = true;\n    const path = selected?.storage_path;\n    const mime = String(selected?.mime_type || "").toLowerCase();\n    if (!path || !(mime.startsWith("image/") || mime === "application/pdf")) { setAttachmentPreviewUrl(null); return () => { active = false; }; }\n    void supabase.storage.from("documents").createSignedUrl(path, 3600).then(({ data, error }) => {\n      if (active) setAttachmentPreviewUrl(!error && data?.signedUrl ? data.signedUrl : null);\n    });\n    return () => { active = false; };\n  }, [selected?.storage_path, selected?.mime_type]);\n
+  useEffect(() => { void loadDocuments(requestedDocumentId); }, [loadDocuments, requestedDocumentId]);
+  useEffect(() => {
+    let active = true;
+    const path = selected?.storage_path;
+    const mime = String(selected?.mime_type || "").toLowerCase();
+    if (!path || !(mime.startsWith("image/") || mime === "application/pdf")) { setAttachmentPreviewUrl(null); return () => { active = false; }; }
+    void supabase.storage.from("documents").createSignedUrl(path, 3600).then(({ data, error }) => {
+      if (active) setAttachmentPreviewUrl(!error && data?.signedUrl ? data.signedUrl : null);
+    });
+    return () => { active = false; };
+  }, [selected?.storage_path, selected?.mime_type]);\n
   useEffect(() => {
     if (!editorMode || !isNewDocument || loading) return;
     setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setSaveFailed(false); setDirty(true);
