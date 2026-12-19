@@ -7,6 +7,7 @@ import { PERMISSIONS } from "@/lib/roles";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
+import PaiementsAValider from "@/components/finance/PaiementsAValider";
 import { useRealtime } from "@/hooks/useRealtime";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,6 +83,8 @@ const GestionPaiements = () => {
   const requestedClientId = searchParams.get("client_id");
   const requestedAction = searchParams.get("action");
   const { can, capabilities } = usePermissions();
+  const { userRoles = [] } = useAuth();
+  const canValidatePayments = userRoles.includes("comptable") || userRoles.includes("pdg");
   const canFinancialOverview = capabilities.globalAdmin || can("finance.view") || can("paiements.view");
   const canViewClientMoney = canFinancialOverview;
   const canManageClientMoneyActions = capabilities.globalAdmin || can("clients.manage_money_actions");
@@ -476,7 +479,7 @@ const GestionPaiements = () => {
 
           {/* Tabs */}
           <Tabs defaultValue="paiements" className="space-y-4">
-            <TabsList className="grid w-full sm:w-auto grid-cols-1 min-[420px]:grid-cols-2 gap-2">
+            <TabsList className="grid w-full sm:w-auto grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 gap-2">
               <TabsTrigger value="paiements" className="gap-2">
                 <CreditCard className="h-4 w-4" />
                 Paiements
@@ -486,7 +489,19 @@ const GestionPaiements = () => {
                 <ArrowRightLeft className="h-4 w-4" />
                 Opérations
               </TabsTrigger>}
+              {canValidatePayments && <TabsTrigger value="validation" className="gap-2">
+                <CheckCircle className="h-4 w-4" />
+                À valider
+              </TabsTrigger>}
             </TabsList>
+
+            {canValidatePayments && <TabsContent value="validation" className="space-y-3">
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <p className="text-sm font-semibold">Contrôle des paiements reçus</p>
+                <p className="mt-1 text-sm text-muted-foreground">Le comptable vérifie l’encaissement et le justificatif. Le PDG effectue ensuite la validation finale avant la prise en compte du paiement.</p>
+              </div>
+              <PaiementsAValider />
+            </TabsContent>}
 
             {/* Vue financière par client : les paiements se lancent depuis la fiche client via KKiaPay. */}
             <TabsContent value="paiements" className="space-y-4">
