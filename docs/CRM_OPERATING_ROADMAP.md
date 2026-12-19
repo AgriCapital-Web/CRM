@@ -9,7 +9,10 @@
 - La demande de création de compte reçoit le premier lot d'implémentation : champs d'identité, recto/verso privés, OCR avec limite de débit publique, confirmation/correction manuelle, recruteur filtré par permission `utilisateurs.create` et périmètre géographique effectif.
 - Les nouveaux champs sont ajoutés par une migration additive et les données d'identité sont reprises dans `profiles` à l'approbation. Les pièces recto/verso sont copiées vers le bucket privé `pieces-identite` sous le compte utilisateur.
 - L'écran d'administration des demandes affiche le recto/verso privés et le recruteur associé ; l'approbation copie les pièces dans le bucket privé des identités et synchronise les données d'identité et de recruteur dans le profil.
-- **Non clôturé :** migration Phase 2 non appliquée en production ; tests de bout en bout, vérification OCR réelle et contrat de prestation conditionnel restent à terminer ; tests et CI à confirmer.
+- **Migration Phase 2 appliquée en production** : version Supabase `20261219230400` (`phase2_account_request_identity_recruiter`). Les colonnes d'identité, les pièces recto/verso, les données OCR et le recruteur existent dans `account_requests` et `profiles` ; la fonction Edge `submit-account-request` déployée utilise ces champs et `approve-account-request` transfère les pièces et données vers le profil.
+- La fonction `list_public_recruiters` est maintenant ordonnée par niveau hiérarchique réel (`app_roles.niveau`) et filtrée par `utilisateurs.create`, compte actif et périmètre géographique. Contrôle en production : deux recruteurs éligibles remontent, PDG puis DG ; aucune demande de compte en attente n'a été créée pour ce test.
+- Le formulaire public a été réordonné pour présenter l'identité (portrait, pièce recto/verso et OCR) avant les informations personnelles.
+- **Non clôturé :** le contrat de prestation conditionnel et sa signature ne sont pas encore intégrés au formulaire de demande ; les tests réels de soumission/approbation et l'OCR sur pièces réelles restent à exécuter. CI du dernier commit en cours.
 - Aucune publication de production n'est autorisée à ce stade.
 
 
@@ -1219,3 +1222,12 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - GitHub Actions sur le commit `15a66352aa115539a2fc6b4be7c565d1edbdccfa` : contrôle qualité et synchronisation réussis ; sécurité des dépendances réussie ; 48 tests Vitest réussis sur 12 fichiers ; TypeScript et build de production réussis.
 - Vercel : déploiement `dpl_7fDXZ4gLXCtTkgicyofvLAvXThde`, projet `crm`, branche `main`, état `READY`, cible `production`, alias `app.agricapital.ci`. Le domaine répond HTTP 200 et sert les bundles de cette révision.
 - Les validations physiques sur appareils et les contrôles avec plusieurs profils utilisateurs restent à réaliser avant de considérer les parcours métier comme totalement validés.
+
+
+## Moteur contractuel — état d'implémentation au 19 décembre 2026
+
+- Les tables `contract_records`, `contract_approvals`, `document_share_links`, `document_share_recipients` et `document_share_access_events` existent en production ; aucune donnée contractuelle n'y a encore été créée (0 dossier lors du contrôle).
+- Migration `20261219230501_contract_workflow_service_access` appliquée : fonction de contrôle de périmètre client réservée à `service_role`.
+- Migration `20261219230720_sort_public_recruiters_hierarchy` appliquée : classement hiérarchique des recruteurs.
+- Le service `supabase/functions/contract-workflow/index.ts` est présent dans `main` et couvre dans son code la liste filtrée, le brouillon, la mise à jour, la soumission, les décisions séquentielles et la révocation d'un lien existant. **Cette Edge Function n'est pas encore déployée** et aucun écran métier ne l'appelle.
+- Restent à construire : catalogue des modèles officiels, génération PDF à partir des modèles, signature, approbation finale avec cachet/signature direction/QR, partage nominatif OTP et visionneuse, intégration Drive et portail client. Les modèles officiels de prestation Technicien et Mobilisateur foncier ne figurent pas dans `docs/` ; aucune clause n'est inventée pour les remplacer.

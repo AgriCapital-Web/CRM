@@ -51,3 +51,19 @@ Les modèles contractuels définitifs seront intégrés après réception et val
 - [ ] Ajouter les tests de parcours, de permissions, de rapprochement téléphonique, de doublons et de compatibilité avec les fiches existantes.
 
 **État de livraison :** le schéma de données est appliqué et vérifié. Les parcours React, la fonction serveur de réception, l'intégration de la file dans le CRM et les tests ne sont pas encore livrés. Ne pas publier cette évolution comme terminée avant leur intégration.
+
+
+## État d'exécution actualisé — 19 décembre 2026
+
+### Base de production
+- `contract_records`, `contract_approvals`, `document_share_links`, `document_share_recipients` et `document_share_access_events` sont présentes ; nombre de dossiers contractuels : 0 au contrôle.
+- Migration `20261219230501_contract_workflow_service_access` appliquée. La fonction `public.contract_workflow_can_access_client` délègue à `private.can_access_client` et son exécution est réservée à `service_role`.
+- Le RLS observé n'expose pas les tables d'approbation et de partage aux rôles `anon`/`authenticated`. `contract_records` n'autorise en direct que la lecture et l'insertion de brouillons par leur propriétaire ; les changements de statut doivent passer par le service serveur.
+
+### Code ajouté, non encore livré en production
+- `supabase/functions/contract-workflow/index.ts` : service serveur authentifié pour lister les dossiers avec contrôle de permission et de périmètre, créer/modifier un brouillon, soumettre, traiter les validations séquentielles, refuser et révoquer un lien existant.
+- Cette fonction est uniquement dans Git à ce stade : elle n'est pas déployée, et aucune interface ne l'appelle encore.
+- Les fonctions de partage OTP, création de lien, génération PDF, cachet/signature direction, QR de vérification, visionneuse sécurisée et accès hors ligne chiffré ne sont pas encore implémentés.
+- Les ressources officielles présentes couvrent PalmTerroir, acquisitions personnes physiques/morales, convention de mise en valeur et prestation commerciale. Aucun modèle officiel Technicien ou Mobilisateur foncier n'a été trouvé ; ne pas générer ces contrats à partir de clauses inventées.
+
+**Conclusion :** le schéma et une première couche de service sont préparés, mais la phase 3 n'est pas fonctionnelle ni livrée. Ne pas cocher les critères de phase 3 avant l'intégration de l'interface, des modèles, de la génération documentaire, des circuits et des tests réels.

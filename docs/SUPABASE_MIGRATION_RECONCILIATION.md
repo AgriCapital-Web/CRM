@@ -61,3 +61,16 @@ Tant que ces vérifications ne sont pas terminées, les 472 versions Git-only re
 ## 5. Vitrine
 
 Les chiffres Vitrine ci-dessous sont le relevé historique du 2 décembre 2026 et n'ont pas été réaudités dans cette intervention : 77 fichiers SQL, 76 préfixes uniques, 47 entrées d'historique, 24 versions DB-only, 53 versions Git-only et 1 doublon de préfixe. Ils ne doivent pas être présentés comme un inventaire actualisé au 19 décembre.
+
+
+## Mises à jour de production — 19 décembre 2026
+
+Les trois migrations suivantes ont été appliquées via le mécanisme de migration Supabase ; leurs préfixes Git ont été alignés sur les versions réellement enregistrées en base :
+
+| Version Supabase | Fichier Git | Objet |
+|---|---|---|
+| `20261219230400` | `20261219230400_phase2_account_request_identity_recruiter.sql` | Champs d'identité et recruteur sur `account_requests`/`profiles`, fonction publique de sélection des recruteurs. |
+| `20261219230501` | `20261219230501_contract_workflow_service_access.sql` | Wrapper serveur vers `private.can_access_client`, exécutable par `service_role` uniquement. |
+| `20261219230720` | `20261219230720_sort_public_recruiters_hierarchy.sql` | Tri des recruteurs selon `app_roles.niveau`, permissions actives et périmètre géographique. |
+
+L'historique Supabase contient désormais **1 278 versions**. Les versions Phase 1 `20261219180435` et Phase 2 ci-dessus sont vérifiées présentes. Les 472 versions Git-only, les 23 groupes de doublons et les 234 correspondances historiques restent à comparer sémantiquement ; ce relevé ne les déclare pas résolues.
