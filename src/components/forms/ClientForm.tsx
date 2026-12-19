@@ -23,7 +23,7 @@ import GeographieCascade from "@/components/common/GeographieCascade";
 import CommercialCombobox from "@/components/common/CommercialCombobox";
 import { useSystemReferences } from "@/hooks/useSystemReferences";
 
-interface ClientFormProps { client?: any; onSuccess: () => void; onCancel: () => void; readOnly?: boolean; lockCommercialAssignment?: boolean; }
+interface ClientFormProps { client?: any; onSuccess: () => void; onCancel: () => void; readOnly?: boolean; lockCommercialAssignment?: boolean; publicMode?: boolean; }
 
 import { contractOverpayment, recalculateContract } from "@/lib/clientContract";
 const upperName=(value:string)=>value.toLocaleUpperCase("fr-FR");
@@ -37,7 +37,7 @@ const CLIENT_COLUMNS = new Set([
   "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","updated_by"
 ]);
 
-const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommercialAssignment = false }: ClientFormProps) => {
+const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommercialAssignment = false, publicMode = false }: ClientFormProps) => {
   const navigate = useNavigate();
   const isBeneficiaryRecord = String(client?.id_unique || "").startsWith("AC_B");
   useEffect(() => {
@@ -45,11 +45,16 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   }, [isBeneficiaryRecord, client?.id, navigate]);
   const { user } = useAuth();
   const { can } = usePermissions();
-  const canEditClient = can(client?.type_client === "beneficiaire_particulier" ? "clients.update_private_beneficiary" : "clients.update");
+  const canEditClient = publicMode || can(client?.type_client === "beneficiaire_particulier" ? "clients.update_private_beneficiary" : "clients.update");
   const [isEditing, setIsEditing] = useState(!readOnly && canEditClient);
   const { toast } = useToast();
-  const [form, setForm] = useState<any>(() => ({ ...client }));
+  const [form, setForm] = useState<any>(() => ({ ...(client || {}) }));
   const [loading, setLoading] = useState(false);
+  const [commercialPhone, setCommercialPhone] = useState("");
+  const [hasReferrer, setHasReferrer] = useState(false);
+  const [referrerName, setReferrerName] = useState("");
+  const [referrerPhone, setReferrerPhone] = useState("");
+  const [referrerIdentifier, setReferrerIdentifier] = useState("");
   const [catalogFormulas, setCatalogFormulas] = useState<any[]>([]);
   const [overpayment, setOverpayment] = useState<{ paid: number; total: number; credit: number; previousSurface: number } | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -74,7 +79,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   // valeurs ou les médias du client précédent lorsque l'identifiant change.
   useEffect(() => {
     setForm({ ...(client || {}) });
-    setIsEditing(!readOnly && canEditClient);
+    setIsEditing(publicMode || (!readOnly && canEditClient));
     setPhotoFile(null);
     setPieceRectoFile(null);
     setPieceVersoFile(null);
@@ -87,7 +92,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
     setContractFile(null);
     setContractPreview("");
     setStoredContractPreview("");
-    setContractDocument(null);  }, [client?.id, readOnly, canEditClient]);
+    setContractDocument(null);  }, [client?.id, readOnly, canEditClient, publicMode]);
 
   useEffect(() => {
     let active = true;
@@ -218,6 +223,24 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const isBeneficiary = form.type_client === "beneficiaire_particulier";
 
   const onSubmit = async (confirmedOverpayment = false) => {
+    if (publicMode) {
+      if (!commercialPhone.trim() || !form.nom?.trim() || !form.prenoms?.trim() || !form.telephone?.trim()) {
+        toast({variant:"destructive",title:"Informations incomplètes",description:"Nom, prénom, téléphone du client et téléphone du commercial sont obligatoires."}); return;
+      }
+      setLoading(true);
+      try {
+        const payload: Record<string, any> = {};
+        for (const key of CLIENT_COLUMNS) if (key !== "commercial_id" && key !== "updated_by" && key in form) payload[key]=form[key];
+        payload.nom=String(form.nom).trim(); payload.prenoms=String(form.prenoms).trim(); payload.nom_complet=[payload.nom,payload.prenoms].join(" ");
+        const {data,error}=await (supabase as any).rpc("submit_public_client_intake",{p_client_payload:payload,p_commercial_phone:commercialPhone.trim(),p_referrer:{enabled:hasReferrer,name:referrerName,phone:referrerPhone,identifier:referrerIdentifier}});
+        if(error) throw error;
+        toast({title:"Demande transmise",description:"Référence : "+(data?.reference || "enregistrée")+". Votre dossier sera vérifié par AgriCapital."});
+        onSuccess();
+      } catch(error:any) { toast({variant:"destructive",title:"Transmission impossible",description:getSafeErrorMessage(error)}); }
+      finally {setLoading(false);}
+      return;
+    }
+
     if (!canEditClient) {
       toast({ variant: "destructive", title: "Accès refusé", description: "Votre compte ne dispose pas de la permission de modification de cette fiche." });
       return;
@@ -394,19 +417,13 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
 
   return (
     <div className="space-y-3">
-      {readOnly && <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 p-3"><div><p className="font-semibold">Fiche complète du client</p><p className="text-xs text-muted-foreground">{isEditing ? "Mode modification activé" : "Consultation seule — les champs sont verrouillés"}</p></div>{!isEditing && canEditClient && <Button type="button" onClick={() => setIsEditing(true)}>Modifier</Button>}</div>}
+      {!publicMode && readOnly && <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 p-3"><div><p className="font-semibold">Fiche complète du client</p><p className="text-xs text-muted-foreground">{isEditing ? "Mode modification activé" : "Consultation seule — les champs sont verrouillés"}</p></div>{!isEditing && canEditClient && <Button type="button" onClick={() => setIsEditing(true)}>Modifier</Button>}</div>}
       <fieldset disabled={!isEditing} className="space-y-3 min-w-0">
       <Card className="overflow-hidden">
-        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Commercial</CardTitle>
-          
-        </CardHeader>
+        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">{publicMode ? "Contact du commercial" : "Commercial"}</CardTitle></CardHeader>
         <CardContent className="px-4 pb-3 pt-0">
-          <CommercialCombobox
-            value={form.commercial_id || null}
-            onChange={(value) => setField("commercial_id", value)}
-            disabled={isEditing && (lockCommercialAssignment || client?.validation_statut === "modification_demandee")}
-            placeholder="Rechercher ou sélectionner un commercial"
-          />
+          {publicMode ? <div className="space-y-1"><Label className="text-xs">Téléphone du commercial qui vous accompagne *</Label><Input required type="tel" value={commercialPhone} onChange={e=>setCommercialPhone(e.target.value)} placeholder="+225 07 00 00 00 00" /></div> :
+            <CommercialCombobox value={form.commercial_id || null} onChange={(value) => setField("commercial_id", value)} disabled={isEditing && (lockCommercialAssignment || client?.validation_statut === "modification_demandee")} placeholder="Rechercher ou sélectionner un commercial" />}
         </CardContent>
       </Card>
 
@@ -476,7 +493,10 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden"><CardHeader className="px-4 py-2"><CardTitle className="text-sm">Client référent</CardTitle></CardHeader><CardContent className="space-y-3 px-4 pb-3 pt-0">
+<label className="flex items-center gap-2 text-sm"><Checkbox checked={hasReferrer} onCheckedChange={v=>setHasReferrer(v===true)}/> Client recommandé par un client AgriCapital</label>
+{hasReferrer && <div className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><Label className="text-xs">Nom du référent</Label><Input value={referrerName} onChange={e=>setReferrerName(e.target.value)}/></div><div><Label className="text-xs">Téléphone</Label><Input value={referrerPhone} onChange={e=>setReferrerPhone(e.target.value)}/></div><div><Label className="text-xs">Identifiant / N° contrat</Label><Input value={referrerIdentifier} onChange={e=>setReferrerIdentifier(e.target.value)}/></div></div>}
+</CardContent></Card><Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Offre et parcours</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
           <div className="grid md:grid-cols-3 gap-2">
@@ -549,7 +569,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       </fieldset>
       <div className="flex justify-end gap-3 sticky bottom-0 bg-background py-2 border-t">
         <Button type="button" variant="secondary" onClick={() => { if (readOnly) { setForm({ ...(client || {}) }); setIsEditing(false); setPhotoFile(null); setPieceRectoFile(null); setPieceVersoFile(null); } else onCancel(); }}>{isEditing ? "Annuler" : "Retour"}</Button>
-        {isEditing && canEditClient && <Button type="button" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Enregistrement..." : "Enregistrer les modifications"}</Button>}
+        {(publicMode || (isEditing && canEditClient)) && <Button type="button" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Transmission..." : publicMode ? "Soumettre ma demande" : "Enregistrer les modifications"}</Button>}
       </div>
       <Dialog open={!!overpayment} onOpenChange={() => undefined}>
         <DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>
