@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GenderAvatar } from "@/components/common/GenderAvatar";
-import { Shield, KeyRound, Save, Upload, UserRound, Camera, IdCard, FileDown, Printer, Loader2 } from "lucide-react";
+import { Shield, KeyRound, Save, Upload, UserRound, Camera, IdCard, FileDown, Printer, Loader2, Copy } from "lucide-react";
 import { formatStructuredPersonName } from "@/lib/utils";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { uploadFile } from "@/utils/storage";
@@ -46,6 +46,7 @@ const Profil = () => {
   const { user, refreshProfile } = useAuth();
   const { can } = usePermissions();
   const canSeeExpenseApprovals = can("finance.approve_expenses") || can("system.global_admin");
+  const canShareClientRegistration = can("clients.create");
   const isAdmin = can("utilisateurs.update") || can("parametres.manage_users");
   const { toast } = useToast();
   const [profile, setProfile] = useState<any>({});
@@ -258,6 +259,15 @@ const Profil = () => {
                 <div className="flex-1">
                   <h2 className="text-xl font-bold">{formatStructuredPersonName(profile.nom, profile.prenoms)}</h2>
                   <p className="text-sm text-muted-foreground">{profile.email || user?.email || "—"}</p>
+                  {canShareClientRegistration && (() => {
+                    const commercialNumber = String(profile.telephone || [profile.telephone_indicatif, profile.telephone_local].filter(Boolean).join("")).replace(/[^0-9]/g, "");
+                    if (!/^\\d{8,15}$/.test(commercialNumber)) return null;
+                    const clientLink = "https://app.agricapital.ci/client/" + commercialNumber;
+                    return <Button type="button" size="sm" variant="outline" className="mt-2" onClick={async () => {
+                      try { await navigator.clipboard.writeText(clientLink); toast({ title: "Lien client copié", description: "Vous pouvez maintenant le partager avec vos clients." }); }
+                      catch { toast({ variant: "destructive", title: "Copie impossible", description: clientLink }); }
+                    }}><Copy className="mr-2 h-4 w-4"/>Copier mon lien client</Button>;
+                  })()}
                 </div>
                 
               </div>
