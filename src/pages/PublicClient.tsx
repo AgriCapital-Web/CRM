@@ -5,7 +5,7 @@ import ClientForm from "@/components/forms/ClientForm";
 const PublicClient = () => {
   const navigate = useNavigate();
   const { id: commercialPhone = "" } = useParams();
-  const validCommercialPhone = /^\\d{8,15}$/.test(commercialPhone) ? commercialPhone : "";
+  const validCommercialPhone = /^\d{8,15}$/.test(commercialPhone) ? commercialPhone : "";
   const [submitted, setSubmitted] = useState(false);
 
   return (

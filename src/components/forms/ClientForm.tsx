@@ -34,7 +34,7 @@ const CLIENT_COLUMNS = new Set([
   "district_id","region_id","departement_id","sous_prefecture_id","village_id","commercial_id","type_compte","banque_operateur",
   "numero_compte","nom_titulaire_compte","photo_profil_url","fichier_piece_url","fichier_piece_recto_url",
   "fichier_piece_verso_url","localite","nationalite","type_client","telephone_indicatif","telephone_local",
-  "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","updated_by"
+  "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","has_referrer","referrer_client_id","referrer_name_snapshot","referrer_phone_snapshot","referrer_identifier_snapshot","updated_by"
 ]);
 
 const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommercialAssignment = false, publicMode = false, initialCommercialPhone = "" }: ClientFormProps) => {
@@ -51,10 +51,10 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const [form, setForm] = useState<any>(() => ({ ...(client || {}) }));
   const [loading, setLoading] = useState(false);
   const [commercialPhone, setCommercialPhone] = useState(initialCommercialPhone.replace(/[^0-9]/g, ""));
-  const [hasReferrer, setHasReferrer] = useState(false);
-  const [referrerName, setReferrerName] = useState("");
-  const [referrerPhone, setReferrerPhone] = useState("");
-  const [referrerIdentifier, setReferrerIdentifier] = useState("");
+  const [hasReferrer, setHasReferrer] = useState(Boolean(client?.has_referrer));
+  const [referrerName, setReferrerName] = useState(String(client?.referrer_name_snapshot || ""));
+  const [referrerPhone, setReferrerPhone] = useState(String(client?.referrer_phone_snapshot || ""));
+  const [referrerIdentifier, setReferrerIdentifier] = useState(String(client?.referrer_identifier_snapshot || ""));
   const [catalogFormulas, setCatalogFormulas] = useState<any[]>([]);
   const [overpayment, setOverpayment] = useState<{ paid: number; total: number; credit: number; previousSurface: number } | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -79,6 +79,10 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   // valeurs ou les médias du client précédent lorsque l'identifiant change.
   useEffect(() => {
     setForm({ ...(client || {}) });
+    setHasReferrer(Boolean(client?.has_referrer));
+    setReferrerName(String(client?.referrer_name_snapshot || ""));
+    setReferrerPhone(String(client?.referrer_phone_snapshot || ""));
+    setReferrerIdentifier(String(client?.referrer_identifier_snapshot || ""));
     if (publicMode && initialCommercialPhone) setCommercialPhone(initialCommercialPhone.replace(/[^0-9]/g, ""));
     setIsEditing(publicMode || (!readOnly && canEditClient));
     setPhotoFile(null);
@@ -364,6 +368,11 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         };
       }
       clientPayload.whatsapp = form.telephone_principal_whatsapp ? form.telephone : form.telephone_secondaire_whatsapp ? (form.telephone_secondaire || null) : null;
+      clientPayload.has_referrer = hasReferrer;
+      clientPayload.referrer_client_id = hasReferrer ? (clientPayload.referrer_client_id || client?.referrer_client_id || null) : null;
+      clientPayload.referrer_name_snapshot = hasReferrer ? (referrerName.trim() || null) : null;
+      clientPayload.referrer_phone_snapshot = hasReferrer ? (referrerPhone.trim() || null) : null;
+      clientPayload.referrer_identifier_snapshot = hasReferrer ? (referrerIdentifier.trim() || null) : null;
       clientPayload.updated_by = user.id;
       if (client?.validation_statut === "modification_demandee") {
         clientPayload.validation_statut = "a_valider";
