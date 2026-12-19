@@ -36,6 +36,24 @@ const SignaturePreview = ({ name, position, phone }: { name: string; position: s
   </div>
 );
 
+const extractEmailAddresses = (raw: string) => {
+  const matches = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || [];
+  return Array.from(new Set(matches.map(value => value.trim().toLocaleLowerCase("fr-FR"))));
+};
+const addressOnly = (raw: string) => {
+  const match = String(raw || "").match(/<([^<>]+)>/);
+  return (match?.[1] || raw).trim();
+};
+const profileMailName = (person: DirectoryContact) => person.nom_complet || [person.prenoms, person.nom].filter(Boolean).join(" ") || person.email || "Contact";
+const RecipientField = ({ label, value, onChange, contacts, compact = false, placeholder = "Ajouter une adresse e-mail" }: {
+  label: string; value: string; onChange: (value: string) => void; contacts: DirectoryContact[]; compact?: boolean; placeholder?: string;
+}) => {
+  const [draft, setDraft] = useState("");
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const tokens = value.split(",").map(item => item.trim()).filter(Boolean);
+  const matches = draft.trim() ? contacts.filter(person => person.email && (person.email.toLowerCase().includes(draft.toLowerCase()) || profileMailName(person).toLowerCase().includes(draft.toLowerCase()))).slice(0, 8) : [];
+
   useEffect(() => {
     if (editingIndex !== null) inputRef.current?.focus();
   }, [editingIndex]);
@@ -130,23 +148,6 @@ const SignaturePreview = ({ name, position, phone }: { name: string; position: s
   </div>;
 }
 
-const extractEmailAddresses = (raw: string) => {
-  const matches = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || [];
-  return Array.from(new Set(matches.map(value => value.trim().toLocaleLowerCase("fr-FR"))));
-};
-const addressOnly = (raw: string) => {
-  const match = String(raw || "").match(/<([^<>]+)>/);
-  return (match?.[1] || raw).trim();
-};
-const profileMailName = (person: DirectoryContact) => person.nom_complet || [person.prenoms, person.nom].filter(Boolean).join(" ") || person.email || "Contact";
-const RecipientField = ({ label, value, onChange, contacts, compact = false, placeholder = "Ajouter une adresse e-mail" }: {
-  label: string; value: string; onChange: (value: string) => void; contacts: DirectoryContact[]; compact?: boolean; placeholder?: string;
-}) => {
-  const [draft, setDraft] = useState("");
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const tokens = value.split(",").map(item => item.trim()).filter(Boolean);
-  const matches = draft.trim() ? contacts.filter(person => person.email && (person.email.toLowerCase().includes(draft.toLowerCase()) || profileMailName(person).toLowerCase().includes(draft.toLowerCase()))).slice(0, 8) : [];
 \nconst MAX_MAIL_FILE_BYTES = 95 * 1024 * 1024;
 const MAX_MAIL_TOTAL_BYTES = 500 * 1024 * 1024;
 const formatMailFileSize = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
