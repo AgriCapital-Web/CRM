@@ -22,75 +22,19 @@ type MailAttachment = { filename: string; contentType: string; size: number; con
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
-const SignaturePreview = ({ name, position, phone, photoUrl }: { name: string; position: string; phone: string; photoUrl: string }) => (
-  <div className="flex w-full max-w-[370px] min-w-0 items-center gap-1 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center">
-      {photoUrl ? <img src={photoUrl} alt="Photo du signataire" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-11 w-11 rounded-full object-cover" /> : <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">{name.split(/\\s+/).map(part => part[0]).join("").slice(0,2).toUpperCase() || "AC"}</div>}
-    </div>
-    <div className="min-w-0 flex-1 pl-0 text-left">
+const SignaturePreview = ({ name, position, phone }: { name: string; position: string; phone: string }) => (
+  <div className="flex w-full max-w-[370px] min-w-0 items-center gap-2 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
+    <div className="min-w-0 flex-1 text-left">
       <p className="truncate text-xs font-bold leading-4 text-emerald-900">{name || "Nom et prénom"}</p>
       <p className="truncate text-[10px] leading-4 text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
       {phone && <p className="truncate text-[10px] leading-4 text-slate-600">📱 Direct : {phone}</p>}
       <p className="truncate text-[10px] leading-4 text-slate-600">☎️ Service client : +225 05 64 55 17 17</p>
-      <p className="truncate text-[10px] leading-4 text-emerald-800">🌐 www.agricapital.ci</p>
-      <p className="text-[9px] leading-3 text-slate-500">AgriCapital – Investir la terre. Cultiver l’avenir.</p>
+      <p className="truncate text-[10px] leading-4 text-slate-600">🌐 www.agricapital.ci</p>
+      <p className="truncate text-[10px] leading-4 text-slate-500">AgriCapital – Investir la terre. Cultiver l’avenir.</p>
     </div>
-    <div className="flex w-[46px] shrink-0 items-center justify-start">
-      <img src="/logo-agricapital.png" alt="Logo AgriCapital" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-8 w-[46px] object-contain" />
-    </div>
+    <img src="/logo-agricapital.png" alt="Logo AgriCapital" className="h-8 w-11 shrink-0 object-contain" />
   </div>
 );
-const profileMailName = (person: any) => {
-  const clean = (value: unknown) => String(value || "").replace(/\s+/g, " ").trim();
-  const firstNames = clean(person?.prenoms || person?.first_names || person?.given_name).split(" ").filter(Boolean);
-  const surnameField = clean(person?.nom || person?.surname || person?.last_name);
-  const fullName = clean(person?.nom_complet || person?.full_name || person?.name);
-  const lastGivenName = firstNames.at(-1) || "";
-  if (surnameField && lastGivenName) return lastGivenName + " " + surnameField.toLocaleUpperCase("fr-FR");
-  if (surnameField) return surnameField.toLocaleUpperCase("fr-FR");
-  const parts = fullName.split(" ").filter(Boolean);
-  if (parts.length < 2) return fullName || "AgriCapital";
-  const isUpper = (part: string) => part === part.toLocaleUpperCase("fr-FR") && /\p{L}/u.test(part);
-  const firstIsSurname = isUpper(parts[0]);
-  const lastIsSurname = isUpper(parts[parts.length - 1]);
-  const surname = firstIsSurname && !lastIsSurname ? parts[0] : lastIsSurname ? parts[parts.length - 1] : firstIsSurname ? parts[0] : parts[parts.length - 1];
-  const givenNames = surname === parts[0] ? parts.slice(1) : parts.slice(0, -1);
-  return [givenNames.at(-1) || "", surname.toLocaleUpperCase("fr-FR")].filter(Boolean).join(" ");
-};
-const normalizeReplyTemplate = (value: unknown) => {
-  const raw = String(value || "Bonjour,\n\nMerci pour votre message. J’en confirme la bonne réception et reviendrai vers vous dans les meilleurs délais.\n\nCordialement,");
-  return raw.replace(/<br\s*\/?\s*>/gi, "\n").replace(/<p[^>]*>/gi, "\n\n").replace(/<\/p>/gi, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").trim();
-};
-const profileMailPosition = (person: any) => {
-  const email = String(person?.email || "").trim().toLocaleLowerCase("fr-FR");
-  if (email === "larissa.konan@agricapital.ci") return "Relations Clients & Support";
-  if (email === "eric.dido@agricapital.ci") return "Chargé commercial et du développement du portefeuille";
-  if (email === "pierre.koffi@agricapital.ci") return "Responsable des opérations et du foncier";
-  if (email === "inocent.koffi@agricapital.ci") return "Gérant";
-  return String(person?.poste || person?.fonction || "Collaborateur AgriCapital").replace(/_/g, " ");
-};
-const profileMailPhone = (person: any) => {
-  const email = String(person?.email || "").trim().toLocaleLowerCase("fr-FR");
-  if (email === "larissa.konan@agricapital.ci") return "+225 05 46 94 79 24";
-  const raw = String(person?.telephone || person?.telephone_mobile || person?.phone || "").trim();
-  return raw.replace(/^\+225(?=\d)/, "+225 ");
-};
-const addressOnly = (value: string) => value.match(/<([^<>]+)>/)?.[1]?.trim() || value.trim();
-const senderDisplayName = (value: string) => value.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>/)?.[1]?.trim() || addressOnly(value).split("@")[0] || value;
-const attachmentKey = (file: File) => file.name + "|" + file.size + "|" + file.lastModified;
-const isValidAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addressOnly(value));
-const extractEmailAddresses = (value: string) => Array.from(new Set(
-  (value.match(/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+/gi) || [])
-    .map(address => address.trim().toLocaleLowerCase("fr-FR"))
-    .filter(isValidAddress)
-));
-const hasExternalAddress = (value: string) => { const addresses: string[] = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []; return addresses.some((address: string) => !address.toLowerCase().endsWith("@agricapital.ci")); };
-function RecipientField({ label, value, onChange, contacts, placeholder, compact = false }: { label: string; value: string; onChange: (next: string) => void; contacts: DirectoryContact[]; placeholder: string; compact?: boolean }) {
-  const [draft, setDraft] = useState("");
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const tokens = value.split(/[;,\n]+/).map(v => v.trim()).filter(Boolean);
-  const matches = contacts.filter(person => person.email && (person.nom_complet + " " + person.email + " " + profileMailName(person)).toLocaleLowerCase("fr-FR").includes(draft.trim().toLocaleLowerCase("fr-FR"))).slice(0, 8);
 
   useEffect(() => {
     if (editingIndex !== null) inputRef.current?.focus();
@@ -1237,7 +1181,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       <Dialog open={connectOpen} onOpenChange={setConnectOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Connecter votre boîte</DialogTitle></DialogHeader><Card className="border-0 shadow-none"><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => { setConnectionEmail(e.target.value); if (!selectedMailbox) setSignatureEmail(e.target.value); }} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
         <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
-        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone} photoUrl={signaturePhotoUrl} /></div></div>
+        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone} /></div></div>
         <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et connecter la boîte</span></Button>
       </form></CardContent></Card></DialogContent></Dialog>
 
@@ -1251,7 +1195,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <div className="space-y-1"><Label>Téléphone professionnel</Label><Input value={signaturePhone} onChange={event => setSignaturePhone(event.target.value)} placeholder="+225 07 00 00 00 00" /></div>
             <div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" value={signatureEmail} onChange={event => setSignatureEmail(event.target.value)} placeholder="prenom.nom@agricapital.ci" /></div>
           </div>
-          <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label>Aperçu en direct</Label><span className="text-[11px] text-muted-foreground">Photo et logo intégrés automatiquement</span></div>
+          <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label>Aperçu en direct</Label><span className="text-[11px] text-muted-foreground">Logo AgriCapital intégré automatiquement</span></div>
             <SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone} photoUrl={signaturePhotoUrl} />
           </div>
           <Button aria-label="Enregistrer la signature" onClick={() => void updateSignature()} disabled={!canManageSignatures}><Save className="h-4 w-4 sm:mr-2" /><span>Enregistrer la signature</span></Button>
