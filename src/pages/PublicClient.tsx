@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ClientForm from "@/components/forms/ClientForm";
 
 const PublicClient = () => {
   const navigate = useNavigate();
+  const { id: commercialPhone = "" } = useParams();
+  const validCommercialPhone = /^\d{8,15}$/.test(commercialPhone) ? commercialPhone : "";
   const [submitted, setSubmitted] = useState(false);
   return (
     <main className="min-h-screen bg-muted/30 px-3 py-6 sm:px-6">
@@ -22,7 +24,7 @@ const PublicClient = () => {
                 <button className="text-sm font-medium text-primary underline" onClick={() => navigate("/")}>Retour à l’accueil</button>
               </div>
             ) : (
-              <ClientForm publicMode client={undefined} onSuccess={() => setSubmitted(true)} onCancel={() => navigate("/")} />
+              <ClientForm publicMode initialCommercialPhone={validCommercialPhone} client={undefined} onSuccess={() => setSubmitted(true)} onCancel={() => navigate("/")} />
             )}
           </CardContent>
         </Card>
