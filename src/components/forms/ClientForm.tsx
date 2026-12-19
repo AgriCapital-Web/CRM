@@ -422,7 +422,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
-          <div className="grid grid-cols-2 sm:grid-cols-[minmax(76px,.65fr)_minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(76px,.65fr)_minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-2">
             <div className="min-w-0"><Label className="text-xs">Civilité</Label><Select value={form.civilite || ""} onValueChange={v=>setField("civilite",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Choisir"/></SelectTrigger><SelectContent>{refs("civilite").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
             <div className="min-w-0"><Label className="text-xs">Nom</Label><Input className="h-8" value={form.nom || ""} onChange={e=>{setField("nom",e.target.value);setField("nom_complet",[e.target.value,form.prenoms].filter(Boolean).join(" "));}}/></div>
             <div className="min-w-0"><Label className="text-xs">Prénom</Label><Input className="h-8" value={form.prenoms || ""} onChange={e=>{setField("prenoms",e.target.value);setField("nom_complet",[form.nom,e.target.value].filter(Boolean).join(" "));}}/></div>
@@ -439,7 +439,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Coordonnées et résidence</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="flex min-w-0 items-end gap-1.5">
             <div className="min-w-0 flex-1"><CountryPhoneInput compact label="Téléphone principal" required countryCode={form.telephone_indicatif || undefined} localValue={form.telephone_local || form.telephone || ""} onChange={v=>{setField("telephone_indicatif",v.callingCode);setField("telephone_local",v.localValue);setField("telephone",v.internationalValue)}}/></div>
             <label className="mb-0.5 flex h-[52px] w-[48px] shrink-0 flex-col items-center justify-between text-[9px] leading-3 text-muted-foreground"><span>WhatsApp</span><Checkbox className="h-3.5 w-3.5" checked={!!form.telephone_principal_whatsapp} onCheckedChange={v=>setField("telephone_principal_whatsapp",v===true)} /></label>
@@ -454,7 +454,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
           <GeographieCascade className="grid grid-cols-1 gap-2" districtId={form.district_id} regionId={form.region_id} showRegion={false} showDepartement={false} showSousPrefecture={false} showVillage={false} required onChange={(g)=>setForm((x:any)=>({...x,district_id:g.districtId||null,region_id:g.regionId||null,departement_id:null,sous_prefecture_id:null,village_id:null}))}/>
           <div className="min-w-0"><Label className="text-xs">Adresse complète</Label><Input className="h-8" value={form.domicile_residence || form.domicile || ""} onChange={e=>{setField("domicile_residence",e.target.value);setField("domicile",e.target.value);}} /></div>
           </div>
-          <GeographieCascade className="grid grid-cols-2 lg:grid-cols-4 gap-2" showDistrict={false} districtId={form.district_id} regionId={form.region_id} departementId={form.departement_id} sousPrefectureId={form.sous_prefecture_id} villageId={form.village_id} required onChange={(g)=>setForm((x:any)=>({...x,district_id:g.districtId||x.district_id||null,region_id:g.regionId||null,departement_id:g.departementId||null,sous_prefecture_id:g.sousPrefectureId||null,village_id:g.villageId||null,...(Object.prototype.hasOwnProperty.call(g,"villageName")?{localite:g.villageName??x.localite??""}:{})}))}/>
+          <GeographieCascade className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2" showDistrict={false} districtId={form.district_id} regionId={form.region_id} departementId={form.departement_id} sousPrefectureId={form.sous_prefecture_id} villageId={form.village_id} required onChange={(g)=>setForm((x:any)=>({...x,district_id:g.districtId||x.district_id||null,region_id:g.regionId||null,departement_id:g.departementId||null,sous_prefecture_id:g.sousPrefectureId||null,village_id:g.villageId||null,...(Object.prototype.hasOwnProperty.call(g,"villageName")?{localite:g.villageName??x.localite??""}:{})}))}/>
           <div className="md:col-span-2 rounded-md border p-3 space-y-2">
             <p className="text-xs font-semibold">Coordonnées GPS du site client</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -525,7 +525,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
 
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité, photos du client et contrat</CardTitle></CardHeader>
-        <CardContent className="grid min-w-0 grid-cols-2 gap-2 px-3 pb-3 pt-0 sm:grid-cols-4 sm:gap-3">
+        <CardContent className="grid min-w-0 grid-cols-1 gap-2 px-3 pb-3 pt-0 sm:grid-cols-4 sm:gap-3">
           <div className="min-w-0"><Label className="text-xs">Recto</Label>{fileUpload("Recto","piece_recto",pieceRectoFile,form.fichier_piece_recto_url,pieceRectoPreview,setPieceRectoFile,setPieceRectoPreview,true)}</div>
           <div className="min-w-0"><Label className="text-xs">Verso</Label>{fileUpload("Verso","piece_verso",pieceVersoFile,form.fichier_piece_verso_url,pieceVersoPreview,setPieceVersoFile,setPieceVersoPreview,true)}</div>
           <div className="min-w-0"><Label className="text-xs">Photo</Label>{fileUpload("Photo","photo_profil",photoFile,form.photo_profil_url,photoPreview,setPhotoFile,setPhotoPreview)}</div>
