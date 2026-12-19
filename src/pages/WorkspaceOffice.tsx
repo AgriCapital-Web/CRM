@@ -128,7 +128,8 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [showTitleEditor, setShowTitleEditor] = useState(false);\n  const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState<string | null>(null);
+  const [showTitleEditor, setShowTitleEditor] = useState(false);
+  const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState<string | null>(null);
   const selected = documents.find((doc) => doc.id === selectedId) || null;
 
   const loadDocuments = useCallback(async (preferredId?: string | null) => {
@@ -169,7 +170,8 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
       if (active) setAttachmentPreviewUrl(!error && data?.signedUrl ? data.signedUrl : null);
     });
     return () => { active = false; };
-  }, [selected?.storage_path, selected?.mime_type]);\n
+  }, [selected?.storage_path, selected?.mime_type]);
+
   useEffect(() => {
     if (!editorMode || !isNewDocument || loading) return;
     setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setSaveFailed(false); setDirty(true);
