@@ -29,3 +29,23 @@
 
 ## Modèles officiels
 Les modèles contractuels définitifs seront intégrés après réception et validation par AgriCapital. Aucun contenu juridique n’est inventé dans cette étape.
+
+
+## Extension client public et référent — 19 décembre 2026
+
+### Socle de données appliqué
+- [x] Table privée `public_client_intakes` pour recevoir les demandes du formulaire public sans exposer directement la table métier `clients` à `anon`.
+- [x] Champs de rapprochement du commercial par téléphone et statut de résolution (correspondance, absence ou ambiguïté).
+- [x] Champs de référent client dans `clients`, avec identifiant relationnel et instantanés du nom, téléphone et identifiant.
+- [x] RLS sur les demandes reçues : lecture et traitement réservés aux comptes disposant d'une permission client appropriée ; aucune permission d'écriture publique directe.
+- [x] Migration appliquée et vérifiée sur le projet Supabase de production ; fichier de migration ajouté au dépôt.
+
+### Intégration applicative encore requise
+- [ ] Ajouter la route publique exacte `/client`, sans collision avec `/client/:id`, et réutiliser le composant `ClientForm` en mode public.
+- [ ] Conserver les trois modes internes existants du même composant : création vierge, consultation en lecture seule et modification selon permissions.
+- [ ] Ajouter au mode public le champ téléphone du commercial ; résolution serveur vers le véritable compte commercial et stockage de son UUID.
+- [ ] Afficher les demandes reçues dans le CRM et les ouvrir dans le même `ClientForm` pour consultation, modification et validation.
+- [ ] Ajouter dans le formulaire client le contrôle référent, la recherche assistée du client existant et le contrôle d'éligibilité avant attribution d'un avantage.
+- [ ] Ajouter les tests de parcours, de permissions, de rapprochement téléphonique, de doublons et de compatibilité avec les fiches existantes.
+
+**État de livraison :** le schéma de données est appliqué et vérifié. Les parcours React, la fonction serveur de réception, l'intégration de la file dans le CRM et les tests ne sont pas encore livrés. Ne pas publier cette évolution comme terminée avant leur intégration.
