@@ -341,16 +341,7 @@ const AccountRequest = () => {
 
         <CardContent className="px-4 sm:px-6">
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <Field label="Nom *" icon={<User />}><Input required value={formData.nom} onChange={(e) => { setFormData({ ...formData, nom: e.target.value.toLocaleUpperCase("fr-FR") }); setOcrConfirmed(false); }} placeholder="Nom" /></Field>
-               <Field label="Prénom *" icon={<User />}><Input required value={formData.prenoms} onChange={(e) => { setFormData({ ...formData, prenoms: e.target.value.toLocaleUpperCase("fr-FR") }); setOcrConfirmed(false); }} placeholder="Prénom" /></Field>
-              <Field label="Genre *" icon={<User />}><Select value={formData.genre} onValueChange={(value) => setFormData((prev) => ({ ...prev, genre: value }))}><SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Sélectionner le genre" /></SelectTrigger><SelectContent><SelectItem value="F">Féminin (F)</SelectItem><SelectItem value="M">Masculin (M)</SelectItem></SelectContent></Select></Field>
-              <Field label="Email *" icon={<Mail />}><Input required type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="votre@email.com" /></Field>
-              <Field label="Téléphone *" icon={<Phone />}><CountryPhoneInput label="" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>setFormData(x=>({...x,telephone_indicatif:v.callingCode,telephone_local:v.localValue,telephone:v.internationalValue}))}/></Field>
-              <Field label="Poste souhaité *" icon={<Briefcase />}><Select value={formData.poste} disabled={rolesLoading || roles.length === 0} onValueChange={(value) => setFormData((prev) => ({ ...prev, poste: value, district: "", region: "", departement: "", sous_prefecture: "", recruteur_user_id: "" }))}><SelectTrigger><SelectValue placeholder={rolesLoading ? "Chargement des postes…" : roles.length ? "Sélectionner un poste" : "Aucun poste publié pour le moment"} /></SelectTrigger><SelectContent>{roles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent></Select></Field>
-            </div>
-
-            <div className="rounded-xl border-2 border-primary/20 bg-primary/5 p-4">
+            <div className="space-y-3"><h3 className="text-sm font-semibold">Étape 1 — Identité</h3><div className="rounded-xl border-2 border-primary/20 bg-primary/5 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Camera className="h-5 w-5 text-primary" />
                 <div className="min-w-0">
@@ -414,6 +405,15 @@ const AccountRequest = () => {
                 <Field label="Lieu de naissance"><Input value={formData.lieu_naissance} onChange={(e) => { setFormData((prev) => ({ ...prev, lieu_naissance: e.target.value })); setOcrConfirmed(false); }}/></Field>
               </div>
               <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={ocrConfirmed} onChange={(e) => setOcrConfirmed(e.target.checked)}/><span>J'ai vérifié et corrigé les informations extraites de ma pièce d'identité. Elles correspondent à mon document.</span></label>
+            </div>
+
+            <div className="space-y-3"><h3 className="text-sm font-semibold">Informations personnelles</h3><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              <Field label="Nom *" icon={<User />}><Input required value={formData.nom} onChange={(e) => { setFormData({ ...formData, nom: e.target.value.toLocaleUpperCase("fr-FR") }); setOcrConfirmed(false); }} placeholder="Nom" /></Field>
+               <Field label="Prénom *" icon={<User />}><Input required value={formData.prenoms} onChange={(e) => { setFormData({ ...formData, prenoms: e.target.value.toLocaleUpperCase("fr-FR") }); setOcrConfirmed(false); }} placeholder="Prénom" /></Field>
+              <Field label="Genre *" icon={<User />}><Select value={formData.genre} onValueChange={(value) => setFormData((prev) => ({ ...prev, genre: value }))}><SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Sélectionner le genre" /></SelectTrigger><SelectContent><SelectItem value="F">Féminin (F)</SelectItem><SelectItem value="M">Masculin (M)</SelectItem></SelectContent></Select></Field>
+              <Field label="Email *" icon={<Mail />}><Input required type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="votre@email.com" /></Field>
+              <Field label="Téléphone *" icon={<Phone />}><CountryPhoneInput label="" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>setFormData(x=>({...x,telephone_indicatif:v.callingCode,telephone_local:v.localValue,telephone:v.internationalValue}))}/></Field>
+              <Field label="Poste souhaité *" icon={<Briefcase />}><Select value={formData.poste} disabled={rolesLoading || roles.length === 0} onValueChange={(value) => setFormData((prev) => ({ ...prev, poste: value, district: "", region: "", departement: "", sous_prefecture: "", recruteur_user_id: "" }))}><SelectTrigger><SelectValue placeholder={rolesLoading ? "Chargement des postes…" : roles.length ? "Sélectionner un poste" : "Aucun poste publié pour le moment"} /></SelectTrigger><SelectContent>{roles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent></Select></Field>
             </div>
 
             <div className="space-y-3">
