@@ -149,6 +149,8 @@
   "allowScripts": {
     "@swc/core@1.16.22": true,
     "esbuild@0.25.12": true,
+    "esbuild@0.27.0": true,
+    "esbuild@0.27.2": true,
     "core-js@3.51.0": false
   }
 }
