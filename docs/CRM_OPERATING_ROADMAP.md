@@ -1,5 +1,18 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
+# Audit et réconciliation du socle AgriCapital 360 — 19 décembre 2026
+
+- Projet confirmé : dépôt `AgriCapital-Web/CRM`, base Supabase `App` (`rfzfsmpsuempafhkqhra`), projet actif PostgreSQL 17.6.
+- Données contrôlées et préservées : 16 clients, 19 demandes de compte, 21 profils et 26 attributions de rôles.
+- Inventaire de migration actualisé : 733 fichiers SQL sur main avant cette intervention, 705 préfixes uniques, 23 préfixes dupliqués (28 occurrences supplémentaires) ; 1 274 versions distinctes Supabase avant la migration de sécurité de cette intervention.
+- 939 migrations DB-only déjà archivées ; 102 migrations DB-only supplémentaires récupérées depuis l'historique Supabase dans `migration/recovered-sql-history/app/part-011.sql`. Les archives ne sont pas exécutables.
+- Migration `20261219180435_phase1_scope_public_client_intakes.sql` appliquée : permission client effective et contrôle du périmètre géographique sur la politique RLS des demandes publiques. Table vide, aucune donnée touchée.
+- Les deux vues d'organigramme sont en `security_invoker` ; la validation client vérifie permission et périmètre ; aucune table publique sans RLS et aucune fonction SECURITY DEFINER publique sans `search_path` fixé n'ont été relevées.
+- Version : le cahier des charges mentionne 2.3.9, mais le manifeste PWA et le CHANGELOG déclarent déjà 4.0.0. La branche conserve 4.0.0 et aligne paquet, verrou npm, code de build et README ; aucune rétrogradation n'est effectuée.
+- **Phase 1 non clôturée** : les 472 versions Git-only, les 23 groupes de doublons et les 234 correspondances doivent encore être comparés sémantiquement ; baseline à restaurer sur une base de test ; revue des RPC mail et CI à confirmer.
+- Aucun déploiement intermédiaire déclenché. La validation CI de la branche et les contrôles de build restent requis.
+
+
 # Intervention UI — positionnement du support sur la page de connexion — 19 décembre 2026
 
 - Déplacement du bloc « Support: +225 07 59 56 60 87 » au bord inférieur du panneau de connexion sur grand écran, avec positionnement absolu par rapport au panneau pleine hauteur.
@@ -8,7 +21,7 @@
 - Aucun changement de schéma ni de données Supabase.
 - Tests TypeScript/lint/Vitest/build, contrôle visuel navigateur et déploiement Vercel : à vérifier après le commit ; ne pas considérer la modification comme publiée avant un déploiement READY.
 
-**Dernière mise à jour : 17 décembre 2026 — version 3.1.9**  
+**Dernière mise à jour : 19 décembre 2026 — version de référence 4.0.0**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.

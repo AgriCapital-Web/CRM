@@ -1,63 +1,63 @@
-# Réconciliation des migrations Supabase — état initial
+# Réconciliation des migrations Supabase — état au 19 décembre 2026
 
-**Date du relevé : 2 décembre 2026**  
-**Méthode :** comparaison exacte du préfixe de version des fichiers `.sql` présents dans GitHub avec la colonne `version` de l'historique `supabase_migrations.schema_migrations` renvoyé par chaque projet. Il s'agit d'un rapprochement mécanique des identifiants, pas encore d'une comparaison sémantique des opérations SQL.
+**Dépôt :** `AgriCapital-Web/CRM`  
+**Branche de travail :** `work/phase1-reconciliation-20261219`  
+**Projet Supabase :** `App` — `rfzfsmpsuempafhkqhra`  
+**État du projet :** `ACTIVE_HEALTHY` — PostgreSQL 17.6, région `eu-central-1`
 
-## 1. AgriCapital 360 — projet principal
+## 1. Méthode et limites
 
-| Mesure | Résultat |
+Le présent relevé compare les préfixes de version des fichiers présents dans `supabase/migrations/` avec la colonne `version` de `supabase_migrations.schema_migrations`.
+
+Cette comparaison identifie les correspondances d'identifiants, mais **ne prouve pas l'équivalence du contenu SQL ni l'effet réel d'une migration**. Aucun fichier Git-only n'est déclaré manquant en production sans comparaison sémantique. Aucune migration n'est rejouée pour faire correspondre les inventaires.
+
+## 2. Inventaire CRM au 19 décembre 2026
+
+| Indicateur | Valeur |
 |---|---:|
-| Fichiers SQL dans `AgriCapital-Web/CRM/supabase/migrations` | 630 |
-| Préfixes de version uniques dans Git | 601 |
-| Entrées dans l'historique Supabase | 1 148 |
-| Versions présentes des deux côtés | 209 |
-| Versions de l'historique absentes du répertoire Git actuel | 939 |
-| Versions Git uniques absentes de l'historique Supabase actuel | 392 |
-| Occurrences de préfixes supplémentaires dues aux doublons Git | 29 |
+| Fichiers SQL dans Git sur `main` avant le lot Phase 1 | 733 |
+| Préfixes Git uniques avant le lot | 705 |
+| Préfixes dupliqués | 23 |
+| Occurrences supplémentaires dues aux doublons | 28 |
+| Versions distinctes dans l'historique Supabase après migration Phase 1 | 1 275 |
+| Versions présentes des deux côtés après ajout de la migration Phase 1 | 234 |
+| Versions présentes uniquement dans Git | 472 |
+| Versions présentes uniquement dans Supabase | 1 041 |
+| Entrées Supabase sans contenu SQL | 2 |
 
-Le répertoire Git actuel commence par `20261006170000` et se termine par `20261202161000`. L'historique de production commence par `20260216170851` et se termine par `20261202144551`.
+Le lot Phase 1 ajoute une migration suivie dans Git (`20261219180435_phase1_scope_public_client_intakes.sql`). L'inventaire Git attendu sur la branche de travail est donc de **734 fichiers et 706 préfixes uniques**. L'historique Supabase contient 1 275 versions distinctes, sans doublon de version.
 
-## 2. Vitrine
+### Préfixes dupliqués dans Git
 
-| Mesure | Résultat |
-|---|---:|
-| Fichiers SQL dans `AgriCapital-Web/Vitrine/supabase/migrations` | 77 |
-| Préfixes de version uniques dans Git | 76 |
-| Entrées dans l'historique Supabase | 47 |
-| Versions présentes des deux côtés | 23 |
-| Versions de l'historique absentes du répertoire Git actuel | 24 |
-| Versions Git uniques absentes de l'historique Supabase actuel | 53 |
-| Occurrences de préfixes supplémentaires dues aux doublons Git | 1 |
+`20261014130000`, `20261014170000`, `20261014210000`, `20261014220000`, `20261014223000`, `20261014230000` (4 fichiers), `20261020221000`, `20261021210000`, `20261022123000`, `20261022190000`, `20261022203000`, `20261022233000`, `20261022275000`, `20261022280000` (3 fichiers), `20261022281000`, `20261022290000`, `20261025120000` (4 fichiers), `20261025133000`, `20261025170000`, `20261025190000`, `20261025193000`, `20261029120000`, `20261206180000`.
 
-## 3. Vérification de la source des écarts
+Les contenus de ces fichiers doivent être comparés avant toute décision de conservation, renommage ou retrait.
 
-La table `supabase_migrations.schema_migrations` contient les colonnes `version`, `name`, `statements`, `created_by`, `idempotency_key` et `rollback`. Les requêtes de production confirment que le SQL historique est encore stocké dans la colonne `statements`.
+### Deux entrées historiques sans SQL
 
-- CRM : les 939 versions présentes dans l'historique mais sans fichier Git ont toutes un contenu SQL récupérable. Elles ont été exportées depuis la base principale dans 10 fichiers d'archive sous `migration/recovered-sql-history/app/` (939 entrées, environ 3,6 MB archivés). Le projet principal contient 1 148 entrées ; 2 entrées n'ont pas de `statements` en base (`20261130230000_agricapital_360_professional_modules` et `20261130230500_agricapital_mail_dispatch_cron`), mais les deux fichiers SQL correspondants sont présents dans Git.
-- Vitrine : les 24 versions de l'historique absentes du dépôt disposent toutes d'un SQL récupérable. Elles ont été exportées dans `migration/recovered-sql-history/vitrine/part-001.sql`. Les 47 entrées de l'historique disposent toutes d'un contenu SQL (`statements` non nul).
-- Les 392 versions Git-only du CRM et 53 versions Git-only de Vitrine n'apparaissent pas dans l'historique courant. Elles ne sont pas supprimées : elles peuvent être en attente, avoir été appliquées manuellement ou être remplacées par une autre migration. Leur effet doit être comparé au schéma réel avant toute décision.
-- Les fichiers Git comportent 29 doublons de préfixe CRM et 1 doublon Vitrine. Les historiques Supabase ne comportent pas de version dupliquée.
+- `20261130230000_agricapital_360_professional_modules`
+- `20261130230500_agricapital_mail_dispatch_cron`
 
-Les archives SQL récupérées sont des pièces de traçabilité et ne sont **pas** des migrations à rejouer. Elles sont volontairement hors de `supabase/migrations/`.
+Ces deux versions ont été enregistrées avec `created_by = manual_sql_application`. Leurs fichiers SQL correspondants sont présents dans Git. L'absence de `statements` en base ne doit pas être compensée par une exécution automatique.
 
-## 4. Interprétation prudente
+## 3. Archives DB-only
 
-Ces écarts ne permettent pas, à eux seuls, de conclure qu'une migration est manquante en production ou qu'un fichier doit être appliqué. Ils peuvent provenir de migrations créées depuis d'autres branches, d'anciens dépôts, de fichiers renommés, de migrations historiques conservées en base, de scripts non appliqués ou de versions remplacées. Les doublons de préfixes rendent également certains ordres d'application ambigus.
+Les 939 migrations DB-only déjà récupérées sont conservées dans `migration/recovered-sql-history/app/part-001.sql` à `part-010.sql`.
 
-**Interdiction opérationnelle :** ne pas lancer `supabase db push`, ne pas rejouer les 630/77 fichiers en bloc et ne pas modifier manuellement la table d'historique pour faire correspondre les nombres.
+Les 102 migrations DB-only supplémentaires ont été exportées depuis `schema_migrations.statements` et ajoutées à `migration/recovered-sql-history/app/part-011.sql`. Cette archive est une preuve de traçabilité, pas un répertoire de migrations actives.
 
-## 5. Procédure de réconciliation à exécuter
+**Total archivé : 1 041 migrations DB-only.** Aucun de ces fichiers ne doit être rejoué.
 
-1. Exporter, pour chaque projet, l'historique complet avec `version`, `name`, date d'application et éventuelles métadonnées disponibles.
-2. Extraire le manifeste Git complet : chemin, préfixe, nom, empreinte SHA-256 et éventuels doublons.
-3. Identifier l'origine des 939/24 entrées historiques sans fichier correspondant : ancien dépôt, historique supprimé, migration générée par Dashboard, ou autre source de déploiement.
-4. Identifier les 392/53 versions présentes dans Git mais absentes de l'historique ; lire chaque SQL pour déterminer s'il est déjà reflété dans le schéma, s'il est obsolète, ou s'il représente un changement réellement non appliqué.
-5. Pour chaque version dupliquée, comparer le contenu SQL, les commits Git, les dates et l'état réel du schéma ; ne pas choisir arbitrairement un fichier.
-6. Construire un état de référence du schéma réel : tables, colonnes, contraintes, index, vues, routines, triggers, extensions, politiques RLS, grants, rôles, séquences et dépendances.
-7. Comparer les effets attendus de chaque migration candidate à cet état de référence, puis classer : déjà appliquée, encore nécessaire, remplacée, obsolète, conflictuelle ou origine inconnue.
-8. Produire un baseline reproductible pour une base PostgreSQL vierge et un journal d'écarts séparé ; valider la restauration sur une base de test avant toute migration de données.
-9. Ne créer de nouvelles migrations correctives qu'après cette analyse, avec tests et contrôle de non-régression.
+## 4. Éléments restant à réconcilier sémantiquement
 
-## 6. Livrable attendu
+1. Les 472 versions Git-only doivent être lues et comparées à l'état réel du schéma, des fonctions, vues, triggers, contraintes, index, privilèges, RLS et Storage.
+2. Les 23 groupes de préfixes dupliqués doivent être comparés fichier par fichier, contenu et historique Git à l'appui.
+3. Les 234 versions communes doivent faire l'objet d'une comparaison de contenu, pas seulement de préfixe.
+4. Le baseline reproductible doit être construit puis restauré sur une base de test indépendante avant d'être déclaré valide.
+5. Les 1 041 archives DB-only sont récupérées, mais leur effet doit être rattaché à l'état réel des objets pour une classification sémantique complète.
 
-Le résultat final doit être un manifeste par projet reliant chaque fichier SQL et chaque entrée historique à un objet réel du schéma, avec statut, preuve, dépendances, décision et éventuelle migration corrective. Tant que ce livrable n'est pas validé, la base de production Supabase reste la référence et aucune migration automatique n'est autorisée.
+Tant que ces vérifications ne sont pas terminées, les 472 versions Git-only restent **à analyser** et non « en attente d'application ». Ne pas lancer `supabase db push`, ne pas rejouer les archives et ne pas modifier manuellement `schema_migrations`.
+
+## 5. Vitrine
+
+Les chiffres Vitrine ci-dessous sont le relevé historique du 2 décembre 2026 et n'ont pas été réaudités dans cette intervention : 77 fichiers SQL, 76 préfixes uniques, 47 entrées d'historique, 24 versions DB-only, 53 versions Git-only et 1 doublon de préfixe. Ils ne doivent pas être présentés comme un inventaire actualisé au 19 décembre.
