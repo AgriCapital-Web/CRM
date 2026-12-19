@@ -145,6 +145,7 @@ export const FileUploadVisual = ({
   // A single native picker supports gallery/file selection and, on mobile,
   // the camera option offered by the operating system. No competing inputs.
   const openPicker = () => inputRef.current?.click();
+  const isPhotoField = /photo|profil/i.test(field);
   const isImage = currentFile?.type?.startsWith("image/") || preview.startsWith("data:image") || /\.(?:jpe?g|png|webp|gif|bmp|avif)(?:[?#]|$)/i.test(preview);
   const isVideo = currentFile?.type?.startsWith("video/") || preview.startsWith("data:video") || /\.(?:mp4|webm|mov|m4v)(?:[?#]|$)/i.test(preview);
   const isPdf = currentFile?.type === "application/pdf" || preview.startsWith("data:application/pdf") || /\.pdf(?:[?#]|$)/i.test(preview);
@@ -154,7 +155,7 @@ export const FileUploadVisual = ({
       {!compact && <Label>{label} {required && "*"}</Label>}
 
       {/* Keep every picker mounted after a preview exists, so replacing a file works. */}
-      <Input ref={inputRef} type="file" accept={accept} onChange={(e) => {
+      <Input ref={inputRef} type="file" accept={isPhotoField ? "image/*" : accept} capture={isPhotoField ? "environment" : undefined} onChange={(e) => {
         e.stopPropagation();
         handleFileSelect(e.currentTarget.files?.[0] || null);
         e.currentTarget.value = "";
@@ -162,11 +163,11 @@ export const FileUploadVisual = ({
 
 
       {!preview ? (
-        <div className={`border-2 border-dashed rounded-lg ${compact ? "p-1" : "p-6"} text-center hover:border-primary transition-colors`}>
-          <button type="button" aria-label={label} title={label} onClick={openPicker} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-700 bg-background text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <button type="button" aria-label={label} title={label} onClick={openPicker} className={`flex w-full items-center justify-center rounded-lg border-2 border-dashed ${compact ? "min-h-20 p-1" : "min-h-32 p-6"} text-center transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-700 bg-background text-emerald-800 transition-colors hover:bg-emerald-50">
             <Upload className="h-4 w-4" />
-          </button>
-        </div>
+          </span>
+        </button>
       ) : (
         <div className={`relative border rounded-lg ${compact ? "p-1" : "p-4"}`}>
           {isImage ? (
