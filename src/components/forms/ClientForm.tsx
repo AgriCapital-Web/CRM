@@ -23,7 +23,7 @@ import GeographieCascade from "@/components/common/GeographieCascade";
 import CommercialCombobox from "@/components/common/CommercialCombobox";
 import { useSystemReferences } from "@/hooks/useSystemReferences";
 
-interface ClientFormProps { client?: any; onSuccess: () => void; onCancel: () => void; readOnly?: boolean; lockCommercialAssignment?: boolean; publicMode?: boolean; }
+interface ClientFormProps { client?: any; onSuccess: () => void; onCancel: () => void; readOnly?: boolean; lockCommercialAssignment?: boolean; publicMode?: boolean; initialCommercialPhone?: string; }
 
 import { contractOverpayment, recalculateContract } from "@/lib/clientContract";
 const upperName=(value:string)=>value.toLocaleUpperCase("fr-FR");
@@ -37,7 +37,7 @@ const CLIENT_COLUMNS = new Set([
   "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","updated_by"
 ]);
 
-const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommercialAssignment = false, publicMode = false }: ClientFormProps) => {
+const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommercialAssignment = false, publicMode = false, initialCommercialPhone = "" }: ClientFormProps) => {
   const navigate = useNavigate();
   const isBeneficiaryRecord = String(client?.id_unique || "").startsWith("AC_B");
   useEffect(() => {
@@ -50,7 +50,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   const { toast } = useToast();
   const [form, setForm] = useState<any>(() => ({ ...(client || {}) }));
   const [loading, setLoading] = useState(false);
-  const [commercialPhone, setCommercialPhone] = useState("");
+  const [commercialPhone, setCommercialPhone] = useState(initialCommercialPhone.replace(/[^0-9]/g, ""));
   const [hasReferrer, setHasReferrer] = useState(false);
   const [referrerName, setReferrerName] = useState("");
   const [referrerPhone, setReferrerPhone] = useState("");
@@ -79,6 +79,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
   // valeurs ou les médias du client précédent lorsque l'identifiant change.
   useEffect(() => {
     setForm({ ...(client || {}) });
+    if (publicMode && initialCommercialPhone) setCommercialPhone(initialCommercialPhone.replace(/[^0-9]/g, ""));
     setIsEditing(publicMode || (!readOnly && canEditClient));
     setPhotoFile(null);
     setPieceRectoFile(null);
@@ -92,7 +93,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
     setContractFile(null);
     setContractPreview("");
     setStoredContractPreview("");
-    setContractDocument(null);  }, [client?.id, readOnly, canEditClient, publicMode]);
+    setContractDocument(null);  }, [client?.id, readOnly, canEditClient, publicMode, initialCommercialPhone]);
 
   useEffect(() => {
     let active = true;
@@ -234,7 +235,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
         payload.nom=String(form.nom).trim(); payload.prenoms=String(form.prenoms).trim(); payload.nom_complet=[payload.nom,payload.prenoms].join(" ");
         const {data,error}=await (supabase as any).rpc("submit_public_client_intake",{p_client_payload:payload,p_commercial_phone:commercialPhone.trim(),p_referrer:{enabled:hasReferrer,name:referrerName,phone:referrerPhone,identifier:referrerIdentifier}});
         if(error) throw error;
-        toast({title:"Demande transmise",description:"Référence : "+(data?.reference || "enregistrée")+". Votre dossier sera vérifié par AgriCapital."});
+        toast({title:"Dossier transmis",description:"Votre dossier est maintenant dans la file habituelle de validation AgriCapital."});
         onSuccess();
       } catch(error:any) { toast({variant:"destructive",title:"Transmission impossible",description:getSafeErrorMessage(error)}); }
       finally {setLoading(false);}
@@ -422,7 +423,7 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">{publicMode ? "Contact du commercial" : "Commercial"}</CardTitle></CardHeader>
         <CardContent className="px-4 pb-3 pt-0">
-          {publicMode ? <div className="space-y-1"><Label className="text-xs">Téléphone du commercial qui vous accompagne *</Label><Input required type="tel" value={commercialPhone} onChange={e=>setCommercialPhone(e.target.value)} placeholder="+225 07 00 00 00 00" /></div> :
+          {publicMode ? <div className="space-y-1"><Label className="text-xs">Téléphone du commercial qui vous accompagne *</Label><Input required type="tel" value={commercialPhone} onChange={e=>setCommercialPhone(e.target.value)} placeholder="225070000000" /></div> :
             <CommercialCombobox value={form.commercial_id || null} onChange={(value) => setField("commercial_id", value)} disabled={isEditing && (lockCommercialAssignment || client?.validation_statut === "modification_demandee")} placeholder="Rechercher ou sélectionner un commercial" />}
         </CardContent>
       </Card>
@@ -544,7 +545,8 @@ const ClientForm = ({ client, onSuccess, onCancel, readOnly = false, lockCommerc
       </Card>
 
       <Card className="overflow-hidden">
-        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité, photos du client et contrat</CardTitle></CardHeader>
+        {publicMode && <Card className="overflow-hidden"><CardHeader className="px-4 py-2"><CardTitle className="text-sm">Recommandation</CardTitle></CardHeader><CardContent className="space-y-2 px-4 pb-3 pt-0"><div className="flex items-center gap-2"><Checkbox id="client-referrer" checked={hasReferrer} onCheckedChange={(value)=>setHasReferrer(value===true)}/><Label htmlFor="client-referrer" className="text-sm">Un client AgriCapital vous a recommandé</Label></div>{hasReferrer && <div className="grid grid-cols-1 gap-2 sm:grid-cols-3"><div><Label className="text-xs">Nom du client référent</Label><Input value={referrerName} onChange={e=>setReferrerName(e.target.value)} placeholder="Nom et prénoms"/></div><div><Label className="text-xs">Téléphone</Label><Input value={referrerPhone} onChange={e=>setReferrerPhone(e.target.value)} placeholder="Numéro du client"/></div><div><Label className="text-xs">Identifiant client / contrat</Label><Input value={referrerIdentifier} onChange={e=>setReferrerIdentifier(e.target.value)} placeholder="Identifiant connu"/></div></div>}<p className="text-xs text-muted-foreground">Le rapprochement avec un dossier client existant sera vérifié avant toute attribution d’avantage.</p></CardContent></Card>}
+      <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité, photos du client et contrat</CardTitle></CardHeader>
         <CardContent className="grid min-w-0 grid-cols-1 gap-2 px-3 pb-3 pt-0 sm:grid-cols-4 sm:gap-3">
           <div className="min-w-0"><Label className="text-xs">Recto</Label>{fileUpload("Recto","piece_recto",pieceRectoFile,form.fichier_piece_recto_url,pieceRectoPreview,setPieceRectoFile,setPieceRectoPreview,true)}</div>
           <div className="min-w-0"><Label className="text-xs">Verso</Label>{fileUpload("Verso","piece_verso",pieceVersoFile,form.fichier_piece_verso_url,pieceVersoPreview,setPieceVersoFile,setPieceVersoPreview,true)}</div>
