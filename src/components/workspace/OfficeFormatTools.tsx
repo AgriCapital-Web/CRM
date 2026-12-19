@@ -146,8 +146,8 @@ const importFile = async (file: File): Promise<{ type: OfficeDocumentType; conte
   }
   if (["pptx"].includes(ext || "")) return { type: "presentation", content: await readPptx(file) };
   if (ext === "pdf") return { type: "document", content: "<h1>" + file.name.replace(/[<>]/g, "") + "</h1><pre>" + (await readPdf(file)).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</pre>" };
-  if (["csv", "tsv", "txt"].includes(ext || "")) return { type: ext === "txt" ? "document" : "spreadsheet", content: await file.text() };
-  throw new Error("Format non pris en charge pour la conversion directe. Formats reconnus : DOCX, XLSX, XLS, ODS, PPTX, PDF, CSV, TSV et TXT.");
+  if (/^image\\/(png|jpeg|webp|gif)$/i.test(file.type) || ["png", "jpg", "jpeg", "webp", "gif"].includes(ext || "")) return { type: "file", content: "" };\n  if (["csv", "tsv", "txt"].includes(ext || "")) return { type: ext === "txt" ? "document" : "spreadsheet", content: await file.text() };
+  throw new Error("Format non pris en charge pour la conversion directe. Formats reconnus : DOCX, XLSX, PPTX, PDF, CSV, TSV, TXT, PNG, JPG, WEBP et GIF.");
 };
 
 function htmlToDocxParagraphs(html: string): Paragraph[] {
@@ -300,7 +300,7 @@ export default function OfficeFormatTools({ title, content, documentType, disabl
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><p className="text-sm font-semibold">Formats bureautiques</p></div>
       <Button type="button" variant="outline" size="sm" disabled={disabled || busy} onClick={() => fileRef.current?.click()}><FileUp className="mr-2 h-4 w-4" />Importer un fichier</Button>
-      <input ref={fileRef} type="file" className="hidden" accept=".docx,.doc,.xlsx,.xls,.xlsm,.ods,.pptx,.pdf,.csv,.tsv,.txt" disabled={disabled || busy} onChange={(e) => void handleImport(e.target.files?.[0])} />
+      <input ref={fileRef} type="file" className="hidden" accept=".docx,.doc,.xlsx,.xls,.xlsm,.ods,.pptx,.pdf,.csv,.tsv,.txt,.png,.jpg,.jpeg,.webp,.gif" disabled={disabled || busy} onChange={(e) => void handleImport(e.target.files?.[0])} />
     </div>
     <div className="flex min-w-0 flex-wrap gap-2">
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void handleExport("docx")}><FileText className="mr-1 h-4 w-4 sm:mr-2" />Word (.docx)</Button>

@@ -128,7 +128,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [showTitleEditor, setShowTitleEditor] = useState(false);
+  const [showTitleEditor, setShowTitleEditor] = useState(false);\n  const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState<string | null>(null);
   const selected = documents.find((doc) => doc.id === selectedId) || null;
 
   const loadDocuments = useCallback(async (preferredId?: string | null) => {
@@ -159,7 +159,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
     } finally { setLoading(false); }
   }, [user?.id, profile?.id]);
 
-  useEffect(() => { void loadDocuments(requestedDocumentId); }, [loadDocuments, requestedDocumentId]);
+  useEffect(() => { void loadDocuments(requestedDocumentId); }, [loadDocuments, requestedDocumentId]);\n  useEffect(() => {\n    let active = true;\n    const path = selected?.storage_path;\n    const mime = String(selected?.mime_type || "").toLowerCase();\n    if (!path || !(mime.startsWith("image/") || mime === "application/pdf")) { setAttachmentPreviewUrl(null); return () => { active = false; }; }\n    void supabase.storage.from("documents").createSignedUrl(path, 3600).then(({ data, error }) => {\n      if (active) setAttachmentPreviewUrl(!error && data?.signedUrl ? data.signedUrl : null);\n    });\n    return () => { active = false; };\n  }, [selected?.storage_path, selected?.mime_type]);\n
   useEffect(() => {
     if (!editorMode || !isNewDocument || loading) return;
     setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setSaveFailed(false); setDirty(true);
@@ -287,7 +287,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
                     {showTitleEditor && <Input id="office-title" autoFocus value={title} onChange={(event) => { setTitle(event.target.value); setDirty(true); }} onBlur={() => setShowTitleEditor(false)} onKeyDown={(event) => { if (event.key === "Enter") setShowTitleEditor(false); }} placeholder="Titre" className="h-8 min-w-0 flex-1"/>}
                     <select id="office-type" aria-label="Type" title="Type" value={documentType} onChange={(event) => { setDocumentType(event.target.value as OfficeDocumentType); setDirty(true); }} className="h-8 w-10 shrink-0 rounded-md border bg-background px-1 text-[10px]">{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select>
                   </div>
-                  <div className="space-y-1">{documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : documentType === "spreadsheet" ? <SpreadsheetEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : documentType === "presentation" ? <PresentationEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : <Textarea aria-label="Contenu du fichier" value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={12} className="min-h-[55dvh] w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" />}</div>
+                  <div className="space-y-3">{selected?.mime_type?.toLowerCase().startsWith("image/") && attachmentPreviewUrl && <div className="flex max-h-[70dvh] min-h-40 items-center justify-center overflow-auto rounded-lg border bg-muted/20 p-2"><img src={attachmentPreviewUrl} alt={selected.file_name || selected.title} className="max-h-[65dvh] max-w-full object-contain"/></div>}{selected?.mime_type?.toLowerCase() === "application/pdf" && attachmentPreviewUrl && <iframe src={attachmentPreviewUrl} title={selected.file_name || selected.title} className="h-[70dvh] w-full rounded-lg border bg-background"/>}{selected?.mime_type?.toLowerCase().startsWith("image/") ? null : documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : documentType === "spreadsheet" ? <SpreadsheetEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : documentType === "presentation" ? <PresentationEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : <Textarea aria-label="Contenu du fichier" value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={12} className="min-h-[55dvh] w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" />}</div>
                   <div className="flex items-center justify-end gap-1">
                     <div className="mr-auto flex items-center gap-1 text-[10px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5"/>{saving ? "…" : saveFailed ? "!" : dirty ? "●" : "✓"}</div>
                     <div className="flex items-center gap-1">
