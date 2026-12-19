@@ -41,9 +41,9 @@ Les modèles contractuels définitifs seront intégrés après réception et val
 - [x] Migration appliquée et vérifiée sur le projet Supabase de production ; fichier de migration ajouté au dépôt.
 
 ### Intégration applicative encore requise
-- [ ] Ajouter la route publique exacte `/client`, sans collision avec `/client/:id`, et réutiliser le composant `ClientForm` en mode public.
+- [x] Ajouter la route publique exacte `/client`, distincte de `/client/:id`, en réutilisant le composant `ClientForm` en mode public.
 - [ ] Conserver les trois modes internes existants du même composant : création vierge, consultation en lecture seule et modification selon permissions.
-- [ ] Ajouter au mode public le champ téléphone du commercial ; résolution serveur vers le véritable compte commercial et stockage de son UUID.
+- [x] Ajouter au mode public le champ téléphone du commercial ; résolution serveur et stockage de l’UUID lorsqu’une correspondance unique est trouvée. Les numéros absents ou ambigus restent signalés pour contrôle.
 - [ ] Afficher les demandes reçues dans le CRM et les ouvrir dans le même `ClientForm` pour consultation, modification et validation.
 - [ ] Ajouter dans le formulaire client le contrôle référent, la recherche assistée du client existant et le contrôle d'éligibilité avant attribution d'un avantage.
 - [ ] Ajouter les tests de parcours, de permissions, de rapprochement téléphonique, de doublons et de compatibilité avec les fiches existantes.
