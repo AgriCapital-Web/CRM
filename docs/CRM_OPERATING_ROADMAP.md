@@ -1216,6 +1216,6 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 
 ### Contrôle de livraison
 - Les changements ont été commis directement sur `main`. Aucun déploiement Vercel n'a été déclaré.
-- Les workflows GitHub Actions déclenchés sur la dernière série de commits doivent être confirmés terminés et réussis avant livraison.
-- Le dernier contrôle Vercel a signalé une limite de builds du compte ; un statut en attente ou un échec lié à cette limite ne vaut pas déploiement READY.
-- Ne pas déclarer les trois phases validées en production avant les tests réels et une publication autorisée.
+- GitHub Actions sur le commit `15a66352aa115539a2fc6b4be7c565d1edbdccfa` : contrôle qualité et synchronisation réussis ; sécurité des dépendances réussie ; 48 tests Vitest réussis sur 12 fichiers ; TypeScript et build de production réussis.
+- Vercel : déploiement `dpl_7fDXZ4gLXCtTkgicyofvLAvXThde`, projet `crm`, branche `main`, état `READY`, cible `production`, alias `app.agricapital.ci`. Le domaine répond HTTP 200 et sert les bundles de cette révision.
+- Les validations physiques sur appareils et les contrôles avec plusieurs profils utilisateurs restent à réaliser avant de considérer les parcours métier comme totalement validés.
