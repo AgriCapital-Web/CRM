@@ -1,5 +1,13 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
+# Intervention UI — positionnement du support sur la page de connexion — 19 décembre 2026
+
+- Déplacement du bloc « Support: +225 07 59 56 60 87 » au bord inférieur du panneau de connexion sur grand écran, avec positionnement absolu par rapport au panneau pleine hauteur.
+- Sur mobile, le bloc conserve son placement en fin de colonne avec `mt-auto`.
+- Fichier modifié : `src/pages/Login.tsx`.
+- Aucun changement de schéma ni de données Supabase.
+- Tests TypeScript/lint/Vitest/build, contrôle visuel navigateur et déploiement Vercel : à vérifier après le commit ; ne pas considérer la modification comme publiée avant un déploiement READY.
+
 **Dernière mise à jour : 17 décembre 2026 — version 3.1.9**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 

@@ -189,7 +189,7 @@ const Login = () => {
         <p className="mt-3 w-full shrink-0 pt-1 pb-0 text-center text-xs font-normal italic text-muted-foreground lg:hidden">
           Investir la terre. Cultiver l'avenir. – V {APP_BUILD_VERSION}
         </p>
-        <div className="login-support mt-auto w-full shrink-0 border-t pt-3 pb-[clamp(1rem,3vh,2rem)] text-center lg:pt-4">
+        <div className="login-support mt-auto w-full shrink-0 border-t pt-3 pb-[clamp(1rem,3vh,2rem)] text-center lg:absolute lg:bottom-0 lg:left-0 lg:right-0 lg:mt-0 lg:px-[clamp(1rem,3vw,3.5rem)] lg:pt-4">
           <p className="text-sm text-muted-foreground">
             Support: <a href="tel:+2250759566087" className="text-primary hover:underline font-medium">+225 07 59 56 60 87</a>
           </p>
