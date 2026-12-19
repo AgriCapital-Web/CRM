@@ -22,7 +22,17 @@ type MailAttachment = { filename: string; contentType: string; size: number; con
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
-const SignaturePreview = ({ name, position, phone }: { name: string; position: string; phone: string }) => (
+const normalizeReplyTemplate = (value: unknown) => String(value || "").trim() || "Bonjour,\\n\\nMerci pour votre message.\\n\\nCordialement,";
+const profileMailPosition = (person: any) => String(person?.poste || person?.fonction || person?.role_label || person?.role || "");
+const profileMailPhone = (person: any) => String(person?.telephone || person?.telephone_local || "");
+const isValidAddress = (value: string) => /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(String(value || "").trim());
+const senderDisplayName = (raw: string) => {
+  const value = String(raw || "").trim();
+  const match = value.match(/^\\s*"?([^"<]+?)"?\\s*<[^<>]+>\\s*$/);
+  return (match?.[1] || value).trim() || "Expéditeur inconnu";
+};
+const attachmentKey = (file: File) => [file.name, file.size, file.lastModified].join(":");
+\nconst SignaturePreview = ({ name, position, phone }: { name: string; position: string; phone: string }) => (
   <div className="flex w-full max-w-[370px] min-w-0 items-center gap-2 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
     <div className="min-w-0 flex-1 text-left">
       <p className="truncate text-xs font-bold leading-4 text-emerald-900">{name || "Nom et prénom"}</p>
@@ -1214,7 +1224,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" value={signatureEmail} onChange={event => setSignatureEmail(event.target.value)} placeholder="prenom.nom@agricapital.ci" /></div>
           </div>
           <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label>Aperçu en direct</Label><span className="text-[11px] text-muted-foreground">Logo AgriCapital intégré automatiquement</span></div>
-            <SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone} photoUrl={signaturePhotoUrl} />
+            <SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone}  />
           </div>
           <Button aria-label="Enregistrer la signature" onClick={() => void updateSignature()} disabled={!canManageSignatures}><Save className="h-4 w-4 sm:mr-2" /><span>Enregistrer la signature</span></Button>
         </div>
