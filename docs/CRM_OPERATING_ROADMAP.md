@@ -1304,3 +1304,12 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - L'OTP n'est pas envoyé automatiquement par e-mail/SMS ; le créateur le communique par un canal distinct.
 - Aucun modèle officiel Technicien ou Mobilisateur foncier n'a été trouvé ; ces contrats ne sont pas proposés.
 - Aucun dossier contractuel client réel n'existait lors du contrôle. Le circuit SQL a été testé dans une transaction annulée ; le parcours complet avec utilisateur réel reste à tester.
+
+
+## Réconciliation de la migration interne des modèles contractuels — 20 décembre 2026
+
+- La version Supabase `20261220091039_secure_internal_contract_template_seed` était appliquée en production mais son fichier SQL manquait dans `main`.
+- La définition réelle des fonctions `private.verify_contract_template_seed_secret(text)` et `public.verify_contract_template_seed_secret(text)` a été relue dans PostgreSQL et archivée sous `supabase/migrations/20261220091039_secure_internal_contract_template_seed.sql`.
+- La fonction SECURITY DEFINER est confinée au schéma privé, avec `search_path=pg_catalog`, et exécutable uniquement par `service_role`. Le wrapper public est également limité à `service_role`.
+- Aucune réexécution de cette migration n'a été effectuée : la version est déjà présente dans l'historique Supabase.
+- Les contrôles de build et de publication du dernier commit restent à confirmer.
