@@ -7,7 +7,7 @@ import { sanitizeMailHtml } from "./sanitize-mail-html.js";
 import { createDecipheriv } from "node:crypto";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
-const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmemZzbXBzdWVtcGFmaGtxaHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzExNDE5NjcsImV4cCI6MjA4NjcxNzk2N30.v3sQGr7QHdDqkg4EVHf8l702KKbcOZ8XiP9ALisJFl4";
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const key = () => {
   const value = Buffer.from(process.env.MAIL_CREDENTIALS_ENCRYPTION_KEY || "", "base64");
   if (value.length !== 32) throw new Error("Clé de chiffrement indisponible.");
@@ -282,6 +282,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const secret = process.env.MAIL_CRON_SECRET || "";
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: "Accès refusé." });
   try {
+    if (!SUPABASE_KEY) throw new Error("Clé serveur Supabase indisponible.");
     const client = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: due, error } = await client
       .rpc("mail_claim_due_scheduled_messages", { p_secret: secret })

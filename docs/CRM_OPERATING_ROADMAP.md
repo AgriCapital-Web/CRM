@@ -1260,3 +1260,11 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Ces fichiers sont datés du 19 décembre 2026. La carte des objets indique explicitement une extraction best-effort, non une preuve d'équivalence sémantique ; elle sert à prioriser les écarts et non à exécuter des migrations.
 - La migration `20261219172855_allow_scoped_review_of_unassigned_public_clients.sql` est déjà présente sur `main` ; elle n'a pas été dupliquée.
 - La réconciliation complète de l'ensemble des branches et des historiques SQL reste ouverte ; aucune branche n'a été supprimée.
+
+
+## Alignement du dispatch Mail après restriction des RPC — 20 décembre 2026
+
+- Le contrôle des appels a montré que `api/mail-dispatch.ts` utilisait encore la clé publique alors qu'il appelle les RPC de dispatch réservées à `service_role`.
+- Le service serveur utilise désormais exclusivement `SUPABASE_SERVICE_ROLE_KEY`, sans repli vers une clé publique ; il échoue explicitement si la clé serveur manque.
+- La variable `SUPABASE_SERVICE_ROLE_KEY` est configurée dans l'environnement Production Vercel du projet CRM (présence vérifiée sans lire ni exposer sa valeur).
+- Le secret cron `MAIL_CRON_SECRET` continue de protéger le point d'entrée HTTP ; aucune clé privilégiée n'est envoyée au navigateur.
