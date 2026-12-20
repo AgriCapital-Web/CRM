@@ -1320,3 +1320,10 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Les sept lignes de catalogue correspondantes sont actives dans contract_templates.
 - L'import a été déclenché côté serveur par pg_net avec un secret aléatoire conservé dans Supabase Vault ; aucun secret n'a été exposé au navigateur.
 - Le circuit de soumission et le dernier visa ont été retestés via les wrappers RPC publics réservés à service_role, dans une transaction annulée.
+
+
+## Synchronisation du seed et des RPC de contrat — 20 décembre 2026
+- Le secret d'import des modèles est généré dans Supabase Vault ; sa validation passe par une fonction privée puis un wrapper public exécutable uniquement par service_role.
+- Les RPC de soumission et de validation finale ont également un wrapper public service_role-only pour leur appel depuis les Edge Functions.
+- Les migrations 20261220091039 et 20261220091303 sont appliquées et versionnées.
+- Les sept modèles PDF officiels sont importés dans le stockage privé ; contrôle base : 7 modèles actifs, 7 objets privés, aucun dossier contractuel client créé.

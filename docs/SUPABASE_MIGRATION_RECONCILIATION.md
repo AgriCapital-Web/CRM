@@ -119,3 +119,21 @@ Migrations ajoutées et appliquées :
 - 20261220091303_expose_service_only_contract_rpc_wrappers
 
 Les 473 versions Git-only et 1 043 versions Supabase-only restent un écart historique à classifier ; elles n'ont pas été rejouées en bloc. Les migrations nouvelles sont synchronisées entre Git et Supabase. La restauration complète sur une base de test indépendante reste nécessaire pour déclarer l'historique entier réconcilié.
+
+
+## Correction du relevé de migration — instantané final du 20 décembre 2026
+
+Le comptage recalculé après intégration des migrations de seed et des wrappers RPC donne :
+
+| Indicateur | Valeur |
+|---|---:|
+| Fichiers SQL actifs dans Git | 748 |
+| Préfixes Git uniques | 718 |
+| Groupes de préfixes dupliqués | 25 |
+| Occurrences SQL en doublon | 30 |
+| Versions communes Git / Supabase | 245 |
+| Versions Git-only | 473 |
+| Versions Supabase-only | 1 040 |
+| Historique Supabase total | 1 285 |
+
+Ce tableau remplace les instantanés de comptage antérieurs de ce document. La ventilation exacte des 1 040 versions Supabase-only entre archives SQL récupérées et entrées sans script doit être recalculée ; l'ancien sous-total de 1 041 scripts récupérés n'est donc pas repris comme valeur actuelle. Aucune de ces versions n'a été rejouée automatiquement.
