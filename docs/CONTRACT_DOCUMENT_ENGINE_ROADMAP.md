@@ -67,3 +67,15 @@ Les modèles contractuels définitifs seront intégrés après réception et val
 - Les ressources officielles présentes couvrent PalmTerroir, acquisitions personnes physiques/morales, convention de mise en valeur et prestation commerciale. Aucun modèle officiel Technicien ou Mobilisateur foncier n'a été trouvé ; ne pas générer ces contrats à partir de clauses inventées.
 
 **Conclusion :** le schéma et une première couche de service sont préparés, mais la phase 3 n'est pas fonctionnelle ni livrée. Ne pas cocher les critères de phase 3 avant l'intégration de l'interface, des modèles, de la génération documentaire, des circuits et des tests réels.
+
+
+## Vérification et correction du circuit d'approbation — 20 décembre 2026
+
+- La migration `20261220081536_finalize_contract_approval_atomically` est appliquée et versionnée dans Supabase.
+- L'Edge Function `contract-workflow` est déployée ; son action de décision utilise la RPC privée atomique, après contrôle serveur de la permission de l'étape et du périmètre.
+- Le dernier visa valide maintenant le dossier en `approved` et renseigne `approved_at` / `approved_by`. Les étapes intermédiaires restent `in_review` ; le refus exige un motif.
+- Le scénario à deux étapes a été testé dans une transaction annulée : étape 1 `in_review`, étape finale `approved`, métadonnées de validation renseignées. Aucun dossier de test n'a été conservé.
+- Les modèles officiels présents dans `docs/` sont recensés : acquisition personne physique, acquisition personne morale, convention de mise en valeur, accompagnement PalmTerroir, prestation commerciale, attestation foncière et procuration.
+- Ces fichiers doivent encore être extraits et comparés aux versions juridiques de référence avant de créer les gabarits de rendu. Aucun modèle Technicien ou Mobilisateur foncier n'a été trouvé.
+- Restent à livrer : interface de gestion, catalogue et versionnement des modèles, rendu PDF fidèle, signature client, circuit direction/cachet/QR, partage OTP/filigrane/visionneuse et intégration au portail/Drive.
+- Aucun dossier contractuel client n'était présent lors du dernier contrôle ; les tests E2E sur dossier réel restent donc ouverts.

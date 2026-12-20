@@ -1246,7 +1246,7 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 
 ## Renforcement des RPC de dispatch Mail — 20 décembre 2026
 
-- Migration Supabase `20261220110000_restrict_mail_dispatch_rpcs_to_service_role` appliquée.
+- Migration Supabase `20261220084011_restrict_mail_dispatch_rpcs_to_service_role` appliquée.
 - Les neuf RPC de dispatch/répondeur/transfert qui exigent le secret Vault `mail_dispatch_secret` ne sont désormais exécutables que par `service_role`.
 - Vérification effective des privilèges après migration : `anon_exec=false`, `authenticated_exec=false`, `service_exec=true` pour les neuf fonctions.
 - Les RPC publiques de parcours utilisateur et les fonctions d'invitation par jeton n'ont pas été modifiées.
