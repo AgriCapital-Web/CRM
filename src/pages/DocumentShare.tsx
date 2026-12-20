@@ -19,7 +19,7 @@ export default function DocumentShare() {
 
   const verify = async (event: FormEvent) => {
     event.preventDefault();
-    if (!token || !email.trim() || !/^\\d{6}$/.test(otp.trim())) {
+    if (!token || !email.trim() || !/^\d{6}$/.test(otp.trim())) {
       setError("Saisissez l'adresse e-mail autorisée et le code à 6 chiffres.");
       return;
     }
@@ -46,7 +46,7 @@ export default function DocumentShare() {
         <CardContent className="space-y-3">
           {!token ? <p className="text-sm text-destructive">Lien de partage invalide ou incomplet.</p> : <form onSubmit={verify} className="space-y-3">
             <div className="space-y-1"><Label>Adresse e-mail autorisée</Label><Input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="destinataire@exemple.ci"/></div>
-            <div className="space-y-1"><Label>Code OTP à 6 chiffres</Label><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={otp} onChange={event => setOtp(event.target.value.replace(/\\D/g, "").slice(0, 6))} placeholder="000000"/></div>
+            <div className="space-y-1"><Label>Code OTP à 6 chiffres</Label><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000"/></div>
             <Button className="w-full" disabled={loading || otp.length !== 6}><LockKeyhole className="mr-2 h-4 w-4"/>{loading ? "Vérification…" : "Vérifier et ouvrir le document"}</Button>
           </form>}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
