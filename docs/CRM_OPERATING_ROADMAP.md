@@ -1251,3 +1251,12 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Vérification effective des privilèges après migration : `anon_exec=false`, `authenticated_exec=false`, `service_exec=true` pour les neuf fonctions.
 - Les RPC publiques de parcours utilisateur et les fonctions d'invitation par jeton n'ont pas été modifiées.
 - L'audit Supabase reste ouvert pour les autres fonctions SECURITY DEFINER et les paramètres Auth ; aucune révocation globale n'a été appliquée.
+
+
+## Réconciliation des artefacts Phase 1 — 20 décembre 2026
+
+- Comparaison ciblée des branches historiques : les branches fortement divergentes ne sont pas fusionnées en bloc ; les fichiers sont comparés et intégrés sélectivement.
+- Les trois artefacts d'inventaire de la branche `work/phase1-agricapital360` sont conservés dans `docs/data/` : manifeste Git/migrations, carte des objets et baseline de schéma.
+- Ces fichiers sont datés du 19 décembre 2026. La carte des objets indique explicitement une extraction best-effort, non une preuve d'équivalence sémantique ; elle sert à prioriser les écarts et non à exécuter des migrations.
+- La migration `20261219172855_allow_scoped_review_of_unassigned_public_clients.sql` est déjà présente sur `main` ; elle n'a pas été dupliquée.
+- La réconciliation complète de l'ensemble des branches et des historiques SQL reste ouverte ; aucune branche n'a été supprimée.
