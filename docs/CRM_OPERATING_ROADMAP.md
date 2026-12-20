@@ -1327,3 +1327,16 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Les RPC de soumission et de validation finale ont également un wrapper public service_role-only pour leur appel depuis les Edge Functions.
 - Les migrations 20261220091039 et 20261220091303 sont appliquées et versionnées.
 - Les sept modèles PDF officiels sont importés dans le stockage privé ; contrôle base : 7 modèles actifs, 7 objets privés, aucun dossier contractuel client créé.
+
+
+## Inspection technique des sept modèles PDF — 20 décembre 2026
+Les sept PDF importés dans le stockage privé ont été inspectés avec PDF-Lib :
+- Acquisition personne physique : 3 pages, 0 champ AcroForm.
+- Acquisition personne morale : 3 pages, 0 champ AcroForm.
+- Convention de mise en valeur : 3 pages, 0 champ AcroForm.
+- PalmTerroir : 3 pages, 0 champ AcroForm.
+- Prestation commerciale : 2 pages, 0 champ AcroForm.
+- Attestation foncière : 1 page, 0 champ AcroForm.
+- Procuration : 1 page, 0 champ AcroForm.
+
+Ces documents sont des PDF plats. Un remplissage automatique de champs n'est donc pas possible sans une cartographie de coordonnées et une validation visuelle/juridique de chaque modèle. Le parcours actuel conserve les modèles originaux et exige le téléversement du PDF final rempli/signé ; aucun texte juridique ni placement de champs n'a été inventé.

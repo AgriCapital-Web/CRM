@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { PDFDocument } from "https://esm.sh/pdf-lib@1.17.1?target=deno";
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("APP_ALLOWED_ORIGIN") || "https://app.agricapital.ci",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -41,6 +42,21 @@ serve(async (req) => {
       }));
       if (!checks.some(Boolean)) return json({ error: "Permission de gestion des modèles insuffisante." }, 403);
       actorId = actor.id;
+    }
+    if (body?.action === "inspect") {
+      const results = [];
+      for (const template of TEMPLATES) {
+        const storagePath = "system/templates/" + template.key + "/v1.pdf";
+        const { data: file, error: downloadError } = await admin.storage.from("contracts").download(storagePath);
+        if (downloadError || !file) throw downloadError || new Error("Fichier modèle introuvable.");
+        const pdf = await PDFDocument.load(await file.arrayBuffer());
+        const fields = pdf.getForm().getFields().map(field => ({
+          name: field.getName(),
+          type: field.constructor.name,
+        }));
+        results.push({ key: template.key, label: template.label, pages: pdf.getPageCount(), field_count: fields.length, fields });
+      }
+      return json({ success: true, templates: results });
     }
     if (body?.action !== "seed") return json({ error: "Action inconnue." }, 400);
     const results = [];

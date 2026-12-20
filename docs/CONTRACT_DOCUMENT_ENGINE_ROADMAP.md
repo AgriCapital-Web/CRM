@@ -106,3 +106,16 @@ Les modèles contractuels définitifs seront intégrés après réception et val
 - Le seed utilise un secret aléatoire stocké dans Supabase Vault ; l'appel serveur n'expose pas ce secret au navigateur.
 - Les RPC de soumission, de validation finale et de vérification du secret sont exposées dans public uniquement pour service_role ; les rôles anon et authenticated n'ont pas EXECUTE.
 - Le scénario deux visas a été rejoué via les wrappers utilisés par Edge Functions et a été annulé après contrôle ; aucun dossier test n'est conservé.
+
+
+## Inspection technique des sept modèles PDF — 20 décembre 2026
+Les sept PDF importés dans le stockage privé ont été inspectés avec PDF-Lib :
+- Acquisition personne physique : 3 pages, 0 champ AcroForm.
+- Acquisition personne morale : 3 pages, 0 champ AcroForm.
+- Convention de mise en valeur : 3 pages, 0 champ AcroForm.
+- PalmTerroir : 3 pages, 0 champ AcroForm.
+- Prestation commerciale : 2 pages, 0 champ AcroForm.
+- Attestation foncière : 1 page, 0 champ AcroForm.
+- Procuration : 1 page, 0 champ AcroForm.
+
+Ces documents sont des PDF plats. Un remplissage automatique de champs n'est donc pas possible sans une cartographie de coordonnées et une validation visuelle/juridique de chaque modèle. Le parcours actuel conserve les modèles originaux et exige le téléversement du PDF final rempli/signé ; aucun texte juridique ni placement de champs n'a été inventé.
