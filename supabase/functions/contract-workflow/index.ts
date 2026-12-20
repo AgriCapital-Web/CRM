@@ -121,11 +121,12 @@ serve(async (req) => {
     };
 
     if (action === "list") {
-      const canView = await has("documents.view") || await has("foncier.view")
+      const canView = await has("documents.view") || await has("documents.upload")
+        || await has("foncier.view") || await has("foncier.manage_conventions")
         || await has("clients.view") || await has("parametres.manage_users");
       if (!canView) return json({ error: "Permission de consultation insuffisante." }, 403);
       const { data, error } = await admin.from("contract_records").select(
-        "id,reference,contract_type,intake_mode,status,owner_auth_user_id,client_id,account_request_id,subject_name,subject_email,subject_phone,template_key,template_version,generated_document_path,validated_document_path,submitted_at,approved_at,created_at,updated_at"
+        "id,reference,contract_type,intake_mode,status,owner_auth_user_id,client_id,account_request_id,subject_name,subject_email,subject_phone,identity_type,identity_number,identity_data,identity_portrait_path,identity_front_path,identity_back_path,template_key,template_version,generated_document_path,validated_document_path,verification_code,signature_path,source_scan_paths,submitted_at,approved_at,approved_by,rejected_at,rejected_by,rejection_reason,created_at,updated_at"
       ).order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
       const visible = [];
@@ -304,7 +305,7 @@ serve(async (req) => {
     if (action === "signed_url") {
       const id = String(body.id || "");
       const field = String(body.field || "");
-      if (!id || !["generated_document_path", "validated_document_path", "signature_path"].includes(field)) {
+      if (!id || !["generated_document_path", "validated_document_path", "signature_path", "identity_portrait_path", "identity_front_path", "identity_back_path"].includes(field)) {
         return json({ error: "Document demandé invalide." }, 400);
       }
       const { data: record } = await loadRecord(id);
