@@ -70,7 +70,7 @@ serve(async (req) => {
       const { data: recipient, error: recipientError } = await admin.from("document_share_recipients")
         .select("id").eq("share_id", share.id).eq("email", email).maybeSingle();
       if (recipientError) throw recipientError;
-      const otpHash = await sha256(otp);
+      const otpHash = await sha256(token + ":" + otp);
       if (!recipient || otpHash !== share.otp_hash) {
         await admin.from("document_share_links").update({ otp_attempts: Number(share.otp_attempts || 0) + 1 }).eq("id", share.id);
         await admin.from("document_share_access_events").insert({ share_id: share.id, recipient_email: email, event_type: "denied" });
@@ -140,7 +140,8 @@ serve(async (req) => {
 
 
     if (action === "list_templates") {
-      const canViewTemplates = await has("documents.view") || await has("foncier.view")
+      const canViewTemplates = await has("documents.view") || await has("documents.upload")
+        || await has("foncier.view") || await has("foncier.manage_conventions")
         || await has("clients.view") || await has("parametres.manage_users");
       if (!canViewTemplates) return json({ error: "Permission de consultation insuffisante." }, 403);
       const { data, error } = await admin.from("contract_templates")
@@ -172,7 +173,7 @@ serve(async (req) => {
     }
 
     if (action === "template_url") {
-      const canViewTemplates = await has("documents.view") || await has("foncier.view") || await has("clients.view") || await has("parametres.manage_users");
+      const canViewTemplates = await has("documents.view") || await has("documents.upload") || await has("foncier.view") || await has("foncier.manage_conventions") || await has("clients.view") || await has("parametres.manage_users");
       if (!canViewTemplates) return json({ error: "Permission de consultation insuffisante." }, 403);
       const templateId = String(body.template_id || "");
       if (!templateId) return json({ error: "Modèle requis." }, 400);
@@ -347,7 +348,7 @@ serve(async (req) => {
       const otpNumber = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
       const otp = String(otpNumber).padStart(6, "0");
       const tokenHash = await sha256(token);
-      const otpHash = await sha256(otp);
+      const otpHash = await sha256(token + ":" + otp);
       const expiresAt = new Date(Date.now() + expiresDays * 86400000).toISOString();
       const otpExpiresAt = new Date(Date.now() + 10 * 60000).toISOString();
       const { data: share, error: shareError } = await admin.from("document_share_links").insert({

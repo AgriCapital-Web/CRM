@@ -34,6 +34,11 @@ type ContractRecord = {
   identity_portrait_path?: string | null;
   identity_front_path?: string | null;
   identity_back_path?: string | null;
+  identity_type?: string | null;
+  identity_number?: string | null;
+  identity_portrait_path?: string | null;
+  identity_front_path?: string | null;
+  identity_back_path?: string | null;
   template_key: string | null;
   template_version: string | null;
   generated_document_path: string | null;
@@ -107,6 +112,8 @@ export default function Contracts() {
   const [subjectPhone, setSubjectPhone] = useState("");
   const [identityType, setIdentityType] = useState("cni");
   const [identityNumber, setIdentityNumber] = useState("");
+  const [identityType, setIdentityType] = useState("cni");
+  const [identityNumber, setIdentityNumber] = useState("");
   const [clientId, setClientId] = useState("none");
   const [preparationNote, setPreparationNote] = useState("");
 
@@ -166,6 +173,8 @@ export default function Contracts() {
     setSubjectPhone("");
     setIdentityType("cni");
     setIdentityNumber("");
+    setIdentityType("cni");
+    setIdentityNumber("");
     setClientId("none");
     setPreparationNote("");
   };
@@ -186,6 +195,9 @@ export default function Contracts() {
           identity_type: identityType,
           identity_number: identityNumber.trim() || null,
           identity_data: { declared_by_signer: true },
+          identity_type: identityType,
+          identity_number: identityNumber.trim() || null,
+          identity_data: { declared_by_signer: true },
           template_key: templateKey,
           template_version: templateVersion.trim() || "1",
           contract_data: { preparation_note: preparationNote.trim(), prepared_from_crm: true },
@@ -201,6 +213,7 @@ export default function Contracts() {
         intake_mode: intakeMode, status: "draft", owner_auth_user_id: user.id,
         client_id: clientId === "none" ? null : clientId, subject_name: subjectName.trim(),
         subject_email: subjectEmail.trim() || null, subject_phone: subjectPhone.trim() || null,
+        identity_type: identityType, identity_number: identityNumber.trim() || null,
         identity_type: identityType, identity_number: identityNumber.trim() || null,
         template_key: templateKey, template_version: templateVersion, generated_document_path: null,
         validated_document_path: null, submitted_at: null, approved_at: null, created_at: data.record.created_at,
@@ -250,6 +263,7 @@ export default function Contracts() {
     if (!selected || !user?.id) return;
     if (kind === "pdf" && file.type !== "application/pdf") { toast.error("Le document contractuel doit être un PDF."); return; }
     if (kind === "signature" && !["image/png", "image/jpeg", "image/webp"].includes(file.type)) { toast.error("La signature doit être une image PNG, JPEG ou WebP."); return; }
+    if (kind.startsWith("identity_") && !(file.type.startsWith("image/") || file.type === "application/pdf")) { toast.error("La pièce doit être une image ou un PDF."); return; }
     if (kind.startsWith("identity_") && !(file.type.startsWith("image/") || file.type === "application/pdf")) { toast.error("La pièce doit être une image ou un PDF."); return; }
     if (file.size > 50 * 1024 * 1024) { toast.error("Fichier trop volumineux (50 Mo maximum)."); return; }
     setSaving(true);
@@ -437,6 +451,8 @@ export default function Contracts() {
             <div className="space-y-1"><Label>Téléphone</Label><Input value={subjectPhone} onChange={event => setSubjectPhone(event.target.value)}/></div>
             <div className="space-y-1"><Label>Type de pièce</Label><Select value={identityType} onValueChange={setIdentityType}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="cni">CNI</SelectItem><SelectItem value="passeport">Passeport</SelectItem><SelectItem value="attestation">Attestation d’identité</SelectItem><SelectItem value="registre_commerce">Registre de commerce</SelectItem><SelectItem value="autre">Autre</SelectItem></SelectContent></Select></div>
             <div className="space-y-1"><Label>Numéro de pièce</Label><Input value={identityNumber} onChange={event => setIdentityNumber(event.target.value)}/></div>
+            <div className="space-y-1"><Label>Type de pièce</Label><Select value={identityType} onValueChange={setIdentityType}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="cni">CNI</SelectItem><SelectItem value="passeport">Passeport</SelectItem><SelectItem value="attestation">Attestation d’identité</SelectItem><SelectItem value="registre_commerce">Registre de commerce</SelectItem><SelectItem value="autre">Autre</SelectItem></SelectContent></Select></div>
+            <div className="space-y-1"><Label>Numéro de pièce</Label><Input value={identityNumber} onChange={event => setIdentityNumber(event.target.value)}/></div>
             <div className="space-y-1 sm:col-span-2"><Label>Note de préparation interne</Label><Textarea rows={2} value={preparationNote} onChange={event => setPreparationNote(event.target.value)}/></div>
           </div>
           <div className="flex justify-end"><Button disabled={saving || !subjectName.trim() || !availableTemplates.some(item => item.template_key === templateKey && item.version === templateVersion)} onClick={() => void createDraft()}>{saving ? "Création…" : "Créer le brouillon"}</Button></div>
@@ -450,6 +466,14 @@ export default function Contracts() {
             <div className="flex flex-wrap items-center gap-2"><Badge variant={statusVariant(selected.status) as any}>{STATUS_LABEL[selected.status] || selected.status}</Badge><Badge variant="outline">{TYPE_LABEL[selected.contract_type] || selected.contract_type}</Badge></div>
             <div className="grid gap-2 sm:grid-cols-2 text-sm"><p><strong>Signataire :</strong> {selected.subject_name || "—"}</p><p><strong>E-mail :</strong> {selected.subject_email || "—"}</p><p><strong>Modèle :</strong> {selected.template_key || "—"} · v{selected.template_version || "—"}</p><p><strong>Collecte :</strong> {selected.intake_mode === "paper_scan" ? "Papier numérisé" : "En ligne"}</p></div>
             {selected.status === "draft" && selected.owner_auth_user_id === user?.id && <>
+              <div className="space-y-2 rounded-lg border p-3">
+                <p className="text-sm font-semibold">Pièces d'identité</p>
+                <p className="text-xs text-muted-foreground">Type : {selected.identity_type || "—"} · Numéro : {selected.identity_number || "—"}</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {([{kind:"identity_portrait",label:"Portrait"},{kind:"identity_front",label:"Recto"},{kind:"identity_back",label:"Verso"}] as const).map(item => <label key={item.kind} className="space-y-1 text-xs"><span className="block font-medium">{item.label}</span><Input type="file" accept="image/*,application/pdf" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file, item.kind); event.currentTarget.value = ""; }}/><span className="text-muted-foreground">{selected[item.kind === "identity_portrait" ? "identity_portrait_path" : item.kind === "identity_front" ? "identity_front_path" : "identity_back_path"] ? "Pièce ajoutée" : "Aucun fichier"}</span></label>)}
+                </div>
+              </div>
+
               <div className="space-y-2 rounded-lg border p-3">
                 <p className="text-sm font-semibold">Pièces d'identité</p>
                 <p className="text-xs text-muted-foreground">Type : {selected.identity_type || "—"} · Numéro : {selected.identity_number || "—"}</p>

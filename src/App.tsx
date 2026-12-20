@@ -162,7 +162,7 @@ const DomainRouter = () => {
       <Route path="/proprietaires-terres/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PROPRIETAIRES}><ProprietaireTerreDetail /></ProtectedRoute>} />
       <Route path="/parcelles" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PARCELLES}><Parcelles /></ProtectedRoute>} />
       <Route path="/documents" element={<ProtectedRoute requiredPermission="documents.view"><Documents /></ProtectedRoute>} />
-      <Route path="/contrats" element={<ProtectedRoute requiredAnyPermission={["documents.view", "foncier.view", "clients.view", "parametres.manage_users"]}><Contracts /></ProtectedRoute>} />
+      <Route path="/contrats" element={<ProtectedRoute requiredAnyPermission={["documents.view", "documents.upload", "foncier.view", "foncier.manage_conventions", "clients.view", "parametres.manage_users"]}><Contracts /></ProtectedRoute>} />
       <Route path="/acquisitions" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><Clients /></ProtectedRoute>} />
       <Route path="/acquisitions/nouveau" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_ACQUISITION}><NouvelleAcquisition /></ProtectedRoute>} />
       <Route path="/acquisitions/validation" element={<ProtectedRoute requiredAnyPermission={["clients.validate", "acquisitions.validate", "proprietaires.validate"]}><ValidationDossiers /></ProtectedRoute>} />
