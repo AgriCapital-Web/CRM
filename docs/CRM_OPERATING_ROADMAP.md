@@ -1242,3 +1242,12 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Vérification SQL : fonction présente, `SECURITY INVOKER` (non SECURITY DEFINER), `search_path` fixé ; droits d'exécution révoqués pour `public`, `anon` et `authenticated`, accordés à `service_role`.
 - Limite restante : la génération du PDF final, le sceau/signature officielle, le QR vérifiable et l'interface complète de gestion des contrats ne sont pas livrés par ce correctif. Aucun modèle juridique n'est inventé.
 - Le test de bout en bout avec un dossier réel reste à effectuer, car aucun `contract_records` n'existe encore en base.
+
+
+## Renforcement des RPC de dispatch Mail — 20 décembre 2026
+
+- Migration Supabase `20261220110000_restrict_mail_dispatch_rpcs_to_service_role` appliquée.
+- Les neuf RPC de dispatch/répondeur/transfert qui exigent le secret Vault `mail_dispatch_secret` ne sont désormais exécutables que par `service_role`.
+- Vérification effective des privilèges après migration : `anon_exec=false`, `authenticated_exec=false`, `service_exec=true` pour les neuf fonctions.
+- Les RPC publiques de parcours utilisateur et les fonctions d'invitation par jeton n'ont pas été modifiées.
+- L'audit Supabase reste ouvert pour les autres fonctions SECURITY DEFINER et les paramètres Auth ; aucune révocation globale n'a été appliquée.
