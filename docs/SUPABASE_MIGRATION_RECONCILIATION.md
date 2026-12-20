@@ -74,3 +74,29 @@ Les trois migrations suivantes ont été appliquées via le mécanisme de migrat
 | `20261219230720` | `20261219230720_sort_public_recruiters_hierarchy.sql` | Tri des recruteurs selon `app_roles.niveau`, permissions actives et périmètre géographique. |
 
 L'historique Supabase contient désormais **1 278 versions**. Les versions Phase 1 `20261219180435` et Phase 2 ci-dessus sont vérifiées présentes. Les 472 versions Git-only, les 23 groupes de doublons et les 234 correspondances historiques restent à comparer sémantiquement ; ce relevé ne les déclare pas résolues.
+
+
+## Relevé actualisé après les migrations du 20 décembre 2026
+
+Inventaire recalculé sur main et sur le projet Supabase de production :
+
+| Indicateur | Valeur |
+|---|---:|
+| Fichiers SQL actifs dans Git | 743 |
+| Préfixes Git uniques | 713 |
+| Groupes de préfixes dupliqués | 25 |
+| Versions communes Git / Supabase | 240 |
+| Versions présentes uniquement dans Git | 473 |
+| Versions présentes uniquement dans l'historique Supabase | 1 043 |
+| Historique Supabase total | 1 283 |
+
+Les 1 043 versions Supabase-only comprennent 1 041 scripts récupérés dans les archives migration/recovered-sql-history/app/part-001.sql à part-011.sql et deux entrées historiques sans SQL. Les 473 versions Git-only restent à analyser sémantiquement ; elles ne sont pas déclarées manquantes en production et ne doivent pas être rejouées en bloc.
+
+### Migrations supplémentaires appliquées et versionnées
+- 20261220081536_finalize_contract_approval_atomically
+- 20261220084011_restrict_mail_dispatch_rpcs_to_service_role
+- 20261220085203_complete_crm_phases_drive_folders_and_contract_submission
+- 20261220085605_contract_template_catalogue_private_storage
+- 20261220085842_document_share_otp_and_access_limits
+
+Aucune entrée de schema_migrations n'a été modifiée manuellement. Aucun supabase db push ni rejeu des archives DB-only n'a été effectué. La comparaison de contenu des 473 migrations Git-only, des doublons et la restauration complète sur une base de test indépendante restent nécessaires avant de déclarer l'historique entièrement réconcilié.

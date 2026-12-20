@@ -12,6 +12,14 @@ const TYPES = new Set([
   "convention_mise_en_valeur", "palm_invest", "terra_palm", "palm_terroir",
   "prestataire_commercial", "prestataire_technicien", "prestataire_mobilisation_fonciere", "autre",
 ]);
+const TEMPLATE_KEYS: Record<string, string[]> = {
+  convention_mise_en_valeur: ["convention_mise_en_valeur"],
+  palm_invest: ["acquisition_personne_physique", "acquisition_personne_morale"],
+  terra_palm: ["acquisition_personne_physique", "acquisition_personne_morale"],
+  palm_terroir: ["palmterroir"],
+  prestataire_commercial: ["prestation_commerciale"],
+  autre: ["attestation_propriete", "procuration"],
+};
 const isObject = (v: unknown): v is Record<string, unknown> =>
   Boolean(v && typeof v === "object" && !Array.isArray(v));
 const sha256 = async (value: string) => {
@@ -40,6 +48,43 @@ serve(async (req) => {
       if (!data || !data.validated_document_path) return json({ valid: false }, 404);
       return json({ valid: true, reference: data.reference, contract_type: data.contract_type, approved_at: data.approved_at });
     }
+    if (action === "public_share") {
+      const token = String(body.token || "").trim();
+      const otp = String(body.otp || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!token || token.length > 200 || !/^\\d{6}$/.test(otp) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        return json({ error: "Lien, e-mail ou code invalide." }, 400);
+      }
+      const tokenHash = await sha256(token);
+      const { data: share, error: shareError } = await admin.from("document_share_links")
+        .select("id,storage_bucket,storage_path,expires_at,revoked_at,otp_hash,otp_expires_at,otp_attempts")
+        .eq("token_hash", tokenHash).maybeSingle();
+      if (shareError) throw shareError;
+      const now = Date.now();
+      if (!share || share.revoked_at || (share.expires_at && new Date(share.expires_at).getTime() <= now)
+        || !share.otp_hash || !share.otp_expires_at || new Date(share.otp_expires_at).getTime() <= now
+        || Number(share.otp_attempts || 0) >= 5) {
+        if (share) await admin.from("document_share_access_events").insert({ share_id: share.id, recipient_email: email, event_type: "denied" });
+        return json({ error: "Lien expiré, révoqué ou verrouillé." }, 403);
+      }
+      const { data: recipient, error: recipientError } = await admin.from("document_share_recipients")
+        .select("id").eq("share_id", share.id).eq("email", email).maybeSingle();
+      if (recipientError) throw recipientError;
+      const otpHash = await sha256(otp);
+      if (!recipient || otpHash !== share.otp_hash) {
+        await admin.from("document_share_links").update({ otp_attempts: Number(share.otp_attempts || 0) + 1 }).eq("id", share.id);
+        await admin.from("document_share_access_events").insert({ share_id: share.id, recipient_email: email, event_type: "denied" });
+        return json({ error: "Code ou adresse e-mail incorrect." }, 403);
+      }
+      await admin.from("document_share_links").update({ otp_verified_at: new Date().toISOString() }).eq("id", share.id);
+      await admin.from("document_share_access_events").insert([
+        { share_id: share.id, recipient_email: email, event_type: "otp_verified" },
+        { share_id: share.id, recipient_email: email, event_type: "opened" },
+      ]);
+      const { data: signed, error: signedError } = await admin.storage.from(share.storage_bucket).createSignedUrl(share.storage_path, 300);
+      if (signedError) throw signedError;
+      return json({ success: true, url: signed.signedUrl, expires_in: 300 });
+    }
     if (!token) return json({ error: "Authentification requise." }, 401);
     const { data: authData, error: authError } = await admin.auth.getUser(token);
     const actor = authData?.user;
@@ -62,12 +107,14 @@ serve(async (req) => {
     };
     const canManage = await has("documents.upload") || await has("foncier.manage_conventions")
       || await has("parametres.manage_users");
+    const canReview = await has("documents.validate") || await has("clients.validate")
+      || await has("foncier.validate_documents") || await has("parametres.manage_users");
     const loadRecord = async (id: string) => {
       const { data, error } = await admin.from("contract_records").select("*").eq("id", id).maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("Dossier contractuel introuvable.");
       const owner = data.owner_auth_user_id === actorId;
-      if (!owner && !canManage) throw new Error("Accès refusé.");
+      if (!owner && !canManage && !canReview) throw new Error("Accès refusé.");
       if (data.client_id && !(await canClient(data.client_id))) throw new Error("Dossier hors de votre périmètre géographique.");
       if (data.account_request_id && !(await has("parametres.manage_users"))) throw new Error("Accès réservé à la gestion des demandes de compte.");
       return { data, owner };
@@ -91,6 +138,53 @@ serve(async (req) => {
       return json({ success: true, records: visible });
     }
 
+
+    if (action === "list_templates") {
+      const canViewTemplates = await has("documents.view") || await has("foncier.view")
+        || await has("clients.view") || await has("parametres.manage_users");
+      if (!canViewTemplates) return json({ error: "Permission de consultation insuffisante." }, 403);
+      const { data, error } = await admin.from("contract_templates")
+        .select("id,template_key,version,label,source_file_name,mime_type,is_active,created_at")
+        .eq("is_active", true).order("template_key").order("version", { ascending: false });
+      if (error) throw error;
+      return json({ success: true, templates: data || [] });
+    }
+
+    if (action === "register_template") {
+      if (!canManage) return json({ error: "Permission de gestion des modèles insuffisante." }, 403);
+      const templateKey = String(body.template_key || "").trim();
+      const version = String(body.version || "").trim();
+      const label = String(body.label || "").trim();
+      const storagePath = String(body.storage_path || "").trim();
+      const sourceFileName = String(body.source_file_name || "").trim();
+      if (!templateKey || !version || !label || !sourceFileName || !storagePath.startsWith(actorId + "/templates/") || storagePath.includes("..") || storagePath.includes("\\\\")) {
+        return json({ error: "Métadonnées du modèle invalides." }, 400);
+      }
+      const { data: signedCheck, error: signedCheckError } = await admin.storage.from("contracts").createSignedUrl(storagePath, 60);
+      if (signedCheckError || !signedCheck?.signedUrl) return json({ error: "Fichier modèle introuvable dans le stockage privé." }, 400);
+      const { data, error } = await admin.from("contract_templates").insert({
+        template_key: templateKey, version, label, storage_path: storagePath,
+        source_file_name: sourceFileName, mime_type: "application/pdf", created_by: actorId,
+        is_active: true,
+      }).select("id,template_key,version,label,source_file_name,is_active").single();
+      if (error) throw error;
+      return json({ success: true, template: data }, 201);
+    }
+
+    if (action === "template_url") {
+      const canViewTemplates = await has("documents.view") || await has("foncier.view") || await has("clients.view") || await has("parametres.manage_users");
+      if (!canViewTemplates) return json({ error: "Permission de consultation insuffisante." }, 403);
+      const templateId = String(body.template_id || "");
+      if (!templateId) return json({ error: "Modèle requis." }, 400);
+      const { data: template, error: templateError } = await admin.from("contract_templates")
+        .select("id,storage_path").eq("id", templateId).maybeSingle();
+      if (templateError) throw templateError;
+      if (!template) return json({ error: "Modèle introuvable." }, 404);
+      const { data, error } = await admin.storage.from("contracts").createSignedUrl(template.storage_path, 300);
+      if (error) throw error;
+      return json({ success: true, url: data.signedUrl, expires_in: 300 });
+    }
+
     if (action === "create") {
       const contractType = String(body.contract_type || "");
       const mode = String(body.intake_mode || "online");
@@ -101,6 +195,13 @@ serve(async (req) => {
       if (clientId && !(await canClient(clientId))) return json({ error: "Client hors de votre périmètre." }, 403);
       if (accountRequestId && !(await has("parametres.manage_users"))) return json({ error: "Permission de gestion des demandes insuffisante." }, 403);
       if (!canManage && (clientId || accountRequestId)) return json({ error: "Permission de création contractuelle insuffisante." }, 403);
+      const templateKey = String(body.template_key || "").trim();
+      const templateVersion = String(body.template_version || "").trim();
+      if (!TEMPLATE_KEYS[contractType]?.includes(templateKey)) return json({ error: "Modèle incompatible avec le type de dossier." }, 400);
+      const { data: template, error: templateError } = await admin.from("contract_templates")
+        .select("id").eq("template_key", templateKey).eq("version", templateVersion).eq("is_active", true).maybeSingle();
+      if (templateError) throw templateError;
+      if (!template) return json({ error: "Le modèle officiel sélectionné n'est pas enregistré ou actif." }, 400);
       const contractData = isObject(body.contract_data) ? body.contract_data : {};
       if (JSON.stringify(contractData).length > 100_000) return json({ error: "Données contractuelles trop volumineuses." }, 413);
       const { data, error } = await admin.from("contract_records").insert({
@@ -119,8 +220,8 @@ serve(async (req) => {
         source_scan_paths: Array.isArray(body.source_scan_paths) ? body.source_scan_paths.filter((v: unknown) => typeof v === "string").slice(0, 30) : [],
         extracted_fields: isObject(body.extracted_fields) ? body.extracted_fields : {},
         contract_data: contractData,
-        template_key: String(body.template_key || "").slice(0, 120) || null,
-        template_version: String(body.template_version || "").slice(0, 40) || null,
+        template_key: templateKey.slice(0, 120),
+        template_version: templateVersion.slice(0, 40),
         metadata: { created_via: "contract-workflow" },
       }).select("id,reference,status,created_at").single();
       if (error) throw error;
@@ -134,8 +235,17 @@ serve(async (req) => {
       if (record.status !== "draft") return json({ error: "Seul un brouillon peut être modifié." }, 409);
       if (!owner && !canManage) return json({ error: "Modification non autorisée." }, 403);
       const patch: Record<string, unknown> = {};
-      for (const key of ["subject_name", "subject_email", "subject_phone", "identity_type", "identity_number", "identity_data", "identity_portrait_path", "identity_front_path", "identity_back_path", "signature_path", "source_scan_paths", "extracted_fields", "contract_data", "template_key", "template_version"]) {
+      for (const key of ["subject_name", "subject_email", "subject_phone", "identity_type", "identity_number", "identity_data", "identity_portrait_path", "identity_front_path", "identity_back_path", "signature_path", "source_scan_paths", "generated_document_path", "extracted_fields", "contract_data", "template_key", "template_version"]) {
         if (Object.hasOwn(body, key)) patch[key] = body[key];
+      }
+      if (Object.hasOwn(body, "template_key") || Object.hasOwn(body, "template_version")) {
+        const nextKey = String(body.template_key || record.template_key || "");
+        const nextVersion = String(body.template_version || record.template_version || "");
+        if (!TEMPLATE_KEYS[record.contract_type]?.includes(nextKey)) return json({ error: "Modèle incompatible avec le type de dossier." }, 400);
+        const { data: template, error: templateError } = await admin.from("contract_templates")
+          .select("id").eq("template_key", nextKey).eq("version", nextVersion).maybeSingle();
+        if (templateError) throw templateError;
+        if (!template) return json({ error: "Version du modèle introuvable." }, 400);
       }
       if (Object.hasOwn(body, "contract_data") && (!isObject(body.contract_data) || JSON.stringify(body.contract_data).length > 100_000)) {
         return json({ error: "Données contractuelles invalides." }, 400);
@@ -159,11 +269,12 @@ serve(async (req) => {
       const steps = isProvider
         ? [{ step_order: 1, department: "Équipe métier", required_permission: "documents.validate" }, { step_order: 2, department: "Direction", required_permission: "parametres.manage_users" }]
         : [{ step_order: 1, department: "Relation client / Foncier", required_permission: record.contract_type === "convention_mise_en_valeur" ? "foncier.validate_documents" : "clients.validate" }, { step_order: 2, department: "Direction", required_permission: "parametres.manage_users" }];
-      const { error: approvalError } = await admin.from("contract_approvals").insert(steps.map((step) => ({ contract_id: id, ...step, status: "pending" })));
-      if (approvalError) throw approvalError;
-      const { error } = await admin.from("contract_records").update({ status: "submitted", submitted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", id);
+      const { data: result, error } = await admin.rpc("submit_contract_for_approval", {
+        p_contract_id: id,
+        p_steps: steps,
+      });
       if (error) throw error;
-      return json({ success: true, status: "submitted", approval_steps: steps.length });
+      return json(result as Record<string, unknown>);
     }
 
     if (action === "review") {
@@ -187,6 +298,72 @@ serve(async (req) => {
       });
       if (error) throw error;
       return json(result as Record<string, unknown>);
+    }
+
+    if (action === "signed_url") {
+      const id = String(body.id || "");
+      const field = String(body.field || "");
+      if (!id || !["generated_document_path", "validated_document_path", "signature_path"].includes(field)) {
+        return json({ error: "Document demandé invalide." }, 400);
+      }
+      const { data: record } = await loadRecord(id);
+      const path = record[field];
+      if (!path || typeof path !== "string") return json({ error: "Document introuvable." }, 404);
+      const { data, error } = await admin.storage.from("contracts").createSignedUrl(path, 300);
+      if (error) throw error;
+      return json({ success: true, url: data.signedUrl, expires_in: 300 });
+    }
+
+    if (action === "list_shares") {
+      const id = String(body.id || "");
+      if (!id) return json({ error: "Dossier requis." }, 400);
+      const { data: record, owner } = await loadRecord(id);
+      if (!owner && !canManage) return json({ error: "Consultation des partages non autorisée." }, 403);
+      const { data: shares, error } = await admin.from("document_share_links")
+        .select("id,label,expires_at,revoked_at,created_at,created_by")
+        .eq("contract_id", id).order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      const result = [];
+      for (const share of shares || []) {
+        const { data: recipients, error: recipientError } = await admin.from("document_share_recipients")
+          .select("email").eq("share_id", share.id);
+        if (recipientError) throw recipientError;
+        result.push({ ...share, recipients: recipients || [] });
+      }
+      return json({ success: true, shares: result });
+    }
+
+    if (action === "create_share") {
+      const id = String(body.id || "");
+      const email = String(body.email || "").trim().toLowerCase();
+      const expiresDays = Math.max(1, Math.min(30, Number(body.expires_days) || 7));
+      if (!id || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Dossier et adresse e-mail valides requis." }, 400);
+      const { data: record, owner } = await loadRecord(id);
+      if (!owner && !canManage) return json({ error: "Création de partage non autorisée." }, 403);
+      if (record.status !== "approved" || !record.validated_document_path) return json({ error: "Seul un document approuvé peut être partagé." }, 409);
+      const tokenBytes = new Uint8Array(32);
+      crypto.getRandomValues(tokenBytes);
+      const token = btoa(String.fromCharCode(...tokenBytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+      const otpNumber = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+      const otp = String(otpNumber).padStart(6, "0");
+      const tokenHash = await sha256(token);
+      const otpHash = await sha256(otp);
+      const expiresAt = new Date(Date.now() + expiresDays * 86400000).toISOString();
+      const otpExpiresAt = new Date(Date.now() + 10 * 60000).toISOString();
+      const { data: share, error: shareError } = await admin.from("document_share_links").insert({
+        contract_id: id, storage_bucket: "contracts", storage_path: record.validated_document_path,
+        label: record.reference, token_hash: tokenHash, otp_hash: otpHash,
+        otp_expires_at: otpExpiresAt, expires_at: expiresAt, created_by: actorId,
+      }).select("id").single();
+      if (shareError) throw shareError;
+      const { error: recipientError } = await admin.from("document_share_recipients").insert({ share_id: share.id, email });
+      if (recipientError) {
+        await admin.from("document_share_links").delete().eq("id", share.id);
+        throw recipientError;
+      }
+      await admin.from("document_share_access_events").insert({ share_id: share.id, recipient_email: email, event_type: "otp_requested" });
+      const origin = Deno.env.get("APP_ALLOWED_ORIGIN") || "https://app.agricapital.ci";
+      return json({ success: true, share_id: share.id, share_url: origin + "/document-partage?token=" + encodeURIComponent(token), otp_code: otp, otp_expires_at: otpExpiresAt, expires_at: expiresAt }, 201);
     }
 
     if (action === "revoke_share") {

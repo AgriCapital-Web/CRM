@@ -1,0 +1,496 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import MainLayout from "@/components/layout/MainLayout";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import TableSearchInput from "@/components/common/TableSearchInput";
+import { QRCodeSVG } from "qrcode.react";
+import { FileCheck2, FileUp, RefreshCw, ShieldCheck, Send, CheckCircle2, XCircle, ExternalLink, Plus, Share2, Copy } from "lucide-react";
+import { toast } from "sonner";
+
+type ContractRecord = {
+  id: string;
+  reference: string;
+  contract_type: string;
+  intake_mode: "online" | "paper_scan";
+  status: string;
+  owner_auth_user_id: string | null;
+  client_id: string | null;
+  subject_name: string | null;
+  subject_email: string | null;
+  subject_phone: string | null;
+  identity_type?: string | null;
+  identity_number?: string | null;
+  identity_portrait_path?: string | null;
+  identity_front_path?: string | null;
+  identity_back_path?: string | null;
+  template_key: string | null;
+  template_version: string | null;
+  generated_document_path: string | null;
+  validated_document_path: string | null;
+  signature_path?: string | null;
+  source_scan_paths?: string[] | null;
+  verification_code?: string | null;
+  submitted_at: string | null;
+  approved_at: string | null;
+  created_at: string;
+};
+type ClientOption = { id: string; nom_complet: string | null; id_unique: string | null };
+type TemplateRecord = { id: string; template_key: string; version: string; label: string; source_file_name: string; is_active: boolean };
+
+const CONTRACT_TYPES = [
+  { value: "convention_mise_en_valeur", label: "Convention de mise en valeur" },
+  { value: "palm_invest", label: "Acquisition PalmInvest" },
+  { value: "terra_palm", label: "Acquisition TerraPalm" },
+  { value: "palm_terroir", label: "PalmTerroir" },
+  { value: "prestataire_commercial", label: "Prestation commerciale" },
+  { value: "autre", label: "Attestation / procuration" },
+];
+const TEMPLATE_OPTIONS = [
+  { value: "convention_mise_en_valeur", label: "Convention de mise en valeur" },
+  { value: "acquisition_personne_physique", label: "Acquisition — personne physique" },
+  { value: "acquisition_personne_morale", label: "Acquisition — personne morale" },
+  { value: "palmterroir", label: "PalmTerroir" },
+  { value: "prestation_commerciale", label: "Prestation commerciale" },
+  { value: "attestation_propriete", label: "Attestation de propriété / droit foncier" },
+  { value: "procuration", label: "Procuration" },
+];
+const STATUS_LABEL: Record<string, string> = {
+  draft: "Brouillon", submitted: "Soumis", in_review: "En validation",
+  approved: "Approuvé", rejected: "Refusé", cancelled: "Annulé", archived: "Archivé",
+};
+const TYPE_LABEL = Object.fromEntries(CONTRACT_TYPES.map(item => [item.value, item.label]));
+const safeFileName = (name: string) => name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/-+/g, "-").slice(-120) || "document";
+
+export default function Contracts() {
+  const { user } = useAuth();
+  const { can } = usePermissions();
+  const canView = can("documents.view") || can("foncier.view") || can("clients.view") || can("parametres.manage_users");
+  const canManage = can("documents.upload") || can("foncier.manage_conventions") || can("parametres.manage_users");
+  const canReview = can("documents.validate") || can("clients.validate") || can("foncier.validate_documents") || can("parametres.manage_users");
+  const [records, setRecords] = useState<ContractRecord[]>([]);
+  const [clients, setClients] = useState<ClientOption[]>([]);
+  const [templates, setTemplates] = useState<TemplateRecord[]>([]);
+  const [templateUploadOpen, setTemplateUploadOpen] = useState(false);
+  const [newTemplateKey, setNewTemplateKey] = useState("convention_mise_en_valeur");
+  const [newTemplateLabel, setNewTemplateLabel] = useState("Convention de mise en valeur");
+  const [newTemplateVersion, setNewTemplateVersion] = useState("1");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [selected, setSelected] = useState<ContractRecord | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [reviewComment, setReviewComment] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareEmail, setShareEmail] = useState("");
+  const [shareExpires, setShareExpires] = useState("7");
+  const [shareResult, setShareResult] = useState<{ share_id: string; share_url: string; otp_code: string; otp_expires_at: string; expires_at: string } | null>(null);
+  const [shares, setShares] = useState<any[]>([]);
+  const [contractType, setContractType] = useState("convention_mise_en_valeur");
+  const [intakeMode, setIntakeMode] = useState<"online" | "paper_scan">("online");
+  const [templateKey, setTemplateKey] = useState("convention_mise_en_valeur");
+  const [templateVersion, setTemplateVersion] = useState("1");
+  const [subjectName, setSubjectName] = useState("");
+  const [subjectEmail, setSubjectEmail] = useState("");
+  const [subjectPhone, setSubjectPhone] = useState("");
+  const [identityType, setIdentityType] = useState("cni");
+  const [identityNumber, setIdentityNumber] = useState("");
+  const [clientId, setClientId] = useState("none");
+  const [preparationNote, setPreparationNote] = useState("");
+
+  const load = useCallback(async () => {
+    if (!canView) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "list" } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setRecords((data?.records || []) as ContractRecord[]);
+      let templateResult = await supabase.functions.invoke("contract-workflow", { body: { action: "list_templates" } });
+      if (templateResult.error) throw templateResult.error;
+      if (templateResult.data?.error) throw new Error(templateResult.data.error);
+      let activeTemplates = (templateResult.data?.templates || []) as TemplateRecord[];
+      if (activeTemplates.length === 0 && canManage) {
+        const seedResult = await supabase.functions.invoke("contract-template-seed", { body: { action: "seed" } });
+        if (!seedResult.error && !seedResult.data?.error) {
+          templateResult = await supabase.functions.invoke("contract-workflow", { body: { action: "list_templates" } });
+          if (!templateResult.error && !templateResult.data?.error) activeTemplates = (templateResult.data?.templates || []) as TemplateRecord[];
+        } else {
+          toast.error("Import automatique des modèles officiels impossible : " + (seedResult.data?.error || seedResult.error?.message || "vérifiez les droits de gestion."));
+        }
+      }
+      setTemplates(activeTemplates);
+    } catch (error: any) {
+      toast.error("Chargement des dossiers contractuels impossible : " + (error?.message || "erreur inconnue"));
+    } finally { setLoading(false); }
+  }, [canView, canManage]);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!canManage) return;
+    let active = true;
+    void (supabase as any).from("clients").select("id,nom_complet,id_unique").order("nom_complet").limit(500)
+      .then(({ data, error }: any) => { if (active && !error) setClients(data || []); });
+    return () => { active = false; };
+  }, [canManage]);
+
+  const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? ["acquisition_personne_physique", "acquisition_personne_morale"] : contractType === "palm_terroir" ? ["palmterroir"] : contractType === "prestataire_commercial" ? ["prestation_commerciale"] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
+  const availableTemplates = templates.filter(template => allowedTemplateKeys.includes(template.template_key));
+  const filtered = useMemo(() => records.filter(record =>
+    (statusFilter === "all" || record.status === statusFilter) &&
+    [record.reference, record.subject_name, record.subject_email, TYPE_LABEL[record.contract_type] || record.contract_type]
+      .join(" ").toLocaleLowerCase("fr-FR").includes(search.trim().toLocaleLowerCase("fr-FR"))
+  ), [records, search, statusFilter]);
+
+  const resetForm = () => {
+    setContractType("convention_mise_en_valeur");
+    setIntakeMode("online");
+    const defaultTemplate = templates.find(item => item.template_key === "convention_mise_en_valeur");
+    setTemplateKey(defaultTemplate?.template_key || "");
+    setTemplateVersion(defaultTemplate?.version || "");
+    setTemplateVersion("1");
+    setSubjectName("");
+    setSubjectEmail("");
+    setSubjectPhone("");
+    setIdentityType("cni");
+    setIdentityNumber("");
+    setClientId("none");
+    setPreparationNote("");
+  };
+
+  const createDraft = async () => {
+    if (!user?.id || !subjectName.trim() || !templateKey.trim() || !templateVersion.trim()) { toast.error("Le nom du signataire et un modèle actif sont obligatoires."); return; }
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", {
+        body: {
+          action: "create",
+          contract_type: contractType,
+          intake_mode: intakeMode,
+          client_id: clientId === "none" ? null : clientId,
+          subject_name: subjectName.trim(),
+          subject_email: subjectEmail.trim() || null,
+          subject_phone: subjectPhone.trim() || null,
+          identity_type: identityType,
+          identity_number: identityNumber.trim() || null,
+          identity_data: { declared_by_signer: true },
+          template_key: templateKey,
+          template_version: templateVersion.trim() || "1",
+          contract_data: { preparation_note: preparationNote.trim(), prepared_from_crm: true },
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setCreateOpen(false);
+      resetForm();
+      await load();
+      const created = records.find(item => item.id === data?.record?.id) || {
+        id: data.record.id, reference: data.record.reference, contract_type: contractType,
+        intake_mode: intakeMode, status: "draft", owner_auth_user_id: user.id,
+        client_id: clientId === "none" ? null : clientId, subject_name: subjectName.trim(),
+        subject_email: subjectEmail.trim() || null, subject_phone: subjectPhone.trim() || null,
+        identity_type: identityType, identity_number: identityNumber.trim() || null,
+        template_key: templateKey, template_version: templateVersion, generated_document_path: null,
+        validated_document_path: null, submitted_at: null, approved_at: null, created_at: data.record.created_at,
+      } as ContractRecord;
+      setSelected(created);
+      setDetailOpen(true);
+      toast.success("Brouillon contractuel créé.");
+    } catch (error: any) {
+      toast.error("Création impossible : " + (error?.message || "erreur inconnue"));
+    } finally { setSaving(false); }
+  };
+
+  const openTemplate = async (template: TemplateRecord) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "template_url", template_id: template.id } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.url) throw new Error("Lien temporaire indisponible.");
+      window.open(data.url, "_blank", "noopener,noreferrer");
+    } catch (error: any) { toast.error("Ouverture du modèle impossible : " + (error?.message || "accès refusé")); }
+  };
+
+  const uploadTemplate = async (file: File) => {
+    if (!user?.id || !canManage) return;
+    if (file.type !== "application/pdf") { toast.error("Le modèle doit être un fichier PDF."); return; }
+    if (file.size > 50 * 1024 * 1024) { toast.error("Fichier trop volumineux (50 Mo maximum)."); return; }
+    setSaving(true);
+    try {
+      const path = user.id + "/templates/" + newTemplateKey + "/" + newTemplateVersion + "-" + crypto.randomUUID() + "-" + safeFileName(file.name);
+      const { error: uploadError } = await supabase.storage.from("contracts").upload(path, file, { contentType: "application/pdf", upsert: false });
+      if (uploadError) throw uploadError;
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: {
+        action: "register_template", template_key: newTemplateKey, version: newTemplateVersion,
+        label: newTemplateLabel.trim(), storage_path: path, source_file_name: file.name,
+      }});
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setTemplateUploadOpen(false);
+      await load();
+      toast.success("Modèle PDF enregistré et versionné.");
+    } catch (error: any) {
+      toast.error("Enregistrement du modèle impossible : " + (error?.message || "erreur inconnue"));
+    } finally { setSaving(false); }
+  };
+
+  const uploadFile = async (file: File, kind: "pdf" | "signature" | "identity_portrait" | "identity_front" | "identity_back") => {
+    if (!selected || !user?.id) return;
+    if (kind === "pdf" && file.type !== "application/pdf") { toast.error("Le document contractuel doit être un PDF."); return; }
+    if (kind === "signature" && !["image/png", "image/jpeg", "image/webp"].includes(file.type)) { toast.error("La signature doit être une image PNG, JPEG ou WebP."); return; }
+    if (kind.startsWith("identity_") && !(file.type.startsWith("image/") || file.type === "application/pdf")) { toast.error("La pièce doit être une image ou un PDF."); return; }
+    if (file.size > 50 * 1024 * 1024) { toast.error("Fichier trop volumineux (50 Mo maximum)."); return; }
+    setSaving(true);
+    try {
+      const path = user.id + "/" + selected.id + "/" + crypto.randomUUID() + "-" + safeFileName(file.name);
+      const { error: uploadError } = await supabase.storage.from("contracts").upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const patch = kind === "pdf"
+        ? { generated_document_path: path, ...(selected.intake_mode === "paper_scan" ? { source_scan_paths: [path] } : {}) }
+        : kind === "signature" ? { signature_path: path }
+        : kind === "identity_portrait" ? { identity_portrait_path: path }
+        : kind === "identity_front" ? { identity_front_path: path }
+        : { identity_back_path: path };
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "update", id: selected.id, ...patch } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setSelected(current => current ? { ...current, ...patch } : current);
+      await load();
+      toast.success(kind === "pdf" ? "PDF contractuel ajouté." : "Signature ajoutée.");
+    } catch (error: any) {
+      toast.error("Envoi du fichier impossible : " + (error?.message || "erreur inconnue"));
+    } finally { setSaving(false); }
+  };
+
+  const submit = async () => {
+    if (!selected) return;
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "submit", id: selected.id } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Dossier transmis au circuit de validation.");
+      setDetailOpen(false);
+      setSelected(null);
+      await load();
+    } catch (error: any) {
+      toast.error("Soumission impossible : " + (error?.message || "vérifiez le PDF et la signature."));
+    } finally { setSaving(false); }
+  };
+
+  const review = async (decision: "approve" | "reject") => {
+    if (!selected) return;
+    if (decision === "reject" && !reviewComment.trim()) { toast.error("Le motif du refus est obligatoire."); return; }
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", {
+        body: { action: "review", id: selected.id, decision, comment: reviewComment.trim() },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(decision === "approve" ? "Visa enregistré." : "Dossier refusé.");
+      setReviewComment("");
+      setDetailOpen(false);
+      setSelected(null);
+      await load();
+    } catch (error: any) {
+      toast.error("Décision impossible : " + (error?.message || "permission ou étape invalide."));
+    } finally { setSaving(false); }
+  };
+
+  const openPdf = async (record: ContractRecord) => {
+    const field = record.validated_document_path ? "validated_document_path" : "generated_document_path";
+    if (!record[field]) return;
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "signed_url", id: record.id, field } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.url) throw new Error("Lien temporaire indisponible.");
+      window.open(data.url, "_blank", "noopener,noreferrer");
+    } catch (error: any) { toast.error("Ouverture impossible : " + (error?.message || "accès refusé")); }
+  };
+
+  const loadShares = useCallback(async (id: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "list_shares", id } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setShares(data?.shares || []);
+    } catch (error: any) { toast.error("Chargement des partages impossible : " + (error?.message || "accès refusé")); }
+  }, []);
+
+  const revokeShare = async (shareId: string) => {
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "revoke_share", share_id: shareId } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (selected) await loadShares(selected.id);
+      toast.success("Lien de partage révoqué.");
+    } catch (error: any) { toast.error("Révocation impossible : " + (error?.message || "erreur inconnue")); }
+    finally { setSaving(false); }
+  };
+
+  const createShare = async () => {
+    if (!selected || !shareEmail.trim()) { toast.error("Adresse e-mail du destinataire requise."); return; }
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: {
+        action: "create_share", id: selected.id, email: shareEmail.trim(), expires_days: Number(shareExpires),
+      }});
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setShareResult(data);
+      await loadShares(selected.id);
+      toast.success("Lien privé et code OTP générés.");
+    } catch (error: any) { toast.error("Partage impossible : " + (error?.message || "erreur inconnue")); }
+    finally { setSaving(false); }
+  };
+
+  const copyValue = async (value: string) => {
+    try { await navigator.clipboard.writeText(value); toast.success("Copié."); }
+    catch { toast.error("Copie impossible sur cet appareil."); }
+  };
+
+  useEffect(() => { if (detailOpen && selected?.status === "approved") void loadShares(selected.id); else setShares([]); }, [detailOpen, selected?.id, selected?.status, loadShares]);
+
+  const statusVariant = (status: string) => status === "approved" ? "default" : status === "rejected" ? "destructive" : "outline";
+
+  const content = (
+    <div className="mx-auto w-full max-w-7xl min-w-0 space-y-4 p-2 sm:p-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <FileCheck2 className="h-6 w-6 text-primary"/>
+          <div><h1 className="text-xl font-semibold sm:text-2xl">Contrats et documents</h1><p className="text-xs text-muted-foreground">Préparation, pièces contractuelles et circuit de validation.</p></div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
+          {canManage && <Button type="button" variant="outline" onClick={() => setTemplateUploadOpen(true)}><FileUp className="mr-2 h-4 w-4"/>Ajouter un modèle</Button>}
+          <Button type="button" onClick={() => setCreateOpen(true)}><Plus className="mr-2 h-4 w-4"/>Nouveau dossier</Button>
+        </div>
+      </header>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Dossiers contractuels</CardTitle><CardDescription>{filtered.length} dossier(s)</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-[220px] flex-1"><TableSearchInput value={search} onChange={setSearch} placeholder="Référence, nom, e-mail…"/></div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Tous les statuts</SelectItem>{Object.entries(STATUS_LABEL).map(([value,label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
+          </div>
+          {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Chargement…</p> : filtered.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Aucun dossier contractuel.</p> :
+            <div className="w-full overflow-x-auto"><Table className="min-w-[820px]" exportFileName="agricapital-contrats"><TableHeader><TableRow><TableHead>Référence</TableHead><TableHead>Signataire</TableHead><TableHead>Type</TableHead><TableHead>Statut</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>
+              {filtered.map(record => <TableRow key={record.id}>
+                <TableCell className="font-mono text-xs">{record.reference}</TableCell>
+                <TableCell>{record.subject_name || "—"}</TableCell>
+                <TableCell>{TYPE_LABEL[record.contract_type] || record.contract_type}</TableCell>
+                <TableCell><Badge variant={statusVariant(record.status) as any}>{STATUS_LABEL[record.status] || record.status}</Badge></TableCell>
+                <TableCell className="whitespace-nowrap">{new Date(record.created_at).toLocaleDateString("fr-FR")}</TableCell>
+                <TableCell><div className="flex justify-end gap-1"><Button size="sm" variant="outline" onClick={() => { setSelected(record); setDetailOpen(true); }}>Ouvrir</Button>{record.status === "approved" && <Button size="icon" variant="ghost" title="Partager avec OTP" aria-label="Partager avec OTP" onClick={() => { setSelected(record); setShareEmail(""); setShareResult(null); setShareOpen(true); }}><Share2 className="h-4 w-4"/></Button>}{(record.generated_document_path || record.validated_document_path) && <Button size="icon" variant="ghost" title="Ouvrir le PDF" aria-label="Ouvrir le PDF" onClick={() => void openPdf(record)}><ExternalLink className="h-4 w-4"/></Button>}</div></TableCell>
+              </TableRow>)}
+            </TableBody></Table></div>}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Bibliothèque des modèles officiels</CardTitle><CardDescription>{templates.length} version(s) active(s) conservée(s) dans le stockage privé.</CardDescription></CardHeader>
+        <CardContent className="space-y-2">
+          {templates.length ? templates.map(template => <div key={template.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"><div className="min-w-0"><p className="font-medium">{template.label} · v{template.version}</p><p className="truncate text-xs text-muted-foreground">{template.source_file_name}</p></div><Button size="sm" variant="outline" onClick={() => void openTemplate(template)}><ExternalLink className="mr-2 h-4 w-4"/>Ouvrir</Button></div>) : <p className="text-sm text-muted-foreground">Aucun modèle enregistré. Importez les PDF officiels pour activer la préparation contractuelle.</p>}
+        </CardContent>
+      </Card>
+
+      <Dialog open={templateUploadOpen} onOpenChange={setTemplateUploadOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader><DialogTitle>Enregistrer un modèle officiel PDF</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1"><Label>Type de modèle</Label><Select value={newTemplateKey} onValueChange={value => { setNewTemplateKey(value); setNewTemplateLabel(TEMPLATE_OPTIONS.find(item => item.value === value)?.label || value); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{TEMPLATE_OPTIONS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label>Libellé</Label><Input value={newTemplateLabel} onChange={event => setNewTemplateLabel(event.target.value)}/></div>
+            <div className="space-y-1"><Label>Version</Label><Input value={newTemplateVersion} onChange={event => setNewTemplateVersion(event.target.value)}/></div>
+            <div className="space-y-1"><Label>Fichier PDF officiel</Label><Input type="file" accept="application/pdf,.pdf" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadTemplate(file); event.currentTarget.value = ""; }}/></div>
+            <p className="text-xs text-muted-foreground">Le fichier est conservé dans le stockage privé. Les versions antérieures restent associées aux dossiers qui les utilisent.</p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Nouveau dossier contractuel</DialogTitle></DialogHeader>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1"><Label>Type de dossier</Label><Select value={contractType} onValueChange={value => { setContractType(value); const nextKeys = value === "palm_invest" || value === "terra_palm" ? ["acquisition_personne_physique", "acquisition_personne_morale"] : value === "palm_terroir" ? ["palmterroir"] : value === "prestataire_commercial" ? ["prestation_commerciale"] : value === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"]; const nextTemplate = templates.find(item => nextKeys.includes(item.template_key)); setTemplateKey(nextTemplate?.template_key || ""); setTemplateVersion(nextTemplate?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{CONTRACT_TYPES.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label>Mode de collecte</Label><Select value={intakeMode} onValueChange={value => setIntakeMode(value as "online" | "paper_scan")}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="online">Signature en ligne / dossier numérique</SelectItem><SelectItem value="paper_scan">Contrat papier numérisé</SelectItem></SelectContent></Select></div>
+            <div className="space-y-1 sm:col-span-2"><Label>Modèle de référence</Label><Select value={templateKey + "::" + templateVersion} onValueChange={value => { const [key, version] = value.split("::"); setTemplateKey(key); setTemplateVersion(version); }}><SelectTrigger><SelectValue placeholder={availableTemplates.length ? "Choisir un modèle actif" : "Aucun modèle actif pour ce type"}/></SelectTrigger><SelectContent>{availableTemplates.map(item => <SelectItem key={item.id} value={item.template_key + "::" + item.version}>{item.label} · v{item.version}</SelectItem>)}</SelectContent></Select>{!availableTemplates.length && <p className="text-xs text-destructive">Ajoutez d'abord le PDF officiel de ce type de contrat.</p>}</div>
+            <div className="space-y-1"><Label>Version du modèle</Label><Input value={templateVersion} onChange={event => setTemplateVersion(event.target.value)} placeholder="1"/></div>
+            <div className="space-y-1"><Label>Client lié (facultatif)</Label><Select value={clientId} onValueChange={setClientId}><SelectTrigger><SelectValue placeholder="Dossier autonome"/></SelectTrigger><SelectContent><SelectItem value="none">Dossier autonome</SelectItem>{clients.map(client => <SelectItem key={client.id} value={client.id}>{client.nom_complet || "Client"} {client.id_unique ? "· " + client.id_unique : ""}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1 sm:col-span-2"><Label>Nom complet du signataire</Label><Input value={subjectName} onChange={event => setSubjectName(event.target.value)} required/></div>
+            <div className="space-y-1"><Label>E-mail</Label><Input type="email" value={subjectEmail} onChange={event => setSubjectEmail(event.target.value)}/></div>
+            <div className="space-y-1"><Label>Téléphone</Label><Input value={subjectPhone} onChange={event => setSubjectPhone(event.target.value)}/></div>
+            <div className="space-y-1"><Label>Type de pièce</Label><Select value={identityType} onValueChange={setIdentityType}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="cni">CNI</SelectItem><SelectItem value="passeport">Passeport</SelectItem><SelectItem value="attestation">Attestation d’identité</SelectItem><SelectItem value="registre_commerce">Registre de commerce</SelectItem><SelectItem value="autre">Autre</SelectItem></SelectContent></Select></div>
+            <div className="space-y-1"><Label>Numéro de pièce</Label><Input value={identityNumber} onChange={event => setIdentityNumber(event.target.value)}/></div>
+            <div className="space-y-1 sm:col-span-2"><Label>Note de préparation interne</Label><Textarea rows={2} value={preparationNote} onChange={event => setPreparationNote(event.target.value)}/></div>
+          </div>
+          <div className="flex justify-end"><Button disabled={saving || !subjectName.trim() || !availableTemplates.some(item => item.template_key === templateKey && item.version === templateVersion)} onClick={() => void createDraft()}>{saving ? "Création…" : "Créer le brouillon"}</Button></div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={detailOpen} onOpenChange={open => { setDetailOpen(open); if (!open) { setSelected(null); setReviewComment(""); } }}>
+        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+          {selected && <>
+            <DialogHeader><DialogTitle>{selected.reference}</DialogTitle></DialogHeader>
+            <div className="flex flex-wrap items-center gap-2"><Badge variant={statusVariant(selected.status) as any}>{STATUS_LABEL[selected.status] || selected.status}</Badge><Badge variant="outline">{TYPE_LABEL[selected.contract_type] || selected.contract_type}</Badge></div>
+            <div className="grid gap-2 sm:grid-cols-2 text-sm"><p><strong>Signataire :</strong> {selected.subject_name || "—"}</p><p><strong>E-mail :</strong> {selected.subject_email || "—"}</p><p><strong>Modèle :</strong> {selected.template_key || "—"} · v{selected.template_version || "—"}</p><p><strong>Collecte :</strong> {selected.intake_mode === "paper_scan" ? "Papier numérisé" : "En ligne"}</p></div>
+            {selected.status === "draft" && selected.owner_auth_user_id === user?.id && <>
+              <div className="space-y-2 rounded-lg border p-3">
+                <p className="text-sm font-semibold">Pièces d'identité</p>
+                <p className="text-xs text-muted-foreground">Type : {selected.identity_type || "—"} · Numéro : {selected.identity_number || "—"}</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {([{kind:"identity_portrait",label:"Portrait"},{kind:"identity_front",label:"Recto"},{kind:"identity_back",label:"Verso"}] as const).map(item => <label key={item.kind} className="space-y-1 text-xs"><span className="block font-medium">{item.label}</span><Input type="file" accept="image/*,application/pdf" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file, item.kind); event.currentTarget.value = ""; }}/><span className="text-muted-foreground">{selected[item.kind === "identity_portrait" ? "identity_portrait_path" : item.kind === "identity_front" ? "identity_front_path" : "identity_back_path"] ? "Pièce ajoutée" : "Aucun fichier"}</span></label>)}
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-lg border p-3">
+                <Label className="flex items-center gap-2"><FileUp className="h-4 w-4"/>PDF contractuel final (modèle officiel rempli)</Label>
+                <Input type="file" accept="application/pdf,.pdf" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file, "pdf"); event.currentTarget.value = ""; }}/>
+                <p className="text-xs text-muted-foreground">{selected.generated_document_path ? "PDF ajouté." : "Joignez le PDF final préparé à partir du modèle juridique retenu."}</p>
+              </div>
+              {selected.intake_mode === "online" && <div className="space-y-2 rounded-lg border p-3"><Label className="flex items-center gap-2"><ShieldCheck className="h-4 w-4"/>Image de signature du demandeur</Label><Input type="file" accept="image/png,image/jpeg,image/webp" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file, "signature"); event.currentTarget.value = ""; }}/><p className="text-xs text-muted-foreground">{selected.signature_path ? "Signature ajoutée." : "Ajoutez l'image de la signature portée sur le PDF final."}</p></div>}
+              <Button className="w-full" disabled={saving || !selected.generated_document_path || (selected.intake_mode === "online" && !selected.signature_path)} onClick={() => void submit()}><Send className="mr-2 h-4 w-4"/>Soumettre pour validation</Button>
+            </>}
+            {canReview && ["submitted", "in_review"].includes(selected.status) && selected.owner_auth_user_id !== user?.id && <div className="space-y-2 rounded-lg border p-3"><Label>Commentaire de validation / motif de refus</Label><Textarea rows={3} value={reviewComment} onChange={event => setReviewComment(event.target.value)} placeholder="Motif obligatoire en cas de refus"/><div className="flex flex-wrap justify-end gap-2"><Button variant="destructive" disabled={saving || !reviewComment.trim()} onClick={() => void review("reject")}><XCircle className="mr-2 h-4 w-4"/>Refuser</Button><Button disabled={saving} onClick={() => void review("approve")}><CheckCircle2 className="mr-2 h-4 w-4"/>Valider l'étape</Button></div></div>}
+            {selected.status === "approved" && <div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-semibold">Liens de partage</p>{shares.length ? shares.map(share => <div key={share.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs"><div className="min-w-0"><p className="font-medium">{(share.recipients || []).map((recipient: any) => recipient.email).join(", ") || "Destinataire non défini"}</p><p className="text-muted-foreground">Expire le {share.expires_at ? new Date(share.expires_at).toLocaleString("fr-FR") : "—"}</p></div><div className="flex items-center gap-2"><Badge variant={share.revoked_at ? "destructive" : "outline"}>{share.revoked_at ? "Révoqué" : "Actif"}</Badge>{!share.revoked_at && (share.created_by === user?.id || canManage) && <Button size="sm" variant="destructive" disabled={saving} onClick={() => void revokeShare(share.id)}>Révoquer</Button>}</div></div>) : <p className="text-xs text-muted-foreground">Aucun partage créé.</p>}</div>}
+            {(selected.generated_document_path || selected.validated_document_path) && <Button variant="outline" onClick={() => void openPdf(selected)}><ExternalLink className="mr-2 h-4 w-4"/>Ouvrir le PDF</Button>}
+            {selected.status === "approved" && selected.verification_code && <div className="flex flex-col items-center gap-2 rounded-lg border p-3"><QRCodeSVG value={window.location.origin + "/verification-contrat?code=" + encodeURIComponent(selected.verification_code)} size={148}/><p className="font-mono text-xs">{selected.verification_code}</p><a className="text-xs text-primary underline" href={"/verification-contrat?code=" + encodeURIComponent(selected.verification_code)} target="_blank" rel="noreferrer">Ouvrir la vérification publique</a><Button type="button" variant="outline" onClick={() => { setShareEmail(""); setShareResult(null); setShareOpen(true); }}><Share2 className="mr-2 h-4 w-4"/>Créer un partage OTP</Button></div>}
+          </>}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={shareOpen} onOpenChange={open => { setShareOpen(open); if (!open) setShareResult(null); }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader><DialogTitle>Partager le document approuvé</DialogTitle></DialogHeader>
+          {!shareResult ? <div className="space-y-3">
+            <div className="space-y-1"><Label>E-mail du destinataire autorisé</Label><Input type="email" value={shareEmail} onChange={event => setShareEmail(event.target.value)} placeholder="destinataire@exemple.ci"/></div>
+            <div className="space-y-1"><Label>Durée du lien</Label><Select value={shareExpires} onValueChange={setShareExpires}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="1">24 heures</SelectItem><SelectItem value="7">7 jours</SelectItem><SelectItem value="15">15 jours</SelectItem><SelectItem value="30">30 jours</SelectItem></SelectContent></Select></div>
+            <p className="text-xs text-muted-foreground">Le code à 6 chiffres est affiché une seule fois. Transmettez-le au destinataire par un canal distinct du lien.</p>
+            <div className="flex justify-end"><Button disabled={saving || !shareEmail.trim()} onClick={() => void createShare()}>{saving ? "Génération…" : "Générer le lien et le code"}</Button></div>
+          </div> : <div className="space-y-3">
+            <div className="rounded-lg border p-3"><Label>Lien privé</Label><p className="mt-1 break-all text-xs">{shareResult.share_url}</p><Button className="mt-2" size="sm" variant="outline" onClick={() => void copyValue(shareResult.share_url)}><Copy className="mr-2 h-4 w-4"/>Copier le lien</Button></div>
+            <div className="flex flex-col items-center gap-2 rounded-lg border p-3"><p className="text-xs text-muted-foreground">Code OTP — à transmettre séparément</p><p className="font-mono text-3xl font-bold tracking-[0.3em]">{shareResult.otp_code}</p><Button size="sm" variant="outline" onClick={() => void copyValue(shareResult.otp_code)}><Copy className="mr-2 h-4 w-4"/>Copier le code</Button><p className="text-xs text-muted-foreground">Valide jusqu’au {new Date(shareResult.otp_expires_at).toLocaleString("fr-FR")}</p></div>
+            <p className="text-xs text-muted-foreground">Lien valable jusqu’au {new Date(shareResult.expires_at).toLocaleString("fr-FR")}. Le partage est journalisé.</p>
+          </div>}
+        </DialogContent>
+      </Dialog>
+
+    </div>
+  );
+
+  return <ProtectedRoute requiredAnyPermission={["documents.view", "foncier.view", "clients.view", "parametres.manage_users"]}><MainLayout>{content}</MainLayout></ProtectedRoute>;
+}

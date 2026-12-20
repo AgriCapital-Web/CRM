@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +15,7 @@ import { sanitizeWorkspaceHtml } from "@/lib/sanitizeWorkspaceHtml";
 import { FileText, FileSpreadsheet, Presentation, Files, Plus, Save, Trash2, RefreshCw, Search, ShieldCheck, LoaderCircle, Download, Pencil, X, Table2 } from "lucide-react";
 
 type WorkspaceDocument = {
-  id: string; title: string; document_type: OfficeDocumentType; content_text: string;
+  id: string; title: string; document_type: OfficeDocumentType; content_text: string; folder_path?: string | null;
   owner_profile_id: string; storage_path: string | null; file_name: string | null;
   mime_type: string | null; created_at: string; updated_at: string;
 };
@@ -124,6 +124,9 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   const [content, setContent] = useState("");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [folderFilter, setFolderFilter] = useState("all");
+  const [folderPath, setFolderPath] = useState("");
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -144,7 +147,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
       }
       if (!pid) throw new Error("Profil collaborateur introuvable. Connectez-vous avec un compte interne actif.");
       setProfileId(pid);
-      const { data, error } = await (supabase as any).from("workspace_documents").select("id,title,document_type,content_text,owner_profile_id,storage_path,file_name,mime_type,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
+      const { data, error } = await (supabase as any).from("workspace_documents").select("id,title,document_type,content_text,folder_path,owner_profile_id,storage_path,file_name,mime_type,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
       if (error) throw error;
       const rows = (data || []) as WorkspaceDocument[];
       setDocuments(rows);
@@ -174,10 +177,11 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
 
   useEffect(() => {
     if (!editorMode || !isNewDocument || loading) return;
-    setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setSaveFailed(false); setDirty(true);
+    setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setFolderPath(folderFilter === "all" ? "" : folderFilter); setSaveFailed(false); setDirty(true);
   }, [editorMode, isNewDocument, loading]);
 
-  const filteredDocuments = useMemo(() => documents.filter((doc) => (typeFilter === "all" || doc.document_type === typeFilter) && (doc.title + " " + doc.document_type + " " + (doc.file_name || "")).toLowerCase().includes(search.trim().toLowerCase())), [documents, search, typeFilter]);
+  const folderOptions = useMemo(() => [...new Set(documents.map(doc => String(doc.folder_path || "").trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b, "fr")), [documents]);
+  const filteredDocuments = useMemo(() => documents.filter((doc) => (typeFilter === "all" || doc.document_type === typeFilter) && (folderFilter === "all" || String(doc.folder_path || "") === folderFilter) && (doc.title + " " + doc.document_type + " " + (doc.file_name || "") + " " + (doc.folder_path || "")).toLowerCase().includes(search.trim().toLowerCase())), [documents, search, typeFilter, folderFilter]);
   const openDocument = (doc: WorkspaceDocument) => {
     const url = new URL("/workspace", window.location.origin);
     url.searchParams.set("documentEditor", "1");
@@ -187,7 +191,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
   const chooseDocument = (doc: WorkspaceDocument) => {
     if (editorMode) {
       if (dirty && !window.confirm("Les modifications non enregistrées seront perdues. Continuer ?")) return;
-      setSelectedId(doc.id); setTitle(doc.title); setDocumentType(doc.document_type); setContent(doc.content_text || ""); setDirty(false);
+      setSelectedId(doc.id); setTitle(doc.title); setDocumentType(doc.document_type); setContent(doc.content_text || ""); setFolderPath(doc.folder_path || ""); setDirty(false);
       return;
     }
     openDocument(doc);
@@ -200,14 +204,14 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
       return;
     }
     if (dirty && !window.confirm("Les modifications non enregistrées seront perdues. Continuer ?")) return;
-    setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setDirty(true);
+    setSelectedId(null); setTitle("Nouveau document"); setDocumentType("document"); setContent(""); setFolderPath(folderFilter === "all" ? "" : folderFilter); setDirty(true);
   };
   const saveDocument = async () => {
     if (!profileId) { toast.error("Profil collaborateur introuvable."); return; }
     if (!title.trim()) { toast.error("Le titre du document est obligatoire."); return; }
     setSaving(true);
     try {
-      const payload = { title: title.trim(), document_type: documentType, content_text: content, updated_at: new Date().toISOString() };
+      const payload = { title: title.trim(), document_type: documentType, content_text: content, folder_path: folderPath.trim(), updated_at: new Date().toISOString() };
       if (selectedId) {
         const { data, error } = await (supabase as any).from("workspace_documents").update(payload).eq("id", selectedId).select("id").single();
         if (error) throw error;
@@ -226,7 +230,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
     if (!editorMode || !dirty || saveFailed || saving || loading || !title.trim()) return;
     const timer = window.setTimeout(() => { void saveDocument(); }, 900);
     return () => window.clearTimeout(timer);
-  }, [editorMode, dirty, saveFailed, saving, loading, title, documentType, content, selectedId, profileId]);
+  }, [editorMode, dirty, saveFailed, saving, loading, title, documentType, content, selectedId, profileId, folderPath]);
 
   const importFile = async (file: File, type: OfficeDocumentType, importedContent: string) => {
     if (!profileId || !user?.id) throw new Error("Profil collaborateur introuvable.");
@@ -235,7 +239,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
     if (uploadError) throw uploadError;
     const { data, error } = await (supabase as any).from("workspace_documents").insert({
       title: file.name.replace(/\.[^.]+$/, "") || "Document importé", document_type: type,
-      content_text: importedContent, owner_profile_id: profileId, storage_path: path,
+      content_text: importedContent, folder_path: folderFilter === "all" ? "" : folderFilter, owner_profile_id: profileId, storage_path: path,
       file_name: file.name, mime_type: file.type || null,
     }).select("id").single();
     if (error) {
@@ -282,9 +286,9 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
             </div>
           </header>
           {!editorMode && <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{filteredDocuments.length} résultat(s) · {documents.length} document(s) au total</p><div className="flex flex-wrap gap-2"><select aria-label="Filtrer par type" className="h-10 rounded-md border bg-background px-3 text-sm" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="all">Tous les types</option>{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></div></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{filteredDocuments.length} résultat(s) · {documents.length} document(s)</p><div className="flex flex-wrap gap-2"><select aria-label="Filtrer par dossier" className="h-10 max-w-full rounded-md border bg-background px-3 text-sm" value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)}><option value="all">Tous les dossiers</option>{folderOptions.map(folder => <option key={folder} value={folder}>{folder}</option>)}</select><select aria-label="Filtrer par type" className="h-10 rounded-md border bg-background px-3 text-sm" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="all">Tous les types</option>{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></div></div>
             <Card className="min-w-0">
-              <CardHeader><CardTitle className="text-base">Documents et partages</CardTitle><CardDescription>{documents.length} document(s) accessible(s) depuis la base de données</CardDescription><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"/><Input className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher un document…"/></div></CardHeader>
+              <CardHeader><div className="flex items-center justify-between gap-2"><CardTitle className="text-base">Documents et partages</CardTitle><Button type="button" size="sm" variant="outline" onClick={() => navigate("/contrats")}>Contrats</Button></div><CardDescription>{documents.length} document(s) accessible(s)</CardDescription><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"/><Input className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher un document…"/></div></CardHeader>
               <CardContent className="space-y-2">
                 {loading ? <p className="py-6 text-center text-sm text-muted-foreground">Chargement des documents…</p> : filteredDocuments.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">Aucun document. Créez-en un ou importez un fichier.</p> : filteredDocuments.map((doc) => { const Icon = typeIcon(doc.document_type); const preview = (doc.content_text || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(); return <button key={doc.id} type="button" onClick={() => chooseDocument(doc)} className="group flex w-full min-w-0 items-start gap-3 rounded-xl border p-2.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/50 sm:gap-4 sm:p-3"><span className="flex h-[72px] w-[62px] shrink-0 flex-col overflow-hidden rounded-md border bg-background shadow-sm sm:h-[84px] sm:w-[72px]"><span className="flex h-6 items-center justify-center border-b bg-muted/60"><Icon className="h-3.5 w-3.5 text-primary"/></span><span className="line-clamp-5 overflow-hidden p-1 text-[5px] leading-[1.15] text-muted-foreground sm:text-[6px]">{preview || (doc.file_name ? "Fichier importé" : "Document vierge")}</span></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{doc.title}</span><span className="mt-1 block text-xs text-muted-foreground">{types.find((t) => t.value === doc.document_type)?.label || "Fichier"} · {new Date(doc.updated_at).toLocaleDateString("fr-FR")}</span><span className="mt-2 line-clamp-2 break-words text-xs text-muted-foreground">{preview || doc.file_name || "Aucun aperçu textuel disponible"}</span>{doc.file_name && <span className="mt-1 block truncate text-[11px] text-muted-foreground">{doc.file_name}</span>}</span><span className="hidden shrink-0 self-center text-xs font-medium text-primary group-hover:inline">Ouvrir ↗</span></button>; })}
               </CardContent>
@@ -299,6 +303,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
                     {showTitleEditor && <Input id="office-title" autoFocus value={title} onChange={(event) => { setTitle(event.target.value); setDirty(true); }} onBlur={() => setShowTitleEditor(false)} onKeyDown={(event) => { if (event.key === "Enter") setShowTitleEditor(false); }} placeholder="Titre" className="h-8 min-w-0 flex-1"/>}
                     <select id="office-type" aria-label="Type" title="Type" value={documentType} onChange={(event) => { setDocumentType(event.target.value as OfficeDocumentType); setDirty(true); }} className="h-8 w-10 shrink-0 rounded-md border bg-background px-1 text-[10px]">{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select>
                   </div>
+                  <Input aria-label="Dossier du document" value={folderPath} onChange={event => { setFolderPath(event.target.value); setDirty(true); }} placeholder="Dossier (ex. Clients/2026)" className="h-9 text-xs"/>
                   <div className="space-y-3">{selected?.mime_type?.toLowerCase().startsWith("image/") && attachmentPreviewUrl && <div className="flex max-h-[70dvh] min-h-40 items-center justify-center overflow-auto rounded-lg border bg-muted/20 p-2"><img src={attachmentPreviewUrl} alt={selected.file_name || selected.title} className="max-h-[65dvh] max-w-full object-contain"/></div>}{selected?.mime_type?.toLowerCase() === "application/pdf" && attachmentPreviewUrl && <iframe src={attachmentPreviewUrl} title={selected.file_name || selected.title} className="h-[70dvh] w-full rounded-lg border bg-background"/>}{selected?.mime_type?.toLowerCase().startsWith("image/") ? null : documentType === "document" ? <RichTextEditor value={content} disabled={saving} onChange={(html) => { setContent(html); setDirty(true); }} /> : documentType === "spreadsheet" ? <SpreadsheetEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : documentType === "presentation" ? <PresentationEditor value={content} onChange={(next) => { setContent(next); setDirty(true); }} /> : <Textarea aria-label="Contenu du fichier" value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); }} rows={12} className="min-h-[55dvh] w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" />}</div>
                   <div className="flex items-center justify-end gap-1">
                     <div className="mr-auto flex items-center gap-1 text-[10px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5"/>{saving ? "…" : saveFailed ? "!" : dirty ? "●" : "✓"}</div>

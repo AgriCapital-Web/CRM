@@ -1075,7 +1075,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       </div>{statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
       {mailboxes.length === 0 ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
         {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setConnectOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
-      </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)]`}>
+      </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[10rem_minmax(15rem,0.8fr)_minmax(18rem,1.2fr)]`}>
         <aside className="flex min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 lg:w-48 lg:overflow-y-auto lg:border-b-0 lg:border-r">
 
           <nav aria-label="Dossiers de messagerie" className="flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
@@ -1103,7 +1103,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </nav>
         </aside>
 
-        {!messageDetail && !sentDetail && <Card className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-0 shadow-none lg:col-start-2 lg:row-start-1 lg:border-r">
+        {<Card className={`${messageDetail || sentDetail ? "hidden lg:flex" : "flex"} min-h-0 min-w-0 flex-col overflow-hidden rounded-none border-0 shadow-none lg:col-start-2 lg:row-start-1 lg:border-r`}>
           <CardHeader className="shrink-0 border-b p-1">
             <div className="flex min-w-0 items-center justify-between gap-2">
               
@@ -1122,7 +1122,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </CardContent>
         </Card>}
 
-      {(messageDetail || sentDetail) && <section aria-label="Lecture du message" className="flex min-h-0 min-w-0 w-full max-w-none flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:col-start-2 lg:row-start-1">
+      {(messageDetail || sentDetail) && <section aria-label="Lecture du message" className="flex min-h-0 min-w-0 w-full max-w-none flex-col gap-3 overflow-y-auto overscroll-contain bg-background p-3 sm:p-4 lg:col-start-3 lg:row-start-1">
       {messageDetail && <>
           <div className="sticky top-0 z-20 flex min-w-0 shrink-0 flex-wrap items-center gap-1.5 border-b bg-background/95 pb-2 pt-1 backdrop-blur sm:flex-nowrap">
             <Button type="button" size="sm" variant="outline" className="h-8 shrink-0 px-2 text-xs" onClick={() => { openMessageRequestRef.current += 1; setDetailLoading(false); setMessageDetail(null); setSelectedUid(null); }}><MoveRight className="h-3.5 w-3.5 sm:mr-1"/><span className="hidden sm:inline">Retour à la liste</span></Button>

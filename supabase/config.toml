@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.bceao-pipsi-gateway]
 verify_jwt = false
+
+[functions.contract-workflow]
+verify_jwt = false
+
+[functions.contract-template-seed]
+verify_jwt = false

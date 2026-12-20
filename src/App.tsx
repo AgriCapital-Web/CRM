@@ -65,6 +65,9 @@ const ProprietairesTerres = lazyPage(() => import("./pages/ProprietairesTerres")
 const ProprietaireTerreDetail = lazyPage(() => import("./pages/ProprietaireTerreDetail"));
 const Parcelles = lazyPage(() => import("./pages/Parcelles"));
 const Documents = lazyPage(() => import("./pages/Documents"));
+const Contracts = lazyPage(() => import("./pages/Contracts"));
+const ContractVerification = lazyPage(() => import("./pages/ContractVerification"));
+const DocumentShare = lazyPage(() => import("./pages/DocumentShare"));
 const Leads = lazyPage(() => import("./pages/Leads"));
 const IdentitesCentrales = lazyPage(() => import("./pages/IdentitesCentrales"));
 const RelancesLeadsProspects = lazyPage(() => import("./pages/RelancesLeadsProspects"));
@@ -139,6 +142,8 @@ const DomainRouter = () => {
       {/* Le QR ouvre verify.agricapital.ci hors du périmètre PWA, directement dans le navigateur. */}
       <Route path="/verify" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <LegacyVerificationRedirect />} />
       <Route path="/verify/:code" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <LegacyVerificationRedirect />} />
+      <Route path="/verification-contrat" element={<ContractVerification />} />
+      <Route path="/document-partage" element={<DocumentShare />} />
 
       {/* Routes privées : chaque route porte explicitement sa permission métier. */}
       <Route path="/dashboard" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_DASHBOARD}><Dashboard /></ProtectedRoute>} />
@@ -157,6 +162,7 @@ const DomainRouter = () => {
       <Route path="/proprietaires-terres/:id" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PROPRIETAIRES}><ProprietaireTerreDetail /></ProtectedRoute>} />
       <Route path="/parcelles" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PARCELLES}><Parcelles /></ProtectedRoute>} />
       <Route path="/documents" element={<ProtectedRoute requiredPermission="documents.view"><Documents /></ProtectedRoute>} />
+      <Route path="/contrats" element={<ProtectedRoute requiredAnyPermission={["documents.view", "foncier.view", "clients.view", "parametres.manage_users"]}><Contracts /></ProtectedRoute>} />
       <Route path="/acquisitions" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><Clients /></ProtectedRoute>} />
       <Route path="/acquisitions/nouveau" element={<ProtectedRoute requiredPermission={PERMISSIONS.CREATE_ACQUISITION}><NouvelleAcquisition /></ProtectedRoute>} />
       <Route path="/acquisitions/validation" element={<ProtectedRoute requiredAnyPermission={["clients.validate", "acquisitions.validate", "proprietaires.validate"]}><ValidationDossiers /></ProtectedRoute>} />

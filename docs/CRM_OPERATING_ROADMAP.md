@@ -1268,3 +1268,39 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Le service serveur utilise désormais exclusivement `SUPABASE_SERVICE_ROLE_KEY`, sans repli vers une clé publique ; il échoue explicitement si la clé serveur manque.
 - La variable `SUPABASE_SERVICE_ROLE_KEY` est configurée dans l'environnement Production Vercel du projet CRM (présence vérifiée sans lire ni exposer sa valeur).
 - Le secret cron `MAIL_CRON_SECRET` continue de protéger le point d'entrée HTTP ; aucune clé privilégiée n'est envoyée au navigateur.
+
+
+## Consolidation des phases 1, 2, 3 et socle de la phase 4 — 20 décembre 2026
+
+### Phase 1 — navigation et réunions
+- Les huit modules du workspace 360 restent accessibles par leurs onglets dédiés.
+- Les libellés de navigation restent visibles sur petits écrans.
+- Les textes d'aide redondants ont été retirés des formulaires de réunion et de l'agenda.
+- Les contrôles visuels sur appareils physiques restent à effectuer après publication.
+
+### Phase 2 — Mail, Drive et agenda
+- La messagerie professionnelle utilise désormais trois colonnes simultanées sur grand écran : dossiers, liste des messages et lecteur. Sur mobile, la liste et le lecteur restent séquentiels.
+- Le Drive accepte un chemin de dossier (folder_path) pour classer les documents, filtrer la bibliothèque et conserver ce classement lors de l'enregistrement ou de l'import.
+- La migration ajoute le champ de dossier sans supprimer ni déplacer les documents existants.
+- Les aperçus PDF et images privés déjà présents sont conservés.
+
+### Phase 3 — organisation, RH, budget et décision
+- Les tableaux métier existants continuent d'utiliser le composant de tableau partagé.
+- Les montants des budgets restent non sécables et les tableaux sont contenus dans leurs zones de défilement, sans élargir la page.
+- Les formulaires et dialogues conservent leurs mises en page adaptatives.
+- Les vérifications sur données réelles et sur appareils physiques restent nécessaires après publication.
+
+### Phase 4 — premier parcours contractuel intégré
+- Route /contrats ajoutée avec dossiers, modèles versionnés, collecte numérique ou scan papier, pièces PDF/signature, soumission et visas séquentiels.
+- Les sept PDF officiels déjà présents dans docs/ sont importés automatiquement, lors de la première ouverture par un compte autorisé, vers le bucket privé contracts.
+- Les validations sont atomiques : la dernière étape passe le dossier à approved, fixe le document validé et génère un code de vérification.
+- Route publique /verification-contrat et QR de vérification ajoutés.
+- Partage nominatif par e-mail avec lien à durée limitée, OTP à 6 chiffres, cinq tentatives maximum, journalisation et révocation ; le code OTP doit être transmis séparément au destinataire.
+- Le lecteur public affiche un filigrane visuel. Il ne s'agit pas d'un filigrane incorporé dans les octets du PDF.
+
+### Limites restant à traiter
+- Le PDF final doit encore être rempli/préparé à partir du modèle officiel puis joint au dossier. Le moteur ne remplit pas encore automatiquement les champs du PDF.
+- L'image de signature est conservée séparément ; l'intégration graphique et la signature électronique certifiée dans le PDF ne sont pas automatisées.
+- L'OTP n'est pas envoyé automatiquement par e-mail/SMS ; le créateur le communique par un canal distinct.
+- Aucun modèle officiel Technicien ou Mobilisateur foncier n'a été trouvé ; ces contrats ne sont pas proposés.
+- Aucun dossier contractuel client réel n'existait lors du contrôle. Le circuit SQL a été testé dans une transaction annulée ; le parcours complet avec utilisateur réel reste à tester.
