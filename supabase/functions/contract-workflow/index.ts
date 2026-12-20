@@ -169,33 +169,24 @@ serve(async (req) => {
     if (action === "review") {
       const id = String(body.id || "");
       const decision = String(body.decision || "");
-      if (!["approve", "reject"].includes(decision)) return json({ error: "Décision invalide." }, 400);
+      if (!id || !["approve", "reject"].includes(decision)) return json({ error: "Décision ou dossier invalide." }, 400);
       const { data: record, owner } = await loadRecord(id);
       if (owner) return json({ error: "Le demandeur ne peut pas valider son propre contrat." }, 403);
       if (!["submitted", "in_review"].includes(record.status)) return json({ error: "Ce dossier n'est pas en attente de validation." }, 409);
-      const { data: pending, error: pendingError } = await admin.from("contract_approvals").select("*")
+      const { data: pending, error: pendingError } = await admin.from("contract_approvals").select("id,required_permission")
         .eq("contract_id", id).eq("status", "pending").order("step_order", { ascending: true }).limit(1).maybeSingle();
       if (pendingError) throw pendingError;
       if (!pending) return json({ error: "Aucune étape de validation en attente." }, 409);
       if (!(await has(pending.required_permission))) return json({ error: "Vous ne disposez pas de la permission de cette étape." }, 403);
       if (decision === "reject" && !String(body.comment || "").trim()) return json({ error: "Le motif du refus est obligatoire." }, 400);
-      const { error: approvalError } = await admin.from("contract_approvals").update({
-        status: decision === "approve" ? "approved" : "rejected",
-        acted_by: actorId, acted_at: new Date().toISOString(),
-        comment: String(body.comment || "").trim().slice(0, 2000) || null,
-      }).eq("id", pending.id).eq("status", "pending");
-      if (approvalError) throw approvalError;
-      const nextStatus = decision === "reject" ? "rejected" : "in_review";
-      const { error } = await admin.from("contract_records").update({
-        status: nextStatus,
-        ...(decision === "reject" ? { rejected_at: new Date().toISOString(), rejected_by: actorId, rejection_reason: String(body.comment).trim().slice(0, 2000) } : {}),
-        updated_at: new Date().toISOString(),
-      }).eq("id", id);
+      const { data: result, error } = await admin.rpc("finalize_contract_approval", {
+        p_contract_id: id,
+        p_actor_id: actorId,
+        p_decision: decision,
+        p_comment: String(body.comment || "").trim().slice(0, 2000) || null,
+      });
       if (error) throw error;
-      const { data: remaining, error: remainingError } = await admin.from("contract_approvals").select("id")
-        .eq("contract_id", id).eq("status", "pending").limit(1);
-      if (remainingError) throw remainingError;
-      return json({ success: true, status: nextStatus, awaiting_next_step: decision === "approve" && Boolean(remaining?.length) });
+      return json(result as Record<string, unknown>);
     }
 
     if (action === "revoke_share") {

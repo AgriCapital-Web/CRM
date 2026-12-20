@@ -1231,3 +1231,14 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Migration `20261219230720_sort_public_recruiters_hierarchy` appliquée : classement hiérarchique des recruteurs.
 - Le service `supabase/functions/contract-workflow/index.ts` est présent dans `main` et couvre dans son code la liste filtrée, le brouillon, la mise à jour, la soumission, les décisions séquentielles et la révocation d'un lien existant. **Cette Edge Function n'est pas encore déployée** et aucun écran métier ne l'appelle.
 - Restent à construire : catalogue des modèles officiels, génération PDF à partir des modèles, signature, approbation finale avec cachet/signature direction/QR, partage nominatif OTP et visionneuse, intégration Drive et portail client. Les modèles officiels de prestation Technicien et Mobilisateur foncier ne figurent pas dans `docs/` ; aucune clause n'est inventée pour les remplacer.
+
+
+## Correctif du moteur de validation contractuelle — 20 décembre 2026
+
+- Migration Supabase `20261220081536_finalize_contract_approval_atomically` appliquée sur le projet CRM.
+- Nouvelle RPC privée `private.finalize_contract_approval`, exécutable uniquement par `service_role`, avec verrouillage du dossier et traitement atomique de l'étape d'approbation.
+- La dernière approbation passe le dossier à `approved` et renseigne `approved_at` / `approved_by`. Les étapes intermédiaires conservent `in_review` ; un refus conserve son motif et passe à `rejected`.
+- Edge Function `contract-workflow` mise à jour et déployée en version 2 ; le contrôle de permission de chaque étape reste effectué côté serveur avant l'appel RPC.
+- Vérification SQL : fonction présente, `SECURITY INVOKER` (non SECURITY DEFINER), `search_path` fixé ; droits d'exécution révoqués pour `public`, `anon` et `authenticated`, accordés à `service_role`.
+- Limite restante : la génération du PDF final, le sceau/signature officielle, le QR vérifiable et l'interface complète de gestion des contrats ne sont pas livrés par ce correctif. Aucun modèle juridique n'est inventé.
+- Le test de bout en bout avec un dossier réel reste à effectuer, car aucun `contract_records` n'existe encore en base.
