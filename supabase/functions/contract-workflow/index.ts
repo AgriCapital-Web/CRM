@@ -52,7 +52,7 @@ serve(async (req) => {
       const token = String(body.token || "").trim();
       const otp = String(body.otp || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
-      if (!token || token.length > 200 || !/^\\d{6}$/.test(otp) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      if (!token || token.length > 200 || !/^\d{6}$/.test(otp) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return json({ error: "Lien, e-mail ou code invalide." }, 400);
       }
       const tokenHash = await sha256(token);
@@ -338,13 +338,13 @@ serve(async (req) => {
       const id = String(body.id || "");
       const email = String(body.email || "").trim().toLowerCase();
       const expiresDays = Math.max(1, Math.min(30, Number(body.expires_days) || 7));
-      if (!id || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Dossier et adresse e-mail valides requis." }, 400);
+      if (!id || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Dossier et adresse e-mail valides requis." }, 400);
       const { data: record, owner } = await loadRecord(id);
       if (!owner && !canManage) return json({ error: "Création de partage non autorisée." }, 403);
       if (record.status !== "approved" || !record.validated_document_path) return json({ error: "Seul un document approuvé peut être partagé." }, 409);
       const tokenBytes = new Uint8Array(32);
       crypto.getRandomValues(tokenBytes);
-      const token = btoa(String.fromCharCode(...tokenBytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+      const token = btoa(String.fromCharCode(...tokenBytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
       const otpNumber = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
       const otp = String(otpNumber).padStart(6, "0");
       const tokenHash = await sha256(token);
