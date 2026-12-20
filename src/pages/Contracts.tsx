@@ -34,11 +34,6 @@ type ContractRecord = {
   identity_portrait_path?: string | null;
   identity_front_path?: string | null;
   identity_back_path?: string | null;
-  identity_type?: string | null;
-  identity_number?: string | null;
-  identity_portrait_path?: string | null;
-  identity_front_path?: string | null;
-  identity_back_path?: string | null;
   template_key: string | null;
   template_version: string | null;
   generated_document_path: string | null;
@@ -112,8 +107,6 @@ export default function Contracts() {
   const [subjectPhone, setSubjectPhone] = useState("");
   const [identityType, setIdentityType] = useState("cni");
   const [identityNumber, setIdentityNumber] = useState("");
-  const [identityType, setIdentityType] = useState("cni");
-  const [identityNumber, setIdentityNumber] = useState("");
   const [clientId, setClientId] = useState("none");
   const [preparationNote, setPreparationNote] = useState("");
 
@@ -167,12 +160,9 @@ export default function Contracts() {
     const defaultTemplate = templates.find(item => item.template_key === "convention_mise_en_valeur");
     setTemplateKey(defaultTemplate?.template_key || "");
     setTemplateVersion(defaultTemplate?.version || "");
-    setTemplateVersion("1");
     setSubjectName("");
     setSubjectEmail("");
     setSubjectPhone("");
-    setIdentityType("cni");
-    setIdentityNumber("");
     setIdentityType("cni");
     setIdentityNumber("");
     setClientId("none");
@@ -195,9 +185,6 @@ export default function Contracts() {
           identity_type: identityType,
           identity_number: identityNumber.trim() || null,
           identity_data: { declared_by_signer: true },
-          identity_type: identityType,
-          identity_number: identityNumber.trim() || null,
-          identity_data: { declared_by_signer: true },
           template_key: templateKey,
           template_version: templateVersion.trim() || "1",
           contract_data: { preparation_note: preparationNote.trim(), prepared_from_crm: true },
@@ -213,7 +200,6 @@ export default function Contracts() {
         intake_mode: intakeMode, status: "draft", owner_auth_user_id: user.id,
         client_id: clientId === "none" ? null : clientId, subject_name: subjectName.trim(),
         subject_email: subjectEmail.trim() || null, subject_phone: subjectPhone.trim() || null,
-        identity_type: identityType, identity_number: identityNumber.trim() || null,
         identity_type: identityType, identity_number: identityNumber.trim() || null,
         template_key: templateKey, template_version: templateVersion, generated_document_path: null,
         validated_document_path: null, submitted_at: null, approved_at: null, created_at: data.record.created_at,
@@ -449,8 +435,6 @@ export default function Contracts() {
             <div className="space-y-1 sm:col-span-2"><Label>Nom complet du signataire</Label><Input value={subjectName} onChange={event => setSubjectName(event.target.value)} required/></div>
             <div className="space-y-1"><Label>E-mail</Label><Input type="email" value={subjectEmail} onChange={event => setSubjectEmail(event.target.value)}/></div>
             <div className="space-y-1"><Label>Téléphone</Label><Input value={subjectPhone} onChange={event => setSubjectPhone(event.target.value)}/></div>
-            <div className="space-y-1"><Label>Type de pièce</Label><Select value={identityType} onValueChange={setIdentityType}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="cni">CNI</SelectItem><SelectItem value="passeport">Passeport</SelectItem><SelectItem value="attestation">Attestation d’identité</SelectItem><SelectItem value="registre_commerce">Registre de commerce</SelectItem><SelectItem value="autre">Autre</SelectItem></SelectContent></Select></div>
-            <div className="space-y-1"><Label>Numéro de pièce</Label><Input value={identityNumber} onChange={event => setIdentityNumber(event.target.value)}/></div>
             <div className="space-y-1"><Label>Type de pièce</Label><Select value={identityType} onValueChange={setIdentityType}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="cni">CNI</SelectItem><SelectItem value="passeport">Passeport</SelectItem><SelectItem value="attestation">Attestation d’identité</SelectItem><SelectItem value="registre_commerce">Registre de commerce</SelectItem><SelectItem value="autre">Autre</SelectItem></SelectContent></Select></div>
             <div className="space-y-1"><Label>Numéro de pièce</Label><Input value={identityNumber} onChange={event => setIdentityNumber(event.target.value)}/></div>
             <div className="space-y-1 sm:col-span-2"><Label>Note de préparation interne</Label><Textarea rows={2} value={preparationNote} onChange={event => setPreparationNote(event.target.value)}/></div>
