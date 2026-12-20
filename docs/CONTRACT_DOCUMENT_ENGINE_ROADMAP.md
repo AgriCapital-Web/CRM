@@ -86,7 +86,7 @@ Les modèles contractuels définitifs seront intégrés après réception et val
 ### Appliqué en production
 - contract-workflow gère les brouillons, la soumission atomique et les validations séquentielles ; le dernier visa renseigne le statut approuvé, le document validé et le code de vérification.
 - La route /contrats présente les dossiers, les modèles versionnés, le PDF final à joindre, les pièces de signature et les actions de validation.
-- Les sept modèles PDF officiels déjà présents dans le dépôt sont embarqués dans contract-template-seed et importés automatiquement dans le stockage privé lors de la première ouverture autorisée du centre contractuel.
+- Les sept modèles PDF officiels déjà présents dans le dépôt sont importés dans le stockage privé contracts et référencés dans contract_templates (version 1). Le seed idempotent est déployé et peut rétablir le catalogue si nécessaire.
 - Les modèles sont stockés dans contract_templates et dans le bucket privé contracts.
 - La route /verification-contrat permet de vérifier publiquement un code associé à un document approuvé.
 - Les liens de partage nominatif utilisent un jeton non réversible, un OTP à 6 chiffres, une durée d'expiration, une limite de cinq tentatives, une journalisation et la révocation.
@@ -99,3 +99,10 @@ Les modèles contractuels définitifs seront intégrés après réception et val
 - Le sceau officiel de direction n'est pas apposé automatiquement.
 - Les modèles Technicien et Mobilisateur foncier ne sont pas présents dans les sources ; aucun contenu juridique n'a été inventé pour ces catégories.
 - Aucun dossier contractuel réel n'était disponible pour un test E2E complet. Le scénario SQL à deux visas a été validé dans une transaction annulée.
+
+
+## Import des modèles et accès RPC — 20 décembre 2026
+- Les sept PDF officiels sont effectivement présents dans le bucket privé contracts et leurs métadonnées sont actives dans contract_templates.
+- Le seed utilise un secret aléatoire stocké dans Supabase Vault ; l'appel serveur n'expose pas ce secret au navigateur.
+- Les RPC de soumission, de validation finale et de vérification du secret sont exposées dans public uniquement pour service_role ; les rôles anon et authenticated n'ont pas EXECUTE.
+- Le scénario deux visas a été rejoué via les wrappers utilisés par Edge Functions et a été annulé après contrôle ; aucun dossier test n'est conservé.

@@ -100,3 +100,22 @@ Les 1 043 versions Supabase-only comprennent 1 041 scripts récupérés dans les
 - 20261220085842_document_share_otp_and_access_limits
 
 Aucune entrée de schema_migrations n'a été modifiée manuellement. Aucun supabase db push ni rejeu des archives DB-only n'a été effectué. La comparaison de contenu des 473 migrations Git-only, des doublons et la restauration complète sur une base de test indépendante restent nécessaires avant de déclarer l'historique entièrement réconcilié.
+
+
+## Relevé après import des modèles et wrappers RPC — 20 décembre 2026
+
+| Indicateur | Valeur |
+|---|---:|
+| Fichiers SQL actifs dans Git | 745 |
+| Préfixes Git uniques | 715 |
+| Groupes de préfixes dupliqués | 25 |
+| Versions communes Git / Supabase | 242 |
+| Versions présentes uniquement dans Git | 473 |
+| Versions présentes uniquement dans l'historique Supabase | 1 043 |
+| Historique Supabase total | 1 285 |
+
+Migrations ajoutées et appliquées :
+- 20261220091039_secure_internal_contract_template_seed
+- 20261220091303_expose_service_only_contract_rpc_wrappers
+
+Les 473 versions Git-only et 1 043 versions Supabase-only restent un écart historique à classifier ; elles n'ont pas été rejouées en bloc. Les migrations nouvelles sont synchronisées entre Git et Supabase. La restauration complète sur une base de test indépendante reste nécessaire pour déclarer l'historique entier réconcilié.

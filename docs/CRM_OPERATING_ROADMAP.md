@@ -1292,7 +1292,7 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 
 ### Phase 4 — premier parcours contractuel intégré
 - Route /contrats ajoutée avec dossiers, modèles versionnés, collecte numérique ou scan papier, pièces PDF/signature, soumission et visas séquentiels.
-- Les sept PDF officiels déjà présents dans docs/ sont importés automatiquement, lors de la première ouverture par un compte autorisé, vers le bucket privé contracts.
+- Les sept PDF officiels déjà présents dans docs/ ont été importés dans le bucket privé contracts (7 fichiers, version 1). Le seed idempotent reste disponible pour rétablir le catalogue si nécessaire.
 - Les validations sont atomiques : la dernière étape passe le dossier à approved, fixe le document validé et génère un code de vérification.
 - Route publique /verification-contrat et QR de vérification ajoutés.
 - Partage nominatif par e-mail avec lien à durée limitée, OTP à 6 chiffres, cinq tentatives maximum, journalisation et révocation ; le code OTP doit être transmis séparément au destinataire.
@@ -1313,3 +1313,10 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - La fonction SECURITY DEFINER est confinée au schéma privé, avec `search_path=pg_catalog`, et exécutable uniquement par `service_role`. Le wrapper public est également limité à `service_role`.
 - Aucune réexécution de cette migration n'a été effectuée : la version est déjà présente dans l'historique Supabase.
 - Les contrôles de build et de publication du dernier commit restent à confirmer.
+
+
+## Import effectif des modèles officiels — 20 décembre 2026
+- Les sept modèles PDF (acquisition personne physique/morale, convention de mise en valeur, PalmTerroir, prestation commerciale, attestation foncière, procuration) sont présents dans le bucket privé contracts.
+- Les sept lignes de catalogue correspondantes sont actives dans contract_templates.
+- L'import a été déclenché côté serveur par pg_net avec un secret aléatoire conservé dans Supabase Vault ; aucun secret n'a été exposé au navigateur.
+- Le circuit de soumission et le dernier visa ont été retestés via les wrappers RPC publics réservés à service_role, dans une transaction annulée.

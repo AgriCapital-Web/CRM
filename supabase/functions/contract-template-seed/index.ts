@@ -22,18 +22,26 @@ serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) return json({ error: "Configuration serveur incomplète." }, 503);
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
-    if (!token) return json({ error: "Authentification requise." }, 401);
-    const { data: authData, error: authError } = await admin.auth.getUser(token);
-    const actor = authData?.user;
-    if (authError || !actor) return json({ error: "Session invalide." }, 401);
-    const checks = await Promise.all(["documents.upload", "foncier.manage_conventions", "parametres.manage_users"].map(async permission => {
-      const { data, error } = await admin.rpc("crm_user_has_app_permission", { _user_id: actor.id, _required_code: permission });
-      if (error) throw error;
-      return data === true;
-    }));
-    if (!checks.some(Boolean)) return json({ error: "Permission de gestion des modèles insuffisante." }, 403);
     const body = await req.json().catch(() => ({}));
+    const internalSecret = req.headers.get("x-template-seed-secret") || String(body?.seed_secret || "");
+    let actorId: string | null = null;
+    if (internalSecret) {
+      const { data: authorized, error: secretError } = await admin.rpc("verify_contract_template_seed_secret", { p_secret: internalSecret });
+      if (secretError || authorized !== true) return json({ error: "Autorisation interne invalide." }, 401);
+    } else {
+      const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+      if (!token) return json({ error: "Authentification requise." }, 401);
+      const { data: authData, error: authError } = await admin.auth.getUser(token);
+      const actor = authData?.user;
+      if (authError || !actor) return json({ error: "Session invalide." }, 401);
+      const checks = await Promise.all(["documents.upload", "foncier.manage_conventions", "parametres.manage_users"].map(async permission => {
+        const { data, error } = await admin.rpc("crm_user_has_app_permission", { _user_id: actor.id, _required_code: permission });
+        if (error) throw error;
+        return data === true;
+      }));
+      if (!checks.some(Boolean)) return json({ error: "Permission de gestion des modèles insuffisante." }, 403);
+      actorId = actor.id;
+    }
     if (body?.action !== "seed") return json({ error: "Action inconnue." }, 400);
     const results = [];
     for (const template of TEMPLATES) {
@@ -47,7 +55,7 @@ serve(async (req) => {
       const { data, error } = await admin.from("contract_templates").upsert({
         template_key: template.key, version: "1", label: template.label,
         storage_path: storagePath, source_file_name: template.file,
-        mime_type: "application/pdf", is_active: true, created_by: actor.id,
+        mime_type: "application/pdf", is_active: true, created_by: actorId,
       }, { onConflict: "template_key,version" }).select("id,template_key,version,label").single();
       if (error) throw error;
       results.push(data);
