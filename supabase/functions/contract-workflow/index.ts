@@ -39,6 +39,64 @@ const randomHex = (size: number) => {
   crypto.getRandomValues(bytes);
   return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
 };
+const flattenContractData = (value: Record<string, unknown>) => {
+  const rows: Array<[string, string]> = [];
+  const visit = (item: unknown, prefix: string) => {
+    if (item === null || item === undefined || item === "") return;
+    if (Array.isArray(item)) {
+      item.forEach((entry, index) => visit(entry, prefix ? prefix + " " + (index + 1) : String(index + 1)));
+    } else if (isObject(item)) {
+      for (const [key, nested] of Object.entries(item)) visit(nested, prefix ? prefix + " / " + key : key);
+    } else {
+      rows.push([prefix || "Information", String(item)]);
+    }
+  };
+  visit(value, "");
+  return rows.slice(0, 80);
+};
+const createDraftContractPdf = async (
+  templateBytes: Uint8Array,
+  details: { reference: string; contractType: string; subjectName: string; email: string; phone: string; identityType: string; identityNumber: string; contractData: Record<string, unknown>; signatureBytes: Uint8Array; signatureMime: string },
+) => {
+  const pdf = await PDFDocument.load(templateBytes);
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const page = pdf.addPage([595.28, 841.89]);
+  const ink = rgb(0.08, 0.12, 0.09);
+  const green = rgb(0.02, 0.36, 0.18);
+  const clean = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^\\x20-\\x7E]/g, " ");
+  const draw = (value: string, x: number, y: number, size = 9, font = regular) =>
+    page.drawText(clean(value).slice(0, 115), { x, y, size, font, color: ink });
+  page.drawText("ANNEXE DE RENSEIGNEMENTS CONTRACTUELS", { x: 42, y: 795, size: 14, font: bold, color: green });
+  draw("Reference : " + details.reference, 42, 770, 10, bold);
+  draw("Type : " + details.contractType.replace(/_/g, " "), 42, 751);
+  draw("Signataire : " + details.subjectName, 42, 725);
+  draw("E-mail : " + details.email, 42, 709);
+  draw("Telephone : " + details.phone, 42, 693);
+  draw("Piece : " + details.identityType + " / " + details.identityNumber, 42, 677);
+  page.drawLine({ start: { x: 42, y: 660 }, end: { x: 553, y: 660 }, thickness: 1, color: green });
+  let y = 640;
+  for (const [key, value] of flattenContractData(details.contractData)) {
+    if (y < 170) break;
+    draw(key.replace(/_/g, " ") + " : " + value, 48, y, 8);
+    y -= 14;
+  }
+  if (details.signatureMime === "image/png") {
+    const signature = await pdf.embedPng(details.signatureBytes);
+    const fitted = signature.scaleToFit(180, 75);
+    page.drawImage(signature, { x: 58, y: 70, width: fitted.width, height: fitted.height });
+  } else if (details.signatureMime === "image/jpeg" || details.signatureMime === "image/jpg") {
+    const signature = await pdf.embedJpg(details.signatureBytes);
+    const fitted = signature.scaleToFit(180, 75);
+    page.drawImage(signature, { x: 58, y: 70, width: fitted.width, height: fitted.height });
+  } else {
+    throw new Error("La signature doit être au format PNG ou JPEG pour la génération du PDF.");
+  }
+  draw("Signature du signataire", 58, 55, 8, bold);
+  draw("Annexe générée le " + new Date().toLocaleString("fr-FR"), 330, 55, 7);
+  return new Uint8Array(await pdf.save({ useObjectStreams: true }));
+};
+
 const createApprovalCertificatePdf = async (
   sourceBytes: Uint8Array,
   details: { reference: string; contractType: string; approvedAt: string; verificationCode: string; sourceSha256: string },
@@ -331,6 +389,59 @@ serve(async (req) => {
         .select("id,reference,status,updated_at").single();
       if (error) throw error;
       return json({ success: true, record: data });
+    }
+
+    if (action === "generate_pdf") {
+      const id = String(body.id || "");
+      if (!id) return json({ error: "Identifiant du dossier requis." }, 400);
+      const { data: record, owner } = await loadRecord(id);
+      if (record.status !== "draft") return json({ error: "Seul un brouillon peut être généré." }, 409);
+      if (!owner && !canManage) return json({ error: "Génération non autorisée." }, 403);
+      if (record.intake_mode !== "online") return json({ error: "La génération en ligne ne s'applique pas aux contrats papier numérisés." }, 400);
+      if (!record.subject_name || !record.template_key || !record.template_version || !record.signature_path) {
+        return json({ error: "Le signataire, le modèle et la signature sont obligatoires avant la génération." }, 400);
+      }
+      const { data: template, error: templateError } = await admin.from("contract_templates")
+        .select("storage_path").eq("template_key", record.template_key)
+        .eq("version", record.template_version).eq("is_active", true).maybeSingle();
+      if (templateError) throw templateError;
+      if (!template) return json({ error: "Modèle officiel actif introuvable." }, 404);
+      const [templateFile, signatureFile] = await Promise.all([
+        admin.storage.from("contracts").download(template.storage_path),
+        admin.storage.from("contracts").download(record.signature_path),
+      ]);
+      if (templateFile.error || !templateFile.data) throw templateFile.error || new Error("PDF modèle introuvable.");
+      if (signatureFile.error || !signatureFile.data) throw signatureFile.error || new Error("Signature du signataire introuvable.");
+      const signatureMime = signatureFile.data.type || "";
+      const generatedBytes = await createDraftContractPdf(
+        new Uint8Array(await templateFile.data.arrayBuffer()),
+        {
+          reference: record.reference,
+          contractType: record.contract_type,
+          subjectName: record.subject_name,
+          email: record.subject_email || "",
+          phone: record.subject_phone || "",
+          identityType: record.identity_type || "",
+          identityNumber: record.identity_number || "",
+          contractData: isObject(record.contract_data) ? record.contract_data : {},
+          signatureBytes: new Uint8Array(await signatureFile.data.arrayBuffer()),
+          signatureMime,
+        },
+      );
+      const generatedPath = actorId + "/" + id + "/generated-" + crypto.randomUUID() + ".pdf";
+      const { error: uploadError } = await admin.storage.from("contracts").upload(
+        generatedPath, new Blob([generatedBytes], { type: "application/pdf" }),
+        { contentType: "application/pdf", upsert: false },
+      );
+      if (uploadError) throw uploadError;
+      const { error: updateError } = await admin.from("contract_records")
+        .update({ generated_document_path: generatedPath, updated_at: new Date().toISOString() })
+        .eq("id", id).eq("status", "draft");
+      if (updateError) {
+        await admin.storage.from("contracts").remove([generatedPath]);
+        throw updateError;
+      }
+      return json({ success: true, generated_document_path: generatedPath });
     }
 
     if (action === "submit") {
