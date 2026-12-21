@@ -61,6 +61,35 @@ const createDraftContractPdf = async (
   const pdf = await PDFDocument.load(templateBytes);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const form = pdf.getForm();
+  const normalized = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const values = new Map<string, string>();
+  const add = (keys: string[], value: unknown) => {
+    if (value === null || value === undefined || value === "") return;
+    for (const key of keys) values.set(normalized(key), String(value));
+  };
+  add(["nom", "nom_complet", "nom_signataire", "beneficiaire", "client"], details.subjectName);
+  add(["email", "courriel"], details.email);
+  add(["telephone", "tel", "contact"], details.phone);
+  add(["reference", "reference_contrat"], details.reference);
+  add(["type_piece", "piece_identite"], details.identityType);
+  add(["numero_piece", "numero_identite"], details.identityNumber);
+  add(["type_contrat", "nature_contrat"], details.contractType.replace(/_/g, " "));
+  for (const [key, value] of flattenContractData(details.contractData)) add([key], value);
+  const filled = new Set<string>();
+  for (const field of form.getFields()) {
+    const fieldName = field.getName();
+    const key = normalized(fieldName);
+    const value = values.get(key) || [...values.entries()].find(([candidate]) =>
+      candidate.length > 3 && (key.includes(candidate) || candidate.includes(key))
+    )?.[1];
+    if (!value) continue;
+    try {
+      form.getTextField(fieldName).setText(value);
+      filled.add(key);
+    } catch { /* Les champs non textuels ou verrouillés restent inchangés. */ }
+  }
+  try { form.updateFieldAppearances(regular); } catch { /* Certains formulaires officiels sont déjà aplatis. */ }
   const page = pdf.addPage([595.28, 841.89]);
   const ink = rgb(0.08, 0.12, 0.09);
   const green = rgb(0.02, 0.36, 0.18);
@@ -76,7 +105,7 @@ const createDraftContractPdf = async (
   draw("Piece : " + details.identityType + " / " + details.identityNumber, 42, 677);
   page.drawLine({ start: { x: 42, y: 660 }, end: { x: 553, y: 660 }, thickness: 1, color: green });
   let y = 640;
-  for (const [key, value] of flattenContractData(details.contractData)) {
+  for (const [key, value] of flattenContractData(details.contractData).filter(([key]) => !filled.has(normalized(key)))) {
     if (y < 170) break;
     draw(key.replace(/_/g, " ") + " : " + value, 48, y, 8);
     y -= 14;
