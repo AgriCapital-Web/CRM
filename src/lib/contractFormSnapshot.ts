@@ -47,7 +47,7 @@ export function buildContractFormSnapshot(
   ];
   if (requiredValues.some((item) => item === null || item === undefined || Number(item) <= 0)) return null;
 
-  const pricing = calculPrixEffectif(offer as any, promotionActive ? [promotionActive] : [], {
+  const pricing = calculPrixEffectif(offer as any, (promotionActive ? [promotionActive] : []) as any, {
     modePaiement: "echeancier",
     superficieHa: hectares,
   });
