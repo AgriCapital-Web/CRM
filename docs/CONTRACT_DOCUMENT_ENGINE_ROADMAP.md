@@ -119,3 +119,12 @@ Les sept PDF importés dans le stockage privé ont été inspectés avec PDF-Lib
 - Procuration : 1 page, 0 champ AcroForm.
 
 Ces documents sont des PDF plats. Un remplissage automatique de champs n'est donc pas possible sans une cartographie de coordonnées et une validation visuelle/juridique de chaque modèle. Le parcours actuel conserve les modèles originaux et exige le téléversement du PDF final rempli/signé ; aucun texte juridique ni placement de champs n'a été inventé.
+
+ 
+## Sécurisation finale — 21 décembre 2026
+
+- Les migrations `20261221103254` et `20261221103729`, déjà appliquées en production par l'administration, ont été récupérées depuis `supabase_migrations.schema_migrations` et ajoutées au dépôt afin de restaurer leur traçabilité Git.
+- La migration `20261221124219_finalize_contract_approval_with_document_hash` ajoute une validation atomique avec empreinte SHA-256 : la dernière approbation et l'enregistrement de l'empreinte, de l'horodatage et de l'approbateur sont effectués dans la même transaction.
+- La fonction `contract-workflow` calcule l'empreinte du PDF privé avant la décision d'approbation finale. La page de vérification publique restitue cette empreinte et l'horodatage de finalisation.
+- La vérification OTP appelle désormais `consume_contract_share_otp`, qui valide le destinataire, l'expiration, la révocation et la limite de tentatives dans une opération SQL atomique. Le lien signé n'est émis qu'après cette consommation.
+- **Toujours non livré :** rendu/remplissage automatique des PDF plats, apposition d'une signature manuscrite et du cachet sur le PDF, envoi automatique de l'OTP par e-mail/SMS et filigrane permanent. Les PDF officiels n'ont pas de champs AcroForm ; les coordonnées de signature/cachet doivent être cartographiées et validées visuellement par modèle avant tout placement. Le hash SHA-256 prouve l'intégrité du fichier, mais ne constitue pas une signature électronique qualifiée.

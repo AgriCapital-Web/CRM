@@ -137,3 +137,27 @@ Le comptage recalculé après intégration des migrations de seed et des wrapper
 | Historique Supabase total | 1 285 |
 
 Ce tableau remplace les instantanés de comptage antérieurs de ce document. La ventilation exacte des 1 040 versions Supabase-only entre archives SQL récupérées et entrées sans script doit être recalculée ; l'ancien sous-total de 1 041 scripts récupérés n'est donc pas repris comme valeur actuelle. Aucune de ces versions n'a été rejouée automatiquement.
+
+ 
+## Relevé synchronisé avec la production — 21 décembre 2026
+
+Après récupération des deux migrations exécutées directement par l'administration et ajout de la migration de finalisation avec empreinte SHA-256 :
+
+| Indicateur | Valeur |
+|---|---:|
+| Fichiers SQL actifs sur `main` | 751 |
+| Préfixes Git uniques | 721 |
+| Occurrences supplémentaires dues aux doublons | 30 |
+| Versions communes Git / Supabase | 248 |
+| Versions présentes uniquement dans Git | 473 |
+| Versions présentes uniquement dans Supabase | 1 040 |
+| Historique Supabase total | 1 288 |
+
+Fichiers récupérés depuis l'historique de production :
+- `20261221103254_complete_contract_pdf_artifacts_and_atomic_share_otp.sql`
+- `20261221103729_index_contract_document_finalization_and_verification_codes.sql`
+
+Nouvelle migration appliquée et versionnée :
+- `20261221124219_finalize_contract_approval_with_document_hash.sql`
+
+Ces chiffres sont une comparaison d'identifiants, pas une preuve d'équivalence SQL. Les 473 migrations Git-only restent à classifier par objet et par effet ; les 1 040 versions DB-only restent des archives/historiques à rapprocher du schéma actuel. Aucun rejeu massif ni modification manuelle de `schema_migrations` n'a été effectué.

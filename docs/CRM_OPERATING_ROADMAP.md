@@ -1340,3 +1340,14 @@ Les sept PDF importés dans le stockage privé ont été inspectés avec PDF-Lib
 - Procuration : 1 page, 0 champ AcroForm.
 
 Ces documents sont des PDF plats. Un remplissage automatique de champs n'est donc pas possible sans une cartographie de coordonnées et une validation visuelle/juridique de chaque modèle. Le parcours actuel conserve les modèles originaux et exige le téléversement du PDF final rempli/signé ; aucun texte juridique ni placement de champs n'a été inventé.
+
+ 
+## Livraison complémentaire — 21 décembre 2026
+
+- Les deux migrations de contrat appliquées directement en production (`20261221103254`, `20261221103729`) ont été récupérées et réintégrées dans le dépôt.
+- La nouvelle migration `20261221124219` rend atomique l'enregistrement de l'approbation finale et de l'empreinte SHA-256 du PDF validé.
+- Le contrôle OTP de partage documentaire est maintenant consommé par la RPC SQL atomique `consume_contract_share_otp`.
+- Le secret du worker mail `MAIL_CRON_SECRET` a été synchronisé depuis Supabase Vault vers les variables Vercel de production. La clé `MAIL_CREDENTIALS_ENCRYPTION_KEY` n'a pas été remplacée : trois boîtes mail existent et une rotation non maîtrisée rendrait leurs mots de passe chiffrés illisibles.
+- Les phases de formulaires client/public, d'identité et de recrutement sont présentes sur `main`. Les branches de travail Phase 1/2 contrôlées sont derrière `main` et ne contiennent pas de commits supplémentaires à fusionner.
+- Les 104 branches secondaires sont divergentes pour une part importante ; seules les modifications encore absentes et compatibles doivent être reprises. Aucune fusion de masse ou suppression de branche n'est autorisée sans comparaison de contenu.
+- La réconciliation des migrations reste sémantique : 473 versions Git-only et 1 040 versions DB-only à classifier. Les identifiants seuls ne justifient pas de rejouer les scripts.

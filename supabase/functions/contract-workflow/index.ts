@@ -26,6 +26,10 @@ const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 };
+const sha256Bytes = async (value: Uint8Array) => {
+  const digest = await crypto.subtle.digest("SHA-256", value);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -42,11 +46,11 @@ serve(async (req) => {
       const code = String(body?.verification_code || "").trim();
       if (!code || code.length > 100) return json({ error: "Code de vérification invalide." }, 400);
       const { data, error } = await admin.from("contract_records")
-        .select("reference,contract_type,status,approved_at,validated_document_path")
+        .select("reference,contract_type,status,approved_at,validated_document_path,validated_document_sha256,document_finalized_at")
         .eq("verification_code", code).eq("status", "approved").maybeSingle();
       if (error) throw error;
       if (!data || !data.validated_document_path) return json({ valid: false }, 404);
-      return json({ valid: true, reference: data.reference, contract_type: data.contract_type, approved_at: data.approved_at });
+      return json({ valid: true, reference: data.reference, contract_type: data.contract_type, approved_at: data.approved_at, document_sha256: data.validated_document_sha256 || null, document_finalized_at: data.document_finalized_at || null });
     }
     if (action === "public_share") {
       const token = String(body.token || "").trim();
@@ -56,32 +60,18 @@ serve(async (req) => {
         return json({ error: "Lien, e-mail ou code invalide." }, 400);
       }
       const tokenHash = await sha256(token);
-      const { data: share, error: shareError } = await admin.from("document_share_links")
-        .select("id,storage_bucket,storage_path,expires_at,revoked_at,otp_hash,otp_expires_at,otp_attempts")
-        .eq("token_hash", tokenHash).maybeSingle();
-      if (shareError) throw shareError;
-      const now = Date.now();
-      if (!share || share.revoked_at || (share.expires_at && new Date(share.expires_at).getTime() <= now)
-        || !share.otp_hash || !share.otp_expires_at || new Date(share.otp_expires_at).getTime() <= now
-        || Number(share.otp_attempts || 0) >= 5) {
-        if (share) await admin.from("document_share_access_events").insert({ share_id: share.id, recipient_email: email, event_type: "denied" });
-        return json({ error: "Lien expiré, révoqué ou verrouillé." }, 403);
-      }
-      const { data: recipient, error: recipientError } = await admin.from("document_share_recipients")
-        .select("id").eq("share_id", share.id).eq("email", email).maybeSingle();
-      if (recipientError) throw recipientError;
       const otpHash = await sha256(token + ":" + otp);
-      if (!recipient || otpHash !== share.otp_hash) {
-        await admin.from("document_share_links").update({ otp_attempts: Number(share.otp_attempts || 0) + 1 }).eq("id", share.id);
-        await admin.from("document_share_access_events").insert({ share_id: share.id, recipient_email: email, event_type: "denied" });
-        return json({ error: "Code ou adresse e-mail incorrect." }, 403);
+      const { data: consumed, error: consumeError } = await admin.rpc("consume_contract_share_otp", {
+        p_token_hash: tokenHash,
+        p_email: email,
+        p_otp_hash: otpHash,
+      });
+      if (consumeError) throw consumeError;
+      if (!consumed?.ok || !consumed.storage_bucket || !consumed.storage_path) {
+        return json({ error: "Lien expiré, révoqué, verrouillé ou code incorrect." }, 403);
       }
-      await admin.from("document_share_links").update({ otp_verified_at: new Date().toISOString() }).eq("id", share.id);
-      await admin.from("document_share_access_events").insert([
-        { share_id: share.id, recipient_email: email, event_type: "otp_verified" },
-        { share_id: share.id, recipient_email: email, event_type: "opened" },
-      ]);
-      const { data: signed, error: signedError } = await admin.storage.from(share.storage_bucket).createSignedUrl(share.storage_path, 300);
+      const { data: signed, error: signedError } = await admin.storage
+        .from(consumed.storage_bucket).createSignedUrl(consumed.storage_path, 300);
       if (signedError) throw signedError;
       return json({ success: true, url: signed.signedUrl, expires_in: 300 });
     }
@@ -292,11 +282,20 @@ serve(async (req) => {
       if (!pending) return json({ error: "Aucune étape de validation en attente." }, 409);
       if (!(await has(pending.required_permission))) return json({ error: "Vous ne disposez pas de la permission de cette étape." }, 403);
       if (decision === "reject" && !String(body.comment || "").trim()) return json({ error: "Le motif du refus est obligatoire." }, 400);
-      const { data: result, error } = await admin.rpc("finalize_contract_approval", {
+      let documentSha256: string | null = null;
+      if (decision === "approve") {
+        if (!record.generated_document_path) return json({ error: "PDF contractuel final absent." }, 409);
+        const { data: pdf, error: downloadError } = await admin.storage
+          .from("contracts").download(record.generated_document_path);
+        if (downloadError || !pdf) throw downloadError || new Error("PDF contractuel introuvable dans le stockage privé.");
+        documentSha256 = await sha256Bytes(new Uint8Array(await pdf.arrayBuffer()));
+      }
+      const { data: result, error } = await admin.rpc("finalize_contract_approval_with_digest", {
         p_contract_id: id,
         p_actor_id: actorId,
         p_decision: decision,
         p_comment: String(body.comment || "").trim().slice(0, 2000) || null,
+        p_document_sha256: documentSha256,
       });
       if (error) throw error;
       return json(result as Record<string, unknown>);
