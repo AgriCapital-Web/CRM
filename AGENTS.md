@@ -65,3 +65,12 @@ La direction attend une exécution complète : ne pas s'arrêter après une part
 ## AgriCapital 360
 - The collaboration hub is named AgriCapital 360 and served at direct paths (/agenda, /messages, /organisation, /rh, /mail, /drive, /budgets, /intelligence) via `AgriCapitalConnect standaloneModule`; tab changes navigate to those paths. Why: users bookmark module URLs; /connect stays only for existing call/notification links.
 - No KPI cards/charts inside 360 modules (TabInsights removed). Why: direction judged them noise.
+
+# Règle obligatoire — versionnement AgriCapital 360
+
+- La version de l’application suit une progression décimale à trois segments : MAJEUR.MINEUR.CORRECTIF. Chaque segment est un chiffre de 0 à 9 dans la convention AgriCapital.
+- À chaque livraison, augmenter le segment correspondant au niveau du changement. Si le segment à augmenter vaut 9, le remettre à 0 et reporter l’incrément au segment immédiatement à gauche. Exemples : 2.3.8 → 2.3.9 ; 2.3.9 → 2.4.0 ; 2.4.9 → 2.5.0 ; 2.9.9 → 3.0.0.
+- Ne jamais produire de segment à deux chiffres : dans cette convention, 2.3.10 est interdit. Ce n’est pas un blocage sur 2.3.9 : toute version suivante conforme à la progression doit être utilisée selon la nature de la livraison.
+- La version affichée dans le dépôt (package.json, package-lock.json, manifeste PWA, service worker, notes de version et autres références actives) doit être cohérente. Mettre à jour ensemble les références concernées lors d’une livraison versionnée.
+- Les tests ne doivent jamais figer la version courante à une valeur précise. Ils doivent vérifier le format et les règles de progression, afin de permettre les versions futures.
+- Ne pas réécrire l’historique des anciennes versions ou des anciennes décisions ; corriger uniquement les règles actives et les références courantes qui doivent changer.
