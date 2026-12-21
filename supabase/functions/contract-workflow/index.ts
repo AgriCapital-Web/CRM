@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1?target=deno";
+import QRCode from "https://esm.sh/qrcode@1.5.4?target=deno";
 
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("APP_ALLOWED_ORIGIN") || "https://app.agricapital.ci",
@@ -30,6 +32,63 @@ const sha256Bytes = async (value: Uint8Array) => {
   const digest = await crypto.subtle.digest("SHA-256", value);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 };
+const randomHex = (size: number) => {
+  const bytes = new Uint8Array(size);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
+};
+const createApprovalCertificatePdf = async (
+  sourceBytes: Uint8Array,
+  details: { reference: string; contractType: string; approvedAt: string; verificationCode: string; sourceSha256: string },
+  admin: ReturnType<typeof createClient>,
+) => {
+  const [signatureResult, sealResult] = await Promise.all([
+    admin.storage.from("contracts").download("system/approval/signature-direction.png"),
+    admin.storage.from("contracts").download("system/approval/cachet-agricapital.png"),
+  ]);
+  if (signatureResult.error || !signatureResult.data) throw signatureResult.error || new Error("Signature de direction introuvable.");
+  if (sealResult.error || !sealResult.data) throw sealResult.error || new Error("Cachet AgriCapital introuvable.");
+
+  const pdf = await PDFDocument.load(sourceBytes);
+  const page = pdf.addPage([595.28, 841.89]);
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const green = rgb(0.02, 0.36, 0.18);
+  const muted = rgb(0.28, 0.32, 0.30);
+  page.drawText("AGRICAPITAL", { x: 48, y: 790, size: 11, font: bold, color: green });
+  page.drawText("CERTIFICAT DE VALIDATION DOCUMENTAIRE", { x: 48, y: 758, size: 17, font: bold, color: green });
+  page.drawText("Annexe de validation interne associee au document contractuel original.", { x: 48, y: 738, size: 8, font: regular, color: muted });
+  page.drawLine({ start: { x: 48, y: 724 }, end: { x: 547, y: 724 }, thickness: 1, color: green });
+  page.drawText("Reference : " + details.reference, { x: 48, y: 690, size: 11, font: bold, color: rgb(0.08, 0.10, 0.09) });
+  page.drawText("Nature : " + details.contractType.replace(/_/g, " "), { x: 48, y: 670, size: 10, font: regular, color: muted });
+  page.drawText("Date du visa final : " + new Date(details.approvedAt).toLocaleString("fr-FR"), { x: 48, y: 650, size: 10, font: regular, color: muted });
+  page.drawText("Code de verification : " + details.verificationCode, { x: 48, y: 620, size: 11, font: bold, color: green });
+
+  const qrDataUrl = await QRCode.toDataURL("https://app.agricapital.ci/verification-contrat?code=" + encodeURIComponent(details.verificationCode), { width: 280, margin: 1, errorCorrectionLevel: "M" });
+  const qrBytes = Uint8Array.from(atob(qrDataUrl.split(",")[1]), (character) => character.charCodeAt(0));
+  const qr = await pdf.embedPng(qrBytes);
+  page.drawImage(qr, { x: 415, y: 565, width: 112, height: 112 });
+  page.drawText("Scanner pour verifier", { x: 415, y: 550, size: 7, font: regular, color: muted });
+
+  page.drawText("Visa de la Direction", { x: 70, y: 365, size: 10, font: bold, color: muted });
+  const signature = await pdf.embedPng(new Uint8Array(await signatureResult.data.arrayBuffer()));
+  const signatureSize = signature.scaleToFit(155, 82);
+  page.drawImage(signature, { x: 62, y: 270, width: signatureSize.width, height: signatureSize.height });
+  page.drawText("Direction AgriCapital", { x: 70, y: 250, size: 9, font: regular, color: muted });
+
+  const seal = await pdf.embedPng(new Uint8Array(await sealResult.data.arrayBuffer()));
+  const sealSize = seal.scaleToFit(145, 120);
+  page.drawImage(seal, { x: 365, y: 255, width: sealSize.width, height: sealSize.height });
+
+  page.drawLine({ start: { x: 48, y: 205 }, end: { x: 547, y: 205 }, thickness: 0.7, color: rgb(0.78, 0.82, 0.79) });
+  page.drawText("Empreinte SHA-256 du PDF contractuel source :", { x: 48, y: 180, size: 8, font: bold, color: muted });
+  page.drawText(details.sourceSha256, { x: 48, y: 164, size: 7, font: regular, color: muted });
+  page.drawText("Cette annexe atteste du visa interne et de l'integrite du fichier publie.", { x: 48, y: 125, size: 8, font: regular, color: muted });
+  page.drawText("Elle ne remplace pas les signatures des parties requises sur le contrat original.", { x: 48, y: 111, size: 8, font: regular, color: muted });
+  page.drawText("AgriCapital SARL · Document prive · Verification publique par QR", { x: 48, y: 55, size: 7, font: regular, color: muted });
+  return new Uint8Array(await pdf.save({ useObjectStreams: true }));
+};
+
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -276,28 +335,61 @@ serve(async (req) => {
       const { data: record, owner } = await loadRecord(id);
       if (owner) return json({ error: "Le demandeur ne peut pas valider son propre contrat." }, 403);
       if (!["submitted", "in_review"].includes(record.status)) return json({ error: "Ce dossier n'est pas en attente de validation." }, 409);
-      const { data: pending, error: pendingError } = await admin.from("contract_approvals").select("id,required_permission")
-        .eq("contract_id", id).eq("status", "pending").order("step_order", { ascending: true }).limit(1).maybeSingle();
+      const { data: pendingSteps, error: pendingError } = await admin.from("contract_approvals").select("id,required_permission")
+        .eq("contract_id", id).eq("status", "pending").order("step_order", { ascending: true });
       if (pendingError) throw pendingError;
+      const pending = pendingSteps?.[0];
       if (!pending) return json({ error: "Aucune étape de validation en attente." }, 409);
       if (!(await has(pending.required_permission))) return json({ error: "Vous ne disposez pas de la permission de cette étape." }, 403);
       if (decision === "reject" && !String(body.comment || "").trim()) return json({ error: "Le motif du refus est obligatoire." }, 400);
+
       let documentSha256: string | null = null;
+      let finalizedDocumentPath: string | null = null;
+      let verificationCode: string | null = null;
       if (decision === "approve") {
         if (!record.generated_document_path) return json({ error: "PDF contractuel final absent." }, 409);
-        const { data: pdf, error: downloadError } = await admin.storage
-          .from("contracts").download(record.generated_document_path);
-        if (downloadError || !pdf) throw downloadError || new Error("PDF contractuel introuvable dans le stockage privé.");
-        documentSha256 = await sha256Bytes(new Uint8Array(await pdf.arrayBuffer()));
+        const { data: pdfFile, error: downloadError } = await admin.storage.from("contracts").download(record.generated_document_path);
+        if (downloadError || !pdfFile) throw downloadError || new Error("PDF contractuel introuvable dans le stockage privé.");
+        const sourceBytes = new Uint8Array(await pdfFile.arrayBuffer());
+        const sourceSha256 = await sha256Bytes(sourceBytes);
+        if ((pendingSteps || []).length === 1) {
+          verificationCode = randomHex(8);
+          const finalizedBytes = await createApprovalCertificatePdf(sourceBytes, {
+            reference: record.reference,
+            contractType: record.contract_type,
+            approvedAt: new Date().toISOString(),
+            verificationCode,
+            sourceSha256,
+          }, admin);
+          documentSha256 = await sha256Bytes(finalizedBytes);
+          finalizedDocumentPath = actorId + "/" + id + "/validated-" + crypto.randomUUID() + ".pdf";
+          const { error: uploadError } = await admin.storage.from("contracts").upload(
+            finalizedDocumentPath,
+            new Blob([finalizedBytes], { type: "application/pdf" }),
+            { contentType: "application/pdf", upsert: false },
+          );
+          if (uploadError) throw uploadError;
+        } else {
+          documentSha256 = sourceSha256;
+        }
       }
-      const { data: result, error } = await admin.rpc("finalize_contract_approval_with_digest", {
+
+      const { data: result, error } = await admin.rpc("finalize_contract_approval_with_artifact", {
         p_contract_id: id,
         p_actor_id: actorId,
         p_decision: decision,
         p_comment: String(body.comment || "").trim().slice(0, 2000) || null,
         p_document_sha256: documentSha256,
+        p_finalized_document_path: finalizedDocumentPath,
+        p_verification_code: verificationCode,
       });
-      if (error) throw error;
+      if (error) {
+        if (finalizedDocumentPath) await admin.storage.from("contracts").remove([finalizedDocumentPath]);
+        throw error;
+      }
+      if (finalizedDocumentPath && (result as Record<string, unknown>)?.status !== "approved") {
+        await admin.storage.from("contracts").remove([finalizedDocumentPath]);
+      }
       return json(result as Record<string, unknown>);
     }
 
