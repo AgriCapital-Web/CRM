@@ -265,12 +265,20 @@ serve(async (req) => {
       if (!canManage && (clientId || accountRequestId)) return json({ error: "Permission de création contractuelle insuffisante." }, 403);
       const templateKey = String(body.template_key || "").trim();
       const templateVersion = String(body.template_version || "").trim();
+      const contractData = isObject(body.contract_data) ? body.contract_data : {};
       if (!TEMPLATE_KEYS[contractType]?.includes(templateKey)) return json({ error: "Modèle incompatible avec le type de dossier." }, 400);
+      if (contractType === "palm_invest" || contractType === "terra_palm") {
+        const legalType = String(contractData.personne_type || "");
+        const expectedKey = legalType === "personne_morale" ? "acquisition_personne_morale"
+          : legalType === "personne_physique" ? "acquisition_personne_physique" : "";
+        if (!expectedKey || templateKey !== expectedKey) {
+          return json({ error: "Le type de personne (physique ou morale) doit correspondre au modèle d'acquisition sélectionné." }, 400);
+        }
+      }
       const { data: template, error: templateError } = await admin.from("contract_templates")
         .select("id").eq("template_key", templateKey).eq("version", templateVersion).eq("is_active", true).maybeSingle();
       if (templateError) throw templateError;
       if (!template) return json({ error: "Le modèle officiel sélectionné n'est pas enregistré ou actif." }, 400);
-      const contractData = isObject(body.contract_data) ? body.contract_data : {};
       if (JSON.stringify(contractData).length > 100_000) return json({ error: "Données contractuelles trop volumineuses." }, 413);
       const { data, error } = await admin.from("contract_records").insert({
         contract_type: contractType, intake_mode: mode, status: "draft",
