@@ -20,6 +20,8 @@ const TEMPLATE_KEYS: Record<string, string[]> = {
   terra_palm: ["acquisition_personne_physique", "acquisition_personne_morale"],
   palm_terroir: ["palmterroir"],
   prestataire_commercial: ["prestation_commerciale"],
+  prestataire_technicien: ["prestation_commerciale"],
+  prestataire_mobilisation_fonciere: ["prestation_commerciale"],
   autre: ["attestation_propriete", "procuration"],
 };
 const isObject = (v: unknown): v is Record<string, unknown> =>
