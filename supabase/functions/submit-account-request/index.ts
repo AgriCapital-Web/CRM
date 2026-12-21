@@ -27,7 +27,7 @@ serve(async (req) => {
       username, email, nom_complet, nom, prenoms, genre, telephone, telephone_indicatif, telephone_local, role_souhaite,
       poste_souhaite, district_id: requestedDistrictId, region_id: requestedRegionId,
       departement_geo_id: requestedDepartementGeoId, sous_prefecture_id: requestedSousPrefectureId,
-      departement, justification, photo_url, type_piece_identite, numero_piece_identite, date_delivrance_piece, date_naissance, lieu_naissance, piece_identite_recto_url, piece_identite_verso_url, ocr_identity_data, recruteur_user_id,
+      departement, justification, photo_url, type_piece_identite, numero_piece_identite, date_delivrance_piece, date_naissance, lieu_naissance, piece_identite_recto_url, piece_identite_verso_url, ocr_identity_data, recruteur_user_id, signature_url,
     } = body ?? {};
     step = "validate_body";
     const cleanNomComplet = String(nom_complet || [nom, prenoms].filter(Boolean).join(" ")).trim();
@@ -84,6 +84,8 @@ serve(async (req) => {
     };
     const contractType = prestationContractTypes[roleCode] || null;
     const contractRequired = Boolean(contractType);
+    if (contractRequired && !signature_url) return json({ error: "La signature manuscrite du contrat de prestation est obligatoire.", step: "validate_contract_signature" }, 400);
+    if (contractRequired && !String(signature_url).startsWith("pending/signature/")) return json({ error: "Signature non issue du circuit de dépôt autorisé.", step: "validate_contract_signature" }, 400);
     const contractTemplateKey = contractRequired ? "prestation_commerciale" : null;
     if (contractRequired) {
       const { data: activeTemplate, error: templateError } = await admin
@@ -234,6 +236,19 @@ serve(async (req) => {
     // Le document n'est pas marqué signé/généré tant que la signature du demandeur
     // et la validation hiérarchique n'ont pas été collectées.
     if (contractRequired && contractType) {
+      const signatureSegments = String(signature_url).split("/");
+      const { data: signatureObjects, error: signatureListError } = await admin.storage.from("account-request-photos")
+        .list("pending/signature", { search: signatureSegments[2], limit: 1 });
+      if (signatureListError || !(signatureObjects || []).some((object: any) => object.name === signatureSegments[2])) {
+        await admin.from("account_requests").update({ contract_generation_status: "error" }).eq("id", savedRequest.id);
+        return json({ error: "La signature manuscrite est introuvable. Veuillez la saisir à nouveau.", step: "validate_contract_signature" }, 400);
+      }
+      const { data: signatureBlob, error: signatureDownloadError } = await admin.storage.from("account-request-photos").download(String(signature_url));
+      if (signatureDownloadError || !signatureBlob) throw signatureDownloadError || new Error("Signature indisponible.");
+      const signatureBytes = new Uint8Array(await signatureBlob.arrayBuffer());
+      if (signatureBytes.length < 100 || signatureBytes.length > 3 * 1024 * 1024 || signatureBytes[0] !== 0x89 || signatureBytes[1] !== 0x50 || signatureBytes[2] !== 0x4e || signatureBytes[3] !== 0x47) {
+        return json({ error: "Le fichier de signature PNG est invalide.", step: "validate_contract_signature" }, 400);
+      }
       const { data: template } = await admin.from("contract_templates")
         .select("version,storage_path")
         .eq("template_key", contractTemplateKey)
@@ -241,6 +256,15 @@ serve(async (req) => {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
+      const permanentSignaturePath = "account-requests/" + savedRequest.id + "/signature.png";
+      const { error: permanentSignatureError } = await admin.storage.from("contracts").upload(
+        permanentSignaturePath, new Blob([signatureBytes], { type: "image/png" }),
+        { contentType: "image/png", upsert: false },
+      );
+      if (permanentSignatureError) {
+        await admin.from("account_requests").update({ contract_generation_status: "error" }).eq("id", savedRequest.id);
+        throw permanentSignatureError;
+      }
       const { error: contractError } = await admin.from("contract_records").insert({
         contract_type: contractType,
         intake_mode: "online",
@@ -255,19 +279,22 @@ serve(async (req) => {
         identity_portrait_path: String(photo_url),
         identity_front_path: String(piece_identite_recto_url),
         identity_back_path: String(piece_identite_verso_url),
+        signature_path: permanentSignaturePath,
+        signed_at: new Date().toISOString(),
         template_key: contractTemplateKey,
         template_version: template?.version ?? "1",
         contract_data: {
           poste_code: roleCode,
           poste_libelle: poste_souhaite ?? publicRole.nom,
           model_status: "provisional_shared_model",
-          signature_status: "not_signed",
+          signature_status: "signed_by_applicant",
+          signature_source: "public_form_canvas",
         },
         metadata: {
           source: "account_request",
           account_request_id: savedRequest.id,
           template_storage_path: template?.storage_path ?? null,
-          workflow_stage: "awaiting_applicant_signature",
+          workflow_stage: "awaiting_contract_generation_and_validation",
           provisional_template_notice: "Modèle commun temporaire pour Commercial, Technicien et Mobilisateur foncier.",
         },
       });
