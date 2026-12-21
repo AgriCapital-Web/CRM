@@ -112,6 +112,7 @@ export default function Contracts() {
   const [identityNumber, setIdentityNumber] = useState("");
   const [legalPersonType, setLegalPersonType] = useState<"personne_physique" | "personne_morale">("personne_physique");
   const [clientId, setClientId] = useState("none");
+  const [autoRouteFromClient, setAutoRouteFromClient] = useState(true);
   const [preparationNote, setPreparationNote] = useState("");
   const [signatureDraft, setSignatureDraft] = useState<string | null>(null);
 
@@ -151,7 +152,7 @@ export default function Contracts() {
     return () => { active = false; };
   }, [canManage]);
 
-  const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? [legalPersonType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"] : contractType === "palm_terroir" ? ["palmterroir"] : contractType.startsWith("prestataire_") ? ["prestation_commerciale"] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
+  const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? [legalPersonType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"] : contractType === "palm_terroir" ? ["palmterroir"] : contractType === "prestataire_commercial" ? ["prestation_commerciale"] : ["prestataire_technicien", "prestataire_mobilisation_fonciere"].includes(contractType) ? [] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
   const availableTemplates = templates.filter(template => allowedTemplateKeys.includes(template.template_key));
   const filtered = useMemo(() => records.filter(record =>
     (statusFilter === "all" || record.status === statusFilter) &&
@@ -172,12 +173,18 @@ export default function Contracts() {
     setIdentityNumber("");
     setLegalPersonType("personne_physique");
     setClientId("none");
+    setAutoRouteFromClient(true);
     setPreparationNote("");
     setSignatureDraft(null);
   };
 
   const createDraft = async () => {
-    if (!user?.id || !subjectName.trim() || !templateKey.trim() || !templateVersion.trim()) { toast.error("Le nom du signataire et un modèle actif sont obligatoires."); return; }
+    const linkedClient = clientId !== "none";
+    const templateReady = availableTemplates.some(item => item.template_key === templateKey && item.version === templateVersion);
+    if (!user?.id || (!subjectName.trim() && !linkedClient) || (!autoRouteFromClient && !templateReady)) {
+      toast.error("Sélectionnez un client enregistré ou renseignez le signataire et le modèle officiel.");
+      return;
+    }
     setSaving(true);
     try {
       const { data, error } = await supabase.functions.invoke("contract-workflow", {
@@ -185,35 +192,62 @@ export default function Contracts() {
           action: "create",
           contract_type: contractType,
           intake_mode: intakeMode,
-          client_id: clientId === "none" ? null : clientId,
-          subject_name: subjectName.trim(),
+          client_id: linkedClient ? clientId : null,
+          auto_route_from_client: linkedClient && autoRouteFromClient,
+          subject_name: subjectName.trim() || null,
           subject_email: subjectEmail.trim() || null,
           subject_phone: subjectPhone.trim() || null,
-          identity_type: identityType,
-          identity_number: identityNumber.trim() || null,
+          identity_type: linkedClient ? null : identityType || null,
+          identity_number: linkedClient ? null : identityNumber.trim() || null,
           identity_data: { declared_by_signer: true },
           template_key: templateKey,
           template_version: templateVersion.trim() || "1",
-          contract_data: { preparation_note: preparationNote.trim(), prepared_from_crm: true, ...(contractType === "palm_invest" || contractType === "terra_palm" ? { personne_type: legalPersonType } : {}), ...(contractType === "palm_terroir" ? { offre: "PalmTerroir" } : contractType === "palm_invest" ? { offre: "PalmInvest" } : contractType === "terra_palm" ? { offre: "TerraPalm" } : {}) },
+          contract_data: {
+            preparation_note: preparationNote.trim(),
+            prepared_from_crm: true,
+            ...(contractType === "palm_invest" || contractType === "terra_palm" ? { personne_type: legalPersonType } : {}),
+            ...(contractType === "palm_terroir" ? { offre: "PalmTerroir" } : contractType === "palm_invest" ? { offre: "PalmInvest" } : contractType === "terra_palm" ? { offre: "TerraPalm" } : {}),
+          },
         },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
+      let generatedDocumentPath: string | null = null;
+      if (intakeMode === "online") {
+        try {
+          const generated = await supabase.functions.invoke("contract-workflow", { body: { action: "generate_pdf", id: data.record.id } });
+          if (generated.error) throw generated.error;
+          if (generated.data?.error) throw new Error(generated.data.error);
+          generatedDocumentPath = generated.data?.generated_document_path || null;
+        } catch (generationError: any) {
+          toast.error("Dossier créé, mais génération du contrat à relancer : " + (generationError?.message || "erreur inconnue"));
+        }
+      }
       setCreateOpen(false);
       resetForm();
       await load();
-      const created = records.find(item => item.id === data?.record?.id) || {
-        id: data.record.id, reference: data.record.reference, contract_type: contractType,
-        intake_mode: intakeMode, status: "draft", owner_auth_user_id: user.id,
-        client_id: clientId === "none" ? null : clientId, subject_name: subjectName.trim(),
-        subject_email: subjectEmail.trim() || null, subject_phone: subjectPhone.trim() || null,
-        identity_type: identityType, identity_number: identityNumber.trim() || null,
-        template_key: templateKey, template_version: templateVersion, generated_document_path: null,
-        validated_document_path: null, submitted_at: null, approved_at: null, created_at: data.record.created_at,
+      const created = {
+        ...data.record,
+        contract_type: data.record.contract_type || contractType,
+        intake_mode: intakeMode,
+        status: "draft",
+        owner_auth_user_id: user.id,
+        client_id: linkedClient ? clientId : null,
+        subject_name: data.record.subject_name || subjectName.trim(),
+        subject_email: data.record.subject_email || subjectEmail.trim() || null,
+        subject_phone: data.record.subject_phone || subjectPhone.trim() || null,
+        identity_type: data.record.identity_type || identityType,
+        identity_number: data.record.identity_number || identityNumber.trim() || null,
+        generated_document_path: generatedDocumentPath,
+        validated_document_path: null,
+        submitted_at: null,
+        approved_at: null,
+        created_at: data.record.created_at,
       } as ContractRecord;
       setSelected(created);
       setDetailOpen(true);
-      toast.success("Brouillon contractuel créé.");
+      if (generatedDocumentPath) toast.success("Contrat complet généré automatiquement à partir du modèle officiel et des données enregistrées.");
+      else toast.success("Brouillon contractuel créé.");
     } catch (error: any) {
       toast.error("Création impossible : " + (error?.message || "erreur inconnue"));
     } finally { setSaving(false); }
@@ -266,7 +300,7 @@ export default function Contracts() {
       if (uploadError) throw uploadError;
       const patch = kind === "pdf"
         ? { generated_document_path: path, ...(selected.intake_mode === "paper_scan" ? { source_scan_paths: [path] } : {}) }
-        : kind === "signature" ? { signature_path: path }
+        : kind === "signature" ? { signature_path: path, generated_document_path: null }
         : kind === "identity_portrait" ? { identity_portrait_path: path }
         : kind === "identity_front" ? { identity_front_path: path }
         : { identity_back_path: path };
@@ -300,7 +334,7 @@ export default function Contracts() {
       if (!data?.generated_document_path) throw new Error("Le PDF généré n'a pas été retourné.");
       setSelected(current => current ? { ...current, generated_document_path: data.generated_document_path } : current);
       await load();
-      toast.success("PDF contractuel généré à partir du modèle officiel avec l'annexe de renseignements et la signature.");
+      toast.success("Contrat complet généré à partir du modèle officiel et des données contractuelles enregistrées.");
     } catch (error: any) {
       toast.error("Génération du PDF impossible : " + (error?.message || "erreur inconnue"));
     } finally { setSaving(false); }
@@ -459,12 +493,12 @@ export default function Contracts() {
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader><DialogTitle>Nouveau dossier contractuel</DialogTitle></DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label>Type de dossier</Label><Select value={contractType} onValueChange={value => { setContractType(value); const nextKeys = value === "palm_invest" || value === "terra_palm" ? [legalPersonType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"] : value === "palm_terroir" ? ["palmterroir"] : value.startsWith("prestataire_") ? ["prestation_commerciale"] : value === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"]; const nextTemplate = templates.find(item => item.template_key === nextKeys[0]) || templates.find(item => nextKeys.includes(item.template_key)); setTemplateKey(nextTemplate?.template_key || ""); setTemplateVersion(nextTemplate?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{CONTRACT_TYPES.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label>Type de dossier</Label><Select value={contractType} onValueChange={value => { setAutoRouteFromClient(false); setContractType(value); const nextKeys = value === "palm_invest" || value === "terra_palm" ? [legalPersonType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"] : value === "palm_terroir" ? ["palmterroir"] : value === "prestataire_commercial" ? ["prestation_commerciale"] : ["prestataire_technicien", "prestataire_mobilisation_fonciere"].includes(value) ? [] : value === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"]; const nextTemplate = templates.find(item => item.template_key === nextKeys[0]) || templates.find(item => nextKeys.includes(item.template_key)); setTemplateKey(nextTemplate?.template_key || ""); setTemplateVersion(nextTemplate?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{CONTRACT_TYPES.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
             {(contractType === "palm_invest" || contractType === "terra_palm") && <div className="space-y-1"><Label>Qualité juridique du client</Label><Select value={legalPersonType} onValueChange={value => { const next = value as "personne_physique" | "personne_morale"; setLegalPersonType(next); const key = next === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"; const match = templates.find(item => item.template_key === key); setTemplateKey(match?.template_key || ""); setTemplateVersion(match?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="personne_physique">Personne physique</SelectItem><SelectItem value="personne_morale">Personne morale</SelectItem></SelectContent></Select></div>}
             <div className="space-y-1"><Label>Mode de collecte</Label><Select value={intakeMode} onValueChange={value => setIntakeMode(value as "online" | "paper_scan")}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="online">Signature en ligne / dossier numérique</SelectItem><SelectItem value="paper_scan">Contrat papier numérisé</SelectItem></SelectContent></Select></div>
             <div className="space-y-1 sm:col-span-2"><Label>Modèle de référence</Label><Select value={templateKey + "::" + templateVersion} onValueChange={value => { const [key, version] = value.split("::"); setTemplateKey(key); setTemplateVersion(version); }}><SelectTrigger><SelectValue placeholder={availableTemplates.length ? "Choisir un modèle actif" : "Aucun modèle actif pour ce type"}/></SelectTrigger><SelectContent>{availableTemplates.map(item => <SelectItem key={item.id} value={item.template_key + "::" + item.version}>{item.label} · v{item.version}</SelectItem>)}</SelectContent></Select>{!availableTemplates.length && <p className="text-xs text-destructive">Ajoutez d'abord le PDF officiel de ce type de contrat.</p>}</div>
             <div className="space-y-1"><Label>Version du modèle</Label><Input value={templateVersion} onChange={event => setTemplateVersion(event.target.value)} placeholder="1"/></div>
-            <div className="space-y-1"><Label>Client lié (facultatif)</Label><Select value={clientId} onValueChange={setClientId}><SelectTrigger><SelectValue placeholder="Dossier autonome"/></SelectTrigger><SelectContent><SelectItem value="none">Dossier autonome</SelectItem>{clients.map(client => <SelectItem key={client.id} value={client.id}>{client.nom_complet || "Client"} {client.id_unique ? "· " + client.id_unique : ""}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label>Client lié (facultatif)</Label><Select value={clientId} onValueChange={value => { setClientId(value); setAutoRouteFromClient(value !== "none"); }}><SelectTrigger><SelectValue placeholder="Dossier autonome"/></SelectTrigger><SelectContent><SelectItem value="none">Dossier autonome</SelectItem>{clients.map(client => <SelectItem key={client.id} value={client.id}>{client.nom_complet || "Client"} {client.id_unique ? "· " + client.id_unique : ""}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-1 sm:col-span-2"><Label>Nom complet du signataire</Label><Input value={subjectName} onChange={event => setSubjectName(event.target.value)} required/></div>
             <div className="space-y-1"><Label>E-mail</Label><Input type="email" value={subjectEmail} onChange={event => setSubjectEmail(event.target.value)}/></div>
             <div className="space-y-1"><Label>Téléphone</Label><Input value={subjectPhone} onChange={event => setSubjectPhone(event.target.value)}/></div>
@@ -472,7 +506,7 @@ export default function Contracts() {
             <div className="space-y-1"><Label>Numéro de pièce</Label><Input value={identityNumber} onChange={event => setIdentityNumber(event.target.value)}/></div>
             <div className="space-y-1 sm:col-span-2"><Label>Note de préparation interne</Label><Textarea rows={2} value={preparationNote} onChange={event => setPreparationNote(event.target.value)}/></div>
           </div>
-          <div className="flex justify-end"><Button disabled={saving || !subjectName.trim() || !availableTemplates.some(item => item.template_key === templateKey && item.version === templateVersion)} onClick={() => void createDraft()}>{saving ? "Création…" : "Créer le brouillon"}</Button></div>
+          <div className="flex justify-end"><Button disabled={saving || (!subjectName.trim() && clientId === "none") || (!autoRouteFromClient && !availableTemplates.some(item => item.template_key === templateKey && item.version === templateVersion))} onClick={() => void createDraft()}>{saving ? "Création…" : "Créer et générer le contrat"}</Button></div>
         </DialogContent>
       </Dialog>
 
@@ -499,12 +533,20 @@ export default function Contracts() {
                 </div>
               </div>
 
-              <div className="space-y-2 rounded-lg border p-3">
-                <Label className="flex items-center gap-2"><FileUp className="h-4 w-4"/>PDF contractuel final (modèle officiel rempli)</Label>
+              {selected.intake_mode === "paper_scan" && <div className="space-y-2 rounded-lg border p-3">
+                <Label className="flex items-center gap-2"><FileUp className="h-4 w-4"/>Contrat papier signé — scan PDF</Label>
                 <Input type="file" accept="application/pdf,.pdf" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file, "pdf"); event.currentTarget.value = ""; }}/>
-                <p className="text-xs text-muted-foreground">{selected.generated_document_path ? "PDF ajouté." : "Joignez le PDF final préparé à partir du modèle juridique retenu."}</p>
-              </div>
-              {selected.intake_mode === "online" && <div className="space-y-2 rounded-lg border p-3"><Label className="flex items-center gap-2"><ShieldCheck className="h-4 w-4"/>Signature manuscrite du demandeur</Label><SignaturePad onChange={setSignatureDraft} disabled={saving}/><Button type="button" className="w-full" disabled={saving || !signatureDraft} onClick={() => void saveSignature()}>Enregistrer la signature</Button><p className="text-xs text-muted-foreground">{selected.signature_path ? "Signature enregistrée dans le dossier." : "La signature doit être enregistrée avant la génération."}</p><Button type="button" variant="outline" className="w-full" disabled={saving || !selected.signature_path} onClick={() => void generatePdf()}>{saving ? "Génération…" : "Générer le PDF contractuel"}</Button></div>}
+                <p className="text-xs text-muted-foreground">{selected.generated_document_path ? "Scan enregistré." : "Joignez le contrat signé numérisé."}</p>
+              </div>}
+              {selected.intake_mode === "online" && <div className="space-y-3 rounded-lg border p-3">
+                <p className="text-sm font-semibold">Contrat dynamique complet</p>
+                <Button type="button" variant="outline" className="w-full" disabled={saving || !selected.template_key || !selected.subject_name} onClick={() => void generatePdf()}>{saving ? "Génération…" : selected.generated_document_path ? "Régénérer le contrat complet" : "Générer le contrat complet"}</Button>
+                <p className="text-xs text-muted-foreground">{selected.generated_document_path ? "Modèle officiel, clauses d’origine, données du client, formule, tableaux et échéancier intégrés." : "Le contrat sera construit à partir du modèle officiel et des données enregistrées dans la fiche client et l’acquisition."}</p>
+                <Label className="flex items-center gap-2"><ShieldCheck className="h-4 w-4"/>Signature manuscrite du demandeur</Label>
+                <SignaturePad onChange={setSignatureDraft} disabled={saving}/>
+                <Button type="button" className="w-full" disabled={saving || !signatureDraft} onClick={() => void saveSignature()}>Enregistrer la signature</Button>
+                <p className="text-xs text-muted-foreground">{selected.signature_path ? "Signature enregistrée. Régénérez le PDF pour l’intégrer au document." : "La signature est requise avant la soumission pour validation."}</p>
+              </div>}
               <Button className="w-full" disabled={saving || !selected.generated_document_path || (selected.intake_mode === "online" && !selected.signature_path)} onClick={() => void submit()}><Send className="mr-2 h-4 w-4"/>Soumettre pour validation</Button>
             </>}
             {canReview && ["submitted", "in_review"].includes(selected.status) && selected.owner_auth_user_id !== user?.id && <div className="space-y-2 rounded-lg border p-3"><Label>Commentaire de validation / motif de refus</Label><Textarea rows={3} value={reviewComment} onChange={event => setReviewComment(event.target.value)} placeholder="Motif obligatoire en cas de refus"/><div className="flex flex-wrap justify-end gap-2"><Button variant="destructive" disabled={saving || !reviewComment.trim()} onClick={() => void review("reject")}><XCircle className="mr-2 h-4 w-4"/>Refuser</Button><Button disabled={saving} onClick={() => void review("approve")}><CheckCircle2 className="mr-2 h-4 w-4"/>Valider l'étape</Button></div></div>}

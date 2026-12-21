@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { SyncStatusBadge, type SyncState } from "@/components/offline/SyncStatusBadge";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { calculPrixEffectif } from "@/lib/pricing";
+import { buildContractFormSnapshot } from "@/lib/contractFormSnapshot";
 import { usePromotionActive } from "@/hooks/usePromotionActive";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -704,6 +705,18 @@ const NouvelleAcquisition = () => {
         ["mensualité", offer.mensualite_par_ha],
         ["durée", offer.duree_paiement_mois],
       ] as const;
+      const contractFormSnapshot = buildContractFormSnapshot(formData, baseOffer, promotionActive);
+      const offerFamilyForContract = String(offer.famille_offre || "").toUpperCase();
+      const offerCodeForContract = String(offer.code || "").toUpperCase();
+      const supportedOfficialContractOffer = /PALMINVEST|TERRAPALM|PALMTERROIR/.test(offerFamilyForContract + " " + offerCodeForContract);
+      if ((offer.contrat_acquisition_requis || offer.contrat_accompagnement_requis) && supportedOfficialContractOffer) {
+        if (!contractFormSnapshot) {
+          throw new Error("Le contrat officiel ne peut pas être généré : vérifiez la qualité juridique, la formule et la superficie du dossier.");
+        }
+        if (!formData.__generated_contract_id || formData.__generated_contract_fingerprint !== contractFormSnapshot.fingerprint || formData.__signed_contract_fingerprint !== contractFormSnapshot.fingerprint) {
+          throw new Error("Générez le contrat officiel depuis cette étape, téléchargez-le, faites-le signer, puis téléversez le PDF signé correspondant aux dernières informations du dossier.");
+        }
+      }
       const missingFormulaValues = requiredFormulaValues.filter(([, value]) => value === null || value === undefined || Number(value) <= 0);
       if (missingFormulaValues.length) {
         throw new Error("La formule " + selectedFormula.nom + " est incomplète dans Paramètres > Offres : " + missingFormulaValues.map(([label]) => label).join(", ") + ". Aucun tarif générique ne sera utilisé.");
@@ -756,6 +769,7 @@ const NouvelleAcquisition = () => {
       // Ainsi un délai sur le lead ne coupe plus l'envoi des photos et ne laisse pas
       // un client à moitié enregistré.
       const identityUploadedPaths: Record<string, { path: string; bucket: string }> = {};
+      let signedContractPath: string | null = null;
       if ((formData.type_personne || "personne_physique") === "personne_physique") {
       for (const [code, config] of Object.entries(IDENTITY_DOCUMENT_FIELDS)) {
         const existingPath = (client as any)[config.column];
@@ -866,8 +880,10 @@ const NouvelleAcquisition = () => {
         const key = "contrat_signe_client";
         const file = recoverFile(formData[key+"_file"],formData[key+"_preview"],key);
         if (!file) throw new Error("Veuillez joindre le contrat signé.");
+        if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Le contrat signé doit être téléversé au format PDF.");
         const uploaded = await uploadFile("documents",file,user.id+"/clients/"+client.id+"/contrats","contrat-signe-client");
         if (!uploaded?.path) throw new Error("Téléversement du contrat signé impossible.");
+        signedContractPath = uploaded.path;
         const {error:contractDocError}=await offlineUpsert("documents_acquisition",{
           id:stableUuid(stableClientId,"contract:contrat_signe_client"),client_id:client.id,
           type_document:key,code_document:key,categorie:"contrat",obligatoire:true,
@@ -883,8 +899,10 @@ const NouvelleAcquisition = () => {
           throw new Error("Le contrat signé obligatoire doit être téléversé : "+(contract.type_contrat||"contrat"));
         }
         if(file){
+          if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Le contrat signé doit être téléversé au format PDF.");
           const uploaded=await uploadFile("documents",file,user.id+"/clients/"+client.id+"/contrats","contrat-"+contract.type_contrat);
           if(!uploaded?.path)throw new Error("Upload contrat impossible");
+          signedContractPath = uploaded.path;
           const {error:contractDocError}=await offlineUpsert("documents_acquisition",{
             id: stableUuid(stableClientId, "contract:"+contract.type_contrat),
             client_id:client.id,type_document:contract.type_contrat,code_document:contract.type_contrat,
@@ -918,7 +936,27 @@ const NouvelleAcquisition = () => {
       setBrouillonId(null);
       pendingSubmitRetryRef.current = false;
       const savedOffline = !navigator.onLine || queuedMutationCountRef.current > queuedBeforeSubmit;
-      toast({title:savedOffline ? "Dossier conservé — synchronisation en attente" : "Client enregistré",description:savedOffline ? "Le dossier, les pièces et les liens sont conservés localement. La synchronisation reprendra automatiquement sans actualisation dès que le serveur sera disponible." : "Le dossier Client et son parcours ont été enregistrés dans la base."});
+      let contractWorkflowNotice = "";
+      if (formData.__generated_contract_id && signedContractPath && !savedOffline) {
+        try {
+          const { data: linked, error: linkError } = await supabase.functions.invoke("contract-workflow", {
+            body: { action: "link_client", id: formData.__generated_contract_id, client_id: client.id, signed_contract_path: signedContractPath },
+          });
+          if (linkError) throw linkError;
+          if (linked?.error) throw new Error(linked.error);
+          const { data: submitted, error: submitError } = await supabase.functions.invoke("contract-workflow", {
+            body: { action: "submit", id: formData.__generated_contract_id },
+          });
+          if (submitError) throw submitError;
+          if (submitted?.error) throw new Error(submitted.error);
+          contractWorkflowNotice = " Le contrat signé a été relié au client et transmis au circuit de validation.";
+        } catch (contractError: any) {
+          contractWorkflowNotice = " Le client est enregistré, mais le contrat généré reste en brouillon : " + (contractError?.message || "la liaison au dossier doit être reprise depuis le module Contrats.");
+        }
+      } else if (formData.__generated_contract_id && savedOffline) {
+        contractWorkflowNotice = " Le contrat généré reste en attente de synchronisation et de liaison au client.";
+      }
+      toast({title:savedOffline ? "Dossier conservé — synchronisation en attente" : "Client enregistré",description:(savedOffline ? "Le dossier, les pièces et les liens sont conservés localement. La synchronisation reprendra automatiquement sans actualisation dès que le serveur sera disponible." : "Le dossier Client et son parcours ont été enregistrés dans la base.") + contractWorkflowNotice});
       setSyncState(savedOffline ? "queued" : "synced");
       navigate("/clients");
     }catch(error:any){
@@ -1159,7 +1197,7 @@ const NouvelleAcquisition = () => {
       case "client":return <EtapeClientDynamique formData={formData} updateFormData={updateFormData}/>;
       case "parcelle":return <EtapeParcelleDynamique formData={formData} updateFormData={updateFormData}/>;
       case "cotitulaire":return <EtapeRepresentantDynamique formData={formData} updateFormData={updateFormData}/>;
-      case "documents":return <EtapeDocumentsContratsDynamiques formData={formData} updateFormData={updateFormData} showIdentityAndContracts={false} showSignedContract={true} showAdditionalDocuments={true}/>;
+      case "documents":return <EtapeDocumentsContratsDynamiques formData={formData} updateFormData={updateFormData} showIdentityAndContracts={false} showSignedContract={true} showAdditionalDocuments={true} promotionActive={promotionActive}/>;
       case "confirmation":return <EtapeConfirmationDossier formData={formData} updateFormData={updateFormData}/>;
       default:return <Etape0Offre formData={formData} updateFormData={updateFormData} contractReadOnly={Boolean(recordId && !editExisting)} allowPromotions={!recordId} />;
     }

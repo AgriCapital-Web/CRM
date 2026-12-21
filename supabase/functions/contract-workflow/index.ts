@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1?target=deno";
 import qrcode from "https://esm.sh/qrcode-generator@1.4.4?target=deno";
 import { SenndoClient } from "npm:@senndo/sdk@1.5.0";
+import { createContractDocumentPdf } from "./document-generator.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("APP_ALLOWED_ORIGIN") || "https://app.agricapital.ci",
@@ -21,8 +22,8 @@ const TEMPLATE_KEYS: Record<string, string[]> = {
   terra_palm: ["acquisition_personne_physique", "acquisition_personne_morale"],
   palm_terroir: ["palmterroir"],
   prestataire_commercial: ["prestation_commerciale"],
-  prestataire_technicien: ["prestation_commerciale"],
-  prestataire_mobilisation_fonciere: ["prestation_commerciale"],
+  prestataire_technicien: [],
+  prestataire_mobilisation_fonciere: [],
   autre: ["attestation_propriete", "procuration"],
 };
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -32,7 +33,8 @@ const sha256 = async (value: string) => {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 };
 const sha256Bytes = async (value: Uint8Array) => {
-  const digest = await crypto.subtle.digest("SHA-256", value);
+  const bytes = new Uint8Array(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes.buffer as ArrayBuffer);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 };
 const randomHex = (size: number) => {
@@ -40,97 +42,10 @@ const randomHex = (size: number) => {
   crypto.getRandomValues(bytes);
   return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
 };
-const flattenContractData = (value: Record<string, unknown>) => {
-  const rows: Array<[string, string]> = [];
-  const visit = (item: unknown, prefix: string) => {
-    if (item === null || item === undefined || item === "") return;
-    if (Array.isArray(item)) {
-      item.forEach((entry, index) => visit(entry, prefix ? prefix + " " + (index + 1) : String(index + 1)));
-    } else if (isObject(item)) {
-      for (const [key, nested] of Object.entries(item)) visit(nested, prefix ? prefix + " / " + key : key);
-    } else {
-      rows.push([prefix || "Information", String(item)]);
-    }
-  };
-  visit(value, "");
-  return rows.slice(0, 80);
-};
-const createDraftContractPdf = async (
-  templateBytes: Uint8Array,
-  details: { reference: string; contractType: string; subjectName: string; email: string; phone: string; identityType: string; identityNumber: string; contractData: Record<string, unknown>; signatureBytes: Uint8Array; signatureMime: string },
-) => {
-  const pdf = await PDFDocument.load(templateBytes);
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const form = pdf.getForm();
-  const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const values = new Map<string, string>();
-  const add = (keys: string[], value: unknown) => {
-    if (value === null || value === undefined || value === "") return;
-    for (const key of keys) values.set(normalized(key), String(value));
-  };
-  add(["nom", "nom_complet", "nom_signataire", "beneficiaire", "client"], details.subjectName);
-  add(["email", "courriel"], details.email);
-  add(["telephone", "tel", "contact"], details.phone);
-  add(["reference", "reference_contrat"], details.reference);
-  add(["type_piece", "piece_identite"], details.identityType);
-  add(["numero_piece", "numero_identite"], details.identityNumber);
-  add(["type_contrat", "nature_contrat"], details.contractType.replace(/_/g, " "));
-  for (const [key, value] of flattenContractData(details.contractData)) add([key], value);
-  const filled = new Set<string>();
-  for (const field of form.getFields()) {
-    const fieldName = field.getName();
-    const key = normalized(fieldName);
-    const value = values.get(key) || [...values.entries()].find(([candidate]) =>
-      candidate.length > 3 && (key.includes(candidate) || candidate.includes(key))
-    )?.[1];
-    if (!value) continue;
-    try {
-      form.getTextField(fieldName).setText(value);
-      filled.add(key);
-    } catch { /* Les champs non textuels ou verrouillés restent inchangés. */ }
-  }
-  try { form.updateFieldAppearances(regular); } catch { /* Certains formulaires officiels sont déjà aplatis. */ }
-  const page = pdf.addPage([595.28, 841.89]);
-  const ink = rgb(0.08, 0.12, 0.09);
-  const green = rgb(0.02, 0.36, 0.18);
-  const clean = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, " ");
-  const draw = (value: string, x: number, y: number, size = 9, font = regular) =>
-    page.drawText(clean(value).slice(0, 115), { x, y, size, font, color: ink });
-  page.drawText("ANNEXE DE RENSEIGNEMENTS CONTRACTUELS", { x: 42, y: 795, size: 14, font: bold, color: green });
-  draw("Reference : " + details.reference, 42, 770, 10, bold);
-  draw("Type : " + details.contractType.replace(/_/g, " "), 42, 751);
-  draw("Signataire : " + details.subjectName, 42, 725);
-  draw("E-mail : " + details.email, 42, 709);
-  draw("Telephone : " + details.phone, 42, 693);
-  draw("Piece : " + details.identityType + " / " + details.identityNumber, 42, 677);
-  page.drawLine({ start: { x: 42, y: 660 }, end: { x: 553, y: 660 }, thickness: 1, color: green });
-  let y = 640;
-  for (const [key, value] of flattenContractData(details.contractData).filter(([key]) => !filled.has(normalized(key)))) {
-    if (y < 170) break;
-    draw(key.replace(/_/g, " ") + " : " + value, 48, y, 8);
-    y -= 14;
-  }
-  if (details.signatureMime === "image/png") {
-    const signature = await pdf.embedPng(details.signatureBytes);
-    const fitted = signature.scaleToFit(180, 75);
-    page.drawImage(signature, { x: 58, y: 70, width: fitted.width, height: fitted.height });
-  } else if (details.signatureMime === "image/jpeg" || details.signatureMime === "image/jpg") {
-    const signature = await pdf.embedJpg(details.signatureBytes);
-    const fitted = signature.scaleToFit(180, 75);
-    page.drawImage(signature, { x: 58, y: 70, width: fitted.width, height: fitted.height });
-  } else {
-    throw new Error("La signature doit être au format PNG ou JPEG pour la génération du PDF.");
-  }
-  draw("Signature du signataire", 58, 55, 8, bold);
-  draw("Annexe générée le " + new Date().toLocaleString("fr-FR"), 330, 55, 7);
-  return new Uint8Array(await pdf.save({ useObjectStreams: true }));
-};
-
 const createApprovalCertificatePdf = async (
   sourceBytes: Uint8Array,
   details: { reference: string; contractType: string; approvedAt: string; verificationCode: string; sourceSha256: string },
-  admin: ReturnType<typeof createClient>,
+  admin: any,
 ) => {
   const [signatureResult, sealResult] = await Promise.all([
     admin.storage.from("contracts").download("system/approval/signature-direction.png"),
@@ -194,6 +109,54 @@ const createApprovalCertificatePdf = async (
   return new Uint8Array(await pdf.save({ useObjectStreams: true }));
 };
 
+
+const first = (...items: unknown[]) => items.find(item => item !== null && item !== undefined && String(item).trim() !== "") ?? "";
+
+const loadClientContractContext = async (admin: any, clientId: string) => {
+  const { data: client, error: clientError } = await admin.from("clients").select(
+    "id,id_unique,type_personne,denomination_sociale,nom,prenoms,nom_complet,civilite,date_naissance,lieu_naissance,nationalite,statut_marital,type_piece,numero_piece,date_delivrance_piece,telephone,telephone_secondaire,whatsapp,email,domicile,domicile_residence,profession,nom_pere,nom_mere,contact_urgence_nom,contact_urgence_telephone,forme_juridique_code,nature_organisation_code,nombre_membres,responsable_legal_nom,responsable_legal_prenoms,responsable_legal_telephone,numero_enregistrement,offre_id,offre_code,offre_nom,famille_offre,formule_code,formule_nom,gestion_type,necessite_foncier_client,superficie_ha,total_hectares,montant_total_contrat,paiement_initial_montant,montant_pi_total,mensualite_montant,duree_paiement_mois,mode_paiement,echeancier,offre_snapshot,metadata,parcelle_id,lot_id,region_id,departement_id,sous_prefecture_id,village_id,localite,latitude,longitude,montant_promo_applique"
+  ).eq("id", clientId).maybeSingle();
+  if (clientError) throw clientError;
+  if (!client) throw new Error("Fiche client introuvable.");
+  const { data: acquisition, error: acquisitionError } = await admin.from("acquisitions").select(
+    "id,offre_id,offre_code,offre_nom,famille_offre,formule_code,formule_nom,gestion_type,necessite_foncier_client,superficie_ha,parcelle_id,lot_id,mode_paiement,montant_pi_par_ha,montant_pi_total,montant_total_par_ha,montant_total_contrat,mensualite_par_ha,mensualite_montant,duree_paiement_mois,echeancier,offre_snapshot,metadata,notes,montant_promo_applique,created_at"
+  ).eq("client_id", clientId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (acquisitionError) throw acquisitionError;
+  const { data: representatives, error: representativesError } = await admin.from("client_cotitulaires_mandataires").select(
+    "type_relation,lien_client,civilite,nom,prenoms,date_naissance,lieu_naissance,nationalite,type_piece,numero_piece,telephone,email,adresse,actif"
+  ).eq("client_id", clientId).eq("actif", true).order("created_at", { ascending: true });
+  if (representativesError) throw representativesError;
+  const parcelId = acquisition?.parcelle_id || client.parcelle_id;
+  let parcel: Record<string, unknown> = {};
+  if (parcelId) {
+    const { data, error } = await admin.from("parcelles").select(
+      "id,id_unique,code_parc,nom,surface_totale_ha,surface_proprietaire_ha,surface_agricapital_ha,surface_attribuee_ha,village,region_id,departement_id,sous_prefecture_id,localisation_gps_lat,localisation_gps_lng,mode_surface,reference_convention"
+    ).eq("id", parcelId).maybeSingle();
+    if (error) throw error;
+    parcel = data || {};
+  }
+  const geoIds = {
+    region_id: client.region_id || parcel.region_id,
+    departement_id: client.departement_id || parcel.departement_id,
+    sous_prefecture_id: client.sous_prefecture_id || parcel.sous_prefecture_id,
+    village_id: client.village_id,
+  };
+  const lookups = await Promise.all([
+    geoIds.region_id ? admin.from("regions").select("nom").eq("id", geoIds.region_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    geoIds.departement_id ? admin.from("departements").select("nom").eq("id", geoIds.departement_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    geoIds.sous_prefecture_id ? admin.from("sous_prefectures").select("nom").eq("id", geoIds.sous_prefecture_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    geoIds.village_id ? admin.from("villages").select("nom").eq("id", geoIds.village_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+  ]);
+  for (const result of lookups) if (result.error) throw result.error;
+  const clientSnapshot = {
+    ...client,
+    region_nom: lookups[0].data?.nom || null,
+    departement_nom: lookups[1].data?.nom || null,
+    sous_prefecture_nom: lookups[2].data?.nom || null,
+    village_nom: lookups[3].data?.nom || null,
+  };
+  return { client: clientSnapshot, acquisition: acquisition || {}, representatives: representatives || [], parcel };
+};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -341,8 +304,133 @@ serve(async (req) => {
       return json({ success: true, url: data.signedUrl, expires_in: 300 });
     }
 
-    if (action === "create") {
+    if (action === "generate_from_form") {
       const contractType = String(body.contract_type || "");
+      const templateKey = String(body.template_key || "").trim();
+      const contractData = isObject(body.contract_data) ? body.contract_data : {};
+      const subjectName = String(body.subject_name || "").trim().slice(0, 200);
+      const personType = String(contractData.personne_type || (isObject(contractData.client_snapshot) ? contractData.client_snapshot.type_personne : "") || "");
+      if (!(await has("clients.create") || await has("clients.update") || canManage)) {
+        return json({ error: "Permission de génération contractuelle insuffisante." }, 403);
+      }
+      if (!["palm_invest", "terra_palm", "palm_terroir"].includes(contractType)) {
+        return json({ error: "Aucun modèle contractuel officiel n'est configuré pour cette offre." }, 400);
+      }
+      if (!TEMPLATE_KEYS[contractType]?.includes(templateKey)) return json({ error: "Le modèle ne correspond pas à l'offre sélectionnée." }, 400);
+      if ((contractType === "palm_invest" || contractType === "terra_palm")) {
+        const expectedKey = personType === "personne_morale" ? "acquisition_personne_morale"
+          : personType === "personne_physique" ? "acquisition_personne_physique" : "";
+        if (!expectedKey || templateKey !== expectedKey) {
+          return json({ error: "La qualité juridique du client doit correspondre au modèle personne physique ou personne morale." }, 400);
+        }
+      }
+      if (!subjectName) return json({ error: "Le nom du signataire est obligatoire." }, 400);
+      if (JSON.stringify(contractData).length > 100_000) return json({ error: "Données contractuelles trop volumineuses." }, 413);
+      const { data: template, error: templateError } = await admin.from("contract_templates")
+        .select("id,version,storage_path").eq("template_key", templateKey).eq("is_active", true)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (templateError) throw templateError;
+      if (!template) return json({ error: "Le modèle juridique officiel actif est introuvable." }, 404);
+
+      const sourceFormKey = String(body.source_form_key || "").trim().slice(0, 128);
+      let existingId = body.existing_contract_id ? String(body.existing_contract_id) : null;
+      if (!existingId && sourceFormKey) {
+        const { data: byFormKey, error: formKeyError } = await admin.from("contract_records").select("id")
+          .eq("owner_auth_user_id", actorId).eq("status", "draft").is("client_id", null)
+          .eq("metadata->>source_form_key", sourceFormKey).maybeSingle();
+        if (formKeyError) throw formKeyError;
+        if (byFormKey?.id) existingId = String(byFormKey.id);
+      }
+      let record: any = null;
+      let previousGeneratedPath: string | null = null;
+      if (existingId) {
+        const loaded = await loadRecord(existingId);
+        record = loaded.data;
+        if (!loaded.owner && !canManage) return json({ error: "Ce brouillon contractuel ne vous appartient pas." }, 403);
+        if (record.status !== "draft" || record.client_id) return json({ error: "Seul un brouillon non lié à un client peut être régénéré depuis le formulaire." }, 409);
+        previousGeneratedPath = record.generated_document_path || null;
+      } else {
+        const { data: created, error: createError } = await admin.from("contract_records").insert({
+          contract_type: contractType,
+          intake_mode: "online",
+          status: "draft",
+          owner_auth_user_id: actorId,
+          client_id: null,
+          subject_name: subjectName,
+          subject_email: String(body.subject_email || "").trim().slice(0, 254) || null,
+          subject_phone: String(body.subject_phone || "").trim().slice(0, 40) || null,
+          identity_type: String(body.identity_type || "").trim() || null,
+          identity_number: String(body.identity_number || "").trim() || null,
+          identity_data: {},
+          identity_portrait_path: null,
+          identity_front_path: null,
+          identity_back_path: null,
+          signature_path: null,
+          source_scan_paths: [],
+          extracted_fields: {},
+          contract_data: contractData,
+          template_key: templateKey,
+          template_version: template.version,
+          metadata: { created_via: "new-acquisition-form", context_source: "form_snapshot", source_form_key: sourceFormKey || null },
+        }).select("id,reference,status,created_at,subject_name,subject_email,subject_phone,identity_type,identity_number,template_key,template_version,generated_document_path").single();
+        if (createError) throw createError;
+        record = created;
+      }
+
+      const { data: templateFile, error: templateDownloadError } = await admin.storage.from("contracts").download(template.storage_path);
+      if (templateDownloadError || !templateFile) throw templateDownloadError || new Error("PDF modèle introuvable.");
+      const generatedBytes = await createContractDocumentPdf(
+        new Uint8Array(await templateFile.arrayBuffer()),
+        {
+          reference: record.reference,
+          contractType,
+          subjectName,
+          email: String(body.subject_email || ""),
+          phone: String(body.subject_phone || ""),
+          identityType: String(body.identity_type || ""),
+          identityNumber: String(body.identity_number || ""),
+          contractData,
+          signatureBytes: null,
+          signatureMime: null,
+        },
+      );
+      const generatedPdf = await PDFDocument.load(generatedBytes);
+      const generatedPages = generatedPdf.getPageCount();
+      const generatedPath = actorId + "/" + record.id + "/form-generated-" + crypto.randomUUID() + ".pdf";
+      const { error: uploadError } = await admin.storage.from("contracts").upload(
+        generatedPath, new Blob([generatedBytes], { type: "application/pdf" }),
+        { contentType: "application/pdf", upsert: false },
+      );
+      if (uploadError) throw uploadError;
+      const { data: updatedRecord, error: updateError } = await admin.from("contract_records").update({
+        contract_type: contractType,
+        intake_mode: "online",
+        subject_name: subjectName,
+        subject_email: String(body.subject_email || "").trim().slice(0, 254) || null,
+        subject_phone: String(body.subject_phone || "").trim().slice(0, 40) || null,
+        identity_type: String(body.identity_type || "").trim() || null,
+        identity_number: String(body.identity_number || "").trim() || null,
+        contract_data: contractData,
+        template_key: templateKey,
+        template_version: template.version,
+        generated_document_path: generatedPath,
+        document_generation_version: 2,
+        updated_at: new Date().toISOString(),
+        metadata: { ...(isObject(record.metadata) ? record.metadata : {}), created_via: "new-acquisition-form", context_source: "form_snapshot", source_form_key: sourceFormKey || (isObject(record.metadata) ? record.metadata.source_form_key : null), generated_document_kind: "official_template_plus_structured_contract_annex", form_snapshot_generated_at: new Date().toISOString() },
+      }).eq("id", record.id).eq("status", "draft")
+        .select("id,reference,status,created_at,subject_name,subject_email,subject_phone,identity_type,identity_number,template_key,template_version,generated_document_path").maybeSingle();
+      if (updateError || !updatedRecord) {
+        await admin.storage.from("contracts").remove([generatedPath]);
+        if (!existingId) await admin.from("contract_records").delete().eq("id", record.id);
+        throw updateError || new Error("Le brouillon a changé pendant la génération.");
+      }
+      if (previousGeneratedPath && previousGeneratedPath !== generatedPath) await admin.storage.from("contracts").remove([previousGeneratedPath]);
+      const { data: signedUrlData } = await admin.storage.from("contracts").createSignedUrl(generatedPath, 3600);
+      return json({ success: true, record: updatedRecord, generated_document_path: generatedPath, signed_url: signedUrlData?.signedUrl || null, generated_pages: generatedPages });
+    }
+
+    if (action === "create") {
+      let contractType = String(body.contract_type || "");
       const mode = String(body.intake_mode || "online");
       if (!TYPES.has(contractType)) return json({ error: "Type de contrat non reconnu." }, 400);
       if (!["online", "paper_scan"].includes(mode)) return json({ error: "Mode de collecte invalide." }, 400);
@@ -350,32 +438,85 @@ serve(async (req) => {
       const accountRequestId = body.account_request_id ? String(body.account_request_id) : null;
       if (clientId && !(await canClient(clientId))) return json({ error: "Client hors de votre périmètre." }, 403);
       if (accountRequestId && !(await has("parametres.manage_users"))) return json({ error: "Permission de gestion des demandes insuffisante." }, 403);
-      if (!canManage && (clientId || accountRequestId)) return json({ error: "Permission de création contractuelle insuffisante." }, 403);
-      const templateKey = String(body.template_key || "").trim();
-      const templateVersion = String(body.template_version || "").trim();
-      const contractData = isObject(body.contract_data) ? body.contract_data : {};
-      if (!TEMPLATE_KEYS[contractType]?.includes(templateKey)) return json({ error: "Modèle incompatible avec le type de dossier." }, 400);
+      const canCreateClientContract = Boolean(clientId) && (await has("clients.create") || await has("clients.update"));
+      if (clientId && !canManage && !canCreateClientContract) return json({ error: "Permission de création contractuelle insuffisante." }, 403);
+      if (accountRequestId && !canManage) return json({ error: "Permission de création contractuelle insuffisante." }, 403);
+
+      let templateKey = String(body.template_key || "").trim();
+      let templateVersion = String(body.template_version || "").trim();
+      let contractData = isObject(body.contract_data) ? body.contract_data : {};
+      let clientContext: Awaited<ReturnType<typeof loadClientContractContext>> | null = null;
+      if (clientId) {
+        clientContext = await loadClientContractContext(admin, clientId);
+        const client = clientContext.client;
+        const acquisition = clientContext.acquisition;
+        contractData = {
+          ...contractData,
+          client_snapshot: client,
+          acquisition_snapshot: acquisition,
+          representatives_snapshot: clientContext.representatives,
+          parcel_snapshot: clientContext.parcel,
+          contract_context_source: "crm_saved_records",
+          contract_context_loaded_at: new Date().toISOString(),
+        };
+        if (body.auto_route_from_client === true) {
+          const offerCode = String(first(acquisition.offre_code, client.offre_code, "")).toLowerCase();
+          const family = String(first(acquisition.famille_offre, client.famille_offre, "")).toLowerCase();
+          if (offerCode.includes("palm-invest") || family.includes("palminvest")) contractType = "palm_invest";
+          else if (offerCode.includes("terra-palm") || family.includes("terrapalm")) contractType = "terra_palm";
+          else if (offerCode.includes("palmterroir") || family.includes("palmterroir")) contractType = "palm_terroir";
+          if (!["palm_invest", "terra_palm", "palm_terroir"].includes(contractType)) {
+            return json({ error: "L’offre enregistrée ne correspond à aucun modèle contractuel officiel actif. Aucun modèle de substitution ne sera utilisé." }, 400);
+          }
+          if (contractType === "palm_invest" || contractType === "terra_palm") {
+            const legalType = String(client.type_personne || "");
+            if (!["personne_physique", "personne_morale"].includes(legalType)) {
+              return json({ error: "La qualité juridique du client doit être renseignée dans sa fiche avant de choisir le modèle d’acquisition." }, 400);
+            }
+            contractData = { ...contractData, personne_type: legalType };
+            templateKey = legalType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique";
+          } else {
+            templateKey = "palmterroir";
+          }
+          const { data: routedTemplate, error: routedTemplateError } = await admin.from("contract_templates")
+            .select("version").eq("template_key", templateKey).eq("is_active", true)
+            .order("created_at", { ascending: false }).limit(1).maybeSingle();
+          if (routedTemplateError) throw routedTemplateError;
+          if (routedTemplate) templateVersion = routedTemplate.version;
+        }
+      }
+      if (!TEMPLATE_KEYS[contractType]?.includes(templateKey)) {
+        return json({ error: contractType.startsWith("prestataire_") && !TEMPLATE_KEYS[contractType]?.length
+          ? "Aucun modèle juridique officiel n'est enregistré pour ce type de prestation. Aucun contrat commercial ne sera substitué."
+          : "Modèle incompatible avec le type de dossier." }, 400);
+      }
       if (contractType === "palm_invest" || contractType === "terra_palm") {
-        const legalType = String(contractData.personne_type || "");
+        const actualLegalType = String(clientContext?.client.type_personne || "");
+        const legalType = String(contractData.personne_type || actualLegalType || "");
+        if (actualLegalType && legalType !== actualLegalType) {
+          return json({ error: "Le modèle personne physique/morale doit correspondre à la qualité juridique enregistrée dans la fiche client." }, 400);
+        }
         const expectedKey = legalType === "personne_morale" ? "acquisition_personne_morale"
           : legalType === "personne_physique" ? "acquisition_personne_physique" : "";
         if (!expectedKey || templateKey !== expectedKey) {
           return json({ error: "Le type de personne (physique ou morale) doit correspondre au modèle d'acquisition sélectionné." }, 400);
         }
       }
+      if (!templateVersion) return json({ error: "Version du modèle officiel requise." }, 400);
       const { data: template, error: templateError } = await admin.from("contract_templates")
         .select("id").eq("template_key", templateKey).eq("version", templateVersion).eq("is_active", true).maybeSingle();
       if (templateError) throw templateError;
       if (!template) return json({ error: "Le modèle officiel sélectionné n'est pas enregistré ou actif." }, 400);
       if (JSON.stringify(contractData).length > 100_000) return json({ error: "Données contractuelles trop volumineuses." }, 413);
+      const client = clientContext?.client || {};
       const { data, error } = await admin.from("contract_records").insert({
         contract_type: contractType, intake_mode: mode, status: "draft",
         owner_auth_user_id: actorId, client_id: clientId, account_request_id: accountRequestId,
-        subject_name: String(body.subject_name || "").trim().slice(0, 200) || null,
-        subject_email: String(body.subject_email || "").trim().slice(0, 254) || null,
-        subject_phone: String(body.subject_phone || "").trim().slice(0, 40) || null,
-        identity_type: body.identity_type || null,
-        identity_number: body.identity_number || null,
+        subject_name: String(body.subject_name || client.nom_complet || client.denomination_sociale || [client.nom, client.prenoms].filter(Boolean).join(" ") || "").trim().slice(0, 200) || null,
+        subject_email: String(body.subject_email || client.email || "").trim().slice(0, 254) || null,
+        subject_phone: String(body.subject_phone || client.telephone || "").trim().slice(0, 40) || null,
+        identity_type: body.identity_type || client.type_piece || null,
+        identity_number: body.identity_number || client.numero_piece || null,
         identity_data: isObject(body.identity_data) ? body.identity_data : {},
         identity_portrait_path: body.identity_portrait_path || null,
         identity_front_path: body.identity_front_path || null,
@@ -386,8 +527,8 @@ serve(async (req) => {
         contract_data: contractData,
         template_key: templateKey.slice(0, 120),
         template_version: templateVersion.slice(0, 40),
-        metadata: { created_via: "contract-workflow" },
-      }).select("id,reference,status,created_at").single();
+        metadata: { created_via: "contract-workflow", context_source: clientId ? "crm_saved_records" : "manual_form" },
+      }).select("id,reference,status,created_at,subject_name,subject_email,subject_phone,identity_type,identity_number,template_key,template_version").single();
       if (error) throw error;
       return json({ success: true, record: data }, 201);
     }
@@ -414,10 +555,14 @@ serve(async (req) => {
       if (Object.hasOwn(body, "contract_data") && (!isObject(body.contract_data) || JSON.stringify(body.contract_data).length > 100_000)) {
         return json({ error: "Données contractuelles invalides." }, 400);
       }
+      if (Object.hasOwn(body, "signature_path") || Object.hasOwn(body, "contract_data") || Object.hasOwn(body, "template_key") || Object.hasOwn(body, "template_version")) patch.generated_document_path = null;
       patch.updated_at = new Date().toISOString();
       const { data, error } = await admin.from("contract_records").update(patch).eq("id", id)
         .select("id,reference,status,updated_at").single();
       if (error) throw error;
+      if (patch.generated_document_path === null && record.generated_document_path) {
+        await admin.storage.from("contracts").remove([record.generated_document_path]);
+      }
       return json({ success: true, record: data });
     }
 
@@ -427,24 +572,27 @@ serve(async (req) => {
       const { data: record, owner } = await loadRecord(id);
       if (record.status !== "draft") return json({ error: "Seul un brouillon peut être généré." }, 409);
       if (!owner && !canManage) return json({ error: "Génération non autorisée." }, 403);
-      if (record.intake_mode !== "online") return json({ error: "La génération en ligne ne s'applique pas aux contrats papier numérisés." }, 400);
-      if (!record.subject_name || !record.template_key || !record.template_version || !record.signature_path) {
-        return json({ error: "Le signataire, le modèle et la signature sont obligatoires avant la génération." }, 400);
+      if (record.intake_mode !== "online") return json({ error: "La génération automatique est réservée aux dossiers numériques. Les contrats papier sont archivés depuis leur scan." }, 400);
+      if (!record.subject_name || !record.template_key || !record.template_version) {
+        return json({ error: "Le signataire et le modèle officiel sont obligatoires avant la génération." }, 400);
       }
       const { data: template, error: templateError } = await admin.from("contract_templates")
         .select("storage_path").eq("template_key", record.template_key)
         .eq("version", record.template_version).eq("is_active", true).maybeSingle();
       if (templateError) throw templateError;
       if (!template) return json({ error: "Modèle officiel actif introuvable." }, 404);
-      const [templateFile, signatureFile] = await Promise.all([
-        admin.storage.from("contracts").download(template.storage_path),
-        admin.storage.from("contracts").download(record.signature_path),
-      ]);
-      if (templateFile.error || !templateFile.data) throw templateFile.error || new Error("PDF modèle introuvable.");
-      if (signatureFile.error || !signatureFile.data) throw signatureFile.error || new Error("Signature du signataire introuvable.");
-      const signatureMime = signatureFile.data.type || "";
-      const generatedBytes = await createDraftContractPdf(
-        new Uint8Array(await templateFile.data.arrayBuffer()),
+      const { data: templateFile, error: templateDownloadError } = await admin.storage.from("contracts").download(template.storage_path);
+      if (templateDownloadError || !templateFile) throw templateDownloadError || new Error("PDF modèle introuvable.");
+      let signatureBytes: Uint8Array | null = null;
+      let signatureMime: string | null = null;
+      if (record.signature_path) {
+        const { data: signatureFile, error: signatureError } = await admin.storage.from("contracts").download(record.signature_path);
+        if (signatureError || !signatureFile) throw signatureError || new Error("Signature du signataire introuvable.");
+        signatureBytes = new Uint8Array(await signatureFile.arrayBuffer());
+        signatureMime = signatureFile.type || null;
+      }
+      const generatedBytes = await createContractDocumentPdf(
+        new Uint8Array(await templateFile.arrayBuffer()),
         {
           reference: record.reference,
           contractType: record.contract_type,
@@ -454,33 +602,129 @@ serve(async (req) => {
           identityType: record.identity_type || "",
           identityNumber: record.identity_number || "",
           contractData: isObject(record.contract_data) ? record.contract_data : {},
-          signatureBytes: new Uint8Array(await signatureFile.data.arrayBuffer()),
+          signatureBytes,
           signatureMime,
         },
       );
-      const generatedPath = actorId + "/" + id + "/generated-" + crypto.randomUUID() + ".pdf";
+      const generatedPdf = await PDFDocument.load(generatedBytes);
+      const generatedPages = generatedPdf.getPageCount();
+      const generatedPath = actorId + "/" + id + "/contract-complete-" + crypto.randomUUID() + ".pdf";
       const { error: uploadError } = await admin.storage.from("contracts").upload(
         generatedPath, new Blob([generatedBytes], { type: "application/pdf" }),
         { contentType: "application/pdf", upsert: false },
       );
       if (uploadError) throw uploadError;
       const { error: updateError } = await admin.from("contract_records")
-        .update({ generated_document_path: generatedPath, updated_at: new Date().toISOString() })
+        .update({
+          generated_document_path: generatedPath,
+          document_generation_version: 2,
+          updated_at: new Date().toISOString(),
+          metadata: { ...(isObject(record.metadata) ? record.metadata : {}), generated_document_kind: "official_template_plus_structured_contract_annex", generated_with_signature: Boolean(signatureBytes) },
+        })
         .eq("id", id).eq("status", "draft");
       if (updateError) {
         await admin.storage.from("contracts").remove([generatedPath]);
         throw updateError;
       }
-      return json({ success: true, generated_document_path: generatedPath });
+      if (record.generated_document_path) await admin.storage.from("contracts").remove([record.generated_document_path]);
+      return json({ success: true, generated_document_path: generatedPath, generated_pages: generatedPages, includes_signature: Boolean(signatureBytes) });
+    }
+
+    if (action === "link_client") {
+      const id = String(body.id || "");
+      const clientId = String(body.client_id || "");
+      const signedContractPath = String(body.signed_contract_path || "");
+      if (!id || !clientId || !signedContractPath) return json({ error: "Dossier, client et PDF signé requis." }, 400);
+      const { data: record, owner } = await loadRecord(id);
+      if (!owner && !canManage) return json({ error: "Liaison contractuelle non autorisée." }, 403);
+      const recordMetadata = isObject(record.metadata) ? record.metadata : {};
+      if (record.client_id) {
+        if (record.client_id === clientId && recordMetadata.signed_scan_source_path === signedContractPath) {
+          return json({ success: true, record, already_linked: true });
+        }
+        return json({ error: "Ce brouillon est déjà lié à un autre dossier ou à un autre document." }, 409);
+      }
+      if (record.status !== "draft") return json({ error: "Ce brouillon n'est plus modifiable." }, 409);
+      if (!(await canClient(clientId))) return json({ error: "Client hors de votre périmètre." }, 403);
+      if (!signedContractPath.startsWith(actorId + "/clients/" + clientId + "/contrats/")) {
+        return json({ error: "Le PDF signé ne correspond pas au dossier client sélectionné." }, 403);
+      }
+      const clientContext = await loadClientContractContext(admin, clientId);
+      const { data: signedFile, error: signedDownloadError } = await admin.storage.from("documents").download(signedContractPath);
+      if (signedDownloadError || !signedFile) throw signedDownloadError || new Error("PDF signé introuvable dans les documents du client.");
+      const signedBytes = new Uint8Array(await signedFile.arrayBuffer());
+      if (new TextDecoder().decode(signedBytes.slice(0, 5)) !== "%PDF-") {
+        return json({ error: "Le contrat signé doit être un document PDF valide." }, 400);
+      }
+      const signedPath = actorId + "/" + id + "/signed-contract-" + crypto.randomUUID() + ".pdf";
+      const { error: signedUploadError } = await admin.storage.from("contracts").upload(
+        signedPath, new Blob([signedBytes], { type: "application/pdf" }),
+        { contentType: "application/pdf", upsert: false },
+      );
+      if (signedUploadError) throw signedUploadError;
+      const previousData = isObject(record.contract_data) ? record.contract_data : {};
+      const previousClient = isObject(previousData.client_snapshot) ? previousData.client_snapshot : {};
+      const previousAcquisition = isObject(previousData.acquisition_snapshot) ? previousData.acquisition_snapshot : {};
+      const previousParcel = isObject(previousData.parcel_snapshot) ? previousData.parcel_snapshot : {};
+      const actualPersonType = String(clientContext.client.type_personne || "");
+      if ((record.contract_type === "palm_invest" || record.contract_type === "terra_palm")
+        && previousData.personne_type && actualPersonType !== String(previousData.personne_type)) {
+        await admin.storage.from("contracts").remove([signedPath]);
+        return json({ error: "La qualité juridique enregistrée ne correspond pas au modèle signé." }, 409);
+      }
+      const mergedClient = { ...clientContext.client, ...previousClient };
+      if (record.subject_phone) mergedClient.telephone = record.subject_phone;
+      const mergedContractData = {
+        ...previousData,
+        client_snapshot: mergedClient,
+        acquisition_snapshot: { ...(clientContext.acquisition || {}), ...previousAcquisition },
+        representatives_snapshot: clientContext.representatives?.length ? clientContext.representatives : previousData.representatives_snapshot || [],
+        parcel_snapshot: { ...(clientContext.parcel || {}), ...previousParcel },
+        crm_saved_client_snapshot: clientContext.client,
+        crm_saved_acquisition_snapshot: clientContext.acquisition,
+        personne_type: actualPersonType || previousData.personne_type || null,
+        contract_context_source: "crm_saved_records_after_form",
+        contract_context_linked_at: new Date().toISOString(),
+      };
+      const { data: linkedRecord, error: linkError } = await admin.from("contract_records").update({
+        client_id: clientId,
+        subject_name: clientContext.client.nom_complet || clientContext.client.denomination_sociale || record.subject_name,
+        subject_email: clientContext.client.email || record.subject_email,
+        subject_phone: record.subject_phone || clientContext.client.telephone,
+        identity_type: clientContext.client.type_piece || record.identity_type,
+        identity_number: clientContext.client.numero_piece || record.identity_number,
+        intake_mode: "paper_scan",
+        signature_path: null,
+        source_scan_paths: [signedPath],
+        generated_document_path: signedPath,
+        contract_data: mergedContractData,
+        updated_at: new Date().toISOString(),
+        metadata: {
+          ...(isObject(record.metadata) ? record.metadata : {}),
+          signed_scan_attached_at: new Date().toISOString(),
+          signed_scan_storage_path: signedPath,
+          signed_scan_source_path: signedContractPath,
+          draft_generated_document_path: record.generated_document_path || null,
+          context_source: "crm_saved_records_after_form",
+        },
+      }).eq("id", id).eq("status", "draft")
+        .select("id,reference,status,client_id,intake_mode,generated_document_path,source_scan_paths,template_key,template_version").maybeSingle();
+      if (linkError || !linkedRecord) {
+        await admin.storage.from("contracts").remove([signedPath]);
+        throw linkError || new Error("Le brouillon n'a pas pu être lié au client.");
+      }
+      return json({ success: true, record: linkedRecord, signed_document_path: signedPath });
     }
 
     if (action === "submit") {
       const id = String(body.id || "");
       const { data: record, owner } = await loadRecord(id);
       if (!owner && !canManage) return json({ error: "Soumission non autorisée." }, 403);
+      if (record.status === "submitted") return json({ success: true, record, already_submitted: true });
       if (record.status !== "draft") return json({ error: "Ce dossier n'est plus un brouillon." }, 409);
       if (!record.template_key || !record.template_version) return json({ error: "Modèle officiel et version requis." }, 400);
       if (record.intake_mode === "online" && !record.signature_path) return json({ error: "La signature du demandeur est obligatoire." }, 400);
+      if (record.intake_mode === "online" && !record.generated_document_path) return json({ error: "Générez le contrat complet à partir du modèle officiel et des données enregistrées avant la soumission." }, 409);
       if (record.intake_mode === "paper_scan" && (!record.source_scan_paths || record.source_scan_paths.length === 0)) return json({ error: "Ajoutez au moins une page du contrat signé." }, 400);
       const isProvider = record.contract_type.startsWith("prestataire_");
       const steps = isProvider

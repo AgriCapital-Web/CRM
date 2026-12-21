@@ -24,6 +24,17 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
 
+      - name: Installer Deno pour valider le moteur documentaire Edge
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Vérifier le moteur contractuel Supabase Edge
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/contract-workflow/index.ts
+
+      - name: Tester la génération PDF contractuelle
+        run: deno test --no-lock --node-modules-dir=auto supabase/functions/contract-workflow/document-generator_test.ts
+
       - name: Installer Node.js
         uses: actions/setup-node@v4
         with:
