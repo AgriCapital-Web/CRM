@@ -99,7 +99,7 @@ export default function Contracts() {
   const [shareOpen, setShareOpen] = useState(false);
   const [shareEmail, setShareEmail] = useState("");
   const [shareExpires, setShareExpires] = useState("7");
-  const [shareResult, setShareResult] = useState<{ share_id: string; share_url: string; otp_code: string; otp_expires_at: string; expires_at: string } | null>(null);
+  const [shareResult, setShareResult] = useState<{ share_id: string; share_url: string; otp_delivery: "email"; otp_recipient: string; otp_expires_at: string; expires_at: string } | null>(null);
   const [shares, setShares] = useState<any[]>([]);
   const [contractType, setContractType] = useState("convention_mise_en_valeur");
   const [intakeMode, setIntakeMode] = useState<"online" | "paper_scan">("online");
@@ -386,7 +386,7 @@ export default function Contracts() {
       if (data?.error) throw new Error(data.error);
       setShareResult(data);
       await loadShares(selected.id);
-      toast.success("Lien privé et code OTP générés.");
+      toast.success("Lien privé créé et code OTP envoyé par e-mail.");
     } catch (error: any) { toast.error("Partage impossible : " + (error?.message || "erreur inconnue")); }
     finally { setSaving(false); }
   };
@@ -520,11 +520,11 @@ export default function Contracts() {
           {!shareResult ? <div className="space-y-3">
             <div className="space-y-1"><Label>E-mail du destinataire autorisé</Label><Input type="email" value={shareEmail} onChange={event => setShareEmail(event.target.value)} placeholder="destinataire@exemple.ci"/></div>
             <div className="space-y-1"><Label>Durée du lien</Label><Select value={shareExpires} onValueChange={setShareExpires}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="1">24 heures</SelectItem><SelectItem value="7">7 jours</SelectItem><SelectItem value="15">15 jours</SelectItem><SelectItem value="30">30 jours</SelectItem></SelectContent></Select></div>
-            <p className="text-xs text-muted-foreground">Le code à 6 chiffres est affiché une seule fois. Transmettez-le au destinataire par un canal distinct du lien.</p>
+            <p className="text-xs text-muted-foreground">Le lien est remis ici et le code à usage unique est envoyé séparément à l’adresse du destinataire.</p>
             <div className="flex justify-end"><Button disabled={saving || !shareEmail.trim()} onClick={() => void createShare()}>{saving ? "Génération…" : "Générer le lien et le code"}</Button></div>
           </div> : <div className="space-y-3">
             <div className="rounded-lg border p-3"><Label>Lien privé</Label><p className="mt-1 break-all text-xs">{shareResult.share_url}</p><Button className="mt-2" size="sm" variant="outline" onClick={() => void copyValue(shareResult.share_url)}><Copy className="mr-2 h-4 w-4"/>Copier le lien</Button></div>
-            <div className="flex flex-col items-center gap-2 rounded-lg border p-3"><p className="text-xs text-muted-foreground">Code OTP — à transmettre séparément</p><p className="font-mono text-3xl font-bold tracking-[0.3em]">{shareResult.otp_code}</p><Button size="sm" variant="outline" onClick={() => void copyValue(shareResult.otp_code)}><Copy className="mr-2 h-4 w-4"/>Copier le code</Button><p className="text-xs text-muted-foreground">Valide jusqu’au {new Date(shareResult.otp_expires_at).toLocaleString("fr-FR")}</p></div>
+            <div className="rounded-lg border p-3"><p className="text-sm font-medium">Code OTP envoyé par e-mail</p><p className="mt-1 break-all text-xs text-muted-foreground">Destinataire : {shareResult.otp_recipient}</p><p className="mt-1 text-xs text-muted-foreground">Valide jusqu’au {new Date(shareResult.otp_expires_at).toLocaleString("fr-FR")}. Le code n’est pas affiché dans le CRM.</p></div>
             <p className="text-xs text-muted-foreground">Lien valable jusqu’au {new Date(shareResult.expires_at).toLocaleString("fr-FR")}. Le partage est journalisé.</p>
           </div>}
         </DialogContent>

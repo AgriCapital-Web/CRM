@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1?target=deno";
 import qrcode from "https://esm.sh/qrcode-generator@1.4.4?target=deno";
+import { SenndoClient } from "npm:@senndo/sdk@1.5.0";
 
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("APP_ALLOWED_ORIGIN") || "https://app.agricapital.ci",
@@ -619,9 +620,85 @@ serve(async (req) => {
         await admin.from("document_share_links").delete().eq("id", share.id);
         throw recipientError;
       }
-      await admin.from("document_share_access_events").insert({ share_id: share.id, recipient_email: email, event_type: "otp_requested" });
+      const { error: eventError } = await admin.from("document_share_access_events").insert({
+        share_id: share.id, recipient_email: email, event_type: "otp_requested",
+      });
+      if (eventError) {
+        await admin.from("document_share_recipients").delete().eq("share_id", share.id);
+        await admin.from("document_share_links").delete().eq("id", share.id);
+        throw eventError;
+      }
+
+      // Le lien reste remis au créateur et le code part par e-mail au destinataire :
+      // les deux facteurs ne sont donc pas transmis dans le même canal.
+      const { data: senndoKey } = await admin.rpc("senndo_get_secret", { p_name: "senndo_api_key" });
+      const { data: senndoSender } = await admin.rpc("senndo_get_secret", { p_name: "senndo_email_sender_id" });
+      const resendKey = Deno.env.get("RESEND_API_KEY");
+      const subject = "AgriCapital | Code de vérification du document " + record.reference;
+      const message = [
+        "Bonjour,",
+        "",
+        "Un document AgriCapital approuvé vous a été partagé.",
+        "Votre code de vérification à usage unique est : " + otp,
+        "",
+        "Ce code expire dans 10 minutes. Il est personnel et ne doit pas être communiqué à un tiers.",
+        "Si vous n'attendiez pas ce partage, ignorez ce message.",
+        "",
+        "AgriCapital",
+      ].join("\\n");
+      try {
+        if (typeof senndoKey === "string" && senndoKey) {
+          const senndo = new SenndoClient({
+            apiKey: senndoKey,
+            baseUrl: "https://api.senndo.com",
+            timeoutMs: 30000,
+            maxRetries: 2,
+            userAgent: "AgriCapital-CRM/1.0",
+          });
+          await senndo.sendMessage({
+            channel: "email",
+            to: email,
+            senderId: (typeof senndoSender === "string" && senndoSender) || Deno.env.get("SENNDO_EMAIL_SENDER_ID") || "notifications@agricapital.ci",
+            subject,
+            text: message,
+            idempotencyKey: "contract-share-otp-" + share.id,
+          });
+        } else if (resendKey) {
+          const response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: "Bearer " + resendKey,
+              "Content-Type": "application/json",
+              "Idempotency-Key": "contract-share-otp-" + share.id,
+            },
+            body: JSON.stringify({
+              from: "AgriCapital <notifications@agricapital.ci>",
+              to: [email],
+              subject,
+              text: message,
+            }),
+          });
+          if (!response.ok) throw new Error("Le fournisseur e-mail a refusé l'envoi.");
+        } else {
+          throw new Error("Aucun fournisseur e-mail n'est configuré.");
+        }
+      } catch {
+        await admin.from("document_share_access_events").delete().eq("share_id", share.id);
+        await admin.from("document_share_recipients").delete().eq("share_id", share.id);
+        await admin.from("document_share_links").delete().eq("id", share.id);
+        return json({ error: "Envoi du code OTP impossible. Aucun lien de partage n'a été activé." }, 503);
+      }
+
       const origin = Deno.env.get("APP_ALLOWED_ORIGIN") || "https://app.agricapital.ci";
-      return json({ success: true, share_id: share.id, share_url: origin + "/document-partage?token=" + encodeURIComponent(token), otp_code: otp, otp_expires_at: otpExpiresAt, expires_at: expiresAt }, 201);
+      return json({
+        success: true,
+        share_id: share.id,
+        share_url: origin + "/document-partage?token=" + encodeURIComponent(token),
+        otp_delivery: "email",
+        otp_recipient: email,
+        otp_expires_at: otpExpiresAt,
+        expires_at: expiresAt,
+      }, 201);
     }
 
     if (action === "revoke_share") {

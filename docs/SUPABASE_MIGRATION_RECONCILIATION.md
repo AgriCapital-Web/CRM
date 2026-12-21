@@ -218,3 +218,24 @@ Les identifiants `20261209000200` à `20261209000500` ne figurent pas dans `sche
 - `20261209000500_restore_audit_dedup.sql` : les définitions de `audit_row_change()` et `activity_journal_restore(uuid)` contiennent toutes deux le contrôle `app.audit_suppress` attendu.
 
 Ces quatre scripts sont donc classés « effets vérifiés présents, identifiant historique non rapproché », et non « SQL à rejouer ». Les identifiants n'ont pas été ajoutés artificiellement à `schema_migrations`. La recherche de la migration historique exacte qui a introduit ces objets reste ouverte.
+
+
+## Réconciliation sémantique ciblée supplémentaire — 21 décembre 2026
+
+Les contrôles suivants ont été réalisés sur les objets PostgreSQL de production, sans rejouer les scripts ni modifier `schema_migrations` :
+
+| Migration Git-only | Contrôle en production | Classification |
+|---|---|---|
+| `20261218153000_department_aware_expense_approval_workflow.sql` | Tables `finance_expense_requests` et `finance_expense_request_approvals`, colonnes, index, politiques ; helper `private.finance_user_can_read_expense_request(uuid,uuid)` exact. Les autres fonctions ont été remplacées par les migrations Finance suivantes. | Effets présents ; fonctions intermédiaires supersédées. |
+| `20261218160000_harden_expense_approval_scope_and_executive_fallback.sql` | `private.finance_user_can_read_expense_request(uuid)` exact ; la route d'approbation actuelle est la version plus récente du 18 décembre à 17:00. | Effet partiel présent ; fonction de routage supersédée. |
+| `20261218163000_track_unreached_expense_steps_after_rejection.sql` | Corps de `public.finance_review_expense_request(uuid,text,text)` identique à la fonction en production (SHA-256 vérifié). | Effet vérifié présent. |
+| `20261218170000_use_effective_team_and_geographic_scopes_for_expenses.sql` | Corps de `private.finance_expense_approval_route(uuid)` et `public.finance_submit_expense_request(...)` identiques à la production (SHA-256 vérifié). | Effets vérifiés présents. |
+| `20261218180000_limit_accounting_permission_to_expense_processing.sql` | Corps de `public.finance_can_manage()` et `public.finance_save_paid_expense(...)` identiques à la production (SHA-256 vérifié). | Effets vérifiés présents. |
+| `20261219090000_unified_contract_document_engine.sql` | Cinq tables contractuelles/partage, colonnes, RLS et index principaux présents. | Effets de schéma vérifiés présents. |
+| `20261219120000_public_client_intake_and_referrals.sql` | Table `public_client_intakes`, colonnes, index et politique RLS de gestion autorisée présents. | Effets de schéma vérifiés présents. |
+| `20261219133000_public_client_same_validation_pipeline.sql` | La fonction active utilise la résolution de référent sans ambiguïté introduite dans la migration DB-only `20261219125823`, puis le `search_path` a été durci par `20261219165202`. Le corps Git ancien n'est pas la version finale. | Remplacée par des versions de production plus récentes ; ne pas rejouer. |
+
+Les fonctions Finance intermédiaires des migrations du 18 décembre sont remplacées par les définitions les plus récentes : le rapprochement se fait sur le corps final et non sur une ancienne définition temporaire. Aucune migration historique n'a été ajoutée artificiellement à `schema_migrations`.
+
+### Portée de cette revue
+Ces huit fichiers s'ajoutent aux quatre migrations Finance/retour/remboursement déjà classées dans la section précédente. La réconciliation des 472 versions Git-only restantes, des 1 040 versions DB-only et des 23 groupes de doublons n'est pas achevée. Les archives DB-only et les migrations supersédées ne doivent pas être rejouées en bloc.

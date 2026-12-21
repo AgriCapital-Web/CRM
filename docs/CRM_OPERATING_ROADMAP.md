@@ -1393,3 +1393,64 @@ Ces documents sont des PDF plats. Un remplissage automatique de champs n'est don
 - Aucun parcours E2E complet avec identité réelle n'a été exécuté ; aucun dossier contractuel de test n'a été créé dans la base de production.
 - Le déploiement Vercel de production reste bloqué par le quota de déploiements du compte. Aucun déploiement de production n'a été lancé.
 - La réconciliation sémantique complète des migrations historiques, la revue exhaustive des fonctions/politiques RLS, les tests E2E réels et le rendu positionnel des PDF restent des critères de clôture ouverts.
+
+
+## Reprise complémentaire des quatre phases — 21 décembre 2026, lot 2.4.0
+
+### Correction de la règle de version
+Les mentions historiques de la version 2.3.9 dans les relevés du 19 décembre décrivent uniquement l'instantané de cette date. Elles ne constituent pas un verrouillage de version. La règle normative est celle de `AGENTS.md` : progression sur trois segments d'un chiffre, avec report lorsqu'un segment atteint 9. La livraison fonctionnelle de ce lot passe de 2.3.9 à **2.4.0** ; 2.3.10 reste interdit. Un helper et des tests vérifient notamment 2.3.9 → 2.4.0 et 2.9.9 → 3.0.0.
+
+### Phase 4 — partage documentaire par OTP e-mail
+- Le parcours `create_share` envoie désormais le code OTP au destinataire autorisé par e-mail, via Senndo (clé déjà présente dans Vault) avec repli Resend si Senndo n'est pas configuré.
+- Le lien privé reste remis au créateur dans le CRM ; le code n'est ni retourné dans la réponse API ni affiché dans l'interface. Les deux facteurs sont donc transmis par des canaux distincts.
+- En cas d'échec de livraison, le partage, son destinataire et son événement sont supprimés ; aucun lien inutilisable n'est conservé.
+- La page Contrats affiche le destinataire et l'expiration du code, sans révéler le code.
+- **État :** code intégré dans le lot 2.4.0 ; validation CI, publication de l'Edge Function et essai réel de délivrance restent nécessaires. Aucun e-mail de test n'a été envoyé à un destinataire réel pendant cet audit.
+
+### Réconciliation sémantique supplémentaire
+Huit migrations Git-only récentes ont été rapprochées des objets PostgreSQL actuels et des versions DB-only ultérieures :
+- Les migrations Finance `20261218153000`, `20261218160000`, `20261218163000`, `20261218170000` et `20261218180000` ont leurs tables, colonnes, index et politiques présents ; les corps finaux de `finance_review_expense_request`, `finance_expense_approval_route`, `finance_submit_expense_request`, `finance_can_manage` et `finance_save_paid_expense` correspondent aux versions successives les plus récentes. Les définitions intermédiaires remplacées sont classées « supersédées », pas « à rejouer ».
+- `20261219090000_unified_contract_document_engine.sql` : les cinq tables contractuelles et de partage sont présentes, avec RLS et index attendus.
+- `20261219120000_public_client_intake_and_referrals.sql` : la table `public_client_intakes`, ses colonnes/index et sa politique de gestion autorisée sont présents.
+- `20261219133000_public_client_same_validation_pipeline.sql` : le corps Git n'est pas le corps final en production. L'historique contient la migration DB-only `20261219125823_public_client_referrer_ambiguity_safe_match_20261219`, qui ajoute le rapprochement non ambigu des référents, puis `20261219165202` qui durcit le `search_path`. Le script Git ancien est donc classé « remplacé par une version de production plus récente » ; il ne doit pas être rejoué.
+
+### Sécurité Supabase — revue ciblée
+- Les 150 fonctions SECURITY DEFINER exécutables par `authenticated` restent un avertissement. Le contrôle a identifié 120 fonctions dont le corps contient un contrôle d'identité ou de permission explicite. Les 30 autres n'ont pas toutes un marqueur direct : plusieurs délèguent à des helpers de profil ou à des RPC métier contrôlées ; leur revue individuelle complète reste ouverte.
+- Les trois RPC SECURITY DEFINER exécutables par `anon` correspondent aux parcours publics identifiés : annuaire des recruteurs, dépôt client public et échange d'invitation externe par jeton. Aucun retrait global n'est effectué.
+- Les avertissements de politiques RLS permissives multiples restent ouverts. Les premières collisions observées comprennent des politiques de périmètre métier combinées aux politiques globales du PDG ou aux politiques « propriétaire/lecteur » ; chaque combinaison doit être évaluée sur son expression effective avant modification.
+- La protection des mots de passe compromis est toujours désactivée. Le réglage doit être activé dans la configuration Auth Supabase ; aucune action de configuration Auth correspondante n'est disponible via les outils connectés de cette session.
+
+### État des phases
+Les phases 1 à 3 conservent leurs améliorations de code et leurs contrôles CI précédents, mais ne sont pas déclarées 100 % tant que les tests sur appareils réels, les parcours utilisateur complets et les permissions n'ont pas été vérifiés. La phase 4 progresse avec l'envoi OTP, mais le remplissage positionnel des PDF officiels plats, la validation juridique/visuelle de chaque modèle et le test E2E réel restent bloquants. Le déploiement Vercel reste suspendu au quota de déploiements ; aucun déploiement intermédiaire n'a été lancé.
+
+
+## Contrôles complémentaires des phases 1 à 3 — lot 2.4.0, 21 décembre 2026
+
+### Phase 1 — appels, réunions et notifications
+- Les composants d'appel individuel et de réunion utilisent maintenant trois serveurs STUN Google et un pool ICE de 10 candidats pour améliorer la découverte de chemins directs.
+- **Limite réseau :** aucun serveur TURN ni secret TURN n'est configuré dans Supabase Vault ; la table \`internal_meeting_provider_config\` ne contient pas de configuration. Les appels peuvent donc échouer derrière certains NAT ou pare-feux. Les tests audio/vidéo entre deux appareils restent obligatoires ; la configuration TURN reste à fournir avant de garantir la connectivité sur tous les réseaux.
+- État push vérifié en base : 29 abonnements enregistrés, dont 15 actifs, répartis sur 3 comptes. Les 14 abonnements inactifs ne sont pas réactivés artificiellement ; il faut une nouvelle autorisation sur les appareils concernés.
+- Le test de réception push en navigateur fermé/PWA fermée et l'essai réel de sonnerie/acceptation/refus restent ouverts.
+
+### Phase 2 — Mail, Drive et agenda
+- Trois boîtes Mail professionnelles sont reliées à des profils ; une liste de distribution est active avec quatre membres.
+- Le transfert de la boîte de direction est activé ; 62 événements de transfert sont journalisés, dont 7 marqués comme transférés. Sept messages programmés et deux réponses automatiques sont enregistrés comme envoyés.
+- Les tâches planifiées Mail, notifications et rappels Agenda sont actives dans pg_cron, à une fréquence de cinq minutes.
+- Drive possède le champ \`folder_path\`, le filtrage par dossier/type, l'aperçu privé par URL signée des PDF et images et une pagination interactive de 25 documents par page (chargement actuel plafonné à 500 documents).
+- Agenda propose les rappels et les vues de calendrier. Trois rappels existent en base : un en attente, un envoyé et un annulé.
+- Le test mobile complet de lecture/réponse Mail, l'aperçu sur appareils réels, la vérification des transferts sur boîtes réelles et les notifications Agenda restent à faire.
+
+### Phase 3 — organisation, RH, budgets et décision
+- La page Collaborateurs & suivi RH utilise maintenant une pagination serveur par lots de 25, avec comptage exact et filtres de périmètre appliqués dans la requête ; les onglets Congés, Objectifs, Évaluations et Journal d'audit ont chacun leurs contrôles Précédent/Suivant.
+- Le journal d'audit général dispose déjà d'une pagination par 50 ; le widget Activité récente affiche les cinq dernières actions et renvoie vers la traçabilité complète.
+- Les données de production consultées au moment du contrôle sont peu nombreuses : 1 tâche, 1 événement, 0 demande de congé, 0 objectif, 0 évaluation, 0 décision RH, 1 document Drive, 1 notification et 17 427 entrées du journal d'activité (toutes avec détail).
+- Les KPI de l'aperçu lisent au plus 500 tâches/événements ; les volumes actuels (1 et 1) ne sont pas tronqués. La comparaison des KPI avec des comptes réels de chaque profil de permission reste à effectuer.
+
+### Conditions restantes avant clôture à 100 %
+- Tests physiques multi-appareils des appels, des caméras/microphones et des notifications push.
+- Configuration d'un relais TURN fiable pour les réseaux qui ne permettent pas les connexions WebRTC directes.
+- Tests Mail/Drive/Agenda et RH avec plusieurs profils réels, y compris les refus d'accès attendus.
+- Audit responsive visuel de tous les formulaires et tableaux métier.
+- Réconciliation complète des migrations historiques et revue exhaustive des fonctions SECURITY DEFINER et des politiques RLS.
+- Pour la phase 4 : déploiement de la nouvelle Edge Function OTP, essai de réception réel et cartographie visuelle/juridique des sept PDF plats.
+- Publication Vercel impossible tant que le quota quotidien du compte n'est pas rétabli.

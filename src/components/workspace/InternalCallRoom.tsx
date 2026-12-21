@@ -44,7 +44,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     const makePeer = (remoteId: string) => {
       let pc = peers.current.get(remoteId);
       if (pc) return pc;
-      pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, { urls: "stun:stun2.l.google.com:19302" }], iceCandidatePoolSize: 10 });
       streamRef.current?.getTracks().forEach(track => pc!.addTrack(track, streamRef.current!));
       pc.onicecandidate = e => { if (e.candidate) send({ from: profileId, to: remoteId, kind: "ice", candidate: e.candidate.toJSON() }); };
       pc.ontrack = async e => {

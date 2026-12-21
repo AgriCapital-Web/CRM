@@ -1,3 +1,10 @@
+## 2.4.0 — 21 décembre 2026 · Partage documentaire sécurisé
+
+- Le partage contractuel envoie désormais le code OTP à usage unique par e-mail au destinataire autorisé ; le lien reste remis au créateur dans le CRM.
+- Le code OTP n'est plus renvoyé ni affiché dans l'interface d'administration. En cas d'échec du fournisseur e-mail, le lien et son destinataire sont supprimés pour éviter un partage inutilisable.
+- Les tableaux RH et la bibliothèque Drive disposent d'une pagination interactive ; les appels audio/vidéo partagent une configuration ICE STUN cohérente sur les deux parcours.
+- La version PWA, le manifeste et le cache du service worker sont alignés sur 2.4.0.
+
 ## 2.3.9 — 19 décembre 2026 · Référence applicative restaurée
 
 - Référence applicative alignée sur le cahier des charges : `2.3.9` dans le paquet npm, le verrou, le code de build et le manifeste PWA.

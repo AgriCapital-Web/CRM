@@ -184,7 +184,8 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     const pc = new RTCPeerConnection({ iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
-    ] });
+      { urls: "stun:stun2.l.google.com:19302" },
+    ], iceCandidatePoolSize: 10 });
     const audioTracks = localStreamRef.current?.getAudioTracks() || [];
     const videoTrack = screenStreamRef.current?.getVideoTracks()[0] || localStreamRef.current?.getVideoTracks()[0];
     const outgoing = new MediaStream([...audioTracks, ...(videoTrack ? [videoTrack] : [])]);

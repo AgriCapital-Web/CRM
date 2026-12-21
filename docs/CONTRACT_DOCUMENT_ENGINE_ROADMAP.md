@@ -139,3 +139,18 @@ Ces documents sont des PDF plats. Un remplissage automatique de champs n'est don
 - Le QR renvoie vers `/verification-contrat`, qui expose le statut, la référence et l'empreinte du fichier publié.
 - Cette annexe matérialise un visa interne et une preuve d'intégrité. Elle ne remplace pas les signatures des parties sur le contrat original et ne constitue pas une signature électronique qualifiée.
 - **Toujours à faire :** saisie structurée des champs juridiques et rendu automatique des modèles. Les sept PDF officiels sont des PDF plats sans champs AcroForm ; le PDF rempli et signé par les parties reste joint manuellement avant soumission. L'OTP est protégé et journalisé, mais son envoi automatique par e-mail/SMS n'est pas encore configuré.
+
+
+## Correctif du partage OTP et règle de version — lot 2.4.0, 21 décembre 2026
+
+La mention historique « Version de référence : 2.3.9 » plus haut décrit l'état initial de l'extension et ne constitue pas un verrou permanent. La règle de version active reste celle d'`AGENTS.md`. Le lot fonctionnel 2.4.0 applique le report correct 2.3.9 → 2.4.0.
+
+Le parcours de partage a été modifié dans le lot 2.4.0 :
+- le code OTP est envoyé à l'adresse e-mail du destinataire autorisé par Senndo, avec repli Resend si Senndo n'est pas configuré ;
+- le lien privé reste affiché au créateur dans le CRM, tandis que le code n'est plus renvoyé par l'API ni exposé dans l'interface ;
+- l'échec du fournisseur entraîne la suppression du partage et du destinataire afin de ne pas conserver un accès impossible à ouvrir ;
+- le contrôle OTP SQL atomique, l'expiration, la révocation, la limite de tentatives et la journalisation existants sont conservés.
+
+**Validation encore requise :** CI, déploiement de l'Edge Function `contract-workflow`, confirmation réelle de réception e-mail via Senndo/Resend et test d'ouverture avec un destinataire autorisé. Aucun envoi réel n'a été effectué pendant la préparation.
+
+**Limite PDF inchangée :** les sept modèles officiels sont des PDF plats. L'annexe de renseignements et la signature-image enregistrées ne remplacent pas le remplissage du corps de chaque modèle. Aucun placement de champs, signature de partie ou sceau dans le corps du contrat ne sera déclaré terminé sans cartographie de coordonnées, contrôle visuel page par page et validation juridique du modèle.
