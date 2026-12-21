@@ -6,7 +6,7 @@ import { SenndoClient } from "npm:@senndo/sdk@1.5.0";
 import { createContractDocumentPdf } from "./document-generator.ts";
 
 const cors = {
-  "Access-Control-Allow-Origin": Deno.env.get("APP_ALLOWED_ORIGIN") || "https://app.agricapital.ci",
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -44,7 +44,7 @@ const randomHex = (size: number) => {
 };
 const createApprovalCertificatePdf = async (
   sourceBytes: Uint8Array,
-  details: { reference: string; contractType: string; approvedAt: string; verificationCode: string; sourceSha256: string },
+  details: { reference: string; contractType: string; approvedAt: string; verificationCode: string; sourceSha256: string; appBaseUrl?: string },
   admin: any,
 ) => {
   const [signatureResult, sealResult] = await Promise.all([
@@ -70,7 +70,7 @@ const createApprovalCertificatePdf = async (
   page.drawText("Code de verification : " + details.verificationCode, { x: 48, y: 620, size: 11, font: bold, color: green });
 
   const qr = qrcode(0, "M");
-  qr.addData("https://app.agricapital.ci/verification-contrat?code=" + encodeURIComponent(details.verificationCode));
+  qr.addData(details.appBaseUrl ? details.appBaseUrl.replace(/\/$/, "") + "/verification-contrat?code=" + encodeURIComponent(details.verificationCode) : details.verificationCode);
   qr.make();
   const qrModules = qr.getModuleCount();
   const qrCell = 112 / qrModules;
@@ -453,6 +453,7 @@ serve(async (req) => {
         throw updateError || new Error("Le brouillon a changé pendant la génération.");
       }
       if (previousGeneratedPath && previousGeneratedPath !== generatedPath) await admin.storage.from("contracts").remove([previousGeneratedPath]);
+      if (previousSignaturePath && previousSignaturePath !== signaturePath) await admin.storage.from("contracts").remove([previousSignaturePath]);
       const { data: signedUrlData } = await admin.storage.from("contracts").createSignedUrl(generatedPath, 3600);
       return json({ success: true, record: updatedRecord, generated_document_path: generatedPath, signed_url: signedUrlData?.signedUrl || null, generated_pages: generatedPages });
     }
@@ -815,6 +816,7 @@ serve(async (req) => {
             approvedAt: new Date().toISOString(),
             verificationCode,
             sourceSha256,
+            appBaseUrl: Deno.env.get("APP_BASE_URL") || req.headers.get("origin") || "",
           }, admin);
           documentSha256 = await sha256Bytes(finalizedBytes);
           finalizedDocumentPath = actorId + "/" + id + "/validated-" + crypto.randomUUID() + ".pdf";
@@ -978,7 +980,7 @@ serve(async (req) => {
         return json({ error: "Envoi du code OTP impossible. Aucun lien de partage n'a été activé." }, 503);
       }
 
-      const origin = Deno.env.get("APP_ALLOWED_ORIGIN") || "https://app.agricapital.ci";
+      const origin = Deno.env.get("APP_BASE_URL") || req.headers.get("origin") || "";
       return json({
         success: true,
         share_id: share.id,

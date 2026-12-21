@@ -9,6 +9,7 @@ import CountryNationalitySelect from "@/components/common/CountryNationalitySele
 import { useSystemReferences } from "@/hooks/useSystemReferences";
 import { EtapeDocumentsContratsDynamiques } from "@/components/forms/acquisition/EtapeDocumentsContratsDynamiques";
 import SignaturePad from "@/components/common/SignaturePad";
+import SignaturePad from "@/components/common/SignaturePad";
 
 interface Props{formData:any;updateFormData:(data:any)=>void;}
 
@@ -44,6 +45,7 @@ export const EtapeClientDynamique=({formData,updateFormData}:Props)=>{
    <GeographieCascade className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2" showDistrict={false} districtId={formData.district_id} regionId={formData.region_id} departementId={formData.departement_id} sousPrefectureId={formData.sous_prefecture_id} villageId={formData.village_id} required onChange={(g)=>updateFormData({district_id:g.districtId||formData.district_id||"",region_id:g.regionId||"",departement_id:g.departementId||"",sous_prefecture_id:g.sousPrefectureId||"",village_id:g.villageId||""})}/>
   </CardContent></Card>
   
+  {String(formData.contract_signature_mode||"online")==="online" && <Card><CardHeader><CardTitle>Signature électronique du client</CardTitle></CardHeader><CardContent className="space-y-2"><p className="text-sm text-muted-foreground">Le signataire appose sa signature ici. Elle sera intégrée au contrat généré à l’étape de confirmation.</p><SignaturePad initialValue={formData.client_signature_data_url||null} onChange={(dataUrl)=>updateFormData({client_signature_data_url:dataUrl})}/></CardContent></Card>}
   {String(formData.contract_signature_mode||"online")==="online" && <Card><CardHeader><CardTitle>Signature électronique du client</CardTitle></CardHeader><CardContent className="space-y-2"><p className="text-sm text-muted-foreground">Le signataire appose sa signature ici. Elle sera intégrée au contrat généré à l’étape de confirmation.</p><SignaturePad initialValue={formData.client_signature_data_url||null} onChange={(dataUrl)=>updateFormData({client_signature_data_url:dataUrl})}/></CardContent></Card>}
  </div>;
 };

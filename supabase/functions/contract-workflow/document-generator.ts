@@ -49,8 +49,57 @@ const safeText = (input: unknown) => String(input ?? "")
   .replace(/\s+/g, " ")
   .trim();
 
+const normalizeFieldName = (input: string) => input.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+
+const fillTemplateFormFields = (pdf: PDFDocument, details: ContractDocumentDetails) => {
+  try {
+    const form = pdf.getForm();
+    const client = object(details.contractData.client_snapshot);
+    const parcel = object(details.contractData.parcel_snapshot);
+    const foncier = object(details.contractData.foncier_snapshot);
+    const values: Array<{ keys: string[]; value: unknown }> = [
+      { keys: ["referencecontrat", "referenceconvention", "reference"], value: details.reference },
+      { keys: ["nomcompletclient", "nomclient", "nomproprietaire", "nomsignataire"], value: details.subjectName },
+      { keys: ["denominationsociale", "raisonsociale"], value: client.denomination_sociale },
+      { keys: ["prenomsclient", "prenoms", "prenom"], value: client.prenoms },
+      { keys: ["nomclient", "nomproprietaire", "nom"], value: client.nom },
+      { keys: ["datenaissance"], value: client.date_naissance },
+      { keys: ["lieunaissance"], value: client.lieu_naissance },
+      { keys: ["typepiece", "naturepiece"], value: details.identityType },
+      { keys: ["numeropiece", "pieceidentite"], value: details.identityNumber },
+      { keys: ["telephoneclient", "telephone", "tel"], value: details.phone },
+      { keys: ["emailclient", "courriel", "email"], value: details.email },
+      { keys: ["domicile", "residence", "adresse"], value: client.domicile_residence },
+      { keys: ["village", "localite"], value: parcel.village || client.village },
+      { keys: ["region"], value: parcel.region_nom || client.region_nom },
+      { keys: ["departement"], value: parcel.departement_nom || client.departement_nom },
+      { keys: ["superficietotale", "surfacetotale", "superficie", "surface"], value: foncier.surface_totale_ha || parcel.surface_totale_ha },
+      { keys: ["surfaceproprietaire", "partproprietaire"], value: foncier.part_proprietaire_ha || parcel.surface_proprietaire_ha },
+      { keys: ["surfaceagricapital", "partagricapital"], value: foncier.part_agricapital_ha || parcel.surface_agricapital_ha },
+      { keys: ["cautiontotale", "caution"], value: foncier.caution_totale },
+      { keys: ["referencecadastrale", "idufci"], value: foncier.reference_cadastrale || client.reference_cadastrale },
+    ];
+    let filled = 0;
+    for (const field of form.getFields()) {
+      const fieldName = normalizeFieldName(field.getName());
+      const match = values.find(item => item.keys.some(key => fieldName === key || (key.length >= 8 && fieldName.includes(key))));
+      const fieldValue = match?.value;
+      if (fieldValue === undefined || fieldValue === null || fieldValue === "") continue;
+      const setter = (field as any).setText;
+      if (typeof setter === "function") {
+        setter.call(field, String(fieldValue));
+        filled += 1;
+      }
+    }
+    if (filled > 0) form.flatten();
+  } catch (error) {
+    console.warn("[contract-workflow] Aucun champ PDF remplissable compatible; les données structurées sont conservées dans l’annexe.", error);
+  }
+};
+
 export async function createContractDocumentPdf(templateBytes: Uint8Array, details: ContractDocumentDetails) {
   const pdf = await PDFDocument.load(templateBytes);
+  fillTemplateFormFields(pdf, details);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const data = object(details.contractData);
