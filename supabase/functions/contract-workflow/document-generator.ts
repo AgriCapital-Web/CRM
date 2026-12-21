@@ -54,6 +54,7 @@ export async function createContractDocumentPdf(templateBytes: Uint8Array, detai
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const data = object(details.contractData);
+  const foncier = object(data.foncier_snapshot);
   const client = object(data.client_snapshot);
   const acquisition = object(data.acquisition_snapshot);
   const acquisitionOfferSnapshot = object(acquisition.offre_snapshot);
@@ -291,6 +292,23 @@ export async function createContractDocumentPdf(templateBytes: Uint8Array, detai
     ["Date d’enregistrement de l’acquisition", acquisition.created_at ? new Date(String(acquisition.created_at)).toLocaleDateString("fr-FR") : ""],
   ];
   keyValues(extraRows);
+  if (Object.keys(foncier).length) {
+    keyValues([
+      ["Type de convention foncière", foncier.type_convention],
+      ["Date de signature", foncier.date_signature],
+      ["Superficie totale", number(foncier.surface_totale_ha, " ha")],
+      ["Superficie de campagne", number(foncier.surface_campagne_ha, " ha")],
+      ["Part du Propriétaire", number(foncier.part_proprietaire_ha, " ha") + (foncier.part_proprietaire_pct ? " (" + number(foncier.part_proprietaire_pct, "%") + ")" : "")],
+      ["Part AgriCapital", number(foncier.part_agricapital_ha, " ha") + (foncier.part_agricapital_pct ? " (" + number(foncier.part_agricapital_pct, "%") + ")" : "")],
+      ["Caution foncière par hectare", money(foncier.caution_par_ha)],
+      ["Caution foncière totale", money(foncier.caution_totale)],
+      ["Statut foncier", foncier.statut_foncier],
+      ["Référence cadastrale / IDUFCI", foncier.reference_cadastrale],
+      ["Limites Nord / Sud", [foncier.limites_nord, foncier.limites_sud].filter(Boolean).join(" / ")],
+      ["Limites Est / Ouest", [foncier.limites_est, foncier.limites_ouest].filter(Boolean).join(" / ")],
+      ["Servitudes et restrictions", foncier.servitudes],
+    ]);
+  }
   if (isPalmTerroir) {
     section("7. Modalités particulières PalmTerroir");
     paragraph("AgriCapital intervient en qualité de promoteur de l’offre PalmTerroir. Les intrants nécessaires à la plantation sont définis selon les besoins agronomiques constatés et font l’objet d’une facturation distincte, avec paiement progressif selon les besoins et les modalités de règlement arrêtées au moment de chaque besoin.", { size: 8.5 });

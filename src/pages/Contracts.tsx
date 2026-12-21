@@ -115,6 +115,7 @@ export default function Contracts() {
   const [identityNumber, setIdentityNumber] = useState("");
   const [legalPersonType, setLegalPersonType] = useState<"personne_physique" | "personne_morale">("personne_physique");
   const [clientId, setClientId] = useState("none");
+  const [ownerId, setOwnerId] = useState("none");
   const [autoRouteFromClient, setAutoRouteFromClient] = useState(true);
   const [preparationNote, setPreparationNote] = useState("");
   const [signatureDraft, setSignatureDraft] = useState<string | null>(null);
@@ -157,6 +158,18 @@ export default function Contracts() {
     let active = true;
     void (supabase as any).from("clients").select("id,nom_complet,id_unique").order("nom_complet").limit(500)
       .then(({ data, error }: any) => { if (active && !error) setClients(data || []); });
+    if (can("foncier.view") || can("foncier.manage_conventions")) {
+      Promise.all([
+        (supabase as any).from("proprietaires_terres").select("*, districts(nom), regions(nom), departements(nom), sous_prefectures(nom)").order("created_at",{ascending:false}).limit(500),
+        (supabase as any).from("conventions_foncieres").select("*").order("created_at",{ascending:false}).limit(1000),
+        (supabase as any).from("parcelles").select("*").order("created_at",{ascending:false}).limit(1000),
+      ]).then(([ownerResult,conventionResult,parcelResult]:any[])=>{
+        if(!active)return;
+        if(!ownerResult.error)setOwners(ownerResult.data||[]);
+        if(!conventionResult.error)setOwnerConventions(conventionResult.data||[]);
+        if(!parcelResult.error)setOwnerParcels(parcelResult.data||[]);
+      }).catch((error:any)=>console.warn("[Contrats] Chargement des dossiers fonciers indisponible",error));
+    }
     return () => { active = false; };
   }, [canManage]);
 
@@ -181,6 +194,7 @@ export default function Contracts() {
     setIdentityNumber("");
     setLegalPersonType("personne_physique");
     setClientId("none");
+    setOwnerId("none");
     setAutoRouteFromClient(true);
     setPreparationNote("");
     setSignatureDraft(null);
@@ -188,33 +202,89 @@ export default function Contracts() {
 
   const createDraft = async () => {
     const linkedClient = clientId !== "none";
+    const linkedOwner = contractType === "convention_mise_en_valeur" && ownerId !== "none";
+    const owner = linkedOwner ? owners.find(item => item.id === ownerId) : null;
+    const ownerConvention = owner ? ownerConventions.find(item => item.proprietaire_id === owner.id && item.type_convention === "plante_partage" && item.statut !== "annulee") : null;
+    const ownerParcel = owner ? (ownerParcels.find(item => item.id === ownerConvention?.parcelle_id) || ownerParcels.find(item => item.proprietaire_id === owner.id)) : null;
     const templateReady = availableTemplates.some(item => item.template_key === templateKey && item.version === templateVersion);
-    if (!user?.id || (!subjectName.trim() && !linkedClient) || (!autoRouteFromClient && !templateReady)) {
-      toast.error("Sélectionnez un client enregistré ou renseignez le signataire et le modèle officiel.");
+    if (!user?.id || (!subjectName.trim() && !linkedClient && !owner) || (!autoRouteFromClient && !templateReady)) {
+      toast.error("Sélectionnez un client ou un propriétaire enregistré, ou renseignez le signataire et le modèle officiel.");
+      return;
+    }
+    if (linkedOwner && !ownerConvention) {
+      toast.error("Aucune convention foncière n’est associée à ce propriétaire. Enregistrez d’abord la parcelle et la convention.");
       return;
     }
     setSaving(true);
     try {
+      const ownerName = owner ? (owner.type_proprietaire === "personne_morale" ? owner.denomination_sociale : owner.type_proprietaire === "famille_groupement" ? owner.nom_representant || owner.nom_complet : [owner.nom,owner.prenoms].filter(Boolean).join(" ").trim() || owner.nom_complet) : "";
+      const ownerSnapshot = owner ? {
+        ...owner,
+        type_personne: owner.type_proprietaire === "personne_morale" ? "personne_morale" : "personne_physique",
+        nom_complet: ownerName || owner.nom_complet,
+        domicile_residence: owner.lieu_residence || "",
+        region_nom: owner.regions?.nom || "",
+        departement_nom: owner.departements?.nom || "",
+        sous_prefecture_nom: owner.sous_prefectures?.nom || "",
+        metadata: { ...(owner.metadata || {}), informations_foncieres: {
+          ...(owner.metadata?.informations_foncieres || {}),
+          localite: owner.localite || owner.village || "",
+          reference_cadastrale: owner.reference_cadastrale || "",
+          statut_foncier: owner.statut_foncier || "",
+          type_convention: ownerConvention?.type_convention || "",
+          date_signature: ownerConvention?.date_signature || owner.date_signature_convention || "",
+          part_proprietaire_ha: ownerConvention?.part_proprietaire_ha ?? owner.part_proprietaire_ha,
+          part_agricapital_ha: ownerConvention?.part_agricapital_ha ?? owner.part_agricapital_ha,
+          caution_totale: ownerConvention?.caution_totale ?? owner.caution_totale,
+          limites_nord: owner.limites_nord || "", limites_sud: owner.limites_sud || "",
+          limites_est: owner.limites_est || "", limites_ouest: owner.limites_ouest || "",
+          servitudes: owner.servitudes || "",
+        }},
+      } : null;
+      const parcelSnapshot = owner ? {
+        ...(ownerParcel || {}),
+        surface_totale_ha: ownerConvention?.surface_totale_ha ?? owner.surface_totale_declaree_ha,
+        surface_proprietaire_ha: ownerConvention?.part_proprietaire_ha ?? owner.part_proprietaire_ha,
+        surface_agricapital_ha: ownerConvention?.part_agricapital_ha ?? owner.part_agricapital_ha,
+        village: ownerParcel?.village || owner.village || owner.localite || "",
+        region_nom: owner.regions?.nom || "", departement_nom: owner.departements?.nom || "",
+        sous_prefecture_nom: owner.sous_prefectures?.nom || "",
+        reference_convention: ownerConvention?.reference || owner.reference_cadastrale || "",
+      } : null;
+      const foncierSnapshot = owner ? {
+        proprietaire_id: owner.id, convention_id: ownerConvention?.id, parcelle_id: ownerParcel?.id || null,
+        type_convention: ownerConvention?.type_convention || "plante_partage",
+        date_signature: ownerConvention?.date_signature || owner.date_signature_convention || "",
+        surface_totale_ha: ownerConvention?.surface_totale_ha ?? owner.surface_totale_declaree_ha,
+        surface_campagne_ha: ownerConvention?.surface_campagne_ha ?? owner.surface_campagne_ha,
+        part_proprietaire_pct: ownerConvention?.part_proprietaire_pct ?? owner.part_proprietaire_pct,
+        part_agricapital_pct: ownerConvention?.part_agricapital_pct ?? owner.part_agricapital_pct,
+        part_proprietaire_ha: ownerConvention?.part_proprietaire_ha ?? owner.part_proprietaire_ha,
+        part_agricapital_ha: ownerConvention?.part_agricapital_ha ?? owner.part_agricapital_ha,
+        caution_par_ha: ownerConvention?.caution_par_ha ?? owner.caution_par_ha,
+        caution_totale: ownerConvention?.caution_totale ?? owner.caution_totale,
+        statut_foncier: owner.statut_foncier || "", reference_cadastrale: owner.reference_cadastrale || "",
+        limites_nord: owner.limites_nord || "", limites_sud: owner.limites_sud || "",
+        limites_est: owner.limites_est || "", limites_ouest: owner.limites_ouest || "", servitudes: owner.servitudes || "",
+      } : null;
       const { data, error } = await supabase.functions.invoke("contract-workflow", {
         body: {
-          action: "create",
-          contract_type: contractType,
-          intake_mode: intakeMode,
+          action: "create", contract_type: contractType, intake_mode: intakeMode,
           client_id: linkedClient ? clientId : null,
           auto_route_from_client: linkedClient && autoRouteFromClient,
-          subject_name: subjectName.trim() || null,
-          subject_email: subjectEmail.trim() || null,
-          subject_phone: subjectPhone.trim() || null,
-          identity_type: linkedClient ? null : identityType || null,
-          identity_number: linkedClient ? null : identityNumber.trim() || null,
-          identity_data: { declared_by_signer: true },
-          template_key: templateKey,
-          template_version: templateVersion.trim() || "1",
+          subject_name: ownerName || subjectName.trim() || null,
+          subject_email: owner?.email || subjectEmail.trim() || null,
+          subject_phone: owner?.telephone || subjectPhone.trim() || null,
+          identity_type: owner?.type_piece || (linkedClient ? null : identityType || null),
+          identity_number: owner?.numero_piece || (linkedClient ? null : identityNumber.trim() || null),
+          identity_data: owner ? { owner_id: owner.id, owner_type: owner.type_proprietaire, owner_name: ownerName } : { declared_by_signer: true },
+          template_key: templateKey, template_version: templateVersion.trim() || "1",
           contract_data: {
-            preparation_note: preparationNote.trim(),
-            prepared_from_crm: true,
+            preparation_note: preparationNote.trim(), prepared_from_crm: true,
+            ...(owner ? { client_snapshot: ownerSnapshot, parcel_snapshot: parcelSnapshot, foncier_snapshot: foncierSnapshot, proprietaire_id: owner.id, convention_id: ownerConvention?.id } : {}),
             ...(contractType === "palm_invest" || contractType === "terra_palm" ? { personne_type: legalPersonType } : {}),
-            ...(contractType === "palm_terroir" ? { offre: "PalmTerroir" } : contractType === "palm_invest" ? { offre: "PalmInvest" } : contractType === "terra_palm" ? { offre: "TerraPalm" } : {}),
+            ...(contractType === "palm_terroir" ? { offre: "PalmTerroir" } : contractType === "palm_invest" ? { offre: "PalmInvest" } : contractType === "terra_palm" ? { offre: "TerraPalm" } : contractType === "convention_mise_en_valeur" ? { offre: "Convention de mise en valeur agricole" } : {}),
+            ...(owner ? { acquisition_snapshot: { offre_nom: "Convention de mise en valeur agricole", offre_code: "convention_mise_en_valeur", famille_offre: "convention_fonciere", superficie_ha: ownerConvention?.surface_totale_ha ?? owner.surface_totale_declaree_ha } } : {}),
           },
         },
       });
@@ -222,75 +292,28 @@ export default function Contracts() {
       if (data?.error) throw new Error(data.error);
       let generatedDocumentPath: string | null = null;
       if (intakeMode === "online") {
-        try {
-          const generated = await supabase.functions.invoke("contract-workflow", { body: { action: "generate_pdf", id: data.record.id } });
-          if (generated.error) throw generated.error;
-          if (generated.data?.error) throw new Error(generated.data.error);
-          generatedDocumentPath = generated.data?.generated_document_path || null;
-        } catch (generationError: any) {
-          toast.error("Dossier créé, mais génération du contrat à relancer : " + (generationError?.message || "erreur inconnue"));
-        }
+        const generated = await supabase.functions.invoke("contract-workflow", { body: { action: "generate_pdf", id: data.record.id } });
+        if (generated.error) throw generated.error;
+        if (generated.data?.error) throw new Error(generated.data.error);
+        generatedDocumentPath = generated.data?.generated_document_path || null;
       }
-      setCreateOpen(false);
-      resetForm();
-      await load();
+      setCreateOpen(false); resetForm(); await load();
       const created = {
-        ...data.record,
-        contract_type: data.record.contract_type || contractType,
-        intake_mode: intakeMode,
-        status: "draft",
-        owner_auth_user_id: user.id,
-        client_id: linkedClient ? clientId : null,
-        subject_name: data.record.subject_name || subjectName.trim(),
-        subject_email: data.record.subject_email || subjectEmail.trim() || null,
-        subject_phone: data.record.subject_phone || subjectPhone.trim() || null,
-        identity_type: data.record.identity_type || identityType,
-        identity_number: data.record.identity_number || identityNumber.trim() || null,
-        generated_document_path: generatedDocumentPath,
-        validated_document_path: null,
-        submitted_at: null,
-        approved_at: null,
-        created_at: data.record.created_at,
+        ...data.record, contract_type: data.record.contract_type || contractType, intake_mode: intakeMode,
+        status: "draft", owner_auth_user_id: user.id, client_id: linkedClient ? clientId : null,
+        subject_name: data.record.subject_name || ownerName || subjectName.trim(),
+        subject_email: data.record.subject_email || owner?.email || subjectEmail.trim() || null,
+        subject_phone: data.record.subject_phone || owner?.telephone || subjectPhone.trim() || null,
+        identity_type: data.record.identity_type || owner?.type_piece || identityType,
+        identity_number: data.record.identity_number || owner?.numero_piece || identityNumber.trim() || null,
+        generated_document_path: generatedDocumentPath, validated_document_path: null,
+        submitted_at: null, approved_at: null, created_at: data.record.created_at,
       } as ContractRecord;
-      setSelected(created);
-      setDetailOpen(true);
-      if (generatedDocumentPath) toast.success("Contrat complet généré automatiquement à partir du modèle officiel et des données enregistrées.");
+      setSelected(created); setDetailOpen(true);
+      if (generatedDocumentPath) toast.success("Contrat complet généré avec les informations du propriétaire, de la parcelle et de la convention.");
       else toast.success("Brouillon contractuel créé.");
     } catch (error: any) {
       toast.error("Création impossible : " + (error?.message || "erreur inconnue"));
-    } finally { setSaving(false); }
-  };
-
-  const openTemplate = async (template: TemplateRecord) => {
-    try {
-      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "template_url", template_id: template.id } });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      if (!data?.url) throw new Error("Lien temporaire indisponible.");
-      window.open(data.url, "_blank", "noopener,noreferrer");
-    } catch (error: any) { toast.error("Ouverture du modèle impossible : " + (error?.message || "accès refusé")); }
-  };
-
-  const uploadTemplate = async (file: File) => {
-    if (!user?.id || !canManage) return;
-    if (file.type !== "application/pdf") { toast.error("Le modèle doit être un fichier PDF."); return; }
-    if (file.size > 50 * 1024 * 1024) { toast.error("Fichier trop volumineux (50 Mo maximum)."); return; }
-    setSaving(true);
-    try {
-      const path = user.id + "/templates/" + newTemplateKey + "/" + newTemplateVersion + "-" + crypto.randomUUID() + "-" + safeFileName(file.name);
-      const { error: uploadError } = await supabase.storage.from("contracts").upload(path, file, { contentType: "application/pdf", upsert: false });
-      if (uploadError) throw uploadError;
-      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: {
-        action: "register_template", template_key: newTemplateKey, version: newTemplateVersion,
-        label: newTemplateLabel.trim(), storage_path: path, source_file_name: file.name,
-      }});
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      setTemplateUploadOpen(false);
-      await load();
-      toast.success("Modèle PDF enregistré et versionné.");
-    } catch (error: any) {
-      toast.error("Enregistrement du modèle impossible : " + (error?.message || "erreur inconnue"));
     } finally { setSaving(false); }
   };
 
@@ -501,12 +524,13 @@ export default function Contracts() {
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader><DialogTitle>Nouveau dossier contractuel</DialogTitle></DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label>Type de dossier</Label><Select value={contractType} onValueChange={value => { setAutoRouteFromClient(false); setContractType(value); const nextKeys = value === "palm_invest" || value === "terra_palm" ? [legalPersonType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"] : value === "palm_terroir" ? ["palmterroir"] : value === "prestataire_commercial" ? ["prestation_commerciale"] : ["prestataire_technicien", "prestataire_mobilisation_fonciere"].includes(value) ? [] : value === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"]; const nextTemplate = templates.find(item => item.template_key === nextKeys[0]) || templates.find(item => nextKeys.includes(item.template_key)); setTemplateKey(nextTemplate?.template_key || ""); setTemplateVersion(nextTemplate?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{CONTRACT_TYPES.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1 sm:col-span-2"><Label>Mode de collecte et de signature</Label><Select value={intakeMode} onValueChange={value => setIntakeMode(value as "online" | "paper_scan")}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="online">Enregistrement et signature en ligne</SelectItem><SelectItem value="paper_scan">Enregistrement manuel — contrat signé physiquement puis téléversé</SelectItem></SelectContent></Select></div>
+            <div className="space-y-1"><Label>Type de dossier</Label><Select value={contractType} onValueChange={value => { setAutoRouteFromClient(false); setOwnerId("none"); setClientId("none"); setContractType(value); const nextKeys = value === "palm_invest" || value === "terra_palm" ? [legalPersonType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"] : value === "palm_terroir" ? ["palmterroir"] : value === "prestataire_commercial" ? ["prestation_commerciale"] : ["prestataire_technicien", "prestataire_mobilisation_fonciere"].includes(value) ? [] : value === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"]; const nextTemplate = templates.find(item => item.template_key === nextKeys[0]) || templates.find(item => nextKeys.includes(item.template_key)); setTemplateKey(nextTemplate?.template_key || ""); setTemplateVersion(nextTemplate?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{CONTRACT_TYPES.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
             {(contractType === "palm_invest" || contractType === "terra_palm") && <div className="space-y-1"><Label>Qualité juridique du client</Label><Select value={legalPersonType} onValueChange={value => { const next = value as "personne_physique" | "personne_morale"; setLegalPersonType(next); const key = next === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"; const match = templates.find(item => item.template_key === key); setTemplateKey(match?.template_key || ""); setTemplateVersion(match?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="personne_physique">Personne physique</SelectItem><SelectItem value="personne_morale">Personne morale</SelectItem></SelectContent></Select></div>}
-            <div className="space-y-1"><Label>Mode de collecte</Label><Select value={intakeMode} onValueChange={value => setIntakeMode(value as "online" | "paper_scan")}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="online">Signature en ligne / dossier numérique</SelectItem><SelectItem value="paper_scan">Contrat papier numérisé</SelectItem></SelectContent></Select></div>
+
             <div className="space-y-1 sm:col-span-2"><Label>Modèle de référence</Label><Select value={templateKey + "::" + templateVersion} onValueChange={value => { const [key, version] = value.split("::"); setTemplateKey(key); setTemplateVersion(version); }}><SelectTrigger><SelectValue placeholder={availableTemplates.length ? "Choisir un modèle actif" : "Aucun modèle actif pour ce type"}/></SelectTrigger><SelectContent>{availableTemplates.map(item => <SelectItem key={item.id} value={item.template_key + "::" + item.version}>{item.label} · v{item.version}</SelectItem>)}</SelectContent></Select>{!availableTemplates.length && <p className="text-xs text-destructive">Ajoutez d'abord le PDF officiel de ce type de contrat.</p>}</div>
             <div className="space-y-1"><Label>Version du modèle</Label><Input value={templateVersion} onChange={event => setTemplateVersion(event.target.value)} placeholder="1"/></div>
-            <div className="space-y-1"><Label>Client lié (facultatif)</Label><Select value={clientId} onValueChange={value => { setClientId(value); setAutoRouteFromClient(value !== "none"); }}><SelectTrigger><SelectValue placeholder="Dossier autonome"/></SelectTrigger><SelectContent><SelectItem value="none">Dossier autonome</SelectItem>{clients.map(client => <SelectItem key={client.id} value={client.id}>{client.nom_complet || "Client"} {client.id_unique ? "· " + client.id_unique : ""}</SelectItem>)}</SelectContent></Select></div>
+            {contractType === "convention_mise_en_valeur" ? <div className="space-y-1 sm:col-span-2"><Label>Propriétaire foncier lié (facultatif)</Label><Select value={ownerId} onValueChange={value => { setOwnerId(value); setClientId("none"); setAutoRouteFromClient(false); const owner=owners.find(item=>item.id===value); if(owner){const name=owner.type_proprietaire==="personne_morale"?owner.denomination_sociale:owner.type_proprietaire==="famille_groupement"?(owner.nom_representant||owner.nom_complet):([owner.nom,owner.prenoms].filter(Boolean).join(" ").trim()||owner.nom_complet);setSubjectName(name||"");setSubjectEmail(owner.email||"");setSubjectPhone(owner.telephone||"");setIdentityType(owner.type_piece||"cni");setIdentityNumber(owner.numero_piece||"");} }}><SelectTrigger><SelectValue placeholder="Choisir un propriétaire foncier"/></SelectTrigger><SelectContent><SelectItem value="none">Dossier autonome</SelectItem>{owners.filter(owner=>ownerConventions.some(item=>item.proprietaire_id===owner.id&&item.type_convention==="plante_partage"&&item.statut!=="annulee")).map(owner=><SelectItem key={owner.id} value={owner.id}>{owner.nom_complet||owner.denomination_sociale||owner.nom||"Propriétaire"} {owner.id_unique?"· "+owner.id_unique:""}</SelectItem>)}</SelectContent></Select></div> : <div className="space-y-1"><Label>Client lié (facultatif)</Label><Select value={clientId} onValueChange={value => { setClientId(value); setAutoRouteFromClient(value !== "none"); }}><SelectTrigger><SelectValue placeholder="Dossier autonome"/></SelectTrigger><SelectContent><SelectItem value="none">Dossier autonome</SelectItem>{clients.map(client => <SelectItem key={client.id} value={client.id}>{client.nom_complet || "Client"} {client.id_unique ? "· " + client.id_unique : ""}</SelectItem>)}</SelectContent></Select></div}>
             <div className="space-y-1 sm:col-span-2"><Label>Nom complet du signataire</Label><Input value={subjectName} onChange={event => setSubjectName(event.target.value)} required/></div>
             <div className="space-y-1"><Label>E-mail</Label><Input type="email" value={subjectEmail} onChange={event => setSubjectEmail(event.target.value)}/></div>
             <div className="space-y-1"><Label>Téléphone</Label><Input value={subjectPhone} onChange={event => setSubjectPhone(event.target.value)}/></div>
@@ -514,7 +538,7 @@ export default function Contracts() {
             <div className="space-y-1"><Label>Numéro de pièce</Label><Input value={identityNumber} onChange={event => setIdentityNumber(event.target.value)}/></div>
             <div className="space-y-1 sm:col-span-2"><Label>Note de préparation interne</Label><Textarea rows={2} value={preparationNote} onChange={event => setPreparationNote(event.target.value)}/></div>
           </div>
-          <div className="flex justify-end"><Button disabled={saving || (!subjectName.trim() && clientId === "none") || (!autoRouteFromClient && !availableTemplates.some(item => item.template_key === templateKey && item.version === templateVersion))} onClick={() => void createDraft()}>{saving ? "Création…" : "Créer et générer le contrat"}</Button></div>
+          <div className="flex justify-end"><Button disabled={saving || (!subjectName.trim() && clientId === "none" && ownerId === "none") || (!autoRouteFromClient && !availableTemplates.some(item => item.template_key === templateKey && item.version === templateVersion))} onClick={() => void createDraft()}>{saving ? "Création…" : "Créer et générer le contrat"}</Button></div>
         </DialogContent>
       </Dialog>
 
