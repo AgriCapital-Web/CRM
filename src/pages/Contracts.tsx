@@ -53,7 +53,9 @@ const CONTRACT_TYPES = [
   { value: "palm_invest", label: "Acquisition PalmInvest" },
   { value: "terra_palm", label: "Acquisition TerraPalm" },
   { value: "palm_terroir", label: "PalmTerroir" },
-  { value: "prestataire_commercial", label: "Prestation commerciale" },
+  { value: "prestataire_commercial", label: "Prestation — Commercial" },
+  { value: "prestataire_technicien", label: "Prestation — Technicien" },
+  { value: "prestataire_mobilisation_fonciere", label: "Prestation — Mobilisateur foncier" },
   { value: "autre", label: "Attestation / procuration" },
 ];
 const TEMPLATE_OPTIONS = [
@@ -107,6 +109,7 @@ export default function Contracts() {
   const [subjectPhone, setSubjectPhone] = useState("");
   const [identityType, setIdentityType] = useState("cni");
   const [identityNumber, setIdentityNumber] = useState("");
+  const [legalPersonType, setLegalPersonType] = useState<"personne_physique" | "personne_morale">("personne_physique");
   const [clientId, setClientId] = useState("none");
   const [preparationNote, setPreparationNote] = useState("");
 
@@ -146,7 +149,7 @@ export default function Contracts() {
     return () => { active = false; };
   }, [canManage]);
 
-  const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? ["acquisition_personne_physique", "acquisition_personne_morale"] : contractType === "palm_terroir" ? ["palmterroir"] : contractType.startsWith("prestataire_") ? ["prestation_commerciale"] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
+  const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? [legalPersonType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"] : contractType === "palm_terroir" ? ["palmterroir"] : contractType.startsWith("prestataire_") ? ["prestation_commerciale"] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
   const availableTemplates = templates.filter(template => allowedTemplateKeys.includes(template.template_key));
   const filtered = useMemo(() => records.filter(record =>
     (statusFilter === "all" || record.status === statusFilter) &&
@@ -165,6 +168,7 @@ export default function Contracts() {
     setSubjectPhone("");
     setIdentityType("cni");
     setIdentityNumber("");
+    setLegalPersonType("personne_physique");
     setClientId("none");
     setPreparationNote("");
   };
@@ -187,7 +191,7 @@ export default function Contracts() {
           identity_data: { declared_by_signer: true },
           template_key: templateKey,
           template_version: templateVersion.trim() || "1",
-          contract_data: { preparation_note: preparationNote.trim(), prepared_from_crm: true },
+          contract_data: { preparation_note: preparationNote.trim(), prepared_from_crm: true, ...(contractType === "palm_invest" || contractType === "terra_palm" ? { personne_type: legalPersonType } : {}), ...(contractType === "palm_terroir" ? { offre: "PalmTerroir" } : contractType === "palm_invest" ? { offre: "PalmInvest" } : contractType === "terra_palm" ? { offre: "TerraPalm" } : {}) },
         },
       });
       if (error) throw error;
@@ -427,7 +431,8 @@ export default function Contracts() {
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader><DialogTitle>Nouveau dossier contractuel</DialogTitle></DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label>Type de dossier</Label><Select value={contractType} onValueChange={value => { setContractType(value); const nextKeys = value === "palm_invest" || value === "terra_palm" ? ["acquisition_personne_physique", "acquisition_personne_morale"] : value === "palm_terroir" ? ["palmterroir"] : value === "prestataire_commercial" ? ["prestation_commerciale"] : value === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"]; const nextTemplate = templates.find(item => item.template_key === nextKeys[0]) || templates.find(item => nextKeys.includes(item.template_key)); setTemplateKey(nextTemplate?.template_key || ""); setTemplateVersion(nextTemplate?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{CONTRACT_TYPES.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label>Type de dossier</Label><Select value={contractType} onValueChange={value => { setContractType(value); const nextKeys = value === "palm_invest" || value === "terra_palm" ? [legalPersonType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"] : value === "palm_terroir" ? ["palmterroir"] : value.startsWith("prestataire_") ? ["prestation_commerciale"] : value === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"]; const nextTemplate = templates.find(item => item.template_key === nextKeys[0]) || templates.find(item => nextKeys.includes(item.template_key)); setTemplateKey(nextTemplate?.template_key || ""); setTemplateVersion(nextTemplate?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{CONTRACT_TYPES.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+            {(contractType === "palm_invest" || contractType === "terra_palm") && <div className="space-y-1"><Label>Qualité juridique du client</Label><Select value={legalPersonType} onValueChange={value => { const next = value as "personne_physique" | "personne_morale"; setLegalPersonType(next); const key = next === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"; const match = templates.find(item => item.template_key === key); setTemplateKey(match?.template_key || ""); setTemplateVersion(match?.version || ""); }}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="personne_physique">Personne physique</SelectItem><SelectItem value="personne_morale">Personne morale</SelectItem></SelectContent></Select></div>}
             <div className="space-y-1"><Label>Mode de collecte</Label><Select value={intakeMode} onValueChange={value => setIntakeMode(value as "online" | "paper_scan")}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="online">Signature en ligne / dossier numérique</SelectItem><SelectItem value="paper_scan">Contrat papier numérisé</SelectItem></SelectContent></Select></div>
             <div className="space-y-1 sm:col-span-2"><Label>Modèle de référence</Label><Select value={templateKey + "::" + templateVersion} onValueChange={value => { const [key, version] = value.split("::"); setTemplateKey(key); setTemplateVersion(version); }}><SelectTrigger><SelectValue placeholder={availableTemplates.length ? "Choisir un modèle actif" : "Aucun modèle actif pour ce type"}/></SelectTrigger><SelectContent>{availableTemplates.map(item => <SelectItem key={item.id} value={item.template_key + "::" + item.version}>{item.label} · v{item.version}</SelectItem>)}</SelectContent></Select>{!availableTemplates.length && <p className="text-xs text-destructive">Ajoutez d'abord le PDF officiel de ce type de contrat.</p>}</div>
             <div className="space-y-1"><Label>Version du modèle</Label><Input value={templateVersion} onChange={event => setTemplateVersion(event.target.value)} placeholder="1"/></div>
