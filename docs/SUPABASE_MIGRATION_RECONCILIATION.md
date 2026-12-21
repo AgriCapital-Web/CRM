@@ -206,3 +206,15 @@ Les anciens fichiers `20261221150000_...` et `20261221170000_...` ont été reti
 | Historique Supabase total | 1 292 |
 
 Ce rapprochement corrige deux écarts d'identifiants ; il ne constitue pas une réconciliation sémantique complète des 472 versions Git-only et des 1 040 versions Supabase-only. Les doublons SQL doivent également être examinés avant toute opération de nettoyage. Aucune migration historique n'a été rejouée et aucune ligne de l'historique Supabase n'a été modifiée manuellement.
+
+
+### Vérification sémantique ciblée de quatre migrations Git-only — 21 décembre 2026
+
+Les identifiants `20261209000200` à `20261209000500` ne figurent pas dans `schema_migrations`. Leur effet a toutefois été comparé aux objets PostgreSQL actuels, sans exécuter les scripts :
+
+- `20261209000200_finance_atomic_deletes.sql` : les corps des quatre fonctions `finance_delete_associate_movement`, `finance_delete_expense`, `finance_delete_planned_expense` et `finance_delete_manual_transaction` correspondent exactement à `pg_proc.prosrc` en production.
+- `20261209000300_client_refund_atomic.sql` : le corps de `create_client_refund_request` correspond exactement à `pg_proc.prosrc` en production.
+- `20261209000400_foreign_key_indexes.sql` : les 21 index de clés étrangères déclarés dans ce script sont présents en production avec les colonnes attendues.
+- `20261209000500_restore_audit_dedup.sql` : les définitions de `audit_row_change()` et `activity_journal_restore(uuid)` contiennent toutes deux le contrôle `app.audit_suppress` attendu.
+
+Ces quatre scripts sont donc classés « effets vérifiés présents, identifiant historique non rapproché », et non « SQL à rejouer ». Les identifiants n'ont pas été ajoutés artificiellement à `schema_migrations`. La recherche de la migration historique exacte qui a introduit ces objets reste ouverte.
