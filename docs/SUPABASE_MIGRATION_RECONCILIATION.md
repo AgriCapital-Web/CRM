@@ -181,3 +181,28 @@ Migrations appliquées et récupérées dans Git :
 - `20261221124731_harden_contract_artifact_metadata_validation.sql`
 
 La migration de certificat est appliquée sur le projet de production ; les fonctions SQL privées et wrappers publics de finalisation restent exécutables par `service_role` uniquement. Les écarts historiques Git-only/DB-only restent à classifier sémantiquement ; ils ne sont pas un motif de rejeu en bloc.
+
+
+## Réconciliation ciblée des identifiants — 21 décembre 2026
+
+Les deux migrations de demandes de compte dont le SQL avait déjà été appliqué en production portaient des préfixes Git différents de ceux inscrits dans l'historique Supabase. Après vérification du contenu des scripts et des versions présentes dans l'historique, les fichiers ont été renommés dans `main` sans exécuter à nouveau leur SQL :
+
+- `20261221161329_account_request_conditional_contract_routing.sql`
+- `20261221161650_sync_account_request_contract_workflow_status.sql`
+
+Les anciens fichiers `20261221150000_...` et `20261221170000_...` ont été retirés afin d'éviter deux entrées Git pour les mêmes migrations déjà appliquées.
+
+### Instantané après correction des deux identifiants
+
+| Indicateur | Valeur |
+|---|---:|
+| Fichiers SQL actifs dans Git | 752 |
+| Préfixes Git uniques | 724 |
+| Groupes de préfixes dupliqués | 23 |
+| Occurrences SQL supplémentaires dues aux doublons | 28 |
+| Versions communes Git / Supabase | 252 |
+| Versions présentes uniquement dans Git | 472 |
+| Versions présentes uniquement dans Supabase | 1 040 |
+| Historique Supabase total | 1 292 |
+
+Ce rapprochement corrige deux écarts d'identifiants ; il ne constitue pas une réconciliation sémantique complète des 472 versions Git-only et des 1 040 versions Supabase-only. Les doublons SQL doivent également être examinés avant toute opération de nettoyage. Aucune migration historique n'a été rejouée et aucune ligne de l'historique Supabase n'a été modifiée manuellement.
