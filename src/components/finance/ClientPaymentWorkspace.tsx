@@ -379,7 +379,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
           contract_remaining_at_creation: remaining,
         },
       };
-      const pendingQuery = (supabase as any).from("paiements").select("id,statut,reference")
+      const pendingQuery = (supabase as any).from("paiements").select("id,statut,reference,montant,montant_paye")
         .eq("client_id", activeClient.id).eq("type_paiement", paymentType === "PI" ? "PI" : "MENSUALITE").eq("statut", "en_attente");
       const scopedPending = activeContract.acquisitionId
         ? pendingQuery.eq("acquisition_id", activeContract.acquisitionId)
