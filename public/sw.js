@@ -1,4 +1,4 @@
-const CACHE_NAME = "agricapital-crm-v78";
+const CACHE_NAME = "agricapital-crm-v79";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
@@ -9,11 +9,35 @@ const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all(SHELL_URLS.map(async (url) => {
+
+    // Le shell HTML est OBLIGATOIRE. Un nouveau worker ne doit jamais s'activer
+    // après une installation réseau partielle et supprimer le dernier cache valide.
+    // On tente d'abord index.html, puis la racine (fallback SPA Vercel).
+    let shellResponse = null;
+    for (const shellUrl of ["/index.html", "/"]) {
+      try {
+        const candidate = await fetch(shellUrl, { cache: "no-store", redirect: "follow" });
+        const contentType = candidate.headers.get("content-type") || "";
+        if (candidate.ok && /text\\/html/i.test(contentType)) {
+          shellResponse = candidate;
+          break;
+        }
+      } catch { /* Essayer l'autre URL du shell. */ }
+    }
+    if (!shellResponse) {
+      await caches.delete(CACHE_NAME);
+      throw new Error("Installation annulée : shell AgriCapital indisponible, ancien cache conservé.");
+    }
+    await cache.put("/index.html", shellResponse.clone());
+    await cache.put("/", shellResponse.clone());
+
+    // Les ressources secondaires sont facultatives : elles ne doivent pas empêcher
+    // l'application de démarrer ni invalider le shell précédemment installé.
+    await Promise.all(SHELL_URLS.filter((url) => url !== "/" && url !== "/index.html").map(async (url) => {
       try {
         const response = await fetch(url, { cache: "reload" });
         if (response.ok) await cache.put(url, response);
-      } catch { /* An individual optional shell asset must not abort installation. */ }
+      } catch { /* Réessai au prochain démarrage en ligne. */ }
     }));
 
     // Cache the exact JS/CSS bundles referenced by the current HTML so the
@@ -79,11 +103,16 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const current = await caches.open(CACHE_NAME);
+    const shell = await current.match("/index.html") || await current.match("/");
+    // Défense supplémentaire : ne jamais purger les anciens caches sans shell valide.
+    if (shell) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)));
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("push", (event) => {
@@ -356,20 +385,31 @@ self.addEventListener("fetch", (event) => {
   if (isNavigation) {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
-        if (response.ok) {
+        const response = await fetch(request, { cache: "no-store" });
+        const contentType = response.headers.get("content-type") || "";
+        // Un 5xx/404 ou une page d'erreur HTML ne remplace jamais le dernier shell.
+        if (response.ok && /text\\/html/i.test(contentType)) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put("/index.html", response.clone());
           await cache.put("/", response.clone());
+          return response;
         }
-        return response;
-      } catch {
-        const cached = await caches.match("/index.html") || await caches.match("/");
-        return cached || new Response("AgriCapital est temporairement indisponible hors connexion. Réessayez lorsque le réseau sera disponible.", {
-          status: 503,
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        });
+        if (response.status < 500 && response.status !== 404) return response;
+      } catch { /* Le shell local prend le relais en cas de panne réseau. */ }
+
+      const cacheNames = (await caches.keys()).filter((key) => key.startsWith(CACHE_PREFIX));
+      const ordered = [CACHE_NAME, ...cacheNames.filter((key) => key !== CACHE_NAME).reverse()];
+      for (const name of ordered) {
+        const cache = await caches.open(name);
+        const cached = await cache.match("/index.html") || await cache.match("/");
+        if (cached) return cached;
       }
+
+      // Dernier recours explicite, plutôt qu'une réponse texte qui ressemble à une panne serveur.
+      return new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AgriCapital 360</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#183b2b"><h1>Connexion momentanément indisponible</h1><p>Le réseau ne permet pas de joindre AgriCapital et aucune version locale complète n'est disponible sur cet appareil.</p><p>Rétablissez votre connexion puis rechargez la page.</p><button onclick="location.reload()" style="padding:12px 18px">Réessayer</button></body></html>`, {
+        status: 503,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      });
     })());
     return;
   }
