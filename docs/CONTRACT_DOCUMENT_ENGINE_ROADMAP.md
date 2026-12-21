@@ -161,3 +161,12 @@ Le parcours de partage a été modifié dans le lot 2.4.0 :
 Le code applicatif 2.4.0 a passé TypeScript, build et lint ; 55 tests répartis sur 14 fichiers sont verts et npm audit compte zéro vulnérabilité. Le code d'envoi OTP est donc intégré au dépôt, mais l'Edge Function contract-workflow doit encore être publiée pour activer le nouveau comportement en production.
 
 La réception e-mail réelle reste à vérifier avec un destinataire autorisé. Le remplissage positionnel des PDF plats reste non réalisé : les sept modèles doivent encore être cartographiés et validés visuellement et juridiquement. La version 2.4.0 ne transforme pas l'image de signature en signature électronique qualifiée.
+
+
+## État de publication OTP après CI — 21 décembre 2026
+
+Le code OTP e-mail de la version 2.4.0 est intégré et la CI est verte (55 tests, build, TypeScript, lint ; npm audit zéro vulnérabilité). Les migrations RH sont appliquées et les contrôles RLS transactionnels sont passés.
+
+La fonction contract-workflow actuellement publiée reste la version 28. Le nouveau code de la version 2.4.0 n'a pas été déployé séparément, car l'ancienne interface Vercel attend encore l'ancien format de réponse OTP. Il faut publier ensemble le frontend et la nouvelle Edge Function lorsque le quota Vercel est rétabli. Aucun déploiement backend isolé n'a été effectué.
+
+Le remplissage positionnel des PDF plats et la validation réelle de la réception e-mail restent ouverts.

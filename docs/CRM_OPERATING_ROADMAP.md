@@ -1486,3 +1486,14 @@ Les deux migrations initiales ont été immédiatement corrigées par une troisi
 
 ### Reste à clôturer
 La phase 3 est désormais corrigée sur le décalage matrice de permissions/RLS et dispose d'une pagination des tableaux RH. Elle ne peut pas être déclarée 100 % tant que les profils réels, les flux de décision non vides et les formulaires mobiles n'ont pas été testés. Les blocages multi-appareils/TURN, les PDF plats, les migrations historiques restantes, les avertissements de sécurité Supabase et le quota Vercel demeurent ouverts.
+
+
+## État de livraison après réconciliation RH — 21 décembre 2026
+
+- Commit applicatif et migrations/documentation : 01418dcc9b045de3b4d685f6aa2bc53d04b0d3f4.
+- Vérification GitHub Actions : réussite ; TypeScript, 55 tests sur 14 fichiers, build de production et lint sans erreur.
+- Sécurité dépendances : npm audit 0 vulnérabilité (0 info, low, moderate, high et critical).
+- Contrôle des grants Data API : réussi.
+- Supabase : aucune alerte critique détectée. Les avertissements SECURITY DEFINER/RLS et la protection des mots de passe compromis restent à traiter.
+- Le code OTP 2.4.0 n'est pas encore actif en production : l'Edge Function déployée est toujours la version 28. Le déploiement backend est retenu jusqu'à ce que le frontend Vercel puisse être publié dans le même lot, afin de ne pas créer une incompatibilité avec l'ancienne interface.
+- Vercel retourne toujours l'échec de quota quotidien (build-rate-limit). Aucun déploiement production n'a été réalisé.

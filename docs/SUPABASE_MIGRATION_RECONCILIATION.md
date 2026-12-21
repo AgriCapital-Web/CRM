@@ -256,3 +256,16 @@ Les politiques finales alignent les droits RH sur hr.manage_staff_records et hr.
 Le test transactionnel a confirmé qu'un compte doté temporairement du rôle assistant_rh pouvait consulter les 21 profils et gérer les lignes RH autorisées. Un compte technicien ne pouvait pas lire les lignes appartenant au PDG. Tous les rôles et enregistrements temporaires ont été annulés ; aucune donnée de test ne subsiste.
 
 La première et la deuxième migration sont des étapes historiques appliquées puis corrigées par la troisième. La troisième est la politique active à retenir pour l'état final. Ne pas rejouer isolément les deux premières sans appliquer ensuite la troisième.
+
+
+## Instantané après intégration des trois migrations RH — 21 décembre 2026
+
+- Fichiers SQL actifs dans Git (hors archive) : 755.
+- Préfixes de migration Git uniques : 727.
+- Groupes de doublons : 23, avec 28 occurrences supplémentaires.
+- Migrations enregistrées dans Supabase : 1 295.
+- Versions communes Git/Supabase : 255.
+- Versions Git-only restantes : 472.
+- Versions DB-only restantes : 1 040.
+
+Les trois versions RH 20261221172854, 20261221172932 et 20261221173045 sont maintenant communes aux deux historiques. La réconciliation des 472 versions Git-only et des 1 040 versions DB-only reste à poursuivre sans rejouer les scripts ni fabriquer d'entrées d'historique.
