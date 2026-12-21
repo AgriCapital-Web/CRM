@@ -278,6 +278,22 @@ export default function Contracts() {
     } finally { setSaving(false); }
   };
 
+  const generatePdf = async () => {
+    if (!selected) return;
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "generate_pdf", id: selected.id } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.generated_document_path) throw new Error("Le PDF généré n'a pas été retourné.");
+      setSelected(current => current ? { ...current, generated_document_path: data.generated_document_path } : current);
+      await load();
+      toast.success("PDF contractuel généré à partir du modèle officiel avec l'annexe de renseignements et la signature.");
+    } catch (error: any) {
+      toast.error("Génération du PDF impossible : " + (error?.message || "erreur inconnue"));
+    } finally { setSaving(false); }
+  };
+
   const submit = async () => {
     if (!selected) return;
     setSaving(true);
@@ -476,7 +492,7 @@ export default function Contracts() {
                 <Input type="file" accept="application/pdf,.pdf" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file, "pdf"); event.currentTarget.value = ""; }}/>
                 <p className="text-xs text-muted-foreground">{selected.generated_document_path ? "PDF ajouté." : "Joignez le PDF final préparé à partir du modèle juridique retenu."}</p>
               </div>
-              {selected.intake_mode === "online" && <div className="space-y-2 rounded-lg border p-3"><Label className="flex items-center gap-2"><ShieldCheck className="h-4 w-4"/>Image de signature du demandeur</Label><Input type="file" accept="image/png,image/jpeg,image/webp" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file, "signature"); event.currentTarget.value = ""; }}/><p className="text-xs text-muted-foreground">{selected.signature_path ? "Signature ajoutée." : "Ajoutez l'image de la signature portée sur le PDF final."}</p></div>}
+              {selected.intake_mode === "online" && <div className="space-y-2 rounded-lg border p-3"><Label className="flex items-center gap-2"><ShieldCheck className="h-4 w-4"/>Image de signature du demandeur</Label><Input type="file" accept="image/png,image/jpeg" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file, "signature"); event.currentTarget.value = ""; }}/><p className="text-xs text-muted-foreground">{selected.signature_path ? "Signature ajoutée." : "Ajoutez la signature PNG ou JPEG du signataire."}</p><Button type="button" variant="outline" className="w-full" disabled={saving || !selected.signature_path} onClick={() => void generatePdf()}>{saving ? "Génération…" : "Générer le PDF contractuel"}</Button></div>}
               <Button className="w-full" disabled={saving || !selected.generated_document_path || (selected.intake_mode === "online" && !selected.signature_path)} onClick={() => void submit()}><Send className="mr-2 h-4 w-4"/>Soumettre pour validation</Button>
             </>}
             {canReview && ["submitted", "in_review"].includes(selected.status) && selected.owner_auth_user_id !== user?.id && <div className="space-y-2 rounded-lg border p-3"><Label>Commentaire de validation / motif de refus</Label><Textarea rows={3} value={reviewComment} onChange={event => setReviewComment(event.target.value)} placeholder="Motif obligatoire en cas de refus"/><div className="flex flex-wrap justify-end gap-2"><Button variant="destructive" disabled={saving || !reviewComment.trim()} onClick={() => void review("reject")}><XCircle className="mr-2 h-4 w-4"/>Refuser</Button><Button disabled={saving} onClick={() => void review("approve")}><CheckCircle2 className="mr-2 h-4 w-4"/>Valider l'étape</Button></div></div>}
