@@ -18,7 +18,7 @@ self.addEventListener("install", (event) => {
       try {
         const candidate = await fetch(shellUrl, { cache: "no-store", redirect: "follow" });
         const contentType = candidate.headers.get("content-type") || "";
-        if (candidate.ok && /text\\/html/i.test(contentType)) {
+        if (candidate.ok && /text\/html/i.test(contentType)) {
           shellResponse = candidate;
           break;
         }
@@ -388,7 +388,7 @@ self.addEventListener("fetch", (event) => {
         const response = await fetch(request, { cache: "no-store" });
         const contentType = response.headers.get("content-type") || "";
         // Un 5xx/404 ou une page d'erreur HTML ne remplace jamais le dernier shell.
-        if (response.ok && /text\\/html/i.test(contentType)) {
+        if (response.ok && /text\/html/i.test(contentType)) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put("/index.html", response.clone());
           await cache.put("/", response.clone());
