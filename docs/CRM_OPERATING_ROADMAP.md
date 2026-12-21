@@ -1512,3 +1512,28 @@ Les fonctions de gestion financière et les politiques RLS ont été testées en
 | Technicien | Non | 30 (périmètre autorisé) | 0 | 0 |
 
 Les volumes réels présents au moment du contrôle sont : 139 dépenses (134 payées, 1 impayée, 4 partielles), 178 transactions, 2 lots de paiement et 2 paiements réussis. Les demandes de dépenses, budgets départementaux, propositions du centre de décision et traitements de paie sont actuellement vides. Les permissions et périmètres ont donc été vérifiés en lecture, mais les workflows budgétaires, de décision et de demande de dépense ne disposent pas encore de dossiers réels permettant un test E2E complet.
+
+
+
+## Correctifs financiers et fiabilité des paiements — 21 décembre 2026
+
+### Nettoyage des opérations de test en production
+- Suppression des deux décaissements PENTEST i1011 de 100 FCFA, de leurs écritures miroir dans `finance_transactions` et de leurs événements d'audit associés.
+- Suppression du paiement de commission de test PENTEST-i1037 de 1 FCFA dans `portefeuille_versement_paiements`, suppression de son écriture de journal et restauration du versement de YAO KONAN JEAN-MARIE à 5 000 FCFA dus / 0 FCFA payé / statut `valide`. La commission de 5 000 FCFA n'est pas supprimée.
+- Contrôle après nettoyage : aucune des références de test concernées ne subsiste ; le total des décaissements confirmés dans `finance_payouts` est revenu à 0 FCFA.
+
+### Paiements clients confirmés par la direction
+- TIONON MADOU : ajout du complément de paiement initial de 50 000 FCFA, validé le 21/12/2026. Le total payé atteint 200 000 FCFA pour un paiement initial de 200 000 FCFA ; solde restant 0 FCFA.
+- KOUAME FERDINAND KOUAKOU : le paiement de 14 000 FCFA déjà créé le 21/12/2026 à 15:28 était resté en attente et n'était donc pas intégré au cumul validé. Il a été confirmé comme reçu et validé, avec la mention de rattrapage des deux mensualités. Le cumul mensuel validé est de 14 000 FCFA, soit deux mensualités de 7 000 FCFA.
+
+### Prévention des doublons et des écritures de test
+- Le composant `ClientPaymentWorkspace` affiche maintenant les paiements en attente dans la fiche financière au lieu de les laisser invisibles dans le suivi courant.
+- Une tentative de reprise réutilise le paiement en attente existant uniquement si le montant correspond ; un montant différent est bloqué avec une explication explicite. Le paiement en attente n'est plus écrasé silencieusement.
+- Migration `20261221175500_block_test_financial_entries_in_production` appliquée et validée : contraintes anti-test sur `finance_payouts`, `finance_transactions`, `portefeuille_versement_paiements`, `paiements` et `finance_payout_batches`. Les cinq contraintes sont validées ; zéro ligne existante ne viole les règles.
+- Contrôles de production après migration : zéro décaissement PENTEST, zéro écriture miroir de test, zéro paiement de commission PENTEST, zéro montant de décaissement confirmé résiduel ; solde initial de TIONON MADOU = 0 FCFA ; cumul mensuel validé de KOUAME FERDINAND KOUAKOU = 14 000 FCFA.
+- Code de visibilité/reprise du paiement : commit `61a2f77b9bafaaa90c9b3fdae6923661d7eabaa0`. Migration et garde de production : commit `1249517d68ef1f689640df23cab94bfbaf0db4ca`.
+
+### Publication et phases
+- Ces correctifs sont intégrés à `main` et la migration est appliquée en production. La CI doit encore être contrôlée après les commits de ce lot.
+- Aucun déploiement Vercel n'est déclaré : le quota quotidien de déploiement indiqué dans les contrôles précédents reste un blocage à re-vérifier avant la publication groupée.
+- La phase 4 n'est pas déclarée terminée : les sept modèles PDF plats doivent encore être cartographiés puis validés visuellement et juridiquement ; l'essai réel de réception OTP et le parcours E2E complet restent requis. Les étapes nécessitant une validation juridique ou un destinataire réel ne sont pas simulées.
