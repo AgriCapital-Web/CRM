@@ -14,9 +14,13 @@ const key = () => {
   return value;
 };
 const decrypt = (row: any) => {
-  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(row.password_iv, "base64"));
-  decipher.setAuthTag(Buffer.from(row.password_tag, "base64"));
-  return Buffer.concat([decipher.update(Buffer.from(row.password_ciphertext, "base64")), decipher.final()]).toString("utf8");
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(row.password_iv, "base64"));
+    decipher.setAuthTag(Buffer.from(row.password_tag, "base64"));
+    return Buffer.concat([decipher.update(Buffer.from(row.password_ciphertext, "base64")), decipher.final()]).toString("utf8");
+  } catch {
+    throw new Error("Les identifiants de cette boîte sont chiffrés avec l’ancienne clé indisponible. Reconnectez la boîte pour rétablir le service.");
+  }
 };
 const safeHtml = (html: string) => sanitizeMailHtml(html);
 const summarizeDispatchError = (error: any) => {

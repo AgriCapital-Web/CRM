@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Star, Undo2, Redo2, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
-type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; last_sync_at?: string | null; auto_reply_enabled?: boolean; auto_reply_subject?: string; auto_reply_body?: string; auto_reply_enabled_at?: string | null };
+type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; credential_key_version?: number; last_sync_at?: string | null; auto_reply_enabled?: boolean; auto_reply_subject?: string; auto_reply_body?: string; auto_reply_enabled_at?: string | null };
 type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[]; directionForwarded?: boolean };
 type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null; downloadUrl?: string | null; shareUrl?: string | null; storagePath?: string; cid?: string };
@@ -313,6 +313,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [statusError, setStatusError] = useState("");
   const [connectOpen, setConnectOpen] = useState(false);
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
+  const needsMailboxReconnection = mailboxes.some((mailbox) => Number(mailbox.credential_key_version ?? 0) !== 1);
   const [mailboxId, setMailboxId] = useState("");
   const [folder, setFolder] = useState(searchParams.get("folder") || "INBOX");
   const [folders, setFolders] = useState<any[]>([]);
@@ -838,7 +839,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const connectMailbox = async (event: FormEvent) => {
     event.preventDefault();
-    if (!canManageMailboxes) { toast.error("Vous ne disposez pas de la permission de gérer les boîtes e-mail."); return; }
+    if (!canManageMailboxes && !needsMailboxReconnection) { toast.error("Vous ne disposez pas de la permission de gérer les boîtes e-mail."); return; }
     setConnecting(true);
     try {
       const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml: generatedSignature, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
@@ -1083,6 +1084,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <Button type="button" size="icon" variant="outline" className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}><Settings className="h-4 w-4"/></Button>
         </div>
       </div>{statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
+      {needsMailboxReconnection && mailboxes.length > 0 && <div role="alert" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 p-3 text-sm">
+        <span className="min-w-0 flex-1">La clé historique de chiffrement n’est plus disponible. Les anciennes données restent conservées, mais cette boîte doit être reconnectée avec son mot de passe pour rétablir l’accès aux messages.</span>
+        <Button type="button" size="sm" onClick={() => { const mailbox = mailboxes.find((item) => item.id === mailboxId) || mailboxes[0]; setConnectionEmail(mailbox.email_address); setConnectionName(mailbox.display_name || ""); setSignatureEmail(mailbox.signature_email || mailbox.email_address); setConnectOpen(true); }}>Reconnecter la boîte</Button>
+      </div>}
       {mailboxes.length === 0 ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
         {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setConnectOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
       </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[10rem_minmax(15rem,0.8fr)_minmax(18rem,1.2fr)]`}>

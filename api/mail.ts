@@ -20,7 +20,7 @@ const MAX_DIRECT_EMAIL_ATTACHMENT_BYTES = 15 * 1024 * 1024;
 type Mailbox = {
   id: string; owner_user_id: string; email_address: string; display_name: string;
   imap_host: string; imap_port: number; smtp_host: string; smtp_port: number; smtp_secure: boolean;
-  password_ciphertext: string; password_iv: string; password_tag: string; signature_html: string;
+  password_ciphertext: string; password_iv: string; password_tag: string; credential_key_version?: number; signature_html: string;
 };
 type AttachmentInput = { filename: string; contentType?: string; contentBase64?: string; storagePath?: string; signedUrl?: string; downloadUrl?: string; shareUrl?: string; size?: number; cid?: string };
 
@@ -49,7 +49,8 @@ const encryptPassword = (password: string) => {
   const ciphertext = Buffer.concat([cipher.update(password, "utf8"), cipher.final()]);
   return { password_ciphertext: ciphertext.toString("base64"), password_iv: iv.toString("base64"), password_tag: cipher.getAuthTag().toString("base64") };
 };
-const decryptPassword = (row: Pick<Mailbox, "password_ciphertext" | "password_iv" | "password_tag">) => {
+const decryptPassword = (row: Pick<Mailbox, "password_ciphertext" | "password_iv" | "password_tag" | "credential_key_version">) => {
+  if (Number(row.credential_key_version ?? 0) !== 1) throw new Error("Cette boîte utilise une ancienne clé de chiffrement indisponible. Reconnectez-la avec son mot de passe pour rétablir la réception et l’envoi.");
   const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(row.password_iv, "base64"));
   decipher.setAuthTag(Buffer.from(row.password_tag, "base64"));
   return Buffer.concat([decipher.update(Buffer.from(row.password_ciphertext, "base64")), decipher.final()]).toString("utf8");
@@ -334,7 +335,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "status") {
       const { data, error } = await client.from("mailbox_connections")
-        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,last_sync_at,last_error,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at")
+        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,credential_key_version,last_sync_at,last_error,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at")
         .eq("owner_user_id", user.id).order("is_default", { ascending: false });
       if (error) throw error;
       return res.status(200).json({ mailboxes: data || [] });
@@ -386,13 +387,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const payload = {
         owner_user_id: user.id, owner_profile_id: profile?.id || null, email_address: email, display_name: displayName,
         imap_host: imapConnection.host, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: verifiedSmtpPort, smtp_secure: verifiedSmtpPort === 465,
-        ...encrypted, signature_html: sanitize(String(body.signatureHtml || "")), signature_name: String(body.signatureName || "").trim(), signature_position: String(body.signaturePosition || "").trim(), signature_phone: String(body.signaturePhone || "").trim(), signature_email: String(body.signatureEmail || "").trim().toLowerCase(), is_default: true, last_error: null, updated_at: new Date().toISOString(),
+        ...encrypted, credential_key_version: 1, signature_html: sanitize(String(body.signatureHtml || "")), signature_name: String(body.signatureName || "").trim(), signature_position: String(body.signaturePosition || "").trim(), signature_phone: String(body.signaturePhone || "").trim(), signature_email: String(body.signatureEmail || "").trim().toLowerCase(), is_default: true, last_error: null, updated_at: new Date().toISOString(),
       };
       const { error: defaultsError } = await client.from("mailbox_connections").update({ is_default: false }).eq("owner_user_id", user.id);
       if (defaultsError) throw defaultsError;
       stage = "mailbox-persistence";
       const { data, error } = await client.from("mailbox_connections").upsert(payload, { onConflict: "owner_user_id,email_address" })
-        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at").single();
+        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,credential_key_version,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at").single();
       if (error) throw error;
       return res.status(200).json({ mailbox: data, message: "Boîte professionnelle connectée." });
     }
