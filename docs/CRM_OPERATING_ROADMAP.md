@@ -1536,4 +1536,32 @@ Les volumes réels présents au moment du contrôle sont : 139 dépenses (134 pa
 ### Publication et phases
 - Ces correctifs sont intégrés à `main` et la migration est appliquée en production. La CI doit encore être contrôlée après les commits de ce lot.
 - Aucun déploiement Vercel n'est déclaré : le quota quotidien de déploiement indiqué dans les contrôles précédents reste un blocage à re-vérifier avant la publication groupée.
-- La phase 4 n'est pas déclarée terminée : les sept modèles PDF plats doivent encore être cartographiés puis validés visuellement et juridiquement ; l'essai réel de réception OTP et le parcours E2E complet restent requis. Les étapes nécessitant une validation juridique ou un destinataire réel ne sont pas simulées.
+- La phase 4 n'est pas déclarée terminée : le rendu final de chaque modèle doit encore être validé visuellement et juridiquement ; l'essai réel de réception OTP et le parcours E2E complet restent requis. Les étapes nécessitant une validation juridique ou un destinataire réel ne sont pas simulées.
+
+
+## Moteur de génération contractuelle dynamique — lot 2.5.0
+
+### Clarification fonctionnelle validée
+Le besoin ne porte pas sur les champs AcroForm. Les formulaires CRM sont la source des données : ils sont enregistrés dans `clients` et `acquisitions`, puis le moteur construit le document contractuel correspondant à l'offre et à la formule.
+
+### Implémentation préparée sur `feature/contract-engine-2-5-0`
+- Les sept modèles PDF officiels déjà présents dans le stockage privé `contracts/system/templates` sont conservés comme corps juridiques complets. Leurs pages, clauses et tableaux d'origine ne sont ni aplatis ni remplacés.
+- Le nouveau générateur ajoute au même PDF une annexe contractuelle paginée et structurée : identité du client, qualité juridique, cotitulaire/mandataire, offre, formule, mode de gestion, superficie, références foncières, montants par hectare et totaux, paiement initial, mensualités et tableau d'échéancier.
+- Le contexte est chargé depuis les enregistrements réels `clients`, `acquisitions`, `client_cotitulaires_mandataires`, `parcelles` et les référentiels géographiques. Le PDF n'est donc pas construit uniquement à partir de champs ressaisis dans le module Contrats.
+- La création d'un dossier depuis une fiche client route automatiquement PalmInvest et TerraPalm vers le modèle personne physique/morale approprié, et PalmTerroir vers son modèle dédié.
+- Dans le formulaire de nouvelle acquisition, le contrat officiel est généré avant signature à partir d'un instantané des données du formulaire et des montants recalculés avec la promotion active ; le PDF peut être téléchargé, signé puis téléversé dans la même étape.
+- Une empreinte du contenu contractuel empêche la soumission si l'offre, la formule, l'identité, la superficie ou les montants ont changé depuis la génération ou la signature.
+- Après l'enregistrement du client, le PDF signé est copié dans le stockage contractuel privé, relié au client, enregistré comme contrat papier signé puis soumis automatiquement au circuit d'approbation. Les actions de génération, liaison et soumission sont conçues pour être reprises sans créer de doublons.
+- La génération du brouillon est autorisée avant signature. Après saisie de la signature, le document généré antérieurement est invalidé et doit être régénéré ; la soumission reste impossible sans PDF complet et signature.
+- Pour PalmTerroir, l’annexe qualifie AgriCapital de promoteur de l’offre et conserve la facturation distincte et progressive des intrants, sans inventer d’exclusivité d’approvisionnement.
+- Les modèles technicien et mobilisateur foncier ne sont pas disponibles dans la bibliothèque officielle. Le système refuse désormais de substituer le modèle de prestation commerciale à ces contrats, afin de ne pas produire de clauses inadaptées.
+- Aucun changement de schéma n'est requis : `contract_records`, les snapshots JSON, les chemins de stockage, le hash de validation et le versionnement de génération existent déjà.
+- Version applicative préparée : 2.5.0 ; cache service worker : agricapital-crm-v81.
+
+### Contrôles et livraison
+- Les sept modèles officiels actifs ont été vérifiés dans `contract_templates`.
+- Les données de formule et d'échéancier ont été vérifiées sur les acquisitions réelles ; aucun montant ou terme manquant n'est inventé.
+- CI applicative vérifiée sur le commit précédent du lot : TypeScript, tests, build de production et lint réussis. Le workflow CI inclut désormais un contrôle Deno du moteur Edge et un test d’exécution du générateur PDF sur un modèle synthétique ; le dernier commit doit encore terminer ces contrôles avant fusion.
+- La fonction Edge `contract-workflow` doit être déployée en même temps que le frontend. Le dernier contrôle de production la donnait en version 28 ; ne pas annoncer sa mise à jour avant contrôle après publication.
+- Le test de réception OTP par e-mail doit être réalisé avec une adresse de destinataire autorisée. Aucun partage ni dossier de test n'est créé en production pour simuler cette réception.
+- Les modèles juridiques technicien et mobilisateur restent une dépendance documentaire à fournir par la direction/juridique ; aucune clause n'est inventée pour les remplacer.

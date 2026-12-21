@@ -1,3 +1,15 @@
+## 2.5.0 — 21 décembre 2026 · Génération contractuelle dynamique
+
+- Le moteur documentaire conserve intégralement les pages et clauses du modèle juridique officiel sélectionné, puis génère dans le même PDF une annexe contractuelle structurée à partir des informations réellement enregistrées dans la fiche client et l'acquisition.
+- L'annexe regroupe l'identité du contractant et du représentant, l'offre et la formule, la gestion, les informations foncières, les montants par hectare et totaux, le paiement initial, les mensualités et l'échéancier sous forme de tableaux.
+- La création depuis une fiche client charge les données enregistrées et sélectionne automatiquement le modèle officiel PalmInvest, TerraPalm ou PalmTerroir selon l'offre et la qualité juridique.
+- La génération du brouillon ne dépend plus de la signature. L'enregistrement d'une signature invalide le PDF précédent ; le document doit être régénéré pour intégrer la signature avant soumission.
+- Dans le formulaire de nouvelle acquisition, le contrat officiel est généré avant la signature à partir d'un instantané des données saisies et des montants calculés ; une empreinte empêche de soumettre un PDF signé sur des données devenues obsolètes.
+- Après enregistrement du client et téléversement du PDF signé, le document est automatiquement relié au dossier client, basculé en parcours de signature papier et transmis au circuit d'approbation.
+- Le contrôle CI exécute désormais une vérification Deno du moteur Edge et un test réel de génération PDF sur un modèle synthétique.
+- Aucun modèle commercial n'est substitué aux contrats de technicien ou de mobilisateur foncier : ces deux parcours restent bloqués tant que leurs modèles juridiques officiels ne sont pas fournis.
+- Version applicative alignée sur 2.5.0 dans npm, le verrou, le manifeste PWA, le service worker et le code d'actualisation.
+
 ## 2.4.0 — 21 décembre 2026 · Partage documentaire sécurisé
 
 - Le partage contractuel envoie désormais le code OTP à usage unique par e-mail au destinataire autorisé ; le lien reste remis au créateur dans le CRM.

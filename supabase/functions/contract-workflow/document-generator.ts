@@ -1,0 +1,326 @@
+import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1?target=deno";
+
+type Dict = Record<string, unknown>;
+type ContractDocumentDetails = {
+  reference: string;
+  contractType: string;
+  subjectName: string;
+  email: string;
+  phone: string;
+  identityType: string;
+  identityNumber: string;
+  contractData: Dict;
+  signatureBytes?: Uint8Array | null;
+  signatureMime?: string | null;
+};
+
+const GREEN = rgb(3 / 255, 110 / 255, 53 / 255);
+const INK = rgb(0.10, 0.13, 0.11);
+const MUTED = rgb(0.38, 0.42, 0.39);
+const LINE = rgb(0.82, 0.86, 0.83);
+const PAGE = { width: 595.28, height: 841.89, left: 44, right: 551, top: 785, bottom: 58 };
+const money = (value: unknown) => {
+  if (value === null || value === undefined || value === "") return "";
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(amount) + " FCFA"
+    : "";
+};
+const number = (value: unknown, suffix = "") => {
+  const n = Number(value);
+  return value !== null && value !== undefined && value !== "" && Number.isFinite(n)
+    ? new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n) + suffix
+    : "";
+};
+const value = (source: Dict, key: string) => {
+  const item = source[key];
+  return item === null || item === undefined || item === "" ? "" : String(item);
+};
+const object = (item: unknown): Dict => item && typeof item === "object" && !Array.isArray(item) ? item as Dict : {};
+const arr = (item: unknown): Dict[] => Array.isArray(item) ? item.filter(v => v && typeof v === "object" && !Array.isArray(v)) as Dict[] : [];
+const first = (...items: unknown[]) => items.find(v => v !== null && v !== undefined && String(v).trim() !== "") ?? "";
+const label = (item: unknown) => String(item ?? "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+const safeText = (input: unknown) => String(input ?? "")
+  .normalize("NFC")
+  .replace(/[\u2010-\u2015]/g, "-")
+  .replace(/[\u2018\u2019]/g, "'")
+  .replace(/[\u201C\u201D]/g, '"')
+  .replace(/[^\u0020-\u00FF]/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();
+
+export async function createContractDocumentPdf(templateBytes: Uint8Array, details: ContractDocumentDetails) {
+  const pdf = await PDFDocument.load(templateBytes);
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const data = object(details.contractData);
+  const client = object(data.client_snapshot);
+  const acquisition = object(data.acquisition_snapshot);
+  const acquisitionOfferSnapshot = object(acquisition.offre_snapshot);
+  const offerSnapshot = Object.keys(acquisitionOfferSnapshot).length ? acquisitionOfferSnapshot : object(client.offre_snapshot);
+  const offer = object(offerSnapshot.offer);
+  const clientMetadata = object(client.metadata);
+  const landInformation = object(clientMetadata.informations_foncieres);
+  const acquisitionMetadata = object(acquisition.metadata);
+  const formula = object(offerSnapshot.formula);
+  const formulaConfig = object(formula.configuration);
+  const contractSnapshot = object(offerSnapshot.contract);
+  const representatives = arr(first(data.representatives_snapshot, data.representative_snapshot ? [data.representative_snapshot] : []));
+  const parcel = object(data.parcel_snapshot);
+  const offerName = first(acquisition.offre_nom, client.offre_nom, offer.nom, data.offre, "");
+  const offerCode = first(acquisition.offre_code, client.offre_code, offer.code, "");
+  const formulaName = first(acquisition.formule_nom, client.formule_nom, formula.nom, "");
+  const formulaCode = first(acquisition.formule_code, client.formule_code, formula.code, "");
+  const hectares = Number(first(acquisition.superficie_ha, client.superficie_ha, client.total_hectares, contractSnapshot.superficie_ha, 0)) || 0;
+  const total = first(acquisition.montant_total_contrat, client.montant_total_contrat, contractSnapshot.montant_total_contrat);
+  const initial = first(acquisition.montant_pi_total, client.montant_pi_total, client.paiement_initial_montant, contractSnapshot.montant_pi_total, contractSnapshot.paiement_initial_montant);
+  const monthly = first(acquisition.mensualite_montant, client.mensualite_montant, contractSnapshot.mensualite_montant);
+  const totalPerHa = first(acquisition.montant_total_par_ha, client.montant_total_par_ha, contractSnapshot.montant_total_par_ha);
+  const initialPerHa = first(acquisition.montant_pi_par_ha, client.montant_pi_par_ha, contractSnapshot.montant_pi_par_ha);
+  const monthlyPerHa = first(acquisition.mensualite_par_ha, client.mensualite_par_ha, contractSnapshot.mensualite_par_ha, formulaConfig.mensualite_par_ha);
+  const paymentDuration = first(acquisition.duree_paiement_mois, client.duree_paiement_mois, contractSnapshot.duree_paiement_mois, formulaConfig.duree_paiement_mois);
+  const paymentMode = first(acquisition.mode_paiement, client.mode_paiement, contractSnapshot.mode_paiement);
+  const schedule = arr(first(acquisition.echeancier, client.echeancier, contractSnapshot.echeancier, formulaConfig.tranches_paiement));
+  const personType = first(client.type_personne, data.personne_type, "");
+  const subject = first(details.subjectName, client.nom_complet, client.denomination_sociale, [client.nom, client.prenoms].filter(Boolean).join(" "));
+  const region = first(client.region_nom, parcel.region_nom);
+  const department = first(client.departement_nom, parcel.departement_nom);
+  const subPrefecture = first(client.sous_prefecture_nom, parcel.sous_prefecture_nom);
+  const village = first(client.village_nom, parcel.village, client.localite, parcel.nom);
+  const parcelCode = first(parcel.id_unique, parcel.code_parc, acquisition.parcelle_id, client.parcelle_id);
+  const management = first(acquisition.gestion_type, client.gestion_type, formulaConfig.gestion_type, formula.gestion_type);
+  const isPalmTerroir = String(offerCode || offerName || details.contractType).toLowerCase().includes("terroir");
+
+  let currentPage: any = null;
+  let y = PAGE.top;
+  let pageNumber = 0;
+  const pages: any[] = [];
+  const newPage = (title: string) => {
+    currentPage = pdf.addPage([PAGE.width, PAGE.height]);
+    pages.push(currentPage);
+    pageNumber += 1;
+    y = PAGE.top;
+    currentPage.drawText("AGRICAPITAL SARL", { x: PAGE.left, y, size: 9, font: bold, color: GREEN });
+    currentPage.drawText("DOSSIER CONTRACTUEL", { x: PAGE.right - 150, y, size: 8, font: regular, color: MUTED });
+    y -= 28;
+    currentPage.drawText(safeText(title), { x: PAGE.left, y, size: 15, font: bold, color: GREEN, maxWidth: PAGE.right - PAGE.left });
+    y -= 14;
+    currentPage.drawLine({ start: { x: PAGE.left, y }, end: { x: PAGE.right, y }, thickness: 1.1, color: GREEN });
+    y -= 22;
+  };
+  const ensure = (height: number, title: string) => {
+    if (!currentPage || y - height < PAGE.bottom + 25) newPage(title);
+  };
+  const wrapLines = (text: string, font: any, size: number, maxWidth: number) => {
+    const words = safeText(text).split(" ");
+    const lines: string[] = [];
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? line + " " + word : word;
+      if (font.widthOfTextAtSize(candidate, size) <= maxWidth || !line) line = candidate;
+      else { lines.push(line); line = word; }
+    }
+    if (line) lines.push(line);
+    return lines;
+  };
+  const paragraph = (text: unknown, opts: { size?: number; font?: any; indent?: number; color?: any; title?: string } = {}) => {
+    const body = safeText(text);
+    if (!body) return;
+    const size = opts.size || 9;
+    const font = opts.font || regular;
+    const x = PAGE.left + (opts.indent || 0);
+    const maxWidth = PAGE.right - x;
+    const lines = wrapLines(body, font, size, maxWidth);
+    ensure(lines.length * (size + 3) + 4, "ANNEXE CONTRACTUELLE PERSONNALISÉE");
+    for (const line of lines) {
+      currentPage.drawText(line, { x, y, size, font, color: opts.color || INK, maxWidth });
+      y -= size + 3;
+    }
+    y -= 4;
+  };
+  const section = (title: string) => {
+    ensure(30, "ANNEXE CONTRACTUELLE PERSONNALISÉE");
+    y -= 4;
+    currentPage.drawText(safeText(title.toUpperCase()), { x: PAGE.left, y, size: 10, font: bold, color: GREEN });
+    y -= 8;
+    currentPage.drawLine({ start: { x: PAGE.left, y }, end: { x: PAGE.right, y }, thickness: 0.55, color: LINE });
+    y -= 15;
+  };
+  const keyValues = (rows: Array<[string, unknown]>) => {
+    const filtered = rows.filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "");
+    for (const [key, raw] of filtered) {
+      const text = safeText(raw);
+      const lines = wrapLines(text, regular, 8.5, 335);
+      const rowHeight = Math.max(19, lines.length * 11 + 8);
+      ensure(rowHeight, "ANNEXE CONTRACTUELLE PERSONNALISÉE");
+      currentPage.drawText(safeText(key), { x: PAGE.left + 4, y: y - 11, size: 8, font: bold, color: MUTED });
+      lines.forEach((line, index) => currentPage.drawText(line, { x: PAGE.left + 164, y: y - 11 - index * 11, size: 8.5, font: regular, color: INK, maxWidth: 335 }));
+      y -= rowHeight;
+      currentPage.drawLine({ start: { x: PAGE.left, y }, end: { x: PAGE.right, y }, thickness: 0.35, color: LINE });
+    }
+    y -= 8;
+  };
+  const table = (headers: string[], rows: string[][], widths: number[]) => {
+    if (!rows.length) return;
+    const drawRow = (cells: string[], isHeader: boolean) => {
+      const font = isHeader ? bold : regular;
+      const size = isHeader ? 7.3 : 7.5;
+      const wrapped = cells.map((cell, index) => wrapLines(cell, font, size, widths[index] - 12));
+      const height = Math.max(24, Math.max(...wrapped.map(lines => lines.length)) * 9.5 + 10);
+      ensure(height, "ANNEXE CONTRACTUELLE PERSONNALISÉE");
+      let x = PAGE.left;
+      currentPage.drawRectangle({ x: PAGE.left, y: y - height, width: widths.reduce((a,b)=>a+b,0), height, color: isHeader ? rgb(0.94,0.97,0.95) : rgb(1,1,1), borderColor: LINE, borderWidth: 0.4 });
+      cells.forEach((cell, index) => {
+        wrapped[index].forEach((line, lineIndex) => currentPage.drawText(line, { x: x + 6, y: y - 13 - lineIndex * 9.5, size, font, color: isHeader ? GREEN : INK, maxWidth: widths[index] - 12 }));
+        x += widths[index];
+        if (index < cells.length - 1) currentPage.drawLine({ start: { x, y }, end: { x, y: y - height }, thickness: 0.35, color: LINE });
+      });
+      y -= height;
+    };
+    drawRow(headers, true);
+    for (const row of rows) drawRow(row, false);
+    y -= 10;
+  };
+
+  newPage("ANNEXE CONTRACTUELLE PERSONNALISÉE");
+  paragraph("Référence du dossier : " + details.reference, { font: bold, size: 9 });
+  paragraph("Document établi à partir des informations enregistrées dans le CRM AgriCapital 360. Les pages du modèle officiel joint au présent document sont conservées intégralement ; la présente annexe rassemble les données particulières et les paramètres de l'offre sélectionnée.", { size: 8.5 });
+  section("1. Identification du contractant");
+  keyValues([
+    ["Nom / dénomination", subject],
+    ["Qualité juridique", label(personType)],
+    ["Civilité", client.civilite],
+    ["Date de naissance", client.date_naissance],
+    ["Lieu de naissance", client.lieu_naissance],
+    ["Nationalité", client.nationalite],
+    ["Profession", client.profession],
+    ["Type de pièce", first(details.identityType, client.type_piece)],
+    ["Numéro de pièce", first(details.identityNumber, client.numero_piece)],
+    ["Téléphone", first(details.phone, client.telephone)],
+    ["Téléphone secondaire", client.telephone_secondaire],
+    ["E-mail", first(details.email, client.email)],
+    ["Domicile / résidence", first(client.domicile, client.domicile_residence)],
+    ["Dénomination sociale", client.denomination_sociale],
+    ["Forme juridique", client.forme_juridique_code],
+    ["Nature de l'organisation", client.nature_organisation_code],
+    ["Nombre de membres", client.nombre_membres],
+    ["Nom du père", client.nom_pere],
+    ["Nom de la mère", client.nom_mere],
+    ["Contact d'urgence", [client.contact_urgence_nom, client.contact_urgence_telephone].filter(Boolean).join(" · ")],
+    ["WhatsApp", client.whatsapp],
+    ["Responsable légal", [client.responsable_legal_nom, client.responsable_legal_prenoms].filter(Boolean).join(" ")],
+    ["Numéro d'enregistrement", client.numero_enregistrement],
+  ]);
+  if (representatives.length) {
+    section("2. Cotitulaires et mandataires");
+    representatives.forEach((representative, index) => {
+      paragraph("Personne liée n°" + (index + 1), { font: bold, size: 8.5, color: GREEN });
+      keyValues([
+        ["Relation", first(representative.type_relation, representative.lien_client)],
+        ["Nom complet", [representative.nom, representative.prenoms].filter(Boolean).join(" ")],
+        ["Date et lieu de naissance", [representative.date_naissance, representative.lieu_naissance].filter(Boolean).join(" · ")],
+        ["Pièce d'identité", [representative.type_piece, representative.numero_piece].filter(Boolean).join(" · ")],
+        ["Téléphone", representative.telephone],
+        ["E-mail", representative.email],
+        ["Adresse", representative.adresse],
+      ]);
+    });
+  }
+  section("3. Offre, formule et exploitation");
+  keyValues([
+    ["Offre", first(offerName, label(details.contractType))],
+    ["Description de l’offre", offer.description],
+    ["Code de l'offre", offerCode],
+    ["Formule sélectionnée", formulaName],
+    ["Code de la formule", formulaCode],
+    ["Mode de gestion", management ? (String(management).toLowerCase().includes("deleg") ? "Sous gestion / gestion déléguée" : "Gestion autonome") : ""],
+    ["Superficie contractuelle", hectares > 0 ? number(hectares, " ha") : ""],
+    ["Parcelle / référence foncière", first(parcel.id_unique, parcel.code_parc, parcel.nom, parcelCode)],
+    ["Village / localité", village],
+    ["Sous-préfecture", subPrefecture],
+    ["Département", department],
+    ["Région", region],
+    ["Lot attribué", first(acquisition.lot_id, client.lot_id)],
+    ["Référence de convention foncière", first(parcel.reference_convention, landInformation.reference_convention)],
+    ["Durée de paiement", paymentDuration ? String(paymentDuration) + " mois" : ""],
+    ["Mode de paiement", label(paymentMode)],
+  ]);
+  section("4. Tableau récapitulatif financier");
+  table(
+    ["Désignation", "Montant / ha", "Montant contractuel"],
+    [
+      ["Montant total", money(totalPerHa), money(total)],
+      ["Paiement initial", money(initialPerHa), money(initial)],
+      ["Mensualité", money(monthlyPerHa), money(monthly)],
+    ].filter(row => row.some((cell, index) => index > 0 && cell)),
+    [185, 145, 177],
+  );
+  if (acquisition.montant_promo_applique || client.montant_promo_applique || object(acquisition.metadata).promotion) {
+    paragraph("Promotion / avantage enregistré : " + safeText(first(acquisition.montant_promo_applique, client.montant_promo_applique, object(acquisition.metadata).promotion)), { size: 8.5 });
+  }
+  section("5. Échéancier de paiement");
+  if (schedule.length) {
+    const rows = schedule.map((entry) => {
+      const start = first(entry.mois_debut, entry.mois, "");
+      const end = first(entry.mois_fin, entry.mois, "");
+      const monthlyHa = Number(entry.mensualite_par_ha || 0);
+      const totalPeriodHa = Number(entry.total_periode_par_ha || 0);
+      return [
+        start || end ? String(start) + (end && end !== start ? " à " + String(end) : "") : "—",
+        label(entry.type) || "—",
+        monthlyHa ? money(monthlyHa) : "—",
+        monthlyHa && hectares ? money(monthlyHa * hectares) : "—",
+        totalPeriodHa && hectares ? money(totalPeriodHa * hectares) : (totalPeriodHa ? money(totalPeriodHa) : "—"),
+      ];
+    });
+    table(["Période (mois)", "Nature", "Mensualité / ha", "Mensualité totale", "Total période"], rows, [92, 96, 105, 110, 104]);
+  } else {
+    paragraph("Aucun échéancier détaillé n'est enregistré pour ce dossier. Le présent document ne crée aucune échéance non renseignée.", { size: 8.5, color: MUTED });
+  }
+  section("6. Informations complémentaires enregistrées");
+  const surfaceDistribution = [
+    number(first(parcel.surface_proprietaire_ha, acquisitionMetadata.surface_proprietaire_ha)) ? "Propriétaire : " + number(first(parcel.surface_proprietaire_ha, acquisitionMetadata.surface_proprietaire_ha), " ha") : "",
+    number(first(parcel.surface_agricapital_ha, acquisitionMetadata.surface_agricapital_ha)) ? "AgriCapital : " + number(first(parcel.surface_agricapital_ha, acquisitionMetadata.surface_agricapital_ha), " ha") : "",
+    number(first(parcel.surface_attribuee_ha, acquisitionMetadata.surface_fonciere_allouee_ha)) ? "Attribuée : " + number(first(parcel.surface_attribuee_ha, acquisitionMetadata.surface_fonciere_allouee_ha), " ha") : "",
+  ].filter(Boolean).join(" · ");
+  const extraRows: Array<[string, unknown]> = [
+    ["Référence client", client.id_unique],
+    ["Localité foncière enregistrée", first(landInformation.localite, landInformation.village, landInformation.localisation, parcel.village)],
+    ["Répartition foncière enregistrée", surfaceDistribution],
+    ["Observations foncières enregistrées", first(acquisitionMetadata.land_allocation_note, landInformation.observations)],
+    ["Date d’enregistrement de l’acquisition", acquisition.created_at ? new Date(String(acquisition.created_at)).toLocaleDateString("fr-FR") : ""],
+  ];
+  keyValues(extraRows);
+  if (isPalmTerroir) {
+    section("7. Modalités particulières PalmTerroir");
+    paragraph("AgriCapital intervient en qualité de promoteur de l’offre PalmTerroir. Les intrants nécessaires à la plantation sont définis selon les besoins agronomiques constatés et font l’objet d’une facturation distincte, avec paiement progressif selon les besoins et les modalités de règlement arrêtées au moment de chaque besoin.", { size: 8.5 });
+  }
+  section(isPalmTerroir ? "8. Signatures des parties" : "7. Signatures des parties");
+  paragraph("Les signatures ci-dessous se rapportent au dossier contractuel référencé " + details.reference + ".", { size: 8 });
+  ensure(125, "ANNEXE CONTRACTUELLE PERSONNALISÉE");
+  const signatureTop = y;
+  currentPage.drawRectangle({ x: PAGE.left, y: signatureTop - 102, width: 242, height: 100, borderColor: LINE, borderWidth: 0.6 });
+  currentPage.drawRectangle({ x: PAGE.left + 265, y: signatureTop - 102, width: 242, height: 100, borderColor: LINE, borderWidth: 0.6 });
+  currentPage.drawText("LE CLIENT / CONTRACTANT", { x: PAGE.left + 10, y: signatureTop - 17, size: 8, font: bold, color: GREEN });
+  currentPage.drawText("AGRICAPITAL SARL", { x: PAGE.left + 275, y: signatureTop - 17, size: 8, font: bold, color: GREEN });
+  if (details.signatureBytes && details.signatureMime === "image/png") {
+    const signature = await pdf.embedPng(details.signatureBytes);
+    const fitted = signature.scaleToFit(170, 52);
+    currentPage.drawImage(signature, { x: PAGE.left + 18, y: signatureTop - 78, width: fitted.width, height: fitted.height });
+  } else if (details.signatureBytes && ["image/jpeg", "image/jpg"].includes(details.signatureMime || "")) {
+    const signature = await pdf.embedJpg(details.signatureBytes);
+    const fitted = signature.scaleToFit(170, 52);
+    currentPage.drawImage(signature, { x: PAGE.left + 18, y: signatureTop - 78, width: fitted.width, height: fitted.height });
+  }
+  currentPage.drawText(safeText(subject).slice(0, 42), { x: PAGE.left + 10, y: signatureTop - 92, size: 7, font: regular, color: MUTED });
+  currentPage.drawText("Signature, cachet et date", { x: PAGE.left + 275, y: signatureTop - 92, size: 7, font: regular, color: MUTED });
+  y = signatureTop - 122;
+  paragraph("Modèle de référence : " + details.contractType.replace(/_/g, " ") + " · Référence : " + details.reference + " · Généré le " + new Date().toLocaleDateString("fr-FR") + ".", { size: 7, color: MUTED });
+
+  pages.forEach((page, index) => {
+    page.drawText("AgriCapital 360 · " + details.reference + " · Annexe " + (index + 1), {
+      x: PAGE.left, y: 30, size: 6.5, font: regular, color: MUTED,
+    });
+  });
+  return new Uint8Array(await pdf.save({ useObjectStreams: true }));
+}

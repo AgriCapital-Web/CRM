@@ -1,9 +1,9 @@
-const CACHE_NAME = "agricapital-crm-v80";
+const CACHE_NAME = "agricapital-crm-v81";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
 const HTTP_QUEUE_STORE = "http_mutations";
-const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261221-v240", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261219-v320", "/apple-touch-icon.png?v=20261219-v320"];
+const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261221-v250", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261219-v320", "/apple-touch-icon.png?v=20261219-v320"];
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", (event) => {
