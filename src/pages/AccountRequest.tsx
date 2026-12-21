@@ -13,6 +13,7 @@ import { User, Mail, Phone, Briefcase, MapPin, FileText, AtSign, Camera, Loader2
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import RoleGeographyFields from "@/components/common/RoleGeographyFields";
+import SignaturePad from "@/components/common/SignaturePad";
 import { GenderAvatar } from "@/components/common/GenderAvatar";
 
 type AccountRole = { code: string; nom: string; niveau_couverture: string | null; actif: boolean };
@@ -93,6 +94,7 @@ const AccountRequest = () => {
   const identityFrontInputRef = useRef<HTMLInputElement>(null);
   const identityBackInputRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [applicantSignature, setApplicantSignature] = useState<string | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -252,6 +254,11 @@ const AccountRequest = () => {
       toast({ variant: "destructive", title: "Dossier d'identité incomplet", description: "La photo de profil, le type de pièce, le recto, le verso et la confirmation des informations sont obligatoires." });
       return;
     }
+    const requiresServiceContract = ["commercial", "technicien", "mobilisateur_foncier"].includes(formData.poste);
+    if (requiresServiceContract && !applicantSignature) {
+      toast({ variant: "destructive", title: "Signature obligatoire", description: "Signez le contrat de prestation dans la zone prévue avant d’envoyer votre demande." });
+      return;
+    }
     if (!formData.recruteur_user_id) {
       toast({ variant: "destructive", title: "Recruteur requis", description: "Sélectionnez un collaborateur habilité pour la zone de votre demande." });
       return;
@@ -265,6 +272,16 @@ const AccountRequest = () => {
       if (regionLookup.error || departmentLookup.error) throw regionLookup.error || departmentLookup.error;
       const regionName = regionLookup.data?.nom || "";
       const deptName = departmentLookup.data?.nom || "";
+      let applicantSignaturePath: string | null = null;
+      if (requiresServiceContract && applicantSignature) {
+        const { data: signatureUpload, error: signatureError } = await supabase.functions.invoke("upload-account-request-photo", {
+          body: { data: applicantSignature, mime: "image/png", kind: "signature" },
+        });
+        if (signatureError || signatureUpload?.error || !signatureUpload?.path) {
+          throw new Error(signatureUpload?.error || signatureError?.message || "Enregistrement de la signature impossible.");
+        }
+        applicantSignaturePath = String(signatureUpload.path);
+      }
       const { data, error } = await supabase.functions.invoke("submit-account-request", {
         body: {
           nom: formData.nom.trim(),
@@ -286,6 +303,7 @@ const AccountRequest = () => {
           region: regionName || null,
           justification: formData.message || null,
           photo_url: photoPath,
+          signature_url: applicantSignaturePath,
           type_piece_identite: formData.type_piece_identite,
           numero_piece_identite: formData.numero_piece_identite || null,
           date_delivrance_piece: formData.date_delivrance_piece || null,
@@ -435,6 +453,14 @@ const AccountRequest = () => {
               <Field label="Nom d'utilisateur *"><Input required autoComplete="username" value={formData.username} onChange={(e) => setFormData({ ...formData, username: e.target.value })} placeholder="ex. : kouassi.jean" /></Field>
               <p className="text-xs text-muted-foreground">Le mot de passe et l’accès au CRM seront créés uniquement après validation de votre demande par une personne autorisée.</p>
             </div>
+
+            {["commercial", "technicien", "mobilisateur_foncier"].includes(formData.poste) && (
+              <div className="space-y-3 rounded-xl border-2 border-primary/25 p-4">
+                <div><h3 className="text-sm font-semibold">Contrat de prestation — signature du demandeur *</h3>
+                  <p className="text-xs text-muted-foreground">Lisez le modèle de prestation présenté par AgriCapital, puis apposez votre signature manuscrite ci-dessous. Votre dossier ne sera transmis qu’avec cette signature.</p></div>
+                <SignaturePad onChange={setApplicantSignature} disabled={isSubmitting}/>
+              </div>
+            )}
 
             {errorDetail && (
               <div className="rounded-lg border-2 border-destructive/40 bg-destructive/5 p-4 space-y-2">
