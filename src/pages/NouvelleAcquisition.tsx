@@ -485,7 +485,7 @@ const NouvelleAcquisition = () => {
     const validationOfferFamily = String(formData.offre?.famille_offre || formData.famille_offre || "").toUpperCase();
     const validationOfferCode = String(formData.offre?.code || "").toUpperCase();
     const supportedContractOffer = /PALMINVEST|TERRAPALM|PALMTERROIR/.test(validationOfferFamily + " " + validationOfferCode);
-    const contractSignatureMode = String(formData.contract_signature_mode || (supportedContractOffer ? "online" : "paper_scan"));
+    const contractSignatureMode = String(formData.contract_signature_mode || "online");
     if(step.code==="offre" && !recordId){
       if(!formData.commercial_id||!formData.offre_id||Number(formData.superficie_prevue)<=0){
         toast({variant:"destructive",title:"Étape incomplète",description:"Sélectionnez le commercial responsable, une offre et renseignez la superficie."}); return false;
@@ -534,30 +534,12 @@ const NouvelleAcquisition = () => {
       if(formData.has_representant){
         const repFields=["representant_type","representant_nom","representant_prenoms","representant_type_piece","representant_numero_piece","representant_telephone"];
         if(repFields.some(f=>!formData[f])||!formData.representant_piece_recto_file||!formData.representant_piece_verso_file||!formData.representant_photo_profil_file){toast({variant:"destructive",title:"Cotitulaire / mandataire incomplet",description:"Renseignez l’identité, le lien, les coordonnées et les pièces/photos."});return false;}
-        if(formData.representant_type==="mandataire"&&!hasDocumentFile(formData,"procuration_representant")){
+        if(formData.representant_type==="mandataire"&&contractSignatureMode==="paper_scan"&&!hasDocumentFile(formData,"procuration_representant")){
           toast({variant:"destructive",title:"Procuration manquante",description:"Joignez la procuration signée du mandataire."});return false;
         }
       }
     }
     if(step.code==="documents"){
-      const requiredContract = requiredContractForOffer(formData);
-      const contractPresent = Boolean(formData[requiredContract.field + "_file"] || formData[requiredContract.field + "_preview"] ||
-        (requiredContract.field !== "contrat_signe_client" && (formData.contrat_signe_client_file || formData.contrat_signe_client_preview)));
-      if (supportedContractOffer) {
-        const { data: currentOffer } = await (supabase as any).from("offres").select("*").eq("id", formData.offre_id).maybeSingle();
-        const currentContractSnapshot = buildContractFormSnapshot(formData, currentOffer || formData.offre, promotionActive);
-        if (!currentContractSnapshot || !formData.__generated_contract_id || formData.__generated_contract_fingerprint !== currentContractSnapshot.fingerprint) {
-          toast({variant:"destructive",title:"Contrat officiel à générer",description:"Générez ou actualisez le contrat complet à partir des dernières informations avant de continuer."});
-          return false;
-        }
-        if (contractSignatureMode === "paper_scan" && formData.__signed_contract_fingerprint !== currentContractSnapshot.fingerprint) {
-          toast({variant:"destructive",title:"Signature papier manquante ou obsolète",description:"Téléchargez la version actuelle, faites-la signer, puis téléversez le PDF signé."});
-          return false;
-        }
-      } else if (contractSignatureMode === "paper_scan" && !contractPresent) {
-        toast({variant:"destructive",title:"Contrat obligatoire manquant",description:"Veuillez joindre le " + requiredContract.label.toLowerCase() + " signé."});
-        return false;
-      }
       const docs = recordId
         ? (Array.isArray(formData.offre_snapshot?.workflow?.documents) ? formData.offre_snapshot.workflow.documents : [])
         : ((await (supabase as any).from("offre_formulaire_documents").select("*").eq("offre_id",formData.offre_id).eq("actif",true).order("ordre")).data || []);
@@ -572,8 +554,22 @@ const NouvelleAcquisition = () => {
         if(doc.obligatoire&&!hasDocumentFile(formData, doc.code)){toast({variant:"destructive",title:"Pièce obligatoire manquante",description:doc.libelle});return false;}
       }
     }
-    if(step.code==="confirmation"&&!formData.contrat_lu){
-      toast({variant:"destructive",title:"Validation finale requise",description:"Le Client doit avoir pris connaissance des documents contractuels."});return false;
+    if(step.code==="confirmation"){
+      if(!formData.contrat_lu){toast({variant:"destructive",title:"Validation finale requise",description:"Le Client doit avoir pris connaissance des documents contractuels."});return false;}
+      const requiredContract=requiredContractForOffer(formData);
+      const contractPresent=Boolean(formData[requiredContract.field+"_file"]||formData[requiredContract.field+"_preview"]||(requiredContract.field!=="contrat_signe_client"&&(formData.contrat_signe_client_file||formData.contrat_signe_client_preview)));
+      if(supportedContractOffer||contractSignatureMode==="online"){
+        const {data:currentOffer}=await (supabase as any).from("offres").select("*").eq("id",formData.offre_id).maybeSingle();
+        const currentContractSnapshot=buildContractFormSnapshot(formData,currentOffer||formData.offre,promotionActive);
+        if(!currentContractSnapshot||!formData.__generated_contract_id||formData.__generated_contract_fingerprint!==currentContractSnapshot.fingerprint){
+          toast({variant:"destructive",title:"Contrat officiel à générer",description:"Générez et prévisualisez le contrat complet à partir des informations définitives avant de valider le dossier."});return false;
+        }
+        if(contractSignatureMode==="paper_scan"&&formData.__signed_contract_fingerprint!==currentContractSnapshot.fingerprint){
+          toast({variant:"destructive",title:"Signature papier manquante ou obsolète",description:"Téléchargez la version actuelle, faites-la signer, puis téléversez le PDF signé à cette étape."});return false;
+        }
+      }else if(contractSignatureMode==="paper_scan"&&!contractPresent){
+        toast({variant:"destructive",title:"Contrat obligatoire manquant",description:"Veuillez joindre le "+requiredContract.label.toLowerCase()+" signé."});return false;
+      }
     }
     return true;
   };
@@ -1213,7 +1209,7 @@ const NouvelleAcquisition = () => {
       case "client":return <EtapeClientDynamique formData={formData} updateFormData={updateFormData}/>;
       case "parcelle":return <EtapeParcelleDynamique formData={formData} updateFormData={updateFormData}/>;
       case "cotitulaire":return <EtapeRepresentantDynamique formData={formData} updateFormData={updateFormData}/>;
-      case "documents":return <EtapeDocumentsContratsDynamiques formData={formData} updateFormData={updateFormData} showIdentityAndContracts={false} showSignedContract={true} showAdditionalDocuments={true} promotionActive={promotionActive}/>;
+      case "documents":return <EtapeDocumentsContratsDynamiques formData={formData} updateFormData={updateFormData} showIdentityAndContracts={false} showSignedContract={false} showAdditionalDocuments={true} promotionActive={promotionActive}/>;
       case "confirmation":return <EtapeConfirmationDossier formData={formData} updateFormData={updateFormData}/>;
       default:return <Etape0Offre formData={formData} updateFormData={updateFormData} contractReadOnly={Boolean(recordId && !editExisting)} allowPromotions={!recordId} />;
     }

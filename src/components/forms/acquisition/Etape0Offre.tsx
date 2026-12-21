@@ -92,6 +92,8 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
         formules_configuration: Array.isArray(snapshotOffer.formules_configuration) ? snapshotOffer.formules_configuration : [] } as Offre] : [])
     : (catalogueOffres || []);
   const selectedOfferForForm: any = offres.find((item:any) => item.id === formData.offre_id) || snapshotOffer;
+  const signatureMode = String(formData.contract_signature_mode || "online");
+  useEffect(() => { if (!contractReadOnly && !formData.contract_signature_mode) updateFormData({ contract_signature_mode: "online" }); }, [contractReadOnly, formData.contract_signature_mode, updateFormData]);
   const offerFamilyForForm = String(selectedOfferForForm?.famille_offre || "").toUpperCase();
   const superficieLabel = offerFamilyForForm === "PALMTERROIR" ? "Superficie nette de la parcelle" : "Superficie contractuelle";
   const isLoading = !contractReadOnly && catalogueLoading;
@@ -224,6 +226,18 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
 
   return (
     <div className="space-y-6">
+      {!contractReadOnly && <Card>
+        <CardHeader className="pb-3"><CardTitle className="text-base sm:text-lg">Mode d’enregistrement du dossier</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          <Select value={signatureMode} onValueChange={(value) => updateFormData({ contract_signature_mode: value })}>
+            <SelectTrigger className="w-full"><SelectValue placeholder="Choisir le mode d’enregistrement"/></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="paper_scan">Enregistrement manuel — contrat signé physiquement puis téléversé</SelectItem>
+              <SelectItem value="online">Enregistrement et signature en ligne</SelectItem>
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>}
       {showCommercial && (
         <Card>
           <CardHeader className="pb-3">

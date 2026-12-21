@@ -24,6 +24,7 @@ interface FileUploadVisualProps {
   existingPreview?: string;
   onFileChange: (field: string, file: File | null, preview: string) => void;
   onIdentityNumberDetected?: (numero: string) => void;
+  onIdentityDataDetected?: (data: { type_piece?: string; nom?: string; prenoms?: string; date_naissance?: string; lieu_naissance?: string; numero_piece?: string; confiance?: number }) => void;
   identityDocumentType?: string;
   silentOcr?: boolean;
   compact?: boolean;
@@ -39,6 +40,7 @@ export const FileUploadVisual = ({
   existingPreview,
   onFileChange,
   onIdentityNumberDetected,
+  onIdentityDataDetected,
   identityDocumentType,
   silentOcr = false,
   compact = false,
@@ -109,7 +111,7 @@ export const FileUploadVisual = ({
     };
     reader.readAsDataURL(file);
 
-    if (onIdentityNumberDetected && file.type.startsWith("image/")) {
+    if ((onIdentityNumberDetected || onIdentityDataDetected) && file.type.startsWith("image/")) {
       setOcrLoading(true);
       setOcrMessage("Lecture automatique de la pièce…");
       void fileToDataUrl(file).then(async (imageDataUrl) => {
@@ -117,13 +119,12 @@ export const FileUploadVisual = ({
           body: { imageDataUrl, documentType: identityDocumentType },
         });
         if (sequence !== readSequenceRef.current) return;
-        if (!error && data?.numero_piece) {
-          onIdentityNumberDetected(String(data.numero_piece));
-          setOcrMessage(data?.confiance >= 0.8
-            ? "Numéro détecté automatiquement."
-            : "Numéro détecté — vérifiez-le avant validation.");
+        if (!error && data?.success) {
+          onIdentityDataDetected?.(data);
+          if (data?.numero_piece) onIdentityNumberDetected?.(String(data.numero_piece));
+          setOcrMessage(data?.numero_piece ? "Informations détectées automatiquement." : "Informations détectées. Vérifiez les champs complétés.");
         } else {
-          setOcrMessage("Lecture automatique indisponible : saisissez le numéro si nécessaire.");
+          setOcrMessage("Lecture automatique indisponible : vérifiez les informations manuellement.");
         }
       }).catch(() => {
         if (sequence === readSequenceRef.current) setOcrMessage("Lecture automatique indisponible : saisissez le numéro si nécessaire.");

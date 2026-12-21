@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Download, FileText } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildContractFormSnapshot } from "@/lib/contractFormSnapshot";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileUploadVisual } from "@/components/ui/file-upload-visual";
@@ -44,10 +43,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
   const contractSnapshot = useMemo(() => buildContractFormSnapshot(formData, baseOffer, promotionActive), [formData, baseOffer, promotionActive]);
   const contractFingerprint = contractSnapshot?.fingerprint || "";
   const generatedContractIsCurrent = Boolean(contractFingerprint && formData.__generated_contract_fingerprint === contractFingerprint);
-  const signatureOfferFamily = String(baseOffer?.famille_offre || formData.offre?.famille_offre || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const signatureOfferCode = String(baseOffer?.code || formData.offre?.code || "").toUpperCase();
-  const supportedOfficialContractOffer = /PALMINVEST|TERRAPALM|PALMTERROIR/.test(signatureOfferFamily + " " + signatureOfferCode);
-  const signatureMode = String(formData.contract_signature_mode || (supportedOfficialContractOffer ? "online" : "paper_scan"));
+  const signatureMode = String(formData.contract_signature_mode || "online");
 
   useEffect(() => {
     let mounted = true;
@@ -155,15 +151,9 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
           <CardContent className="space-y-3">
             {contractSnapshot ? <>
               <p className="text-sm text-muted-foreground">Le contrat est construit à partir de l’offre, de la formule, des informations saisies et des montants calculés. Les clauses du modèle officiel et les tableaux personnalisés sont conservés dans le même PDF.</p>
-              <div className="space-y-2">
-                <Label>Mode de signature</Label>
-                <Select value={signatureMode} onValueChange={(value) => updateFormData({ contract_signature_mode: value })}>
-                  <SelectTrigger><SelectValue placeholder="Choisir le mode de signature"/></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="online">Signature électronique dans le CRM</SelectItem>
-                    <SelectItem value="paper_scan">Signature papier puis scan PDF</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="rounded-md border bg-muted/30 p-3 text-sm">
+                <Label>Mode de traitement choisi à l’étape 1</Label>
+                <p className="mt-1 font-medium">{signatureMode === "online" ? "Enregistrement et signature en ligne" : "Enregistrement manuel avec contrat signé sur papier"}</p>
               </div>
               <Button type="button" className="w-full" disabled={generatingContract || !contractSnapshot} onClick={() => void generateContract()}>
                 {generatingContract ? "Génération du contrat…" : formData.__generated_contract_path ? "Régénérer le contrat complet" : "Générer le contrat complet"}
@@ -185,14 +175,18 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
         <Card>
           <CardHeader className="py-3"><CardTitle>Identité, photos du client et contrat</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div className="min-w-0"><Label>Type de pièce *</Label><PieceTypeSelect value={formData.type_piece || ""} onChange={(value) => updateFormData({ type_piece: value })} /></div>
-              <div className="min-w-0"><Label>Date de délivrance</Label><Input type="date" value={formData.date_delivrance_piece || ""} onChange={(event) => updateFormData({ date_delivrance_piece: event.target.value })} /></div>
-              <div className="min-w-0"><Label>Numéro de pièce *</Label><Input value={formData.numero_piece || ""} onChange={(event) => updateFormData({ numero_piece: event.target.value })} placeholder="Numéro de pièce" /></div>
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-3">
+                <div className="min-w-0"><Label>Type de pièce *</Label><PieceTypeSelect value={formData.type_piece || ""} onChange={(value) => updateFormData({ type_piece: value })} /></div>
+                <div className="min-w-0"><Label>Numéro de pièce *</Label><Input value={formData.numero_piece || ""} onChange={(event) => updateFormData({ numero_piece: event.target.value })} placeholder="Numéro de pièce" /></div>
+                <div className="min-w-0"><Label>Date de délivrance</Label><Input type="date" value={formData.date_delivrance_piece || ""} onChange={(event) => updateFormData({ date_delivrance_piece: event.target.value })} /></div>
+              </div>
+              <div className="grid min-w-0 grid-cols-1 gap-2 min-[560px]:grid-cols-2">
+                <div className="min-w-0"><FileUploadVisual label="Recto *" field="photo_piece_recto" accept=".pdf,image/jpeg,image/png" required currentFile={formData.photo_piece_recto_file || null} currentPreview={formData.photo_piece_recto_preview || ""} onFileChange={(field, file, preview) => updateFormData({ photo_piece_recto_file: file, photo_piece_recto_preview: preview })} onIdentityDataDetected={(data) => { const patch:any={}; for (const [source,target] of [["type_piece","type_piece"],["nom","nom"],["prenoms","prenoms"],["date_naissance","date_naissance"],["lieu_naissance","lieu_naissance"],["numero_piece","numero_piece"]] as const) if (data[source] && !String(formData[target] || "").trim()) patch[target]=data[source]; if(Object.keys(patch).length) updateFormData(patch); }} identityDocumentType={formData.type_piece} silentOcr /></div>
+                <div className="min-w-0"><FileUploadVisual label="Verso *" field="photo_piece_verso" accept=".pdf,image/jpeg,image/png" required currentFile={formData.photo_piece_verso_file || null} currentPreview={formData.photo_piece_verso_preview || ""} onFileChange={(field, file, preview) => updateFormData({ photo_piece_verso_file: file, photo_piece_verso_preview: preview })} identityDocumentType={formData.type_piece} silentOcr /></div>
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-              <div className="min-w-0"><FileUploadVisual label="Recto *" field="photo_piece_recto" accept=".pdf,image/jpeg,image/png" required currentFile={formData.photo_piece_recto_file || null} currentPreview={formData.photo_piece_recto_preview || ""} onFileChange={(field, file, preview) => updateFormData({ photo_piece_recto_file: file, photo_piece_recto_preview: preview })} onIdentityNumberDetected={(number) => { if (!String(formData.numero_piece || "").trim()) updateFormData({ numero_piece: number });  }} identityDocumentType={formData.type_piece} silentOcr /></div>
-              <div className="min-w-0"><FileUploadVisual label="Verso *" field="photo_piece_verso" accept=".pdf,image/jpeg,image/png" required currentFile={formData.photo_piece_verso_file || null} currentPreview={formData.photo_piece_verso_preview || ""} onFileChange={(field, file, preview) => updateFormData({ photo_piece_verso_file: file, photo_piece_verso_preview: preview })} onIdentityNumberDetected={(number) => { if (!String(formData.numero_piece || "").trim()) updateFormData({ numero_piece: number });  }} identityDocumentType={formData.type_piece} silentOcr /></div>
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="min-w-0"><FileUploadVisual label="Photo du client *" field="photo_profil" accept="image/*" required currentFile={formData.photo_profil_file || null} currentPreview={formData.photo_profil_preview || ""} onFileChange={(field, file, preview) => updateFormData({ photo_profil_file: file, photo_profil_preview: preview })} /></div>
               {showSignedContract && signatureMode === "paper_scan" && contractItems.map((contract: any) => {
                 const field = "contrat_" + contract.type_contrat;
