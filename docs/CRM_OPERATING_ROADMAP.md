@@ -1497,3 +1497,18 @@ La phase 3 est désormais corrigée sur le décalage matrice de permissions/RLS 
 - Supabase : aucune alerte critique détectée. Les avertissements SECURITY DEFINER/RLS et la protection des mots de passe compromis restent à traiter.
 - Le code OTP 2.4.0 n'est pas encore actif en production : l'Edge Function déployée est toujours la version 28. Le déploiement backend est retenu jusqu'à ce que le frontend Vercel puisse être publié dans le même lot, afin de ne pas créer une incompatibilité avec l'ancienne interface.
 - Vercel retourne toujours l'échec de quota quotidien (build-rate-limit). Aucun déploiement production n'a été réalisé.
+
+
+## Contrôle financier multi-profils — 21 décembre 2026
+
+Les fonctions de gestion financière et les politiques RLS ont été testées en lecture sous plusieurs identités authentifiées simulées, sans modifier les données :
+
+| Profil | finance_can_manage | Dépenses visibles | Transactions visibles | Paiements visibles |
+|---|---:|---:|---:|---:|
+| PDG | Oui | 139 | 178 | 2 |
+| DG | Oui | 139 | 178 | 2 |
+| Comptable | Oui | 139 | 178 | 2 |
+| Commercial | Non | 0 | 0 | 0 |
+| Technicien | Non | 30 (périmètre autorisé) | 0 | 0 |
+
+Les volumes réels présents au moment du contrôle sont : 139 dépenses (134 payées, 1 impayée, 4 partielles), 178 transactions, 2 lots de paiement et 2 paiements réussis. Les demandes de dépenses, budgets départementaux, propositions du centre de décision et traitements de paie sont actuellement vides. Les permissions et périmètres ont donc été vérifiés en lecture, mais les workflows budgétaires, de décision et de demande de dépense ne disposent pas encore de dossiers réels permettant un test E2E complet.
