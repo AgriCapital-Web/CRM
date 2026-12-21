@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,6 +77,8 @@ const TYPE_LABEL = Object.fromEntries(CONTRACT_TYPES.map(item => [item.value, it
 const safeFileName = (name: string) => name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/-+/g, "-").slice(-120) || "document";
 
 export default function Contracts() {
+  const [searchParams] = useSearchParams();
+  const requestedContractId = searchParams.get("contractId");
   const { user } = useAuth();
   const { can } = usePermissions();
   const canView = can("documents.view") || can("foncier.view") || can("clients.view") || can("parametres.manage_users");
@@ -123,7 +126,12 @@ export default function Contracts() {
       const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "list" } });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      setRecords((data?.records || []) as ContractRecord[]);
+      const loadedRecords = (data?.records || []) as ContractRecord[];
+      setRecords(loadedRecords);
+      if (requestedContractId) {
+        const requestedRecord = loadedRecords.find(record => record.id === requestedContractId);
+        if (requestedRecord) { setSelected(requestedRecord); setDetailOpen(true); }
+      }
       let templateResult = await supabase.functions.invoke("contract-workflow", { body: { action: "list_templates" } });
       if (templateResult.error) throw templateResult.error;
       if (templateResult.data?.error) throw new Error(templateResult.data.error);
@@ -141,7 +149,7 @@ export default function Contracts() {
     } catch (error: any) {
       toast.error("Chargement des dossiers contractuels impossible : " + (error?.message || "erreur inconnue"));
     } finally { setLoading(false); }
-  }, [canView, canManage]);
+  }, [canView, canManage, requestedContractId]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {

@@ -633,35 +633,47 @@ serve(async (req) => {
     if (action === "link_client") {
       const id = String(body.id || "");
       const clientId = String(body.client_id || "");
+      const signatureMode = String(body.signature_mode || "paper_scan");
       const signedContractPath = String(body.signed_contract_path || "");
-      if (!id || !clientId || !signedContractPath) return json({ error: "Dossier, client et PDF signé requis." }, 400);
+      if (!id || !clientId || !["online", "paper_scan"].includes(signatureMode)) {
+        return json({ error: "Dossier, client et mode de signature valides requis." }, 400);
+      }
+      if (signatureMode === "paper_scan" && !signedContractPath) return json({ error: "Le PDF signé est requis pour le parcours papier." }, 400);
       const { data: record, owner } = await loadRecord(id);
       if (!owner && !canManage) return json({ error: "Liaison contractuelle non autorisée." }, 403);
       const recordMetadata = isObject(record.metadata) ? record.metadata : {};
       if (record.client_id) {
-        if (record.client_id === clientId && recordMetadata.signed_scan_source_path === signedContractPath) {
-          return json({ success: true, record, already_linked: true });
-        }
+        const sameSource = signatureMode === "online"
+          ? recordMetadata.linked_signature_mode === "online"
+          : recordMetadata.linked_signature_mode === "paper_scan" && recordMetadata.signed_scan_source_path === signedContractPath;
+        if (record.client_id === clientId && sameSource) return json({ success: true, record, already_linked: true });
         return json({ error: "Ce brouillon est déjà lié à un autre dossier ou à un autre document." }, 409);
       }
       if (record.status !== "draft") return json({ error: "Ce brouillon n'est plus modifiable." }, 409);
+      if (signatureMode === "online" && !record.generated_document_path) {
+        return json({ error: "Le PDF contractuel doit être généré avant la liaison au client." }, 409);
+      }
       if (!(await canClient(clientId))) return json({ error: "Client hors de votre périmètre." }, 403);
-      if (!signedContractPath.startsWith(actorId + "/clients/" + clientId + "/contrats/")) {
+      if (signatureMode === "paper_scan" && !signedContractPath.startsWith(actorId + "/clients/" + clientId + "/contrats/")) {
         return json({ error: "Le PDF signé ne correspond pas au dossier client sélectionné." }, 403);
       }
       const clientContext = await loadClientContractContext(admin, clientId);
-      const { data: signedFile, error: signedDownloadError } = await admin.storage.from("documents").download(signedContractPath);
-      if (signedDownloadError || !signedFile) throw signedDownloadError || new Error("PDF signé introuvable dans les documents du client.");
-      const signedBytes = new Uint8Array(await signedFile.arrayBuffer());
-      if (new TextDecoder().decode(signedBytes.slice(0, 5)) !== "%PDF-") {
-        return json({ error: "Le contrat signé doit être un document PDF valide." }, 400);
+      let signedPath: string | null = null;
+      if (signatureMode === "paper_scan") {
+        const { data: signedFile, error: signedDownloadError } = await admin.storage.from("documents").download(signedContractPath);
+        if (signedDownloadError || !signedFile) throw signedDownloadError || new Error("PDF signé introuvable dans les documents du client.");
+        const signedBytes = new Uint8Array(await signedFile.arrayBuffer());
+        if (new TextDecoder().decode(signedBytes.slice(0, 5)) !== "%PDF-") {
+          return json({ error: "Le contrat signé doit être un document PDF valide." }, 400);
+        }
+        signedPath = actorId + "/" + id + "/signed-contract-" + crypto.randomUUID() + ".pdf";
+        const { error: signedUploadError } = await admin.storage.from("contracts").upload(
+          signedPath, new Blob([signedBytes], { type: "application/pdf" }),
+          { contentType: "application/pdf", upsert: false },
+        );
+        if (signedUploadError) throw signedUploadError;
       }
-      const signedPath = actorId + "/" + id + "/signed-contract-" + crypto.randomUUID() + ".pdf";
-      const { error: signedUploadError } = await admin.storage.from("contracts").upload(
-        signedPath, new Blob([signedBytes], { type: "application/pdf" }),
-        { contentType: "application/pdf", upsert: false },
-      );
-      if (signedUploadError) throw signedUploadError;
+
       const previousData = isObject(record.contract_data) ? record.contract_data : {};
       const previousClient = isObject(previousData.client_snapshot) ? previousData.client_snapshot : {};
       const previousAcquisition = isObject(previousData.acquisition_snapshot) ? previousData.acquisition_snapshot : {};
@@ -669,7 +681,7 @@ serve(async (req) => {
       const actualPersonType = String(clientContext.client.type_personne || "");
       if ((record.contract_type === "palm_invest" || record.contract_type === "terra_palm")
         && previousData.personne_type && actualPersonType !== String(previousData.personne_type)) {
-        await admin.storage.from("contracts").remove([signedPath]);
+        if (signedPath) await admin.storage.from("contracts").remove([signedPath]);
         return json({ error: "La qualité juridique enregistrée ne correspond pas au modèle signé." }, 409);
       }
       const mergedClient = { ...clientContext.client, ...previousClient };
@@ -686,6 +698,7 @@ serve(async (req) => {
         contract_context_source: "crm_saved_records_after_form",
         contract_context_linked_at: new Date().toISOString(),
       };
+      const linkedAt = new Date().toISOString();
       const { data: linkedRecord, error: linkError } = await admin.from("contract_records").update({
         client_id: clientId,
         subject_name: clientContext.client.nom_complet || clientContext.client.denomination_sociale || record.subject_name,
@@ -693,24 +706,28 @@ serve(async (req) => {
         subject_phone: record.subject_phone || clientContext.client.telephone,
         identity_type: clientContext.client.type_piece || record.identity_type,
         identity_number: clientContext.client.numero_piece || record.identity_number,
-        intake_mode: "paper_scan",
+        intake_mode: signatureMode,
         signature_path: null,
-        source_scan_paths: [signedPath],
-        generated_document_path: signedPath,
+        source_scan_paths: signedPath ? [signedPath] : [],
+        generated_document_path: signedPath || record.generated_document_path,
         contract_data: mergedContractData,
-        updated_at: new Date().toISOString(),
+        updated_at: linkedAt,
         metadata: {
-          ...(isObject(record.metadata) ? record.metadata : {}),
-          signed_scan_attached_at: new Date().toISOString(),
-          signed_scan_storage_path: signedPath,
-          signed_scan_source_path: signedContractPath,
-          draft_generated_document_path: record.generated_document_path || null,
+          ...recordMetadata,
+          linked_signature_mode: signatureMode,
+          linked_to_client_at: linkedAt,
+          ...(signedPath ? {
+            signed_scan_attached_at: linkedAt,
+            signed_scan_storage_path: signedPath,
+            signed_scan_source_path: signedContractPath,
+            draft_generated_document_path: record.generated_document_path || null,
+          } : {}),
           context_source: "crm_saved_records_after_form",
         },
       }).eq("id", id).eq("status", "draft")
         .select("id,reference,status,client_id,intake_mode,generated_document_path,source_scan_paths,template_key,template_version").maybeSingle();
       if (linkError || !linkedRecord) {
-        await admin.storage.from("contracts").remove([signedPath]);
+        if (signedPath) await admin.storage.from("contracts").remove([signedPath]);
         throw linkError || new Error("Le brouillon n'a pas pu être lié au client.");
       }
       return json({ success: true, record: linkedRecord, signed_document_path: signedPath });

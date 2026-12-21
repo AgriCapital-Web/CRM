@@ -482,6 +482,10 @@ const NouvelleAcquisition = () => {
 
   const validateStep=async()=>{
     if(!step)return false;
+    const validationOfferFamily = String(formData.offre?.famille_offre || formData.famille_offre || "").toUpperCase();
+    const validationOfferCode = String(formData.offre?.code || "").toUpperCase();
+    const supportedContractOffer = /PALMINVEST|TERRAPALM|PALMTERROIR/.test(validationOfferFamily + " " + validationOfferCode);
+    const contractSignatureMode = String(formData.contract_signature_mode || (supportedContractOffer ? "online" : "paper_scan"));
     if(step.code==="offre" && !recordId){
       if(!formData.commercial_id||!formData.offre_id||Number(formData.superficie_prevue)<=0){
         toast({variant:"destructive",title:"Étape incomplète",description:"Sélectionnez le commercial responsable, une offre et renseignez la superficie."}); return false;
@@ -518,13 +522,7 @@ const NouvelleAcquisition = () => {
       const organisationMissing=typePersonne==="personne_morale" ? ["denomination_sociale","nature_organisation_code","responsable_legal_nom","responsable_legal_prenoms"].filter(f=>!formData[f]) : [];
       const familyMissing=typePersonne==="famille_informelle" ? ["denomination_sociale","responsable_legal_nom","responsable_legal_prenoms"].filter(f=>!formData[f]) : [];
       const identityMissing=typePersonne==="personne_physique" && ((!formData.photo_piece_recto_file&&!formData.photo_piece_recto_preview)||(!formData.photo_piece_verso_file&&!formData.photo_piece_verso_preview)||(!formData.photo_profil_file&&!formData.photo_profil_preview));
-      const requiredContract = requiredContractForOffer(formData);
-      const contractPresent = Boolean(formData[requiredContract.field + "_file"] || formData[requiredContract.field + "_preview"] ||
-        (requiredContract.field !== "contrat_signe_client" && (formData.contrat_signe_client_file || formData.contrat_signe_client_preview)));
-      if(!contractPresent){
-        toast({variant:"destructive",title:"Contrat signé manquant",description:"Joignez le contrat signé à cette étape."});
-        return false;
-      }
+
       if(commonMissing.length||physicalMissing.length||organisationMissing.length||familyMissing.length||identityMissing||(typePersonne==="famille_informelle"&&Number(formData.nombre_membres||0)<2)){
         const missing=[...commonMissing,...physicalMissing,...organisationMissing,...familyMissing];
         const reason=missing.length ? "Champs à compléter : "+missing.join(", ") : identityMissing ? "La photo du client et les deux faces de sa pièce d’identité sont obligatoires." : "Un groupe familial doit compter au moins deux membres.";
@@ -545,7 +543,18 @@ const NouvelleAcquisition = () => {
       const requiredContract = requiredContractForOffer(formData);
       const contractPresent = Boolean(formData[requiredContract.field + "_file"] || formData[requiredContract.field + "_preview"] ||
         (requiredContract.field !== "contrat_signe_client" && (formData.contrat_signe_client_file || formData.contrat_signe_client_preview)));
-      if (!contractPresent) {
+      if (supportedContractOffer) {
+        const { data: currentOffer } = await (supabase as any).from("offres").select("*").eq("id", formData.offre_id).maybeSingle();
+        const currentContractSnapshot = buildContractFormSnapshot(formData, currentOffer || formData.offre, promotionActive);
+        if (!currentContractSnapshot || !formData.__generated_contract_id || formData.__generated_contract_fingerprint !== currentContractSnapshot.fingerprint) {
+          toast({variant:"destructive",title:"Contrat officiel à générer",description:"Générez ou actualisez le contrat complet à partir des dernières informations avant de continuer."});
+          return false;
+        }
+        if (contractSignatureMode === "paper_scan" && formData.__signed_contract_fingerprint !== currentContractSnapshot.fingerprint) {
+          toast({variant:"destructive",title:"Signature papier manquante ou obsolète",description:"Téléchargez la version actuelle, faites-la signer, puis téléversez le PDF signé."});
+          return false;
+        }
+      } else if (contractSignatureMode === "paper_scan" && !contractPresent) {
         toast({variant:"destructive",title:"Contrat obligatoire manquant",description:"Veuillez joindre le " + requiredContract.label.toLowerCase() + " signé."});
         return false;
       }
@@ -709,12 +718,13 @@ const NouvelleAcquisition = () => {
       const offerFamilyForContract = String(offer.famille_offre || "").toUpperCase();
       const offerCodeForContract = String(offer.code || "").toUpperCase();
       const supportedOfficialContractOffer = /PALMINVEST|TERRAPALM|PALMTERROIR/.test(offerFamilyForContract + " " + offerCodeForContract);
+      const contractSignatureMode = String(formData.contract_signature_mode || (supportedOfficialContractOffer ? "online" : "paper_scan"));
       if ((offer.contrat_acquisition_requis || offer.contrat_accompagnement_requis) && supportedOfficialContractOffer) {
         if (!contractFormSnapshot) {
           throw new Error("Le contrat officiel ne peut pas être généré : vérifiez la qualité juridique, la formule et la superficie du dossier.");
         }
-        if (!formData.__generated_contract_id || formData.__generated_contract_fingerprint !== contractFormSnapshot.fingerprint || formData.__signed_contract_fingerprint !== contractFormSnapshot.fingerprint) {
-          throw new Error("Générez le contrat officiel depuis cette étape, téléchargez-le, faites-le signer, puis téléversez le PDF signé correspondant aux dernières informations du dossier.");
+        if (!formData.__generated_contract_id || formData.__generated_contract_fingerprint !== contractFormSnapshot.fingerprint || (contractSignatureMode === "paper_scan" && formData.__signed_contract_fingerprint !== contractFormSnapshot.fingerprint)) {
+          throw new Error(contractSignatureMode === "paper_scan" ? "Générez le contrat officiel, faites-le signer sur papier, puis téléversez le PDF signé correspondant aux dernières informations du dossier." : "Générez le contrat officiel à partir des dernières informations avant de poursuivre vers la signature électronique.");
         }
       }
       const missingFormulaValues = requiredFormulaValues.filter(([, value]) => value === null || value === undefined || Number(value) <= 0);
@@ -876,7 +886,7 @@ const NouvelleAcquisition = () => {
       const {data:contracts,error:contractsError}=await (supabase as any).from("offre_formulaire_contrats").select("*").eq("offre_id",offer.id).eq("actif",true);
       if (contractsError) throw contractsError;
       if (!contracts) throw new Error("Impossible de vérifier les contrats requis pour cette offre.");
-      if (contracts.length === 0) {
+      if (contractSignatureMode === "paper_scan" && contracts.length === 0) {
         const key = "contrat_signe_client";
         const file = recoverFile(formData[key+"_file"],formData[key+"_preview"],key);
         if (!file) throw new Error("Veuillez joindre le contrat signé.");
@@ -894,8 +904,10 @@ const NouvelleAcquisition = () => {
       }
       for(const contract of contracts){
         const key="contrat_"+contract.type_contrat;
-        const file=recoverFile(formData[key+"_file"],formData[key+"_preview"],key);
-        if(contract.obligatoire&&!file){
+        const file = contractSignatureMode === "paper_scan"
+          ? recoverFile(formData[key+"_file"],formData[key+"_preview"],key)
+          : null;
+        if(contractSignatureMode === "paper_scan" && contract.obligatoire && !file){
           throw new Error("Le contrat signé obligatoire doit être téléversé : "+(contract.type_contrat||"contrat"));
         }
         if(file){
@@ -913,7 +925,7 @@ const NouvelleAcquisition = () => {
           if(contractDocError)throw contractDocError;
         }
         const {error:contractStatusError}=await offlineUpdate("clients",client.id,{
-          [contract.type_contrat==="contrat_acquisition_client"?"contrat_acquisition_statut":"contrat_accompagnement_statut"]:file ? "signe" : (formData[key+"_statut"]||"a_preparer")
+          [contract.type_contrat==="contrat_acquisition_client"?"contrat_acquisition_statut":"contrat_accompagnement_statut"]:file ? "signe" : "a_preparer"
         });
         if(contractStatusError)throw contractStatusError;
       }
@@ -937,28 +949,32 @@ const NouvelleAcquisition = () => {
       pendingSubmitRetryRef.current = false;
       const savedOffline = !navigator.onLine || queuedMutationCountRef.current > queuedBeforeSubmit;
       let contractWorkflowNotice = "";
-      if (formData.__generated_contract_id && signedContractPath && !savedOffline) {
+      if (formData.__generated_contract_id && !savedOffline && (contractSignatureMode === "online" || signedContractPath)) {
         try {
           const { data: linked, error: linkError } = await supabase.functions.invoke("contract-workflow", {
-            body: { action: "link_client", id: formData.__generated_contract_id, client_id: client.id, signed_contract_path: signedContractPath },
+            body: { action: "link_client", id: formData.__generated_contract_id, client_id: client.id, signature_mode: contractSignatureMode, signed_contract_path: signedContractPath },
           });
           if (linkError) throw linkError;
           if (linked?.error) throw new Error(linked.error);
-          const { data: submitted, error: submitError } = await supabase.functions.invoke("contract-workflow", {
-            body: { action: "submit", id: formData.__generated_contract_id },
-          });
-          if (submitError) throw submitError;
-          if (submitted?.error) throw new Error(submitted.error);
-          contractWorkflowNotice = " Le contrat signé a été relié au client et transmis au circuit de validation.";
+          if (contractSignatureMode === "paper_scan") {
+            const { data: submitted, error: submitError } = await supabase.functions.invoke("contract-workflow", {
+              body: { action: "submit", id: formData.__generated_contract_id },
+            });
+            if (submitError) throw submitError;
+            if (submitted?.error) throw new Error(submitted.error);
+            contractWorkflowNotice = " Le contrat papier signé a été relié au client et transmis au circuit de validation.";
+          } else {
+            contractWorkflowNotice = " Le contrat complet est relié au client. Il est prêt pour la signature électronique dans le module Contrats.";
+          }
         } catch (contractError: any) {
-          contractWorkflowNotice = " Le client est enregistré, mais le contrat généré reste en brouillon : " + (contractError?.message || "la liaison au dossier doit être reprise depuis le module Contrats.");
+          contractWorkflowNotice = " Le client est enregistré, mais le contrat généré reste à traiter dans le module Contrats : " + (contractError?.message || "liaison à reprendre.");
         }
       } else if (formData.__generated_contract_id && savedOffline) {
         contractWorkflowNotice = " Le contrat généré reste en attente de synchronisation et de liaison au client.";
       }
       toast({title:savedOffline ? "Dossier conservé — synchronisation en attente" : "Client enregistré",description:(savedOffline ? "Le dossier, les pièces et les liens sont conservés localement. La synchronisation reprendra automatiquement sans actualisation dès que le serveur sera disponible." : "Le dossier Client et son parcours ont été enregistrés dans la base.") + contractWorkflowNotice});
       setSyncState(savedOffline ? "queued" : "synced");
-      navigate("/clients");
+      navigate(!savedOffline && formData.__generated_contract_id && contractSignatureMode === "online" ? `/contracts?contractId=${encodeURIComponent(formData.__generated_contract_id)}` : "/clients");
     }catch(error:any){
       const message = String(error?.message || getSafeErrorMessage(error) || "");
       const statusCode = Number(error?.status || error?.statusCode || error?.cause?.status || 0);

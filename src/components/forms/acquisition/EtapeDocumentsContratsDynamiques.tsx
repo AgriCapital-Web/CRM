@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Download, FileText } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildContractFormSnapshot } from "@/lib/contractFormSnapshot";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileUploadVisual } from "@/components/ui/file-upload-visual";
@@ -44,6 +45,10 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
   const contractSnapshot = useMemo(() => buildContractFormSnapshot(formData, baseOffer, promotionActive), [formData, baseOffer, promotionActive]);
   const contractFingerprint = contractSnapshot?.fingerprint || "";
   const generatedContractIsCurrent = Boolean(contractFingerprint && formData.__generated_contract_fingerprint === contractFingerprint);
+  const signatureOfferFamily = String(baseOffer?.famille_offre || formData.offre?.famille_offre || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const signatureOfferCode = String(baseOffer?.code || formData.offre?.code || "").toUpperCase();
+  const supportedOfficialContractOffer = /PALMINVEST|TERRAPALM|PALMTERROIR/.test(signatureOfferFamily + " " + signatureOfferCode);
+  const signatureMode = String(formData.contract_signature_mode || (supportedOfficialContractOffer ? "online" : "paper_scan"));
 
   useEffect(() => {
     let mounted = true;
@@ -136,7 +141,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
         __signed_contract_fingerprint: null,
       });
       setGeneratedContractUrl(data.signed_url || "");
-      toast({ title: "Contrat généré", description: "Téléchargez le PDF, faites-le signer, puis téléversez le PDF signé ci-dessous." });
+      toast({ title: "Contrat généré", description: signatureMode === "paper_scan" ? "Téléchargez le PDF, faites-le signer sur papier, puis téléversez le scan PDF." : "Le PDF sera relié au client et disponible dans le module Contrats pour signature électronique." });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Génération impossible", description: error?.message || "Le contrat n’a pas pu être généré." });
     } finally {
@@ -151,6 +156,16 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
           <CardContent className="space-y-3">
             {contractSnapshot ? <>
               <p className="text-sm text-muted-foreground">Le contrat est construit à partir de l’offre, de la formule, des informations saisies et des montants calculés. Les clauses du modèle officiel et les tableaux personnalisés sont conservés dans le même PDF.</p>
+              <div className="space-y-2">
+                <Label>Mode de signature</Label>
+                <Select value={signatureMode} onValueChange={(value) => updateFormData({ contract_signature_mode: value })}>
+                  <SelectTrigger><SelectValue placeholder="Choisir le mode de signature"/></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="online">Signature électronique dans le CRM</SelectItem>
+                    <SelectItem value="paper_scan">Signature papier puis scan PDF</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <Button type="button" className="w-full" disabled={generatingContract || !contractSnapshot} onClick={() => void generateContract()}>
                 {generatingContract ? "Génération du contrat…" : formData.__generated_contract_path ? "Régénérer le contrat complet" : "Générer le contrat complet"}
               </Button>
@@ -160,8 +175,9 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
                   <Badge variant={generatedContractIsCurrent ? "default" : "destructive"}>{generatedContractIsCurrent ? "Données à jour" : "À régénérer"}</Badge>
                 </div>
                 {generatedContractUrl && <a className="inline-flex items-center gap-2 text-sm font-medium text-primary underline underline-offset-2" href={generatedContractUrl} target="_blank" rel="noreferrer"><Download className="h-4 w-4"/>Télécharger le contrat à signer (PDF)</a>}
-                {!generatedContractIsCurrent && <p className="text-xs text-destructive">Les informations du dossier ont changé depuis la génération. Régénérez le contrat et faites signer cette nouvelle version avant de téléverser le PDF signé.</p>}
+                {!generatedContractIsCurrent && <p className="text-xs text-destructive">Les informations du dossier ont changé depuis la génération. Régénérez le contrat avant toute signature.</p>}
               </div>}
+              <p className="text-xs text-muted-foreground">{signatureMode === "paper_scan" ? "Après signature papier, joignez le PDF signé dans le champ ci-dessous." : "Après enregistrement, retrouvez ce contrat dans le module Contrats pour recueillir la signature manuscrite numérique et le soumettre à validation."}</p>
             </> : <p className="text-sm text-destructive">Aucun modèle officiel compatible n’est disponible pour cette offre ou la formule n’est pas complètement renseignée. Aucun modèle de substitution ne sera utilisé.</p>}
           </CardContent>
         </Card>
@@ -181,7 +197,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
               <div className="min-w-0"><FileUploadVisual label="Recto *" field="photo_piece_recto" accept=".pdf,image/jpeg,image/png" required currentFile={formData.photo_piece_recto_file || null} currentPreview={formData.photo_piece_recto_preview || ""} onFileChange={(field, file, preview) => updateFormData({ photo_piece_recto_file: file, photo_piece_recto_preview: preview })} onIdentityNumberDetected={(number) => { if (!String(formData.numero_piece || "").trim()) updateFormData({ numero_piece: number }); setShowIdentityNumber(true); }} identityDocumentType={formData.type_piece} /></div>
               <div className="min-w-0"><FileUploadVisual label="Verso *" field="photo_piece_verso" accept=".pdf,image/jpeg,image/png" required currentFile={formData.photo_piece_verso_file || null} currentPreview={formData.photo_piece_verso_preview || ""} onFileChange={(field, file, preview) => updateFormData({ photo_piece_verso_file: file, photo_piece_verso_preview: preview })} onIdentityNumberDetected={(number) => { if (!String(formData.numero_piece || "").trim()) updateFormData({ numero_piece: number }); setShowIdentityNumber(true); }} identityDocumentType={formData.type_piece} /></div>
               <div className="min-w-0"><FileUploadVisual label="Photo du client *" field="photo_profil" accept="image/*" required currentFile={formData.photo_profil_file || null} currentPreview={formData.photo_profil_preview || ""} onFileChange={(field, file, preview) => updateFormData({ photo_profil_file: file, photo_profil_preview: preview })} /></div>
-              {showSignedContract && contractItems.map((contract: any) => {
+              {showSignedContract && signatureMode === "paper_scan" && contractItems.map((contract: any) => {
                 const field = "contrat_" + contract.type_contrat;
                 return <div className="min-w-0" key={contract.id || contract.type_contrat}>
                   <FileUploadVisual label={contract.obligatoire ? "Contrat signé *" : "Contrat signé"} field={field} accept=".pdf" required={Boolean(contract.obligatoire)} currentFile={formData[field + "_file"] || null} currentPreview={formData[field + "_preview"] || ""} onFileChange={(name, file, preview) => updateFormData({ [field + "_file"]: file, [field + "_preview"]: preview, __signed_contract_fingerprint: file && generatedContractIsCurrent ? contractFingerprint : null })} />
@@ -194,7 +210,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
       )}
       {showSignedContract && (!showIdentityAndContracts || (formData.type_personne || "personne_physique") !== "personne_physique") && (
         <Card><CardContent className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
-          {contractItems.map((contract: any) => {
+          {signatureMode === "paper_scan" && contractItems.map((contract: any) => {
             const field = "contrat_" + contract.type_contrat;
             return <div className="min-w-0" key={contract.id || contract.type_contrat}>
               <FileUploadVisual label={contract.obligatoire ? "Contrat signé *" : "Contrat signé"} field={field} accept=".pdf" required={Boolean(contract.obligatoire)} currentFile={formData[field + "_file"] || null} currentPreview={formData[field + "_preview"] || ""} onFileChange={(name, file, preview) => updateFormData({ [field + "_file"]: file, [field + "_preview"]: preview, __signed_contract_fingerprint: file && generatedContractIsCurrent ? contractFingerprint : null })} />
