@@ -62,7 +62,7 @@ const createDraftContractPdf = async (
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const form = pdf.getForm();
-  const normalized = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const normalized = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const values = new Map<string, string>();
   const add = (keys: string[], value: unknown) => {
     if (value === null || value === undefined || value === "") return;
@@ -93,7 +93,7 @@ const createDraftContractPdf = async (
   const page = pdf.addPage([595.28, 841.89]);
   const ink = rgb(0.08, 0.12, 0.09);
   const green = rgb(0.02, 0.36, 0.18);
-  const clean = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^\\x20-\\x7E]/g, " ");
+  const clean = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, " ");
   const draw = (value: string, x: number, y: number, size = 9, font = regular) =>
     page.drawText(clean(value).slice(0, 115), { x, y, size, font, color: ink });
   page.drawText("ANNEXE DE RENSEIGNEMENTS CONTRACTUELS", { x: 42, y: 795, size: 14, font: bold, color: green });
