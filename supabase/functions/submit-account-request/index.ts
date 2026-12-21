@@ -75,6 +75,30 @@ serve(async (req) => {
     if (publicRoleError) return json({ error: "Impossible de vérifier le poste choisi dans le catalogue.", step: "validate_role" }, 500);
     if (!publicRole) return json({ error: `Le poste choisi n'est pas disponible pour une demande de compte: ${roleCode}`, step: "validate_role" }, 400);
 
+    // Contrat de prestation : strictement réservé aux trois postes convenus.
+    // Les postes de management/encadrement commercial ne déclenchent pas ce contrat.
+    const prestationContractTypes: Record<string, string> = {
+      commercial: "prestataire_commercial",
+      technicien: "prestataire_technicien",
+      mobilisateur_foncier: "prestataire_mobilisation_fonciere",
+    };
+    const contractType = prestationContractTypes[roleCode] || null;
+    const contractRequired = Boolean(contractType);
+    const contractTemplateKey = contractRequired ? "prestation_commerciale" : null;
+    if (contractRequired) {
+      const { data: activeTemplate, error: templateError } = await admin
+        .from("contract_templates")
+        .select("template_key,version,storage_path")
+        .eq("template_key", contractTemplateKey)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (templateError || !activeTemplate) {
+        return json({ error: "Le modèle provisoire du contrat de prestation n'est pas disponible. La demande ne peut pas être enregistrée sans son modèle contractuel.", step: "validate_contract_template" }, 503);
+      }
+    }
+
     // Le niveau de couverture vient du catalogue en base : aucun mapping de rôle
     // divergent n'est maintenu dans cette fonction.
     step = "validate_geo";
@@ -195,12 +219,63 @@ serve(async (req) => {
       piece_identite_verso_url: piece_identite_verso_url,
       ocr_identity_data: ocr_identity_data && typeof ocr_identity_data === "object" ? ocr_identity_data : {},
       recruteur_user_id,
+      contract_required: contractRequired,
+      contract_template_key: contractTemplateKey,
+      contract_generation_status: contractRequired ? "awaiting_signature" : "not_applicable",
       statut: "en_attente",
     }).select("id").single();
 
     if (reqErr || !savedRequest) {
       console.error("insert account_requests failed", reqErr);
       return json({ error: "Votre demande n'a pas pu être enregistrée. Veuillez réessayer." }, 400);
+    }
+
+    // Réservation du dossier contractuel dans le moteur unifié.
+    // Le document n'est pas marqué signé/généré tant que la signature du demandeur
+    // et la validation hiérarchique n'ont pas été collectées.
+    if (contractRequired && contractType) {
+      const { data: template } = await admin.from("contract_templates")
+        .select("version,storage_path")
+        .eq("template_key", contractTemplateKey)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const { error: contractError } = await admin.from("contract_records").insert({
+        contract_type: contractType,
+        intake_mode: "online",
+        status: "draft",
+        account_request_id: savedRequest.id,
+        subject_name: cleanNomComplet,
+        subject_email: cleanEmail,
+        subject_phone: String(telephone ?? "").trim(),
+        identity_type: identityType === "passeport" ? "passport" : identityType === "carte_consulaire" ? "consular_card" : identityType === "autre" ? "other" : identityType,
+        identity_number: numero_piece_identite ?? null,
+        identity_data: ocr_identity_data && typeof ocr_identity_data === "object" ? ocr_identity_data : {},
+        identity_portrait_path: String(photo_url),
+        identity_front_path: String(piece_identite_recto_url),
+        identity_back_path: String(piece_identite_verso_url),
+        template_key: contractTemplateKey,
+        template_version: template?.version ?? "1",
+        contract_data: {
+          poste_code: roleCode,
+          poste_libelle: poste_souhaite ?? publicRole.nom,
+          model_status: "provisional_shared_model",
+          signature_status: "not_signed",
+        },
+        metadata: {
+          source: "account_request",
+          account_request_id: savedRequest.id,
+          template_storage_path: template?.storage_path ?? null,
+          workflow_stage: "awaiting_applicant_signature",
+          provisional_template_notice: "Modèle commun temporaire pour Commercial, Technicien et Mobilisateur foncier.",
+        },
+      });
+      if (contractError) {
+        console.error("contract record creation failed", contractError);
+        await admin.from("account_requests").update({ contract_generation_status: "error" }).eq("id", savedRequest.id);
+        return json({ error: "La demande est enregistrée, mais son dossier contractuel n'a pas pu être initialisé. Contactez AgriCapital avant de renvoyer une nouvelle demande.", step: "create_contract_record" }, 500);
+      }
     }
 
     // Notification interne aux administrateurs (appel serveur-à-serveur authentifié)
