@@ -1360,3 +1360,36 @@ Ces documents sont des PDF plats. Un remplissage automatique de champs n'est don
 - Le PDF final est stocké dans un nouvel objet privé. La transaction SQL enregistre ensemble l'approbation, le chemin final, le code de vérification, l'empreinte SHA-256 et le valideur.
 - Le lecteur public de vérification affiche l'empreinte SHA-256 du fichier publié. Le partage OTP consomme désormais le code via une RPC atomique.
 - Le remplissage automatique des sept modèles PDF plats et l'envoi automatique de l'OTP par e-mail/SMS restent ouverts. Le PDF final préparé et signé par les parties doit encore être téléversé avant soumission.
+
+
+## Reprise d'exécution des phases 1 à 4 — 21 décembre 2026
+
+### Corrections effectivement appliquées
+- Le test `src/test/app-version.test.ts` utilise désormais une expression régulière correcte pour valider trois segments numériques d'un chiffre. La version courante n'est pas figée ; la règle de progression et de report reste celle documentée dans `AGENTS.md`.
+- Les deux fichiers de migration des demandes de compte ont été renommés avec les identifiants réellement présents dans `supabase_migrations.schema_migrations` : `20261221161329` et `20261221161650`. Aucun SQL n'a été rejoué en production.
+- `docs/SUPABASE_MIGRATION_RECONCILIATION.md` a été actualisé avec l'instantané recalculé après cette correction.
+
+### Comparaison des branches
+- Les 104 branches secondaires présentes au moment du contrôle ont été comparées à `main` via les métadonnées GitHub (commits en avance/en retard et liste des fichiers divergents).
+- Les branches de travail `work/phase1-reconciliation-20261219`, `work/phase2-client-forms-20261219` et `work/phase-1-foundation-20261219` sont derrière `main` et n'apportent aucun commit supplémentaire.
+- Les branches divergentes contiennent de nombreux commits et fichiers historiques en avance, mais sont également très en retard sur `main`. Les branches représentatives liées aux formulaires, à la messagerie et aux phases 1–3 ont été inspectées au niveau des fichiers : les variantes identifiées sont anciennes, recouvertes ou moins complètes que les fichiers actuels. Aucune fusion globale ni reprise automatique n'a été faite.
+- Cette comparaison de branches n'est pas une revue ligne par ligne de chacun des 104 historiques de commits ; les changements isolés encore utiles doivent être validés individuellement avant fusion.
+
+### CI et audit de dépendances
+- Le workflow `Vérification et synchronisation du projet` du commit `7b6cf9275bb8f257440d24f3c3a08dc27e16c5e6` est terminé avec succès : TypeScript, tests, build de production et lint.
+- Le workflow `Security dependency remediation` du même commit est terminé avec succès : vérification applicative et audit des dépendances propres.
+- Le workflow `Check Supabase Data API grants` est également terminé avec succès.
+- Le contrôle des tests a corrigé une régression de test, pas une modification de la version applicative.
+
+### Contrôles Supabase
+- Aucun problème de sévérité critique n'a été remonté par le contrôle courant.
+- Des avertissements restent ouverts : fonctions SECURITY DEFINER exécutables par authenticated, trois RPC publiques SECURITY DEFINER, politiques RLS permissives multiples et protection des mots de passe compromis désactivée.
+- Les trois RPC publiques correspondent à des parcours publics (annuaire des recruteurs, soumission client publique et échange de jeton d'invitation). Leurs droits ne doivent pas être retirés sans tests de parcours et analyse de leur logique interne.
+- Les avertissements portant sur les fonctions et politiques ne sont pas déclarés résolus par le simple succès du workflow de grants.
+
+### État de clôture
+- Les parcours publics de demande de compte, OCR, sélection de recruteur, signature et création de dossier contractuel sont présents dans le code ; les Edge Functions concernées sont actives.
+- Le moteur contractuel sait produire une annexe de renseignements et intégrer une image de signature. Les sept modèles officiels sont des PDF plats sans champs AcroForm ; le remplissage positionnel de leur corps exige une cartographie de chaque modèle et une validation visuelle/juridique. Il n'est pas déclaré terminé.
+- Aucun parcours E2E complet avec identité réelle n'a été exécuté ; aucun dossier contractuel de test n'a été créé dans la base de production.
+- Le déploiement Vercel de production reste bloqué par le quota de déploiements du compte. Aucun déploiement de production n'a été lancé.
+- La réconciliation sémantique complète des migrations historiques, la revue exhaustive des fonctions/politiques RLS, les tests E2E réels et le rendu positionnel des PDF restent des critères de clôture ouverts.
