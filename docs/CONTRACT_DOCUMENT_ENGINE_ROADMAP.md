@@ -128,3 +128,14 @@ Ces documents sont des PDF plats. Un remplissage automatique de champs n'est don
 - La fonction `contract-workflow` calcule l'empreinte du PDF privé avant la décision d'approbation finale. La page de vérification publique restitue cette empreinte et l'horodatage de finalisation.
 - La vérification OTP appelle désormais `consume_contract_share_otp`, qui valide le destinataire, l'expiration, la révocation et la limite de tentatives dans une opération SQL atomique. Le lien signé n'est émis qu'après cette consommation.
 - **Toujours non livré :** rendu/remplissage automatique des PDF plats, apposition d'une signature manuscrite et du cachet sur le PDF, envoi automatique de l'OTP par e-mail/SMS et filigrane permanent. Les PDF officiels n'ont pas de champs AcroForm ; les coordonnées de signature/cachet doivent être cartographiées et validées visuellement par modèle avant tout placement. Le hash SHA-256 prouve l'intégrité du fichier, mais ne constitue pas une signature électronique qualifiée.
+
+ 
+## Certificat de validation PDF — 21 décembre 2026
+
+- À la dernière étape d'approbation, le serveur conserve les pages originales du PDF contractuel et ajoute une annexe de validation interne.
+- Cette annexe comprend la référence du contrat, la nature du document, la date du visa final, le code de vérification, un QR code, l'empreinte SHA-256 du PDF source, la signature image de la Direction et le cachet AgriCapital.
+- Les images de signature et de cachet sont conservées dans le bucket privé `contracts/system/approval/` et chargées par le seed interne autorisé.
+- Le PDF final est enregistré séparément ; son empreinte SHA-256, son chemin, le code de vérification, l'horodatage et l'identité du valideur sont enregistrés dans la même transaction que l'approbation finale.
+- Le QR renvoie vers `/verification-contrat`, qui expose le statut, la référence et l'empreinte du fichier publié.
+- Cette annexe matérialise un visa interne et une preuve d'intégrité. Elle ne remplace pas les signatures des parties sur le contrat original et ne constitue pas une signature électronique qualifiée.
+- **Toujours à faire :** saisie structurée des champs juridiques et rendu automatique des modèles. Les sept PDF officiels sont des PDF plats sans champs AcroForm ; le PDF rempli et signé par les parties reste joint manuellement avant soumission. L'OTP est protégé et journalisé, mais son envoi automatique par e-mail/SMS n'est pas encore configuré.

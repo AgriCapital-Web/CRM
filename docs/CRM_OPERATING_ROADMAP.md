@@ -1351,3 +1351,12 @@ Ces documents sont des PDF plats. Un remplissage automatique de champs n'est don
 - Les phases de formulaires client/public, d'identité et de recrutement sont présentes sur `main`. Les branches de travail Phase 1/2 contrôlées sont derrière `main` et ne contiennent pas de commits supplémentaires à fusionner.
 - Les 104 branches secondaires sont divergentes pour une part importante ; seules les modifications encore absentes et compatibles doivent être reprises. Aucune fusion de masse ou suppression de branche n'est autorisée sans comparaison de contenu.
 - La réconciliation des migrations reste sémantique : 473 versions Git-only et 1 040 versions DB-only à classifier. Les identifiants seuls ne justifient pas de rejouer les scripts.
+
+ 
+## Complément de phase 4 — 21 décembre 2026
+
+- Le seed privé charge désormais les deux actifs officiels de validation (signature image de la Direction et cachet AgriCapital) dans `contracts/system/approval/`.
+- Au visa final, `contract-workflow` conserve le PDF original et ajoute une annexe de certification avec QR, code, référence, date, signature de Direction, cachet et empreinte du PDF source.
+- Le PDF final est stocké dans un nouvel objet privé. La transaction SQL enregistre ensemble l'approbation, le chemin final, le code de vérification, l'empreinte SHA-256 et le valideur.
+- Le lecteur public de vérification affiche l'empreinte SHA-256 du fichier publié. Le partage OTP consomme désormais le code via une RPC atomique.
+- Le remplissage automatique des sept modèles PDF plats et l'envoi automatique de l'OTP par e-mail/SMS restent ouverts. Le PDF final préparé et signé par les parties doit encore être téléversé avant soumission.

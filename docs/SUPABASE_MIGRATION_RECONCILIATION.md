@@ -161,3 +161,23 @@ Nouvelle migration appliquée et versionnée :
 - `20261221124219_finalize_contract_approval_with_document_hash.sql`
 
 Ces chiffres sont une comparaison d'identifiants, pas une preuve d'équivalence SQL. Les 473 migrations Git-only restent à classifier par objet et par effet ; les 1 040 versions DB-only restent des archives/historiques à rapprocher du schéma actuel. Aucun rejeu massif ni modification manuelle de `schema_migrations` n'a été effectué.
+
+ 
+## Relevé après certificat de validation PDF — 21 décembre 2026
+
+| Indicateur | Valeur |
+|---|---:|
+| Fichiers SQL actifs sur `main` | 753 |
+| Préfixes Git uniques | 723 |
+| Groupes de préfixes dupliqués | 25 |
+| Occurrences supplémentaires dues aux doublons | 30 |
+| Versions communes Git / Supabase | 250 |
+| Versions présentes uniquement dans Git | 473 |
+| Versions présentes uniquement dans Supabase | 1 040 |
+| Historique Supabase total | 1 290 |
+
+Migrations appliquées et récupérées dans Git :
+- `20261221124615_finalize_contract_approval_with_certificate_artifact.sql`
+- `20261221124731_harden_contract_artifact_metadata_validation.sql`
+
+La migration de certificat est appliquée sur le projet de production ; les fonctions SQL privées et wrappers publics de finalisation restent exécutables par `service_role` uniquement. Les écarts historiques Git-only/DB-only restent à classifier sémantiquement ; ils ne sont pas un motif de rejeu en bloc.
