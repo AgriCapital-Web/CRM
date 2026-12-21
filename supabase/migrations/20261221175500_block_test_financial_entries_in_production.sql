@@ -2,11 +2,10 @@
 -- Les tests doivent être exécutés dans des environnements isolés, jamais dans les journaux réels.
 do $$
 declare
-  v_pattern constant text := '(pentest|(^|[^[:alnum:]])test([^[:alnum:]]|$)|demo|sandbox|i1011|i1037)';
 begin
   if not exists (select 1 from pg_constraint where conrelid='public.finance_payouts'::regclass and conname='finance_payouts_reject_test_entries') then
     alter table public.finance_payouts add constraint finance_payouts_reject_test_entries
-      check (coalesce(reason,'') !~* v_pattern) not valid;
+      check (coalesce(reason,'') !~* '(pentest|(^|[^[:alnum:]])test([^[:alnum:]]|$)|demo|sandbox|i1011|i1037)') not valid;
   end if;
   if not exists (select 1 from pg_constraint where conrelid='public.finance_transactions'::regclass and conname='finance_transactions_reject_test_entries') then
     alter table public.finance_transactions add constraint finance_transactions_reject_test_entries
