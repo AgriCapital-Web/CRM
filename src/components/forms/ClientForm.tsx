@@ -538,6 +538,10 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
       currentPreview={currentPreview}
       existingPreview={field === "photo_profil" ? storedPhotoPreview : field === "piece_recto" ? storedRectoPreview : storedVersoPreview}
       onFileChange={(_, f, p) => { onSelect(f); onPreview(p); }}
+      onIdentityDataDetected={ocr ? data => {
+        const fields:[string,string][]=[["type_piece","type_piece"],["nom","nom"],["prenoms","prenoms"],["date_naissance","date_naissance"],["lieu_naissance","lieu_naissance"],["numero_piece","numero_piece"]];
+        for(const [source,target] of fields){if(data[source]&&!String(form[target]||"").trim())setField(target,data[source]);}
+      } : undefined}
       onIdentityNumberDetected={ocr ? n => { if (!String(form.numero_piece || "").trim()) setField("numero_piece", n); } : undefined} silentOcr={ocr}
       identityDocumentType={form.type_piece}
       compact
@@ -569,7 +573,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
-          <div className="grid grid-cols-1 sm:grid-cols-[minmax(76px,.65fr)_minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-[minmax(76px,.65fr)_minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
             <div className="min-w-0"><Label className="text-xs">Civilité</Label><Select value={form.civilite || ""} onValueChange={v=>setField("civilite",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Choisir"/></SelectTrigger><SelectContent>{refs("civilite").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
             <div className="min-w-0"><Label className="text-xs">Nom</Label><Input className="h-8" value={form.nom || ""} onChange={e=>{setField("nom",e.target.value);setField("nom_complet",[e.target.value,form.prenoms].filter(Boolean).join(" "));}}/></div>
             <div className="min-w-0"><Label className="text-xs">Prénom</Label><Input className="h-8" value={form.prenoms || ""} onChange={e=>{setField("prenoms",e.target.value);setField("nom_complet",[form.nom,e.target.value].filter(Boolean).join(" "));}}/></div>
@@ -679,7 +683,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
       <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité, photos du client et contrat</CardTitle></CardHeader>
         <CardContent className="grid min-w-0 grid-cols-1 gap-2 px-3 pb-3 pt-0 sm:grid-cols-4 sm:gap-3">
           <div className="min-w-0"><Label className="text-xs">Recto</Label>{fileUpload("Recto","piece_recto",pieceRectoFile,form.fichier_piece_recto_url,pieceRectoPreview,setPieceRectoFile,setPieceRectoPreview,true)}</div>
-          <div className="min-w-0"><Label className="text-xs">Verso</Label>{fileUpload("Verso","piece_verso",pieceVersoFile,form.fichier_piece_verso_url,pieceVersoPreview,setPieceVersoFile,setPieceVersoPreview,true)}</div>
+          <div className="min-w-0"><Label className="text-xs">Verso</Label>{fileUpload("Verso","piece_verso",pieceVersoFile,form.fichier_piece_verso_url,pieceVersoPreview,setPieceVersoFile,setPieceVersoPreview,false)}</div>
           <div className="min-w-0">{fileUpload("Photo","photo_profil",photoFile,form.photo_profil_url,photoPreview,setPhotoFile,setPhotoPreview)}</div>
           <div className="min-w-0 space-y-1">
             <Label className="text-xs">Contrat</Label>
