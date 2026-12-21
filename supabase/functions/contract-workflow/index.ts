@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1?target=deno";
-import QRCode from "https://esm.sh/qrcode@1.5.4?target=deno";
+import qrcode from "https://esm.sh/qrcode-generator@1.4.4?target=deno";
 
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("APP_ALLOWED_ORIGIN") || "https://app.agricapital.ci",
@@ -64,10 +64,25 @@ const createApprovalCertificatePdf = async (
   page.drawText("Date du visa final : " + new Date(details.approvedAt).toLocaleString("fr-FR"), { x: 48, y: 650, size: 10, font: regular, color: muted });
   page.drawText("Code de verification : " + details.verificationCode, { x: 48, y: 620, size: 11, font: bold, color: green });
 
-  const qrDataUrl = await QRCode.toDataURL("https://app.agricapital.ci/verification-contrat?code=" + encodeURIComponent(details.verificationCode), { width: 280, margin: 1, errorCorrectionLevel: "M" });
-  const qrBytes = Uint8Array.from(atob(qrDataUrl.split(",")[1]), (character) => character.charCodeAt(0));
-  const qr = await pdf.embedPng(qrBytes);
-  page.drawImage(qr, { x: 415, y: 565, width: 112, height: 112 });
+  const qr = qrcode(0, "M");
+  qr.addData("https://app.agricapital.ci/verification-contrat?code=" + encodeURIComponent(details.verificationCode));
+  qr.make();
+  const qrModules = qr.getModuleCount();
+  const qrCell = 112 / qrModules;
+  page.drawRectangle({ x: 410, y: 560, width: 122, height: 122, color: rgb(1, 1, 1) });
+  for (let row = 0; row < qrModules; row++) {
+    for (let column = 0; column < qrModules; column++) {
+      if (qr.isDark(row, column)) {
+        page.drawRectangle({
+          x: 415 + column * qrCell,
+          y: 565 + (qrModules - 1 - row) * qrCell,
+          width: qrCell,
+          height: qrCell,
+          color: rgb(0, 0, 0),
+        });
+      }
+    }
+  }
   page.drawText("Scanner pour verifier", { x: 415, y: 550, size: 7, font: regular, color: muted });
 
   page.drawText("Visa de la Direction", { x: 70, y: 365, size: 10, font: bold, color: muted });
