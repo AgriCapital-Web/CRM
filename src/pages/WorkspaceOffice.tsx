@@ -183,8 +183,8 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
 
   const folderOptions = useMemo(() => [...new Set(documents.map(doc => String(doc.folder_path || "").trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b, "fr")), [documents]);
   const filteredDocuments = useMemo(() => documents.filter((doc) => (typeFilter === "all" || doc.document_type === typeFilter) && (folderFilter === "all" || String(doc.folder_path || "") === folderFilter) && (doc.title + " " + doc.document_type + " " + (doc.file_name || "") + " " + (doc.folder_path || "")).toLowerCase().includes(search.trim().toLowerCase())), [documents, search, typeFilter, folderFilter]);
-  const pageCount = Math.max(1, Math.ceil(filteredDocuments.length / 25));
-  const paginatedDocuments = useMemo(() => filteredDocuments.slice(page * 25, (page + 1) * 25), [filteredDocuments, page]);
+  const pageCount = getPageCount(filteredDocuments.length, 25);
+  const paginatedDocuments = useMemo(() => paginateItems(filteredDocuments, page, 25), [filteredDocuments, page]);
   const openDocument = (doc: WorkspaceDocument) => {
     const url = new URL("/workspace", window.location.origin);
     url.searchParams.set("documentEditor", "1");

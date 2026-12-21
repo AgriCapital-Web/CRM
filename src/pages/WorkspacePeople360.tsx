@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { getPageCount } from "@/lib/pagination";
 import { CalendarCheck, Target, ClipboardList, RefreshCw, Plus, Check, X } from "lucide-react";
 
 type Row = Record<string, any>;
@@ -111,7 +112,7 @@ export default function WorkspacePeople360({ embedded = false }: { embedded?: bo
  };
 
   const renderPager = (total:number) => {
-   const pages = Math.max(1,Math.ceil(total/PAGE_SIZE));
+   const pages = getPageCount(total,PAGE_SIZE);
    return <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
     <p className="text-xs text-muted-foreground">{total} résultat(s) · page {page+1} sur {pages}</p>
     <div className="flex gap-2">
