@@ -1454,3 +1454,35 @@ Les phases 1 à 3 conservent leurs améliorations de code et leurs contrôles CI
 - Réconciliation complète des migrations historiques et revue exhaustive des fonctions SECURITY DEFINER et des politiques RLS.
 - Pour la phase 4 : déploiement de la nouvelle Edge Function OTP, essai de réception réel et cartographie visuelle/juridique des sept PDF plats.
 - Publication Vercel impossible tant que le quota quotidien du compte n'est pas rétabli.
+
+
+## Validation finale du lot 2.4.0 et correction d'accès RH — 21 décembre 2026
+
+### Résultats CI sur le code applicatif
+- Commit de code testé : e1582dbd4ce5f1f810e8b150fb7ab4a8227b35bb.
+- TypeScript : réussi.
+- Tests : 14 fichiers, 55 tests réussis.
+- Build de production : réussi.
+- Lint : réussi sans erreur ; 3 268 avertissements existants restent à réduire.
+- Audit npm : 0 vulnérabilité (info, low, moderate, high, critical).
+- Le statut Vercel reste en échec pour quota de déploiements quotidien ; aucune publication de production n'est confirmée.
+
+### Correction RLS RH — trois migrations appliquées
+Les permissions RH accordées par role_permissions à assistant_rh n'étaient pas reflétées par plusieurs politiques qui utilisaient une liste de rôles codée en dur. Les règles concernées sont désormais alignées sur private.crm_has_role_permission(text), wrapper qui vérifie le compte courant et qui est exécutable par authenticated. Les règles couvrent :
+- demandes de congés (lecture et validation) ;
+- objectifs (lecture et gestion) ;
+- évaluations (lecture et gestion) ;
+- journal de décision RH (lecture) ;
+- annuaire des profils et lignes hiérarchiques (lecture/gestion).
+
+Les deux migrations initiales ont été immédiatement corrigées par une troisième migration : la fonction crm_user_has_role_permission(uuid,text) n'est volontairement pas exécutable par authenticated, car elle permettrait de sonder les permissions d'un autre utilisateur. La version finale utilise crm_has_role_permission(text), limitée à l'utilisateur courant.
+
+### Test RLS transactionnel
+- Le rôle assistant_rh a été ajouté temporairement à un compte de test dans une transaction, puis retiré par rollback.
+- Avec les permissions RH simulées, le compte a pu lire les 21 profils et les enregistrements RH de test, puis mettre à jour une demande de congé et un objectif.
+- Avec un compte technicien, les mêmes lignes temporaires appartenant au PDG étaient invisibles ; le technicien ne voyait que son propre profil.
+- Les demandes, objectifs, évaluations, entrées d'audit et affectations de rôle de test ont tous été annulés. Contrôle après rollback : zéro ligne résiduelle.
+- Aucun utilisateur actif n'est actuellement affecté au rôle assistant_rh ; le scénario a donc été simulé transactionnellement, pas testé avec un compte RH réel.
+
+### Reste à clôturer
+La phase 3 est désormais corrigée sur le décalage matrice de permissions/RLS et dispose d'une pagination des tableaux RH. Elle ne peut pas être déclarée 100 % tant que les profils réels, les flux de décision non vides et les formulaires mobiles n'ont pas été testés. Les blocages multi-appareils/TURN, les PDF plats, les migrations historiques restantes, les avertissements de sécurité Supabase et le quota Vercel demeurent ouverts.

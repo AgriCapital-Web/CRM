@@ -239,3 +239,20 @@ Les fonctions Finance intermédiaires des migrations du 18 décembre sont rempla
 
 ### Portée de cette revue
 Ces huit fichiers s'ajoutent aux quatre migrations Finance/retour/remboursement déjà classées dans la section précédente. La réconciliation des 472 versions Git-only restantes, des 1 040 versions DB-only et des 23 groupes de doublons n'est pas achevée. Les archives DB-only et les migrations supersédées ne doivent pas être rejouées en bloc.
+
+
+## Migrations RH appliquées — 21 décembre 2026
+
+Trois migrations appliquées dans Supabase et conservées dans Git avec leurs identifiants réels :
+
+| Version | Migration | État final |
+|---|---|---|
+| 20261221172854 | align_workspace_hr_rls_with_role_permissions | Première adaptation des règles RH à la matrice de permissions ; ensuite remplacée car le helper à deux paramètres n'est pas exécutable par authenticated. |
+| 20261221172932 | align_workspace_hr_profile_and_reporting_line_access | Extension de la visibilité des profils et lignes hiérarchiques ; ensuite remplacée pour la même raison d'exécution. |
+| 20261221173045 | use_current_user_hr_permission_wrapper_in_rls | Version définitive : utilise private.crm_has_role_permission(text), qui contrôle l'utilisateur courant et est exécutable par authenticated. |
+
+Les politiques finales alignent les droits RH sur hr.manage_staff_records et hr.manage_absences, au lieu d'une liste de rôles en dur. Elles couvrent les tables workspace_decision_audit, workspace_leave_requests, workspace_objectives, workspace_performance_reviews, profiles et workspace_reporting_lines.
+
+Le test transactionnel a confirmé qu'un compte doté temporairement du rôle assistant_rh pouvait consulter les 21 profils et gérer les lignes RH autorisées. Un compte technicien ne pouvait pas lire les lignes appartenant au PDG. Tous les rôles et enregistrements temporaires ont été annulés ; aucune donnée de test ne subsiste.
+
+La première et la deuxième migration sont des étapes historiques appliquées puis corrigées par la troisième. La troisième est la politique active à retenir pour l'état final. Ne pas rejouer isolément les deux premières sans appliquer ensuite la troisième.

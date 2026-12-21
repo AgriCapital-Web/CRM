@@ -154,3 +154,10 @@ Le parcours de partage a été modifié dans le lot 2.4.0 :
 **Validation encore requise :** CI, déploiement de l'Edge Function `contract-workflow`, confirmation réelle de réception e-mail via Senndo/Resend et test d'ouverture avec un destinataire autorisé. Aucun envoi réel n'a été effectué pendant la préparation.
 
 **Limite PDF inchangée :** les sept modèles officiels sont des PDF plats. L'annexe de renseignements et la signature-image enregistrées ne remplacent pas le remplissage du corps de chaque modèle. Aucun placement de champs, signature de partie ou sceau dans le corps du contrat ne sera déclaré terminé sans cartographie de coordonnées, contrôle visuel page par page et validation juridique du modèle.
+
+
+## Validation CI du moteur contractuel — 21 décembre 2026
+
+Le code applicatif 2.4.0 a passé TypeScript, build et lint ; 55 tests répartis sur 14 fichiers sont verts et npm audit compte zéro vulnérabilité. Le code d'envoi OTP est donc intégré au dépôt, mais l'Edge Function contract-workflow doit encore être publiée pour activer le nouveau comportement en production.
+
+La réception e-mail réelle reste à vérifier avec un destinataire autorisé. Le remplissage positionnel des PDF plats reste non réalisé : les sept modèles doivent encore être cartographiés et validés visuellement et juridiquement. La version 2.4.0 ne transforme pas l'image de signature en signature électronique qualifiée.
