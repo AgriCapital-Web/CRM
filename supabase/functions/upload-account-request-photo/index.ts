@@ -104,7 +104,7 @@ serve(async (req) => {
     await admin.from("rate_limits").insert({ identifier: clientIp, action: "account_request_photo" });
 
     const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
-    const kind = ["profile", "identity_front", "identity_back"].includes(String(body?.kind || "profile")) ? String(body?.kind || "profile") : "profile";
+    const kind = ["profile", "identity_front", "identity_back", "signature"].includes(String(body?.kind || "profile")) ? String(body?.kind || "profile") : "profile";
     const path = "pending/" + kind + "/" + crypto.randomUUID() + "." + ext;
 
     const { error } = await admin.storage.from(BUCKET).upload(path, bytes, {
@@ -119,7 +119,7 @@ serve(async (req) => {
     const { error: auditError } = await admin.from("admin_audit_logs").insert({
       acteur_user_id: null,
       acteur_libelle: "Visiteur",
-      action: kind === "profile" ? "photo_demande_compte_deposee" : "piece_identite_demande_compte_deposee",
+      action: kind === "profile" ? "photo_demande_compte_deposee" : kind === "signature" ? "signature_contrat_prestation_deposee" : "piece_identite_demande_compte_deposee",
       entite: "account_request_photo",
       entite_id: null,
       nouvelle_valeur: { bucket: BUCKET, path, mime, bytes: bytes.byteLength },
