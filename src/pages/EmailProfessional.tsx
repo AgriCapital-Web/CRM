@@ -399,8 +399,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const phone = signaturePhone.trim();
     const logoUrl = window.location.origin + "/logo-agricapital.png";
     
-    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="46" height="32" style="display:block;width:46px;height:32px;object-fit:contain">';
-    return '<table role="presentation" width="350" cellpadding="0" cellspacing="0" border="0" style="width:350px;max-width:100%;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
+    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="76" height="54" style="display:block;width:76px;max-width:100%;height:auto;max-height:54px;object-fit:contain">';
+    return '<table role="presentation" width="390" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:390px;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:auto"><tbody><tr>' +
       '<td style="padding:2px 0;vertical-align:middle;overflow-wrap:anywhere">' +
       '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
       '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
@@ -408,7 +408,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">☎️ Service client : +225 05 64 55 17 17</a>' +
       '<a href="https://www.agricapital.ci" style="display:block;font-size:11px;line-height:1.4;color:#075b37;text-decoration:none">🌐 www.agricapital.ci</a>' +
       '<span style="display:block;font-size:10px;line-height:1.4;color:#64756b">AgriCapital – Investir la terre. Cultiver l’avenir.</span>' +
-      '</td><td width="46" style="width:46px;padding:2px 0 2px 1px;vertical-align:middle;text-align:left;white-space:nowrap">' + logo + '</td></tr></tbody></table>';
+      '</td><td width="80" style="width:80px;max-width:80px;padding:2px 0 2px 8px;vertical-align:middle;text-align:left">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
   const signatureInitializedProfileRef = useRef("");

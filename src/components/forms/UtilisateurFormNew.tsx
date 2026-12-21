@@ -233,8 +233,6 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             taux_commission: data.taux_commission === "" || data.taux_commission == null ? null : Number(data.taux_commission),
             district_id: data.district_id || null,
             region_id: data.region_id || null,
-            departement_geo_id: data.departement_geo_id || null,
-            sous_prefecture_id: data.sous_prefecture_id || null,
             equipe_id: showEquipe ? (data.equipe_id || null) : null,
             photo_url: photoUrl || null,
             type_piece_identite: data.type_piece_identite || null,
@@ -333,8 +331,6 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             taux_commission: data.taux_commission || null,
             district_id: data.district_id || null,
             region_id: data.region_id || null,
-            departement_geo_id: data.departement_geo_id || null,
-            sous_prefecture_id: data.sous_prefecture_id || null,
             photo_url: photoUrl,
             type_piece_identite: data.type_piece_identite || null,
             numero_piece_identite: data.numero_piece_identite || null,
@@ -482,7 +478,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             <label className="flex items-center gap-2 text-xs"><Checkbox checked={secondaryIsWhatsapp} onCheckedChange={v=>setSecondaryIsWhatsapp(v===true)} />Dispose d'un compte WhatsApp !</label>
           </div>
 
-          {utilisateur && (<div className="col-span-2 min-w-0 flex items-center gap-3">
+          {utilisateur && (<div className="sm:col-span-1 min-w-0 flex items-center gap-3">
             <div className="shrink-0">
               <FileUploadVisual label="Photo de profil" field="photo" accept="image/*" compact currentPreview={photoPreview} onFileChange={(_,f,p)=>{setPhotoPreview(p);setPhotoFile(f)}} />
             </div>
@@ -494,56 +490,28 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
       <Card>
         <CardHeader><CardTitle>Pièce d'identité</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>Type de pièce</Label>
-            <Select value={watch("type_piece_identite") || utilisateur?.type_piece_identite || ""} onValueChange={(value) => setValue("type_piece_identite", value)}>
-              <SelectTrigger><SelectValue placeholder="Facultatif — non renseigné" /></SelectTrigger>
-              <SelectContent>
-                {refs("piece_identite").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>Numéro de pièce</Label>
-            <Input {...register("numero_piece_identite")} />
+          <div className="min-w-0 space-y-4">
+            <div className="space-y-2"><Label>Type de pièce</Label>
+              <Select value={watch("type_piece_identite") || utilisateur?.type_piece_identite || ""} onValueChange={(value) => setValue("type_piece_identite", value)}>
+                <SelectTrigger><SelectValue placeholder="Facultatif — non renseigné" /></SelectTrigger>
+                <SelectContent>{refs("piece_identite").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2"><Label>Numéro de pièce</Label><Input {...register("numero_piece_identite")} /></div>
           </div>
           {(watch("type_piece_identite") || utilisateur?.type_piece_identite) === "passeport" ? (
-            <div className="space-y-2 sm:col-span-2">
-              <Label>Page principale du passeport</Label>
-              <FileUploadVisual
-                label="Page principale du passeport"
-                field="piecePassport"
-                accept="image/*,application/pdf"
-                currentPreview={utilisateur?.piece_identite_page_principale_url || ""}
-                compact={!!utilisateur}
-                onFileChange={(_, f) => setPiecePassportFile(f)}
-              />
+            <div className="min-w-0 space-y-2"><Label>Page principale du passeport</Label>
+              <FileUploadVisual label="Page principale du passeport" field="piecePassport" accept="image/*,application/pdf" currentPreview={utilisateur?.piece_identite_page_principale_url || ""} compact={!!utilisateur} onFileChange={(_, f) => setPiecePassportFile(f)} />
             </div>
           ) : (
-            <>
-              <div className="space-y-2">
-                <Label>Recto</Label>
-                <FileUploadVisual
-                  label="Recto de la pièce"
-                  field="pieceRecto"
-                  accept="image/*,application/pdf"
-                  currentPreview={utilisateur?.piece_identite_recto_url || utilisateur?.piece_identite_url || ""}
-                  compact={!!utilisateur}
-                  onFileChange={(_, f) => setPieceRectoFile(f)}
-                />
+            <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="min-w-0 space-y-2"><Label>Recto</Label>
+                <FileUploadVisual label="Recto de la pièce" field="pieceRecto" accept="image/*,application/pdf" currentPreview={utilisateur?.piece_identite_recto_url || utilisateur?.piece_identite_url || ""} compact={!!utilisateur} onFileChange={(_, f) => setPieceRectoFile(f)} />
               </div>
-              <div className="space-y-2">
-                <Label>Verso</Label>
-                <FileUploadVisual
-                  label="Verso de la pièce"
-                  field="pieceVerso"
-                  accept="image/*,application/pdf"
-                  currentPreview={utilisateur?.piece_identite_verso_url || ""}
-                  compact={!!utilisateur}
-                  onFileChange={(_, f) => setPieceVersoFile(f)}
-                />
+              <div className="min-w-0 space-y-2"><Label>Verso</Label>
+                <FileUploadVisual label="Verso de la pièce" field="pieceVerso" accept="image/*,application/pdf" currentPreview={utilisateur?.piece_identite_verso_url || ""} compact={!!utilisateur} onFileChange={(_, f) => setPieceVersoFile(f)} />
               </div>
-            </>
+            </div>
           )}
         </CardContent>
       </Card>

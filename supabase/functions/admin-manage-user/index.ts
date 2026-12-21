@@ -151,9 +151,10 @@ serve(async (req) => {
         const { error: profileError } = await admin.from("profiles").upsert(profilePayload, { onConflict: "id" });
         if (profileError) throw new Error("Profil : " + profileError.message);
         step = "assign_roles";
-        const { error: roleError } = await admin.rpc("admin_set_user_role_authorized", {
+        const { error: roleError } = await admin.rpc("admin_set_user_roles_with_primary_authorized", {
           p_user_id: authId,
-          p_role_code: requestedRole,
+          p_roles: roleList,
+          p_primary_role: requestedRole,
           p_actor_user_id: caller.user.id,
         });
         if (roleError) throw new Error("Attribution du rôle : " + roleError.message);
@@ -262,9 +263,10 @@ serve(async (req) => {
       if (roleCheckError) return json({ error: "Vérification du rôle attribuable impossible.", step }, 500);
       if (roleAllowed !== true) return json({ error: "Ce rôle ne peut pas être attribué par ce compte.", step }, 403);
       step = "save_single_role";
-      const { error: saveError } = await admin.rpc("admin_set_user_role_authorized", {
+      const { error: saveError } = await admin.rpc("admin_set_user_roles_with_primary_authorized", {
         p_user_id: authId,
-        p_role_code: requestedRole,
+        p_roles: [requestedRole],
+        p_primary_role: requestedRole,
         p_actor_user_id: caller.user.id,
       });
       if (saveError) return json({ error: saveError.message, step }, 400);
