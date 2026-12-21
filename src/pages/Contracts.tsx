@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import TableSearchInput from "@/components/common/TableSearchInput";
+import SignaturePad from "@/components/common/SignaturePad";
 import { QRCodeSVG } from "qrcode.react";
 import { FileCheck2, FileUp, RefreshCw, ShieldCheck, Send, CheckCircle2, XCircle, ExternalLink, Plus, Share2, Copy } from "lucide-react";
 import { toast } from "sonner";
