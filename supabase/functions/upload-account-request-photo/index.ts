@@ -71,7 +71,7 @@ serve(async (req) => {
 
     if (body?.mode === "delete") {
       const target = String(body?.path || "");
-      if (!/^pending\/(profile|identity_front|identity_back)\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(target)) return json({ error: "Chemin de suppression invalide" }, 400);
+      if (!/^pending\/(profile|identity_front|identity_back|signature)\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(target)) return json({ error: "Chemin de suppression invalide" }, 400);
       const admin = createClient(Deno.env.get("SUPABASE_URL") || "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", { auth: { autoRefreshToken: false, persistSession: false } });
       const { error: deleteError } = await admin.storage.from(BUCKET).remove([target]);
       if (deleteError) return json({ error: "Suppression impossible" }, 400);
