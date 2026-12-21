@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ShieldCheck, Search } from "lucide-react";
 
-type Verification = { valid: boolean; reference?: string; contract_type?: string; approved_at?: string };
+type Verification = { valid: boolean; reference?: string; contract_type?: string; approved_at?: string; document_sha256?: string | null; document_finalized_at?: string | null };
 
 export default function ContractVerification() {
   const [params] = useSearchParams();
@@ -33,7 +33,7 @@ export default function ContractVerification() {
       <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5"/>Vérification d’un document AgriCapital</CardTitle></CardHeader>
       <CardContent className="space-y-4">
         <form className="flex gap-2" onSubmit={event => { event.preventDefault(); void verify(code); }}><Input value={code} onChange={event => setCode(event.target.value)} placeholder="Code de vérification"/><Button disabled={loading || !code.trim()}><Search className="mr-2 h-4 w-4"/>Vérifier</Button></form>
-        {result && (result.valid ? <div className="space-y-2 rounded-lg border p-4"><Badge>Document approuvé</Badge><p className="font-semibold">{result.reference}</p><p className="text-sm text-muted-foreground">{result.contract_type?.replace(/_/g, " ")}</p><p className="text-xs text-muted-foreground">Validation le {result.approved_at ? new Date(result.approved_at).toLocaleString("fr-FR") : "—"}</p></div> : <div className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">Code inconnu, document non approuvé ou document non vérifiable.</div>)}
+        {result && (result.valid ? <div className="space-y-2 rounded-lg border p-4"><Badge>Document approuvé</Badge><p className="font-semibold">{result.reference}</p><p className="text-sm text-muted-foreground">{result.contract_type?.replace(/_/g, " ")}</p><p className="text-xs text-muted-foreground">Validation le {result.approved_at ? new Date(result.approved_at).toLocaleString("fr-FR") : "—"}</p><p className="text-xs text-muted-foreground">Document finalisé le {result.document_finalized_at ? new Date(result.document_finalized_at).toLocaleString("fr-FR") : "—"}</p><div className="rounded-md bg-muted/50 p-2"><p className="text-xs font-medium">Empreinte SHA-256</p><p className="mt-1 break-all font-mono text-[10px]">{result.document_sha256 || "Non disponible pour ce document."}</p></div></div> : <div className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">Code inconnu, document non approuvé ou document non vérifiable.</div>)}
       </CardContent>
     </Card>
   </main>;
