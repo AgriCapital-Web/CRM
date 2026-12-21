@@ -146,7 +146,7 @@ export default function Contracts() {
     return () => { active = false; };
   }, [canManage]);
 
-  const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? ["acquisition_personne_physique", "acquisition_personne_morale"] : contractType === "palm_terroir" ? ["palmterroir"] : contractType === "prestataire_commercial" ? ["prestation_commerciale"] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
+  const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? ["acquisition_personne_physique", "acquisition_personne_morale"] : contractType === "palm_terroir" ? ["palmterroir"] : contractType.startsWith("prestataire_") ? ["prestation_commerciale"] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
   const availableTemplates = templates.filter(template => allowedTemplateKeys.includes(template.template_key));
   const filtered = useMemo(() => records.filter(record =>
     (statusFilter === "all" || record.status === statusFilter) &&
