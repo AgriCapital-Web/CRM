@@ -306,6 +306,8 @@ serve(async (req) => {
 
     if (action === "generate_from_form") {
       const contractType = String(body.contract_type || "");
+      const intakeMode = body.intake_mode === "paper_scan" ? "paper_scan" : "online";
+      const signatureDataUrl = String(body.signature_data_url || "").trim();
       const templateKey = String(body.template_key || "").trim();
       const contractData = isObject(body.contract_data) ? body.contract_data : {};
       const subjectName = String(body.subject_name || "").trim().slice(0, 200);
@@ -325,6 +327,19 @@ serve(async (req) => {
         }
       }
       if (!subjectName) return json({ error: "Le nom du signataire est obligatoire." }, 400);
+      let signatureBytes: Uint8Array | null = null;
+      let signatureMime: string | null = null;
+      if (intakeMode === "online") {
+        const match = signatureDataUrl.match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
+        if (!match) return json({ error: "Une signature PNG valide est obligatoire pour la signature en ligne." }, 400);
+        const binary = atob(match[1]);
+        if (binary.length < 100 || binary.length > 5 * 1024 * 1024) return json({ error: "La signature doit être une image PNG valide de moins de 5 Mo." }, 400);
+        signatureBytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        if (signatureBytes[0] !== 0x89 || signatureBytes[1] !== 0x50 || signatureBytes[2] !== 0x4e || signatureBytes[3] !== 0x47) {
+          return json({ error: "Le fichier de signature n’est pas un PNG valide." }, 400);
+        }
+        signatureMime = "image/png";
+      }
       if (JSON.stringify(contractData).length > 100_000) return json({ error: "Données contractuelles trop volumineuses." }, 413);
       const { data: template, error: templateError } = await admin.from("contract_templates")
         .select("id,version,storage_path").eq("template_key", templateKey).eq("is_active", true)
@@ -343,16 +358,18 @@ serve(async (req) => {
       }
       let record: any = null;
       let previousGeneratedPath: string | null = null;
+      let previousSignaturePath: string | null = null;
       if (existingId) {
         const loaded = await loadRecord(existingId);
         record = loaded.data;
         if (!loaded.owner && !canManage) return json({ error: "Ce brouillon contractuel ne vous appartient pas." }, 403);
         if (record.status !== "draft" || record.client_id) return json({ error: "Seul un brouillon non lié à un client peut être régénéré depuis le formulaire." }, 409);
         previousGeneratedPath = record.generated_document_path || null;
+        previousSignaturePath = record.signature_path || null;
       } else {
         const { data: created, error: createError } = await admin.from("contract_records").insert({
           contract_type: contractType,
-          intake_mode: "online",
+          intake_mode: intakeMode,
           status: "draft",
           owner_auth_user_id: actorId,
           client_id: null,
@@ -377,6 +394,16 @@ serve(async (req) => {
         record = created;
       }
 
+      let signaturePath: string | null = null;
+      if (intakeMode === "online" && signatureBytes) {
+        signaturePath = actorId + "/" + record.id + "/form-signature-" + crypto.randomUUID() + ".png";
+        const { error: signatureUploadError } = await admin.storage.from("contracts").upload(
+          signaturePath, new Blob([signatureBytes], { type: "image/png" }),
+          { contentType: "image/png", upsert: false },
+        );
+        if (signatureUploadError) throw signatureUploadError;
+      }
+
       const { data: templateFile, error: templateDownloadError } = await admin.storage.from("contracts").download(template.storage_path);
       if (templateDownloadError || !templateFile) throw templateDownloadError || new Error("PDF modèle introuvable.");
       const generatedBytes = await createContractDocumentPdf(
@@ -390,8 +417,8 @@ serve(async (req) => {
           identityType: String(body.identity_type || ""),
           identityNumber: String(body.identity_number || ""),
           contractData,
-          signatureBytes: null,
-          signatureMime: null,
+          signatureBytes,
+          signatureMime,
         },
       );
       const generatedPdf = await PDFDocument.load(generatedBytes);
@@ -404,7 +431,8 @@ serve(async (req) => {
       if (uploadError) throw uploadError;
       const { data: updatedRecord, error: updateError } = await admin.from("contract_records").update({
         contract_type: contractType,
-        intake_mode: "online",
+        intake_mode: intakeMode,
+        signature_path: signaturePath,
         subject_name: subjectName,
         subject_email: String(body.subject_email || "").trim().slice(0, 254) || null,
         subject_phone: String(body.subject_phone || "").trim().slice(0, 40) || null,
@@ -418,7 +446,7 @@ serve(async (req) => {
         updated_at: new Date().toISOString(),
         metadata: { ...(isObject(record.metadata) ? record.metadata : {}), created_via: "new-acquisition-form", context_source: "form_snapshot", source_form_key: sourceFormKey || (isObject(record.metadata) ? record.metadata.source_form_key : null), generated_document_kind: "official_template_plus_structured_contract_annex", form_snapshot_generated_at: new Date().toISOString() },
       }).eq("id", record.id).eq("status", "draft")
-        .select("id,reference,status,created_at,subject_name,subject_email,subject_phone,identity_type,identity_number,template_key,template_version,generated_document_path").maybeSingle();
+        .select("id,reference,status,created_at,subject_name,subject_email,subject_phone,identity_type,identity_number,template_key,template_version,generated_document_path,signature_path").maybeSingle();
       if (updateError || !updatedRecord) {
         await admin.storage.from("contracts").remove([generatedPath]);
         if (!existingId) await admin.from("contract_records").delete().eq("id", record.id);

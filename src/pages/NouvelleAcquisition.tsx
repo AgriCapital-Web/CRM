@@ -556,6 +556,7 @@ const NouvelleAcquisition = () => {
     }
     if(step.code==="confirmation"){
       if(!formData.contrat_lu){toast({variant:"destructive",title:"Validation finale requise",description:"Le Client doit avoir pris connaissance des documents contractuels."});return false;}
+      if(contractSignatureMode==="online"&&!formData.client_signature_data_url){toast({variant:"destructive",title:"Signature électronique manquante",description:"Le signataire doit apposer sa signature à l’étape 2 avant de générer le contrat."});return false;}
       const requiredContract=requiredContractForOffer(formData);
       const contractPresent=Boolean(formData[requiredContract.field+"_file"]||formData[requiredContract.field+"_preview"]||(requiredContract.field!=="contrat_signe_client"&&(formData.contrat_signe_client_file||formData.contrat_signe_client_preview)));
       if(supportedContractOffer||contractSignatureMode==="online"){
@@ -716,10 +717,13 @@ const NouvelleAcquisition = () => {
       const supportedOfficialContractOffer = /PALMINVEST|TERRAPALM|PALMTERROIR/.test(offerFamilyForContract + " " + offerCodeForContract);
       const contractSignatureMode = String(formData.contract_signature_mode || (supportedOfficialContractOffer ? "online" : "paper_scan"));
       if ((offer.contrat_acquisition_requis || offer.contrat_accompagnement_requis) && supportedOfficialContractOffer) {
+        if (contractSignatureMode === "online" && !formData.client_signature_data_url) {
+          throw new Error("La signature électronique du client est obligatoire avant la génération du contrat.");
+        }
         if (!contractFormSnapshot) {
           throw new Error("Le contrat officiel ne peut pas être généré : vérifiez la qualité juridique, la formule et la superficie du dossier.");
         }
-        if (!formData.__generated_contract_id || formData.__generated_contract_fingerprint !== contractFormSnapshot.fingerprint || (contractSignatureMode === "paper_scan" && formData.__signed_contract_fingerprint !== contractFormSnapshot.fingerprint)) {
+        if (!formData.__generated_contract_id || formData.__generated_contract_fingerprint !== contractFormSnapshot.fingerprint || (contractSignatureMode === "online" && formData.__generated_signature_data_url !== formData.client_signature_data_url) || (contractSignatureMode === "paper_scan" && formData.__signed_contract_fingerprint !== contractFormSnapshot.fingerprint)) {
           throw new Error(contractSignatureMode === "paper_scan" ? "Générez le contrat officiel, faites-le signer sur papier, puis téléversez le PDF signé correspondant aux dernières informations du dossier." : "Générez le contrat officiel à partir des dernières informations avant de poursuivre vers la signature électronique.");
         }
       }

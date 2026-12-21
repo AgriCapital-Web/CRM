@@ -42,7 +42,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
   const offerId = formData.offre_id || formData.offre?.id || null;
   const contractSnapshot = useMemo(() => buildContractFormSnapshot(formData, baseOffer, promotionActive), [formData, baseOffer, promotionActive]);
   const contractFingerprint = contractSnapshot?.fingerprint || "";
-  const generatedContractIsCurrent = Boolean(contractFingerprint && formData.__generated_contract_fingerprint === contractFingerprint);
+  const generatedContractIsCurrent = Boolean(contractFingerprint && formData.__generated_contract_fingerprint === contractFingerprint && (signatureMode !== "online" || (formData.client_signature_data_url && formData.__generated_signature_data_url === formData.client_signature_data_url)));
   const signatureMode = String(formData.contract_signature_mode || "online");
 
   useEffect(() => {
@@ -100,6 +100,10 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
       toast({ variant: "destructive", title: "Contrat non générable", description: "Vérifiez l’offre, la formule, la qualité juridique et la superficie avant de générer le document." });
       return;
     }
+    if (signatureMode === "online" && !formData.client_signature_data_url) {
+      toast({ variant: "destructive", title: "Signature manquante", description: "Le signataire doit apposer sa signature à l’étape 2 avant la génération du contrat." });
+      return;
+    }
     setGeneratingContract(true);
     try {
       const sourceFormKey = String(formData.__contract_form_key || crypto.randomUUID());
@@ -107,6 +111,8 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
       const { data, error } = await supabase.functions.invoke("contract-workflow", {
         body: {
           action: "generate_from_form",
+          intake_mode: signatureMode,
+          signature_data_url: signatureMode === "online" ? formData.client_signature_data_url : null,
           source_form_key: sourceFormKey,
           existing_contract_id: formData.__generated_contract_id || null,
           contract_type: contractSnapshot.contractType,
@@ -133,10 +139,12 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
         __generated_contract_reference: data.record.reference,
         __generated_contract_path: data.generated_document_path,
         __generated_contract_fingerprint: contractFingerprint,
+        __generated_signature_data_url: signatureMode === "online" ? formData.client_signature_data_url : null,
+        client_signature_path: data.record.signature_path || null,
         __signed_contract_fingerprint: null,
       });
       setGeneratedContractUrl(data.signed_url || "");
-      toast({ title: "Contrat généré", description: signatureMode === "paper_scan" ? "Téléchargez le PDF, faites-le signer sur papier, puis téléversez le scan PDF." : "Le PDF sera relié au client et disponible dans le module Contrats pour signature électronique." });
+      toast({ title: "Contrat généré", description: signatureMode === "paper_scan" ? "Le contrat complet est prêt à être prévisualisé, imprimé et signé physiquement." : "Le PDF complet contient la signature électronique recueillie à l’étape 2. Prévisualisez-le avant de valider le dossier." });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Génération impossible", description: error?.message || "Le contrat n’a pas pu être généré." });
     } finally {
@@ -155,7 +163,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
                 <Label>Mode de traitement choisi à l’étape 1</Label>
                 <p className="mt-1 font-medium">{signatureMode === "online" ? "Enregistrement et signature en ligne" : "Enregistrement manuel avec contrat signé sur papier"}</p>
               </div>
-              <Button type="button" className="w-full" disabled={generatingContract || !contractSnapshot} onClick={() => void generateContract()}>
+              <Button type="button" className="w-full" disabled={generatingContract || !contractSnapshot || (signatureMode === "online" && !formData.client_signature_data_url)} onClick={() => void generateContract()}>
                 {generatingContract ? "Génération du contrat…" : formData.__generated_contract_path ? "Régénérer le contrat complet" : "Générer le contrat complet"}
               </Button>
               {formData.__generated_contract_path && <div className="rounded-md border p-3 space-y-2">
@@ -166,14 +174,14 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
                 {generatedContractUrl && <a className="inline-flex items-center gap-2 text-sm font-medium text-primary underline underline-offset-2" href={generatedContractUrl} target="_blank" rel="noreferrer"><Download className="h-4 w-4"/>Télécharger le contrat à signer (PDF)</a>}
                 {!generatedContractIsCurrent && <p className="text-xs text-destructive">Les informations du dossier ont changé depuis la génération. Régénérez le contrat avant toute signature.</p>}
               </div>}
-              <p className="text-xs text-muted-foreground">{signatureMode === "paper_scan" ? "Après signature papier, joignez le PDF signé dans le champ ci-dessous." : "Après enregistrement, retrouvez ce contrat dans le module Contrats pour recueillir la signature manuscrite numérique et le soumettre à validation."}</p>
+              <p className="text-xs text-muted-foreground">{signatureMode === "paper_scan" ? "Après signature papier, joignez le PDF signé dans le champ ci-dessous." : "La signature enregistrée à l’étape 2 est intégrée au PDF. Prévisualisez le document complet avant de confirmer."}</p>
             </> : <p className="text-sm text-destructive">Aucun modèle officiel compatible n’est disponible pour cette offre ou la formule n’est pas complètement renseignée. Aucun modèle de substitution ne sera utilisé.</p>}
           </CardContent>
         </Card>
       )}
       {showIdentityAndContracts && (formData.type_personne || "personne_physique") === "personne_physique" && (
         <Card>
-          <CardHeader className="py-3"><CardTitle>Identité, photos du client et contrat</CardTitle></CardHeader>
+          <CardHeader className="py-3"><CardTitle>{showSignedContract ? "Identité, photos du client et contrat" : "Identité et photos du client"}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="min-w-0 space-y-3">

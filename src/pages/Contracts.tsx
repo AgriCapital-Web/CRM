@@ -83,6 +83,7 @@ export default function Contracts() {
   const { can } = usePermissions();
   const canView = can("documents.view") || can("foncier.view") || can("clients.view") || can("parametres.manage_users");
   const canManage = can("documents.upload") || can("foncier.manage_conventions") || can("parametres.manage_users");
+  const canManageFoncier = can("foncier.manage_conventions");
   const canReview = can("documents.validate") || can("clients.validate") || can("foncier.validate_documents") || can("parametres.manage_users");
   const [records, setRecords] = useState<ContractRecord[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
@@ -158,7 +159,7 @@ export default function Contracts() {
     let active = true;
     void (supabase as any).from("clients").select("id,nom_complet,id_unique").order("nom_complet").limit(500)
       .then(({ data, error }: any) => { if (active && !error) setClients(data || []); });
-    if (can("foncier.view") || can("foncier.manage_conventions")) {
+    if (canManageFoncier) {
       Promise.all([
         (supabase as any).from("proprietaires_terres").select("*, districts(nom), regions(nom), departements(nom), sous_prefectures(nom)").order("created_at",{ascending:false}).limit(500),
         (supabase as any).from("conventions_foncieres").select("*").order("created_at",{ascending:false}).limit(1000),
@@ -171,7 +172,7 @@ export default function Contracts() {
       }).catch((error:any)=>console.warn("[Contrats] Chargement des dossiers fonciers indisponible",error));
     }
     return () => { active = false; };
-  }, [canManage]);
+  }, [canManage, canManageFoncier]);
 
   const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? [legalPersonType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique"] : contractType === "palm_terroir" ? ["palmterroir"] : contractType === "prestataire_commercial" ? ["prestation_commerciale"] : ["prestataire_technicien", "prestataire_mobilisation_fonciere"].includes(contractType) ? [] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
   const availableTemplates = templates.filter(template => allowedTemplateKeys.includes(template.template_key));

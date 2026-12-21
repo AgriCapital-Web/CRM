@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 type SignaturePadProps = {
@@ -10,6 +10,23 @@ type SignaturePadProps = {
 export default function SignaturePad({ onChange, disabled = false, initialValue = null }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [signed, setSigned] = useState(Boolean(initialValue));
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !initialValue) return;
+    const image = new Image();
+    image.onload = () => {
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      const ratio = Math.min(canvas.width / image.width, canvas.height / image.height);
+      const width = image.width * ratio;
+      const height = image.height * ratio;
+      context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+      setSigned(true);
+    };
+    image.src = initialValue;
+  }, [initialValue]);
+
 
   const point = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current!;
