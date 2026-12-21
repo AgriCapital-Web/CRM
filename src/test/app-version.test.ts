@@ -3,7 +3,7 @@ import { APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
 
 describe("versionnement AgriCapital 360", () => {
   it("utilise trois segments décimaux compris chacun entre 0 et 9", () => {
-    expect(APP_BUILD_VERSION).toMatch(/^\\d\\.\\d\\.\\d$/);
+    expect(APP_BUILD_VERSION).toMatch(/^\d\.\d\.\d$/);
   });
 
   it("ne fige pas la version courante et autorise la progression après 2.3.9", () => {
