@@ -9,6 +9,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { AppErrorBoundary } from "@/components/common/AppErrorBoundary";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
 import RequiredPwaUpdate from "@/components/pwa/RequiredPwaUpdate";
+import SeasonalCelebration from "@/components/SeasonalCelebration";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -233,6 +234,7 @@ const App = () => (
           <BrowserRouter>
             {!IS_CARD_VERIFICATION_HOST && <InstallPrompt />}
             {!IS_CARD_VERIFICATION_HOST && <RequiredPwaUpdate />}
+            {!IS_CARD_VERIFICATION_HOST && <SeasonalCelebration />}
             <DomainRouter />
           </BrowserRouter>
         </AppErrorBoundary>
