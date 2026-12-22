@@ -839,7 +839,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const connectMailbox = async (event: FormEvent) => {
     event.preventDefault();
-    if (!canManageMailboxes && !needsMailboxReconnection) { toast.error("Vous ne disposez pas de la permission de gérer les boîtes e-mail."); return; }
+    if (!canManageMailboxes) { toast.error("Vous ne disposez pas de la permission de gérer les boîtes e-mail."); return; }
     setConnecting(true);
     try {
       const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml: generatedSignature, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
