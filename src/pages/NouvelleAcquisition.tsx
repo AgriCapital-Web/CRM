@@ -95,10 +95,27 @@ function stableUuid(namespace: string, key: string): string {
   return value.slice(0, 8) + "-" + value.slice(8, 12) + "-" + value.slice(12, 16) + "-" + value.slice(16, 20) + "-" + value.slice(20);
 }
 
+const REPRESENTATIVE_DOCUMENT_CODES = new Set(["representant_piece_recto","representant_piece_verso","representant_photo_profil"]);
 function hasDocumentFile(formData: any, code: string): boolean {
   const identity = IDENTITY_DOCUMENT_FIELDS[code];
-  if (identity) return Boolean(recoverFile(formData[identity.field + "_file"], formData[identity.field + "_preview"], identity.field));
-  return Boolean(recoverFile(formData["doc_" + code + "_file"], formData["doc_" + code + "_preview"], code));
+  const field = identity?.field || (REPRESENTATIVE_DOCUMENT_CODES.has(code) ? code : "doc_" + code);
+  const file = formData[field + "_file"];
+  const preview = formData[field + "_preview"];
+  return Boolean((typeof File !== "undefined" && file instanceof File) || (file && typeof file === "object" && file.name) || (typeof preview === "string" && preview.trim()));
+}
+function documentConditionActive(doc: any, formData: any, offer: any = formData.offre): boolean {
+  const condition = doc.condition || {};
+  const representativeActive = Boolean(formData.has_representant || ["personne_morale","famille_informelle"].includes(formData.type_personne));
+  if (condition.when === "representant_active" && !representativeActive) return false;
+  if (condition.when === "organisation_active" && formData.type_personne !== "personne_morale") return false;
+  if (condition.when === "organisation_nature" && (formData.type_personne !== "personne_morale" || (condition.nature_organisation_code && condition.nature_organisation_code !== formData.nature_organisation_code))) return false;
+  if (condition.relation === "mandataire" && formData.representant_type !== "mandataire") return false;
+  if (condition.signature_mode && condition.signature_mode !== String(formData.contract_signature_mode || "online")) return false;
+  if (condition.when === "offre_plus" && !/PLUS|DELEGUE|\\+/i.test(String(formData.formule_code || "") + " " + String(formData.formule_nom || ""))) return false;
+  if (condition.when === "necessaire" && !formData.document_securisation_necessaire) return false;
+  if (condition.when === "client_land" && !offer?.necessite_foncier_client) return false;
+  if (condition.when === "acquisition" && !offer?.contrat_acquisition_requis) return false;
+  return true;
 }
 const STEP_ICONS: Record<string, any> = { offre: BriefcaseBusiness, client: UserRound, parcelle: MapPin, cotitulaire: UserCog, documents: FileText, confirmation: CheckCircle2 };
 const StoredAttachmentLinks=({formData}:{formData:any})=>{
@@ -565,12 +582,8 @@ const NouvelleAcquisition = () => {
         : ((await (supabase as any).from("offre_formulaire_documents").select("*").eq("offre_id",formData.offre_id).eq("actif",true).order("ordre")).data || []);
       for(const doc of docs){
         if (IDENTITY_DOCUMENT_FIELDS[doc.code] && (formData.type_personne || "personne_physique") !== "personne_physique") continue;
-        const c=doc.condition||{};
-        if(c.when==="representant_active"&&!formData.has_representant)continue;
-        if(c.relation==="mandataire"&&formData.representant_type!=="mandataire")continue;
-        if(c.when==="offre_plus"&&!(/PLUS|DELEGUE|\+/i.test(String(formData.formule_code||"")+" "+String(formData.formule_nom||""))))continue;
-        if(c.when==="client_land"&&!formData.offre?.necessite_foncier_client)continue;
-        if(c.when==="acquisition"&&!formData.offre?.contrat_acquisition_requis)continue;
+        if (REPRESENTATIVE_DOCUMENT_CODES.has(doc.code) || doc.code === "procuration_representant") continue;
+        if(!documentConditionActive(doc,formData)){continue;}
         if(doc.obligatoire&&!hasDocumentFile(formData, doc.code)){toast({variant:"destructive",title:"Pièce obligatoire manquante",description:doc.libelle});return false;}
       }
     }
@@ -882,13 +895,8 @@ const NouvelleAcquisition = () => {
       const {data:docs,error:docsError}=await (supabase as any).from("offre_formulaire_documents").select("*").eq("offre_id",offer.id).eq("actif",true).order("ordre");
       if (docsError) throw docsError;
       if (!docs) throw new Error("Impossible de vérifier les pièces requises pour cette offre.");
-      for(const doc of docs.filter((item: any) => !IDENTITY_DOCUMENT_FIELDS[item.code])){
-        const c=doc.condition||{};
-        if(c.when==="representant_active"&&!formData.has_representant)continue;
-        if(c.relation==="mandataire"&&formData.representant_type!=="mandataire")continue;
-        if(c.when==="offre_plus"&&!(/PLUS|DELEGUE|\+/i.test(String(offer.formule_code||"")+" "+String(offer.formule_nom||""))))continue;
-        if(c.when==="client_land"&&!offer.necessite_foncier_client)continue;
-        if(c.when==="acquisition"&&!offer.contrat_acquisition_requis)continue;
+      for(const doc of docs.filter((item: any) => !IDENTITY_DOCUMENT_FIELDS[item.code] && !REPRESENTATIVE_DOCUMENT_CODES.has(item.code) && item.code!=="procuration_representant")){
+        if(!documentConditionActive(doc,formData,offer))continue;
         if(doc.obligatoire&&!hasDocumentFile(formData,doc.code))throw new Error("Pièce obligatoire manquante : "+doc.libelle);
 
         const identity = IDENTITY_DOCUMENT_FIELDS[doc.code];
