@@ -97,6 +97,15 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
           const shouldHydrate = event === 'INITIAL_SESSION' || event === 'SIGNED_IN' ||
             event === 'USER_UPDATED' || loadedUserId !== nextSession.user.id;
           if (shouldHydrate) {
+            // Close the race between publishing the authenticated user and
+            // starting profile/role hydration. ProtectedRoute must never see
+            // user != null with loading === false and an empty profile/roles
+            // snapshot, otherwise it can redirect a valid login back to /login.
+            setLoading(true);
+            if (loadedUserId !== nextSession.user.id) {
+              setProfile(null);
+              setUserRoles([]);
+            }
             // Defer Supabase queries until after the auth callback returns.
             window.setTimeout(() => {
               if (!disposed) void hydrateUser(

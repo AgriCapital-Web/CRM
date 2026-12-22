@@ -1,3 +1,10 @@
+# Correctif critique — redirection après connexion — 22 décembre 2026
+
+- Cause identifiée dans `src/hooks/useAuth.tsx` : le listener Supabase publiait immédiatement `user`, mais ne passait `loading` à `true` qu'après un `setTimeout(0)`. Pendant cette fenêtre, `ProtectedRoute` pouvait interpréter le profil et les rôles encore vides comme un compte non autorisé et renvoyer vers `/login`, alors que l'authentification venait de réussir.
+- Correctif appliqué : activer l'état de chargement dans le même cycle que la réception de la session, avant de laisser le garde de route évaluer le profil et les rôles ; vider l'ancien profil uniquement lors d'un changement d'utilisateur. Le garde attend maintenant la fin de l'hydratation initiale avant toute décision de redirection.
+- Aucun contournement de RLS, aucune permission ajoutée côté client et aucune modification de données.
+- Vérifications CI, build, contrôle réel du parcours connexion → tableau de bord et publication Vercel : à confirmer après le commit. Ne pas déclarer la correction publiée avant le déploiement READY.
+
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
 ## Phase 2 — formulaires client et demande de compte (en cours, 19 décembre 2026)
