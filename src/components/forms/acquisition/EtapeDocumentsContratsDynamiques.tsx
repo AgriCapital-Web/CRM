@@ -42,8 +42,8 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
   const offerId = formData.offre_id || formData.offre?.id || null;
   const contractSnapshot = useMemo(() => buildContractFormSnapshot(formData, baseOffer, promotionActive), [formData, baseOffer, promotionActive]);
   const contractFingerprint = contractSnapshot?.fingerprint || "";
-  const generatedContractIsCurrent = Boolean(contractFingerprint && formData.__generated_contract_fingerprint === contractFingerprint && (signatureMode !== "online" || (formData.client_signature_data_url && formData.__generated_signature_data_url === formData.client_signature_data_url)));
   const signatureMode = String(formData.contract_signature_mode || "online");
+  const generatedContractIsCurrent = Boolean(contractFingerprint && formData.__generated_contract_fingerprint === contractFingerprint && (signatureMode !== "online" || (formData.client_signature_data_url && formData.__generated_signature_data_url === formData.client_signature_data_url)));
 
   useEffect(() => {
     let mounted = true;
