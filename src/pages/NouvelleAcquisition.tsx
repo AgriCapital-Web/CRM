@@ -778,7 +778,7 @@ const NouvelleAcquisition = () => {
         offre_id:offer.id,commercial_id:formData.commercial_id||null,parcelle_id:null,type_client:external?"sans_terre":"avec_terre",type_client_foncier:external?"EXT":"OWN",
         type_personne:formData.type_personne||"personne_physique",
         denomination_sociale:formData.denomination_sociale||null,nature_organisation_code:formData.nature_organisation_code||null,forme_juridique_code:formData.forme_juridique_code||null,
-        numero_enregistrement:formData.numero_enregistrement||null,responsable_legal_nom:formData.responsable_legal_nom||null,responsable_legal_prenoms:formData.responsable_legal_prenoms||null,responsable_legal_telephone:formData.telephone||null,
+        numero_enregistrement:formData.numero_enregistrement||null,responsable_legal_nom:formData.responsable_legal_nom||null,responsable_legal_prenoms:formData.representant_prenoms||formData.responsable_legal_prenoms||null,responsable_legal_telephone:formData.representant_telephone||formData.telephone||null,
         nombre_membres:formData.nombre_membres?Number(formData.nombre_membres):null,
         nom:(formData.type_personne==="personne_morale"||formData.type_personne==="famille_informelle" ? (formData.denomination_sociale||"") : (formData.nom||"")),
         prenoms:formData.prenoms||formData.responsable_legal_prenoms||null,
@@ -1163,23 +1163,53 @@ const NouvelleAcquisition = () => {
         const file=recoverFile(formData[field+"_file"],formData[field+"_preview"],field);
         if(file){const uploaded=await uploadFile(bucket,file,user.id+"/clients/"+existingClientId,"identity-"+field);if(!uploaded)throw new Error("Téléversement impossible : "+field);payload[column]=uploaded.path;}
       }
-      if(formData.has_representant){
+      const needsRepresentative=Boolean(formData.has_representant)||["personne_morale","famille_informelle"].includes(typePersonne);
+      if(needsRepresentative){
         const representativePayload:any={
-          client_id:existingClientId,type_relation:formData.representant_type||"cotitulaire",lien_client:formData.representant_lien||null,
-          civilite:formData.representant_civilite||null,nom:String(formData.representant_nom||"").trim(),
-          prenoms:formData.representant_prenoms||null,date_naissance:formData.representant_date_naissance||null,
-          lieu_naissance:formData.representant_lieu_naissance||null,type_piece:formData.representant_type_piece||null,
-          numero_piece:formData.representant_numero_piece||null,telephone:formData.representant_telephone||null,
-          whatsapp:formData.representant_telephone_principal_whatsapp?formData.representant_telephone||null:null,
+          client_id:existingClientId,type_relation:formData.representant_type||(typePersonne==="personne_morale"?"representant_legal":"representant_principal"),
+          lien_client:formData.representant_lien||null,civilite:formData.representant_civilite||null,
+          nom:String(formData.representant_nom||formData.responsable_legal_nom||"").trim(),
+          prenoms:formData.representant_prenoms||formData.responsable_legal_prenoms||null,
+          date_naissance:formData.representant_date_naissance||null,lieu_naissance:formData.representant_lieu_naissance||null,
+          nationalite:formData.representant_nationalite||null,type_piece:formData.representant_type_piece||null,
+          numero_piece:formData.representant_numero_piece||null,date_delivrance_piece:formData.representant_date_delivrance||null,
+          telephone_indicatif:formData.representant_telephone_indicatif||null,telephone_local:formData.representant_telephone_local||null,
+          telephone:formData.representant_telephone||null,whatsapp_indicatif:formData.representant_whatsapp_indicatif||null,
+          whatsapp_local:formData.representant_whatsapp_local||null,whatsapp:formData.representant_whatsapp||null,
+          email:formData.representant_email||null,adresse:formData.representant_adresse||null,
           actif:true,updated_by:user.id,updated_at:new Date().toISOString()
         };
-        if(!representativePayload.nom) throw new Error("Le nom du cotitulaire ou mandataire est obligatoire.");
+        if(!representativePayload.nom||!representativePayload.prenoms) throw new Error("Le nom et les prénoms du représentant sont obligatoires.");
+        let representativeId=existingRecord.representative?.id||stableUuid(existingClientId,"representative");
         if(existingRecord.representative?.id){
-          const {error:representativeError}=await offlineUpdate("client_cotitulaires_mandataires",existingRecord.representative.id,representativePayload);
+          const {error:representativeError}=await offlineUpdate("client_cotitulaires_mandataires",representativeId,representativePayload);
           if(representativeError) throw representativeError;
         }else{
-          const {error:representativeError}=await offlineUpsert("client_cotitulaires_mandataires",{...representativePayload,id:stableUuid(existingClientId,"representative") ,created_by:user.id,created_at:new Date().toISOString()});
+          const {error:representativeError}=await offlineUpsert("client_cotitulaires_mandataires",{...representativePayload,id:representativeId,created_by:user.id,created_at:new Date().toISOString()});
           if(representativeError) throw representativeError;
+        }
+        for(const [field,column,bucket,code] of [
+          ["representant_photo_profil","photo_profil_url","photos-profils","representant_photo_profil"],
+          ["representant_piece_recto","piece_recto_url","pieces-identite","representant_piece_recto"],
+          ["representant_piece_verso","piece_verso_url","pieces-identite","representant_piece_verso"],
+        ] as const){
+          const file=recoverFile(formData[field+"_file"],formData[field+"_preview"],field);
+          let path=(existingRecord.representative as any)?.[column]||formData[field+"_path"]||null;
+          if(file){
+            const uploaded=await uploadFile(bucket,file,user.id+"/clients/"+existingClientId+"/representant","representant-"+field);
+            if(!uploaded?.path)throw new Error("Téléversement impossible : "+field);
+            path=uploaded.path;
+            const {error:mediaError}=await offlineUpdate("client_cotitulaires_mandataires",representativeId,{[column]:path});
+            if(mediaError)throw mediaError;
+          }
+          if(!path)throw new Error("Pièce du représentant manquante : "+field);
+          const {error:docError}=await offlineUpsert("documents_acquisition",{
+            id:stableUuid(existingClientId,"document:"+code),client_id:existingClientId,
+            type_document:code,code_document:code,categorie:"representant",obligatoire:true,
+            source_contractuelle:null,fichier_url:path,statut:"en_attente",uploaded_by:user.id,
+            metadata:{offre_id:offer.id,parcours_code:offer.parcours_code||offer.code,storage_bucket:bucket}
+          });
+          if(docError)throw docError;
         }
       }else if(existingRecord.representative?.id){
         const {error:representativeError}=await offlineUpdate("client_cotitulaires_mandataires",existingRecord.representative.id,{actif:false,updated_by:user.id,updated_at:new Date().toISOString()});
