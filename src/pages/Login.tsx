@@ -8,7 +8,6 @@ import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import logoAgriCapital from "@/assets/logo-agricapital-v2.png";
 import { APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
-import SeasonalCelebration from "@/components/SeasonalCelebration";
 
 const Login = () => {
   const [username, setUsername] = useState("");
@@ -196,8 +195,7 @@ const Login = () => {
           </p>
         </div>
       </div>
-      <SeasonalCelebration />
-    </div>
+</div>
   );
 };
 
