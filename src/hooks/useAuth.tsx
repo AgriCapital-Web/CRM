@@ -254,12 +254,12 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       // sans délai maximal, le formulaire reste bloqué sur « Connexion en cours… »
       // même si Supabase Auth a déjà accepté les identifiants.
       const [profileRead, rolesRead] = await Promise.all([
-        withTimeout(
+        withTimeout<any>(
           (supabase as any).from("profiles").select("*").eq("user_id", userId).maybeSingle(),
           8000,
           "La vérification du profil prend trop de temps."
         ).catch((error) => ({ data: null, error })),
-        withTimeout(
+        withTimeout<any>(
           (supabase as any).from("user_roles").select("role").eq("user_id", userId).limit(1),
           8000,
           "La vérification des autorisations prend trop de temps."
@@ -270,7 +270,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       const activeRoles = rolesRead.data;
       const activeRolesError = rolesRead.error;
       if (!activeProfile && !activeProfileError) {
-        const fallback = await withTimeout(
+        const fallback = await withTimeout<any>(
           (supabase as any).from("profiles").select("*").eq("id", userId).maybeSingle(),
           4000,
           "La vérification secondaire du profil prend trop de temps."
