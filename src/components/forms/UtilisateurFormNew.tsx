@@ -28,7 +28,7 @@ interface UtilisateurFormProps {
 }
 
 const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFormProps) => {
-  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm({
     resolver: zodResolver(userFormSchema),
     defaultValues: utilisateur ? { ...utilisateur, nom: utilisateur.nom || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(-1)[0] || "", prenoms: utilisateur.prenoms || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(0,-1).join(" ") || "" } : {},
   });
@@ -51,9 +51,28 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
   const [pieceVersoFile, setPieceVersoFile] = useState<File | null>(null);
   const [piecePassportFile, setPiecePassportFile] = useState<File | null>(null);
   const relationRH = watch("relation_rh");
-  const [primaryIsWhatsapp, setPrimaryIsWhatsapp] = useState(Boolean(utilisateur?.telephone_principal_whatsapp ?? utilisateur?.telephone_whatsapp));
+  const [primaryIsWhatsapp, setPrimaryIsWhatsapp] = useState(Boolean(utilisateur?.telephone_principal_whatsapp || utilisateur?.telephone_whatsapp));
   const [secondaryIsWhatsapp, setSecondaryIsWhatsapp] = useState(Boolean(utilisateur?.telephone_secondaire_whatsapp));
   const departementSelectionne = watch("departement") ?? utilisateur?.departement;
+
+  // Le formulaire peut être réutilisé dans la même boîte de dialogue.
+  // Réinitialiser explicitement les champs et les deux indicateurs WhatsApp
+  // à chaque changement de fiche, au lieu de conserver les anciennes valeurs.
+  useEffect(() => {
+    const defaults = utilisateur
+      ? { ...utilisateur, nom: utilisateur.nom || String(utilisateur.nom_complet || "").trim().split(/\\s+/).slice(-1)[0] || "",
+          prenoms: utilisateur.prenoms || String(utilisateur.nom_complet || "").trim().split(/\\s+/).slice(0,-1).join(" ") || "" }
+      : {};
+    reset(defaults);
+    setPrimaryIsWhatsapp(Boolean(utilisateur?.telephone_principal_whatsapp || utilisateur?.telephone_whatsapp));
+    setSecondaryIsWhatsapp(Boolean(utilisateur?.telephone_secondaire_whatsapp));
+    setSelectedRole(utilisateur?.user_roles?.[0]?.role || "");
+    setPhotoPreview(utilisateur?.photo_url || "");
+    setPhotoFile(null);
+    setPieceRectoFile(null);
+    setPieceVersoFile(null);
+    setPiecePassportFile(null);
+  }, [utilisateur?.id, reset]);
 
   // Référentiels dynamiques : la base de données est la seule source de vérité.
   const { departements: departementsEntreprise, requiresCoverage } = useDepartementsEntreprise();
@@ -243,12 +262,17 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             piece_identite_page_principale_url: piecePassportUrl || null,
           })
           .eq("id", utilisateur.id)
-          .select("id")
+          .select("id,telephone_principal_whatsapp,telephone_whatsapp,telephone_secondaire_whatsapp")
           .maybeSingle();
 
         if (profileError) throw profileError;
         if (!updatedProfile?.id) {
           throw new Error("Aucune modification confirmée : le profil est inaccessible ou vos droits ne permettent pas cette mise à jour.");
+        }
+        if (Boolean(updatedProfile.telephone_principal_whatsapp) !== primaryIsWhatsapp ||
+            Boolean(updatedProfile.telephone_whatsapp) !== primaryIsWhatsapp ||
+            Boolean(updatedProfile.telephone_secondaire_whatsapp) !== secondaryIsWhatsapp) {
+          throw new Error("Les indicateurs WhatsApp n’ont pas été confirmés par la base de données. Vérifiez vos droits de modification du profil.");
         }
 
         if (canManagePayroll) {
