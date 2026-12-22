@@ -32,7 +32,10 @@ jobs:
       - name: Vérifier le moteur contractuel Supabase Edge
         run: deno check --no-lock --node-modules-dir=auto supabase/functions/contract-workflow/index.ts
 
-      - name: Vérifier les identifiants TURN internes\n        run: deno check --no-lock --node-modules-dir=auto supabase/functions/turn-credentials/index.ts\n\n      - name: Tester la génération PDF contractuelle
+      - name: Vérifier les identifiants TURN internes
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/turn-credentials/index.ts
+
+      - name: Tester la génération PDF contractuelle
         run: deno test --no-lock --node-modules-dir=auto supabase/functions/contract-workflow/document-generator_test.ts
 
       - name: Installer Node.js
