@@ -9,7 +9,6 @@ import CountryNationalitySelect from "@/components/common/CountryNationalitySele
 import { useSystemReferences } from "@/hooks/useSystemReferences";
 import { EtapeDocumentsContratsDynamiques } from "@/components/forms/acquisition/EtapeDocumentsContratsDynamiques";
 import SignaturePad from "@/components/common/SignaturePad";
-import SignaturePad from "@/components/common/SignaturePad";
 
 interface Props{formData:any;updateFormData:(data:any)=>void;}
 
