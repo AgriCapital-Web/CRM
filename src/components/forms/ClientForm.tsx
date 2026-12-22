@@ -76,6 +76,34 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
 
   const setField = (key: string, value: any) => setForm((x: any) => ({ ...x, [key]: value }));
 
+  // Conserver un nouveau dossier tant qu'il est incomplet, mais vider
+  // intégralement le formulaire après une création confirmée.
+  const resetCreateForm = () => {
+    setForm({});
+    setIsEditing(publicMode || createMode || (!readOnly && canEditClient));
+    setCommercialPhone(initialCommercialPhone.replace(/[^0-9]/g, ""));
+    setHasReferrer(false);
+    setReferrerClientId(null);
+    setReferrerMatches([]);
+    setReferrerName("");
+    setReferrerPhone("");
+    setReferrerIdentifier("");
+    setOverpayment(null);
+    setPhotoFile(null);
+    setPieceRectoFile(null);
+    setPieceVersoFile(null);
+    setPhotoPreview("");
+    setStoredPhotoPreview("");
+    setPieceRectoPreview("");
+    setStoredRectoPreview("");
+    setPieceVersoPreview("");
+    setStoredVersoPreview("");
+    setContractFile(null);
+    setContractPreview("");
+    setStoredContractPreview("");
+    setContractDocument(null);
+  };
+
   const selectReferrer = (match: any) => {
     setReferrerClientId(match.id);
     setReferrerName(match.nom_complet || "");
@@ -279,6 +307,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         const {data,error}=await (supabase as any).rpc("submit_public_client_intake",{p_client_payload:payload,p_commercial_phone:commercialPhone.trim(),p_referrer:{enabled:hasReferrer,name:referrerName,phone:referrerPhone,identifier:referrerIdentifier}});
         if(error) throw error;
         toast({title:"Dossier transmis",description:"Votre dossier est maintenant dans la file habituelle de validation AgriCapital."});
+        resetCreateForm();
         onSuccess();
       } catch(error:any) { toast({variant:"destructive",title:"Transmission impossible",description:getSafeErrorMessage(error)}); }
       finally {setLoading(false);}
@@ -357,6 +386,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
           description: uploadErrors.length ? `La fiche ${created?.id_unique || ""} est enregistrée, mais certaines pièces n'ont pas pu être rattachées : ${uploadErrors.join(", ")}.` : `La fiche ${created?.id_unique || ""} est enregistrée et transmise à la validation.`,
           variant: uploadErrors.length ? "destructive" : "default",
         });
+        resetCreateForm();
         onSuccess();
       } catch (error: any) {
         toast({ variant: "destructive", title: "Création impossible", description: getSafeErrorMessage(error) });
