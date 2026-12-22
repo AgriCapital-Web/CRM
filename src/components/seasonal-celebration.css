@@ -1,0 +1,25 @@
+.crm-seasonal-overlay{position:fixed;inset:0;z-index:180;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(3,18,12,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:crmSeasonalFade .32s ease both}
+.crm-seasonal-card{position:relative;isolation:isolate;width:min(100%,440px);max-height:min(84dvh,680px);overflow:hidden;border:1px solid rgba(232,190,112,.58);border-radius:24px;color:#fff;background:linear-gradient(145deg,#064b31,#08291f 70%,#071c16);box-shadow:0 28px 90px rgba(0,0,0,.42);animation:crmSeasonalRise .48s cubic-bezier(.2,.8,.2,1) both}
+.crm-seasonal-video,.crm-seasonal-shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.crm-seasonal-video{z-index:-2;object-fit:cover;opacity:.5}
+.crm-seasonal-shade{z-index:-1;background:linear-gradient(180deg,rgba(3,25,17,.36),rgba(3,28,19,.78) 44%,rgba(2,20,14,.96))}
+.crm-seasonal-close{position:absolute;z-index:3;top:12px;right:12px;display:grid;width:38px;height:38px;place-items:center;border:1px solid rgba(255,255,255,.3);border-radius:13px;color:#fff;background:rgba(4,24,17,.55);backdrop-filter:blur(8px);transition:background .2s,transform .2s}
+.crm-seasonal-close:hover{background:rgba(255,255,255,.18);transform:rotate(90deg)}
+.crm-seasonal-content{position:relative;display:flex;max-height:min(84dvh,680px);flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;padding:clamp(28px,6vw,42px) clamp(20px,6vw,34px) clamp(22px,5vw,32px);text-align:center}
+.crm-seasonal-emblem{display:grid;width:52px;height:52px;flex:0 0 auto;place-items:center;margin-bottom:15px;border:1px solid rgba(238,197,119,.7);border-radius:17px;color:#f2ce88;background:rgba(255,255,255,.1);box-shadow:0 8px 26px rgba(0,0,0,.16)}
+.crm-seasonal-kicker{margin:0 0 9px;color:#f0cc85;font-size:10px;font-weight:850;letter-spacing:.2em;text-transform:uppercase}
+.crm-seasonal-content h2{max-width:100%;margin:0;color:#fff;font-family:'DM Sans',system-ui,sans-serif;font-size:clamp(25px,6vw,37px);font-weight:850;line-height:1.08;letter-spacing:-.04em;text-wrap:balance;overflow-wrap:anywhere}
+.crm-seasonal-rule{width:48px;height:2px;flex:0 0 auto;margin:17px auto;background:#e8bd70;border-radius:4px;box-shadow:0 0 16px rgba(232,189,112,.35)}
+.crm-seasonal-message{max-width:355px;margin:0;color:rgba(255,255,255,.9);font-size:clamp(13px,3.5vw,15px);line-height:1.65;text-wrap:pretty}
+.crm-seasonal-signature{margin:17px 0 20px;color:#f0cc85;font-size:11px;font-weight:750;letter-spacing:.04em}
+.crm-seasonal-continue{min-height:42px;padding:10px 22px;border:1px solid rgba(240,204,133,.78);border-radius:13px;color:#fff;background:rgba(240,204,133,.14);font-size:13px;font-weight:800;transition:background .2s,transform .2s}
+.crm-seasonal-continue:hover{transform:translateY(-1px);background:rgba(240,204,133,.24)}
+.crm-seasonal-launcher{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:79;display:inline-flex;max-width:min(250px,calc(100vw - 28px));min-height:48px;align-items:center;gap:9px;overflow:hidden;padding:7px 12px 7px 7px;border:1px solid rgba(232,189,112,.78);border-radius:16px;color:#fff;background:linear-gradient(135deg,rgba(9,91,55,.98),rgba(4,42,29,.98));box-shadow:0 9px 28px rgba(4,52,34,.3),inset 0 1px 0 rgba(255,255,255,.1);backdrop-filter:blur(12px);font-size:12px;font-weight:800;text-align:left;transition:transform .2s,box-shadow .2s}
+.crm-seasonal-launcher:hover{transform:translateY(-2px);box-shadow:0 13px 32px rgba(4,52,34,.4)}
+.crm-seasonal-launcher__icon{display:grid;width:32px;height:32px;flex:0 0 32px;place-items:center;border-radius:11px;color:#153a27;background:#f0cc85}
+.crm-seasonal-launcher__text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm-seasonal-launcher__sparkle,.crm-seasonal-launcher__arrow{flex:0 0 auto;color:#f0cc85}
+@keyframes crmSeasonalFade{from{opacity:0}to{opacity:1}}
+@keyframes crmSeasonalRise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.crm-seasonal-card{width:min(100%,390px);max-height:80dvh;border-radius:20px}.crm-seasonal-content{max-height:80dvh;padding:34px 20px 22px}.crm-seasonal-launcher{right:10px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:min(218px,calc(100vw - 20px));min-height:46px;gap:7px;padding:6px 10px 6px 6px}.crm-seasonal-launcher__icon{width:30px;height:30px;flex-basis:30px}}
+@media(prefers-reduced-motion:reduce){.crm-seasonal-overlay,.crm-seasonal-card,.crm-seasonal-launcher{animation:none!important;transition:none!important}.crm-seasonal-video{display:none}}

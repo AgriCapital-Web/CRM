@@ -1574,3 +1574,13 @@ Le besoin ne porte pas sur les champs AcroForm. Les formulaires CRM sont la sour
 - Cache PWA incrémenté à `agricapital-crm-v82` pour diffuser la nouvelle logique d'appel.
 - **Non activé en production :** le VPS, l'IPv4 publique, le DNS TURN, le certificat TLS et les secrets Edge Function ne sont pas configurés. Le client bloque volontairement les appels tant que le relais interne n'est pas disponible ; aucun repli sur STUN/TURN tiers n'est autorisé.
 - Réception à faire avant fermeture : démarrer coturn sur le VPS AgriCapital, définir `TURN_SHARED_SECRET`, `TURN_URLS` et `TURN_CREDENTIAL_TTL=600` dans les secrets Edge Function, puis tester deux réseaux distincts et vérifier un candidat ICE `relay`.
+
+
+## Popup de célébrations annuelles — 22 décembre 2026
+
+- Ajout du composant public `src/components/SeasonalCelebration.tsx`, monté sur l’écran de connexion CRM uniquement ; aucun écran métier authentifié, module d’administration ou espace de travail n’est recouvert.
+- Réutilisation de la vidéo fournie dans `public/505006117_1797931391123254.mp4` comme arrière-plan vidéo muet, en boucle et adapté au cadre du popup.
+- Même comportement que Vitrine et LE GARROT : détection de la date locale Côte d’Ivoire (Africa/Abidjan), calendrier civil/familial, fêtes mobiles de Pâques et calendrier hégirien Umm al-Qura indicatif ; ouverture automatique une fois par événement et par session, fermeture automatique après 8 secondes, fermeture manuelle/Échap/clic extérieur, puis lanceur horizontal persistant en bas à droite pour réouverture.
+- Interface compacte et responsive, vidéo contenue sans débordement, prise en compte des zones de sécurité mobiles et de `prefers-reduced-motion`.
+- Fichiers : `src/components/SeasonalCelebration.tsx`, `src/components/seasonal-celebration.css`, `src/pages/Login.tsx` et cette feuille de route.
+- Aucune migration Supabase ni modification de données requise. Tests TypeScript/lint/Vitest/build, contrôle visuel mobile/ordinateur et déploiement Vercel READY à effectuer avant clôture.
