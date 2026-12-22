@@ -56,6 +56,26 @@ describe("promotion pricing consistency", () => {
     expect(price.reduction_montant).toBe(5_000);
   });
 
+  it("respects the minimum surface for volume promotions", () => {
+    const volume = promotion({
+      id: "volume-10ha",
+      pourcentage_reduction: 15,
+      surface_min_ha: 10,
+    });
+    const smallArea = calculPrixEffectif(offer, [volume], {
+      at: new Date("2026-10-24T12:00:00.000Z"),
+      superficieHa: 9.99,
+    });
+    const eligibleArea = calculPrixEffectif(offer, [volume], {
+      at: new Date("2026-10-24T12:00:00.000Z"),
+      superficieHa: 10,
+    });
+    expect(smallArea.promotion_id).toBeNull();
+    expect(smallArea.montant_total_effectif).toBe(100_000);
+    expect(eligibleArea.promotion_id).toBe("volume-10ha");
+    expect(eligibleArea.montant_total_effectif).toBe(85_000);
+  });
+
   it("does not apply a targeted promotion to another offer", () => {
     const targeted = promotion({ applique_toutes_offres: false, offre_ids: ["another-offer"], pourcentage_reduction: 30 });
     const price = calculPrixEffectif(offer, [targeted], { at: new Date("2026-10-24T12:00:00.000Z") });

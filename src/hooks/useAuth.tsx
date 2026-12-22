@@ -250,16 +250,39 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         await supabase.auth.signOut();
         return { error: { message: "Compte non reconnu. Aucun accès n’a été activé." } };
       }
-      let { data: activeProfile, error: activeProfileError } = await (supabase as any).from("profiles").select("*").eq("user_id", userId).maybeSingle();
-      const [{ data: activeRoles, error: activeRolesError }] = await Promise.all([
-        (supabase as any).from("user_roles").select("role").eq("user_id", userId).limit(1),
+      // Les vérifications post-authentification doivent toujours se terminer :
+      // sans délai maximal, le formulaire reste bloqué sur « Connexion en cours… »
+      // même si Supabase Auth a déjà accepté les identifiants.
+      const [profileRead, rolesRead] = await Promise.all([
+        withTimeout(
+          (supabase as any).from("profiles").select("*").eq("user_id", userId).maybeSingle(),
+          8000,
+          "La vérification du profil prend trop de temps."
+        ).catch((error) => ({ data: null, error })),
+        withTimeout(
+          (supabase as any).from("user_roles").select("role").eq("user_id", userId).limit(1),
+          8000,
+          "La vérification des autorisations prend trop de temps."
+        ).catch((error) => ({ data: null, error })),
       ]);
+      let activeProfile = profileRead.data;
+      let activeProfileError = profileRead.error;
+      const activeRoles = rolesRead.data;
+      const activeRolesError = rolesRead.error;
       if (!activeProfile && !activeProfileError) {
-        const fallback = await (supabase as any).from("profiles").select("*").eq("id", userId).maybeSingle();
+        const fallback = await withTimeout(
+          (supabase as any).from("profiles").select("*").eq("id", userId).maybeSingle(),
+          4000,
+          "La vérification secondaire du profil prend trop de temps."
+        ).catch((error) => ({ data: null, error }));
         activeProfile = fallback.data;
         activeProfileError = fallback.error;
       }
-      if (activeProfileError || activeRolesError || activeProfile?.actif !== true || !(activeRoles || []).some((row: any) => Boolean(row.role))) {
+      if (activeProfileError || activeRolesError) {
+        await supabase.auth.signOut();
+        return { error: { message: "La connexion a été acceptée, mais la vérification du profil ou des autorisations n’a pas abouti. Réessayez dans quelques instants." } };
+      }
+      if (activeProfile?.actif !== true || !(activeRoles || []).some((row: any) => Boolean(row.role))) {
         await supabase.auth.signOut();
         return { error: { message: "Ce compte n’est pas encore validé et activé par une personne autorisée." } };
       }

@@ -70,7 +70,7 @@ const Offres = () => {
   const canEditPromotions = can("promotions.update") || can("offres.manage_promotions");
   const canDeletePromotions = can("promotions.delete") || can("offres.manage_promotions");
   const queryClient = useQueryClient();
-  const { parOffre } = useOffresPrixEffectif();
+  const { parOffre, parFormule } = useOffresPrixEffectif();
   const [activeTab, setActiveTab] = useState<'offres' | 'promotions'>('offres');
   const [editOffre, setEditOffre] = useState<Offre | null>(null);
   const [isOffreDialogOpen, setIsOffreDialogOpen] = useState(false);
@@ -572,39 +572,25 @@ const Offres = () => {
                           </div>}
                           {family.key === "PALMTERROIR" && formulas.length > 0 && <div className="mt-3 grid gap-2 sm:grid-cols-2">
                             {formulas.map((formula: any) => {
+                              const formulaPrice = parFormule(offer.id, String(formula.code || "")) as any;
                               const formulaDuration = Number(formula.duree_paiement_mois || duration || 0);
                               const formulaInitialBase = Math.max(0, Number(formula.montant_pi_par_ha || 0));
                               const formulaMonthlyBase = Math.max(0, Number(formula.mensualite_par_ha || 0));
                               const formulaTotalBase = Math.max(0, Number(formula.montant_total_par_ha ?? (formulaInitialBase + formulaMonthlyBase * formulaDuration)));
                               const formulaCashBase = Math.max(0, Number(formula.montant_cash_par_ha ?? formulaTotalBase));
-                              const selectedPromo = (promotions || []).find((promo: any) => promo.id === effective?.promotion_id) as any;
-                              const promoTarget = effective?.promotion_cible;
-                              const promoPct = Math.min(100, Math.max(0, Number(selectedPromo?.pourcentage_reduction || 0)));
-                              const promoFixed = Math.max(0, Number(selectedPromo?.montant_fixe_reduction || 0));
-                              const formulaInitial = selectedPromo && promoTarget === "paiement_initial"
-                                ? Math.max(formulaInitialBase - formulaInitialBase * promoPct / 100 - promoFixed, 0)
-                                : formulaInitialBase;
-                              const formulaTotal = selectedPromo
-                                ? promoTarget === "cout_global"
-                                  ? Math.max(formulaTotalBase - formulaTotalBase * promoPct / 100 - promoFixed, 0)
-                                  : Math.max(formulaTotalBase - (formulaInitialBase - formulaInitial), 0)
-                                : formulaTotalBase;
-                              const formulaCash = selectedPromo && promoTarget === "cout_global"
-                                ? Math.max(formulaCashBase - formulaCashBase * promoPct / 100 - promoFixed, 0)
-                                : formulaCashBase;
-                              const remainingBase = Math.max(formulaTotalBase - formulaInitialBase, 0);
-                              const remainingEffective = Math.max(formulaTotal - formulaInitialBase, 0);
-                              const formulaMonthly = selectedPromo && promoTarget === "cout_global" && remainingBase > 0
-                                ? formulaMonthlyBase * remainingEffective / remainingBase
-                                : formulaMonthlyBase;
+                              const formulaTotal = Number(formulaPrice?.montant_total_effectif ?? formulaTotalBase);
+                              const formulaCash = Number(formulaPrice?.cash_effectif ?? formulaCashBase);
+                              const formulaMonthly = Number(formulaPrice?.mensualite_effective ?? formulaMonthlyBase);
+                              const formulaDiscount = Number(formulaPrice?.reduction_montant || 0);
                               return <div key={formula.code || formula.nom} className="rounded-md border bg-background p-2">
                                 <p className="mb-1 text-xs font-semibold">{formula.nom || formula.code}</p>
                                 <div className="grid grid-cols-2 gap-1 text-xs">
-                                  <span className="text-muted-foreground">Total / ha</span><b>{formatMontant(formulaTotal)} F</b>
-                                  <span className="text-muted-foreground">Prix comptant / ha</span><b>{formatMontant(formulaCash)} F</b>
+                                  <span className="text-muted-foreground">Total / ha</span><b>{formulaDiscount > 0 && <span className="mr-1 text-muted-foreground line-through">{formatMontant(formulaTotalBase)} F</span>}{formatMontant(formulaTotal)} F</b>
+                                  <span className="text-muted-foreground">Prix comptant / ha</span><b>{formulaCash < formulaCashBase && <span className="mr-1 text-muted-foreground line-through">{formatMontant(formulaCashBase)} F</span>}{formatMontant(formulaCash)} F</b>
                                   <span className="text-muted-foreground">Mensualités</span><b>{formulaDuration} mois</b>
-                                  <span className="text-muted-foreground">Par mensualité / ha</span><b>{formatMontant(formulaMonthly)} F</b>
+                                  <span className="text-muted-foreground">Par mensualité / ha</span><b>{formulaMonthly < formulaMonthlyBase && <span className="mr-1 text-muted-foreground line-through">{formatMontant(formulaMonthlyBase)} F</span>}{formatMontant(formulaMonthly)} F</b>
                                 </div>
+                                {formulaPrice?.promotion_nom && <p className="mt-2 text-[11px] font-medium text-green-700">{formulaPrice.promotion_nom} — réduction de {formatMontant(formulaDiscount)} F/ha.</p>}
                               </div>;
                             })}
                           </div>}
