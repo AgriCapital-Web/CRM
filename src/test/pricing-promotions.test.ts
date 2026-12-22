@@ -59,6 +59,8 @@ describe("promotion pricing consistency", () => {
   it("respects the minimum surface for volume promotions", () => {
     const volume = promotion({
       id: "volume-10ha",
+      cible: "cout_global",
+      type_promotion: "cout_global",
       pourcentage_reduction: 15,
       surface_min_ha: 10,
     });
