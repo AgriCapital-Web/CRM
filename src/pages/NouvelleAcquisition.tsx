@@ -95,10 +95,27 @@ function stableUuid(namespace: string, key: string): string {
   return value.slice(0, 8) + "-" + value.slice(8, 12) + "-" + value.slice(12, 16) + "-" + value.slice(16, 20) + "-" + value.slice(20);
 }
 
+const REPRESENTATIVE_DOCUMENT_CODES = new Set(["representant_piece_recto","representant_piece_verso","representant_photo_profil"]);
 function hasDocumentFile(formData: any, code: string): boolean {
   const identity = IDENTITY_DOCUMENT_FIELDS[code];
-  if (identity) return Boolean(recoverFile(formData[identity.field + "_file"], formData[identity.field + "_preview"], identity.field));
-  return Boolean(recoverFile(formData["doc_" + code + "_file"], formData["doc_" + code + "_preview"], code));
+  const field = identity?.field || (REPRESENTATIVE_DOCUMENT_CODES.has(code) ? code : "doc_" + code);
+  const file = formData[field + "_file"];
+  const preview = formData[field + "_preview"];
+  return Boolean((typeof File !== "undefined" && file instanceof File) || (file && typeof file === "object" && file.name) || (typeof preview === "string" && preview.trim()));
+}
+function documentConditionActive(doc: any, formData: any, offer: any = formData.offre): boolean {
+  const condition = doc.condition || {};
+  const representativeActive = Boolean(formData.has_representant || ["personne_morale","famille_informelle"].includes(formData.type_personne));
+  if (condition.when === "representant_active" && !representativeActive) return false;
+  if (condition.when === "organisation_active" && formData.type_personne !== "personne_morale") return false;
+  if (condition.when === "organisation_nature" && (formData.type_personne !== "personne_morale" || (condition.nature_organisation_code && condition.nature_organisation_code !== formData.nature_organisation_code))) return false;
+  if (condition.relation === "mandataire" && formData.representant_type !== "mandataire") return false;
+  if (condition.signature_mode && condition.signature_mode !== String(formData.contract_signature_mode || "online")) return false;
+  if (condition.when === "offre_plus" && !/PLUS|DELEGUE|\+/i.test(String(formData.formule_code || "") + " " + String(formData.formule_nom || ""))) return false;
+  if (condition.when === "necessaire" && !formData.document_securisation_necessaire) return false;
+  if (condition.when === "client_land" && !offer?.necessite_foncier_client) return false;
+  if (condition.when === "acquisition" && !offer?.contrat_acquisition_requis) return false;
+  return true;
 }
 const STEP_ICONS: Record<string, any> = { offre: BriefcaseBusiness, client: UserRound, parcelle: MapPin, cotitulaire: UserCog, documents: FileText, confirmation: CheckCircle2 };
 const StoredAttachmentLinks=({formData}:{formData:any})=>{
@@ -367,12 +384,29 @@ const NouvelleAcquisition = () => {
           parcelle_reference:landInfo.reference_parcelle||"",
           parcelle_coordonnees_gps:landInfo.coordonnees_gps||"",
         });
-        if(repResult.data) Object.assign(values,{has_representant:true,representant_type:repResult.data.type_relation||"cotitulaire",
+        if(repResult.data) Object.assign(values,{
+          has_representant:true,representant_type:repResult.data.type_relation||"cotitulaire",
           representant_lien:repResult.data.lien_client||"",representant_civilite:repResult.data.civilite||"",
           representant_nom:repResult.data.nom||"",representant_prenoms:repResult.data.prenoms||"",
           representant_date_naissance:repResult.data.date_naissance||"",representant_lieu_naissance:repResult.data.lieu_naissance||"",
-          representant_type_piece:repResult.data.type_piece||"",representant_numero_piece:repResult.data.numero_piece||"",
-          representant_telephone:repResult.data.telephone||""});
+          representant_nationalite:repResult.data.nationalite||"",representant_type_piece:repResult.data.type_piece||"",
+          representant_numero_piece:repResult.data.numero_piece||"",representant_date_delivrance:repResult.data.date_delivrance_piece||"",
+          representant_telephone:repResult.data.telephone||"",representant_telephone_indicatif:repResult.data.telephone_indicatif||"",
+          representant_telephone_local:repResult.data.telephone_local||"",representant_whatsapp:repResult.data.whatsapp||"",
+          representant_whatsapp_indicatif:repResult.data.whatsapp_indicatif||"",representant_whatsapp_local:repResult.data.whatsapp_local||"",
+          representant_email:repResult.data.email||"",representant_adresse:repResult.data.adresse||"",
+          representant_photo_profil_preview:repResult.data.photo_profil_url||"",
+          representant_piece_recto_preview:repResult.data.piece_recto_url||"",
+          representant_piece_verso_preview:repResult.data.piece_verso_url||"",
+          representant_photo_profil_path:repResult.data.photo_profil_url||"",
+          representant_piece_recto_path:repResult.data.piece_recto_url||"",
+          representant_piece_verso_path:repResult.data.piece_verso_url||"",
+        });
+        if(!repResult.data && ["personne_morale","famille_informelle"].includes(client.type_personne)) Object.assign(values,{
+          has_representant:true,representant_type:client.type_personne==="personne_morale"?"representant_legal":"representant_principal",
+          representant_nom:client.responsable_legal_nom||"",representant_prenoms:client.responsable_legal_prenoms||"",
+          representant_telephone:client.responsable_legal_telephone||"",
+        });
         for(const doc of docsResult.data||[]){
           const code=String(doc.code_document||doc.type_document||"");
           if(code==="client_photo_profil") values.photo_profil_preview=doc.fichier_url||values.photo_profil_preview;
@@ -530,10 +564,13 @@ const NouvelleAcquisition = () => {
       }
     }
     if(step.code==="cotitulaire"){
-      if(formData.offre?.necessite_cotitulaire&&!formData.has_representant){toast({variant:"destructive",title:"Cotitulaire / mandataire requis",description:"Cette offre exige de renseigner un cotitulaire ou mandataire."});return false;}
-      if(formData.has_representant){
+      const needsRepresentative=Boolean(formData.has_representant)||["personne_morale","famille_informelle"].includes(formData.type_personne)||Boolean(formData.offre?.necessite_cotitulaire);
+      if(needsRepresentative){
         const repFields=["representant_type","representant_nom","representant_prenoms","representant_type_piece","representant_numero_piece","representant_telephone"];
-        if(repFields.some(f=>!formData[f])||!formData.representant_piece_recto_file||!formData.representant_piece_verso_file||!formData.representant_photo_profil_file){toast({variant:"destructive",title:"Cotitulaire / mandataire incomplet",description:"Renseignez l’identité, le lien, les coordonnées et les pièces/photos."});return false;}
+        const missingFiles=["representant_piece_recto","representant_piece_verso","representant_photo_profil"].filter(field=>!formData[field+"_file"]&&!formData[field+"_preview"]&&!formData[field+"_path"]);
+        if(repFields.some(f=>!formData[f])||missingFiles.length){
+          toast({variant:"destructive",title:"Identité du représentant incomplète",description:"Renseignez sa qualité, son nom, ses prénoms, son téléphone, le type et le numéro de sa pièce, son recto, son verso et sa photo."});return false;
+        }
         if(formData.representant_type==="mandataire"&&contractSignatureMode==="paper_scan"&&!hasDocumentFile(formData,"procuration_representant")){
           toast({variant:"destructive",title:"Procuration manquante",description:"Joignez la procuration signée du mandataire."});return false;
         }
@@ -545,12 +582,8 @@ const NouvelleAcquisition = () => {
         : ((await (supabase as any).from("offre_formulaire_documents").select("*").eq("offre_id",formData.offre_id).eq("actif",true).order("ordre")).data || []);
       for(const doc of docs){
         if (IDENTITY_DOCUMENT_FIELDS[doc.code] && (formData.type_personne || "personne_physique") !== "personne_physique") continue;
-        const c=doc.condition||{};
-        if(c.when==="representant_active"&&!formData.has_representant)continue;
-        if(c.relation==="mandataire"&&formData.representant_type!=="mandataire")continue;
-        if(c.when==="offre_plus"&&!(/PLUS|DELEGUE|\+/i.test(String(formData.formule_code||"")+" "+String(formData.formule_nom||""))))continue;
-        if(c.when==="client_land"&&!formData.offre?.necessite_foncier_client)continue;
-        if(c.when==="acquisition"&&!formData.offre?.contrat_acquisition_requis)continue;
+        if (REPRESENTATIVE_DOCUMENT_CODES.has(doc.code) || doc.code === "procuration_representant") continue;
+        if(!documentConditionActive(doc,formData)){continue;}
         if(doc.obligatoire&&!hasDocumentFile(formData, doc.code)){toast({variant:"destructive",title:"Pièce obligatoire manquante",description:doc.libelle});return false;}
       }
     }
@@ -745,7 +778,7 @@ const NouvelleAcquisition = () => {
         offre_id:offer.id,commercial_id:formData.commercial_id||null,parcelle_id:null,type_client:external?"sans_terre":"avec_terre",type_client_foncier:external?"EXT":"OWN",
         type_personne:formData.type_personne||"personne_physique",
         denomination_sociale:formData.denomination_sociale||null,nature_organisation_code:formData.nature_organisation_code||null,forme_juridique_code:formData.forme_juridique_code||null,
-        numero_enregistrement:formData.numero_enregistrement||null,responsable_legal_nom:formData.responsable_legal_nom||null,responsable_legal_prenoms:formData.responsable_legal_prenoms||null,responsable_legal_telephone:formData.telephone||null,
+        numero_enregistrement:formData.numero_enregistrement||null,responsable_legal_nom:formData.responsable_legal_nom||null,responsable_legal_prenoms:formData.representant_prenoms||formData.responsable_legal_prenoms||null,responsable_legal_telephone:formData.representant_telephone||formData.telephone||null,
         nombre_membres:formData.nombre_membres?Number(formData.nombre_membres):null,
         nom:(formData.type_personne==="personne_morale"||formData.type_personne==="famille_informelle" ? (formData.denomination_sociale||"") : (formData.nom||"")),
         prenoms:formData.prenoms||formData.responsable_legal_prenoms||null,
@@ -803,19 +836,43 @@ const NouvelleAcquisition = () => {
       }
 
 
-      if(formData.has_representant){
+      const needsRepresentative=Boolean(formData.has_representant)||["personne_morale","famille_informelle"].includes(formData.type_personne);
+      if(needsRepresentative){
         const {data:rep,error:repError}=await offlineUpsert("client_cotitulaires_mandataires",{
-          id: stableUuid(stableClientId, "representant"),
-          client_id:client.id,type_relation:formData.representant_type||"cotitulaire",lien_client:formData.representant_lien||null,civilite:formData.representant_civilite||null,
-          nom:formData.representant_nom,prenoms:formData.representant_prenoms,date_naissance:formData.representant_date_naissance||null,lieu_naissance:formData.representant_lieu_naissance||null,
-          nationalite:formData.representant_nationalite||null,type_piece:formData.representant_type_piece||null,numero_piece:formData.representant_numero_piece||null,date_delivrance_piece:formData.representant_date_delivrance||null,
-          telephone:formData.representant_telephone||null,whatsapp:formData.representant_whatsapp||null,adresse:formData.representant_adresse||null,created_by:currentUser.id,updated_by:currentUser.id
+          id:stableUuid(stableClientId,"representant"),client_id:client.id,
+          type_relation:formData.representant_type||(formData.type_personne==="personne_morale"?"representant_legal":"representant_principal"),
+          lien_client:formData.representant_lien||null,civilite:formData.representant_civilite||null,
+          nom:formData.representant_nom||formData.responsable_legal_nom,prenoms:formData.representant_prenoms||formData.responsable_legal_prenoms,
+          date_naissance:formData.representant_date_naissance||null,lieu_naissance:formData.representant_lieu_naissance||null,
+          nationalite:formData.representant_nationalite||null,type_piece:formData.representant_type_piece||null,
+          numero_piece:formData.representant_numero_piece||null,date_delivrance_piece:formData.representant_date_delivrance||null,
+          telephone_indicatif:formData.representant_telephone_indicatif||null,telephone_local:formData.representant_telephone_local||null,
+          telephone:formData.representant_telephone||null,whatsapp_indicatif:formData.representant_whatsapp_indicatif||null,
+          whatsapp_local:formData.representant_whatsapp_local||null,whatsapp:formData.representant_whatsapp||null,
+          email:formData.representant_email||null,adresse:formData.representant_adresse||null,created_by:currentUser.id,updated_by:currentUser.id
         });
-        if(repError||!rep)throw repError||new Error("Cotitulaire / mandataire non enregistré");
-        for(const [field,column,bucket] of [["representant_photo_profil","photo_profil_url","photos-profils"],["representant_piece_recto","piece_recto_url","pieces-identite"],["representant_piece_verso","piece_verso_url","pieces-identite"]] as const){
-          const file=recoverFile(formData[field+"_file"],formData[field+"_preview"],field);if(!file)continue;const uploaded=await uploadFile(bucket,file,user.id+"/clients/"+client.id+"/representant","representant-"+field);if(!uploaded)throw new Error("Téléversement impossible : "+field);
-          const {error:mediaLinkError}=await offlineUpdate("client_cotitulaires_mandataires",rep.id,{[column]:uploaded.path});
-          if(mediaLinkError)throw mediaLinkError;
+        if(repError||!rep)throw repError||new Error("Représentant du client non enregistré");
+        for(const [field,column,bucket,code] of [
+          ["representant_photo_profil","photo_profil_url","photos-profils","representant_photo_profil"],
+          ["representant_piece_recto","piece_recto_url","pieces-identite","representant_piece_recto"],
+          ["representant_piece_verso","piece_verso_url","pieces-identite","representant_piece_verso"],
+        ] as const){
+          const file=recoverFile(formData[field+"_file"],formData[field+"_preview"],field);
+          let path=(rep as any)[column]||formData[field+"_path"]||null;
+          if(file){
+            const uploaded=await uploadFile(bucket,file,user.id+"/clients/"+client.id+"/representant","representant-"+field);
+            if(!uploaded?.path)throw new Error("Téléversement impossible : "+field);
+            path=uploaded.path;
+            const {error:mediaLinkError}=await offlineUpdate("client_cotitulaires_mandataires",rep.id,{[column]:path});
+            if(mediaLinkError)throw mediaLinkError;
+          }
+          if(!path)throw new Error("Pièce du représentant manquante : "+field);
+          const {error:repDocError}=await offlineUpsert("documents_acquisition",{
+            id:stableUuid(stableClientId,"document:"+code),client_id:client.id,type_document:code,code_document:code,
+            categorie:"representant",obligatoire:true,source_contractuelle:null,fichier_url:path,statut:"en_attente",
+            uploaded_by:currentUser.id,metadata:{offre_id:offer.id,parcours_code:offer.parcours_code||offer.code,storage_bucket:bucket}
+          });
+          if(repDocError)throw repDocError;
         }
       }
 
@@ -838,13 +895,8 @@ const NouvelleAcquisition = () => {
       const {data:docs,error:docsError}=await (supabase as any).from("offre_formulaire_documents").select("*").eq("offre_id",offer.id).eq("actif",true).order("ordre");
       if (docsError) throw docsError;
       if (!docs) throw new Error("Impossible de vérifier les pièces requises pour cette offre.");
-      for(const doc of docs.filter((item: any) => !IDENTITY_DOCUMENT_FIELDS[item.code])){
-        const c=doc.condition||{};
-        if(c.when==="representant_active"&&!formData.has_representant)continue;
-        if(c.relation==="mandataire"&&formData.representant_type!=="mandataire")continue;
-        if(c.when==="offre_plus"&&!(/PLUS|DELEGUE|\+/i.test(String(offer.formule_code||"")+" "+String(offer.formule_nom||""))))continue;
-        if(c.when==="client_land"&&!offer.necessite_foncier_client)continue;
-        if(c.when==="acquisition"&&!offer.contrat_acquisition_requis)continue;
+      for(const doc of docs.filter((item: any) => !IDENTITY_DOCUMENT_FIELDS[item.code] && !REPRESENTATIVE_DOCUMENT_CODES.has(item.code) && item.code!=="procuration_representant")){
+        if(!documentConditionActive(doc,formData,offer))continue;
         if(doc.obligatoire&&!hasDocumentFile(formData,doc.code))throw new Error("Pièce obligatoire manquante : "+doc.libelle);
 
         const identity = IDENTITY_DOCUMENT_FIELDS[doc.code];
@@ -1111,23 +1163,53 @@ const NouvelleAcquisition = () => {
         const file=recoverFile(formData[field+"_file"],formData[field+"_preview"],field);
         if(file){const uploaded=await uploadFile(bucket,file,user.id+"/clients/"+existingClientId,"identity-"+field);if(!uploaded)throw new Error("Téléversement impossible : "+field);payload[column]=uploaded.path;}
       }
-      if(formData.has_representant){
+      const needsRepresentative=Boolean(formData.has_representant)||["personne_morale","famille_informelle"].includes(typePersonne);
+      if(needsRepresentative){
         const representativePayload:any={
-          client_id:existingClientId,type_relation:formData.representant_type||"cotitulaire",lien_client:formData.representant_lien||null,
-          civilite:formData.representant_civilite||null,nom:String(formData.representant_nom||"").trim(),
-          prenoms:formData.representant_prenoms||null,date_naissance:formData.representant_date_naissance||null,
-          lieu_naissance:formData.representant_lieu_naissance||null,type_piece:formData.representant_type_piece||null,
-          numero_piece:formData.representant_numero_piece||null,telephone:formData.representant_telephone||null,
-          whatsapp:formData.representant_telephone_principal_whatsapp?formData.representant_telephone||null:null,
+          client_id:existingClientId,type_relation:formData.representant_type||(typePersonne==="personne_morale"?"representant_legal":"representant_principal"),
+          lien_client:formData.representant_lien||null,civilite:formData.representant_civilite||null,
+          nom:String(formData.representant_nom||formData.responsable_legal_nom||"").trim(),
+          prenoms:formData.representant_prenoms||formData.responsable_legal_prenoms||null,
+          date_naissance:formData.representant_date_naissance||null,lieu_naissance:formData.representant_lieu_naissance||null,
+          nationalite:formData.representant_nationalite||null,type_piece:formData.representant_type_piece||null,
+          numero_piece:formData.representant_numero_piece||null,date_delivrance_piece:formData.representant_date_delivrance||null,
+          telephone_indicatif:formData.representant_telephone_indicatif||null,telephone_local:formData.representant_telephone_local||null,
+          telephone:formData.representant_telephone||null,whatsapp_indicatif:formData.representant_whatsapp_indicatif||null,
+          whatsapp_local:formData.representant_whatsapp_local||null,whatsapp:formData.representant_whatsapp||null,
+          email:formData.representant_email||null,adresse:formData.representant_adresse||null,
           actif:true,updated_by:user.id,updated_at:new Date().toISOString()
         };
-        if(!representativePayload.nom) throw new Error("Le nom du cotitulaire ou mandataire est obligatoire.");
+        if(!representativePayload.nom||!representativePayload.prenoms) throw new Error("Le nom et les prénoms du représentant sont obligatoires.");
+        let representativeId=existingRecord.representative?.id||stableUuid(existingClientId,"representative");
         if(existingRecord.representative?.id){
-          const {error:representativeError}=await offlineUpdate("client_cotitulaires_mandataires",existingRecord.representative.id,representativePayload);
+          const {error:representativeError}=await offlineUpdate("client_cotitulaires_mandataires",representativeId,representativePayload);
           if(representativeError) throw representativeError;
         }else{
-          const {error:representativeError}=await offlineUpsert("client_cotitulaires_mandataires",{...representativePayload,id:stableUuid(existingClientId,"representative") ,created_by:user.id,created_at:new Date().toISOString()});
+          const {error:representativeError}=await offlineUpsert("client_cotitulaires_mandataires",{...representativePayload,id:representativeId,created_by:user.id,created_at:new Date().toISOString()});
           if(representativeError) throw representativeError;
+        }
+        for(const [field,column,bucket,code] of [
+          ["representant_photo_profil","photo_profil_url","photos-profils","representant_photo_profil"],
+          ["representant_piece_recto","piece_recto_url","pieces-identite","representant_piece_recto"],
+          ["representant_piece_verso","piece_verso_url","pieces-identite","representant_piece_verso"],
+        ] as const){
+          const file=recoverFile(formData[field+"_file"],formData[field+"_preview"],field);
+          let path=(existingRecord.representative as any)?.[column]||formData[field+"_path"]||null;
+          if(file){
+            const uploaded=await uploadFile(bucket,file,user.id+"/clients/"+existingClientId+"/representant","representant-"+field);
+            if(!uploaded?.path)throw new Error("Téléversement impossible : "+field);
+            path=uploaded.path;
+            const {error:mediaError}=await offlineUpdate("client_cotitulaires_mandataires",representativeId,{[column]:path});
+            if(mediaError)throw mediaError;
+          }
+          if(!path)throw new Error("Pièce du représentant manquante : "+field);
+          const {error:docError}=await offlineUpsert("documents_acquisition",{
+            id:stableUuid(existingClientId,"document:"+code),client_id:existingClientId,
+            type_document:code,code_document:code,categorie:"representant",obligatoire:true,
+            source_contractuelle:null,fichier_url:path,statut:"en_attente",uploaded_by:user.id,
+            metadata:{offre_id:offer.id,parcours_code:offer.parcours_code||offer.code,storage_bucket:bucket}
+          });
+          if(docError)throw docError;
         }
       }else if(existingRecord.representative?.id){
         const {error:representativeError}=await offlineUpdate("client_cotitulaires_mandataires",existingRecord.representative.id,{actif:false,updated_by:user.id,updated_at:new Date().toISOString()});
@@ -1197,9 +1279,9 @@ const NouvelleAcquisition = () => {
     if (autoResumeAttempted.current || draftLoading || loadingSteps || saving || !user || !brouillonId) return;
     if (!formData.offre_id || current !== activeSteps.length - 1) return;
     if (!formData.contrat_lu || !formData.documents_authentiques || !formData.autorisation_donnees) return;
-    const requiredIdentityReady = ["photo_profil", "photo_piece_recto", "photo_piece_verso"].every((field) =>
-      Boolean(recoverFile(formData[field + "_file"], formData[field + "_preview"], field))
-    );
+    const requiredIdentityReady = (formData.type_personne || "personne_physique") === "personne_physique"
+      ? ["photo_profil", "photo_piece_recto", "photo_piece_verso"].every((field) => Boolean(formData[field+"_file"] || formData[field+"_preview"]))
+      : ["representant_photo_profil", "representant_piece_recto", "representant_piece_verso"].every((field) => Boolean(formData[field+"_file"] || formData[field+"_preview"] || formData[field+"_path"]));
     if (!requiredIdentityReady) return;
     autoResumeAttempted.current = true;
     const timer = window.setTimeout(() => { void submit(); }, 900);
