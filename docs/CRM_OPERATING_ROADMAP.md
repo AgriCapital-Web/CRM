@@ -1565,3 +1565,12 @@ Le besoin ne porte pas sur les champs AcroForm. Les formulaires CRM sont la sour
 - La fonction Edge `contract-workflow` doit être déployée en même temps que le frontend. Le dernier contrôle de production la donnait en version 28 ; ne pas annoncer sa mise à jour avant contrôle après publication.
 - Le test de réception OTP par e-mail doit être réalisé avec une adresse de destinataire autorisée. Aucun partage ni dossier de test n'est créé en production pour simuler cette réception.
 - Les modèles juridiques technicien et mobilisateur restent une dépendance documentaire à fournir par la direction/juridique ; aucune clause n'est inventée pour les remplacer.
+
+
+### Relais média interne AgriCapital — 22 décembre 2026
+- Le client d'appel n'utilise plus les serveurs STUN publics. Il demande des identifiants TURN temporaires à l'Edge Function `turn-credentials` avant d'établir la signalisation.
+- L'Edge Function est déployée avec JWT obligatoire ; elle vérifie l'utilisateur et signe des identifiants TURN REST HMAC-SHA1 limités à 10 minutes à partir du secret serveur `TURN_SHARED_SECRET`.
+- Le code d'infrastructure coturn auto-hébergé est ajouté : Docker Compose, ports TURN/TLS et plage de relais, scripts firewall/installation, modèle d'environnement et documentation d'exploitation.
+- Cache PWA incrémenté à `agricapital-crm-v82` pour diffuser la nouvelle logique d'appel.
+- **Non activé en production :** le VPS, l'IPv4 publique, le DNS TURN, le certificat TLS et les secrets Edge Function ne sont pas configurés. Le client bloque volontairement les appels tant que le relais interne n'est pas disponible ; aucun repli sur STUN/TURN tiers n'est autorisé.
+- Réception à faire avant fermeture : démarrer coturn sur le VPS AgriCapital, définir `TURN_SHARED_SECRET`, `TURN_URLS` et `TURN_CREDENTIAL_TTL=600` dans les secrets Edge Function, puis tester deux réseaux distincts et vérifier un candidat ICE `relay`.
