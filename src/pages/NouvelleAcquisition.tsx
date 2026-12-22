@@ -1180,7 +1180,7 @@ const NouvelleAcquisition = () => {
           actif:true,updated_by:user.id,updated_at:new Date().toISOString()
         };
         if(!representativePayload.nom||!representativePayload.prenoms) throw new Error("Le nom et les prénoms du représentant sont obligatoires.");
-        let representativeId=existingRecord.representative?.id||stableUuid(existingClientId,"representative");
+        const representativeId=existingRecord.representative?.id||stableUuid(existingClientId,"representative");
         if(existingRecord.representative?.id){
           const {error:representativeError}=await offlineUpdate("client_cotitulaires_mandataires",representativeId,representativePayload);
           if(representativeError) throw representativeError;
