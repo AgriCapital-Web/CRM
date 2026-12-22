@@ -398,7 +398,7 @@ serve(async (req) => {
       if (intakeMode === "online" && signatureBytes) {
         signaturePath = actorId + "/" + record.id + "/form-signature-" + crypto.randomUUID() + ".png";
         const { error: signatureUploadError } = await admin.storage.from("contracts").upload(
-          signaturePath, new Blob([signatureBytes], { type: "image/png" }),
+          signaturePath, new Blob([Uint8Array.from(signatureBytes).buffer as ArrayBuffer], { type: "image/png" }),
           { contentType: "image/png", upsert: false },
         );
         if (signatureUploadError) throw signatureUploadError;
