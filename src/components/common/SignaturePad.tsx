@@ -10,6 +10,8 @@ type SignaturePadProps = {
 export default function SignaturePad({ onChange, disabled = false, initialValue = null }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [signed, setSigned] = useState(Boolean(initialValue));
+  const undoStackRef = useRef<ImageData[]>([]);
+  const drawingRef = useRef(false);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !initialValue) return;
@@ -22,6 +24,7 @@ export default function SignaturePad({ onChange, disabled = false, initialValue 
       const width = image.width * ratio;
       const height = image.height * ratio;
       context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+      undoStackRef.current = [];
       setSigned(true);
     };
     image.src = initialValue;
@@ -43,6 +46,8 @@ export default function SignaturePad({ onChange, disabled = false, initialValue 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const p = point(event);
+    try { undoStackRef.current.push(ctx.getImageData(0, 0, canvas.width, canvas.height)); } catch { /* canvas non lisible: dessin conservé */ }
+    drawingRef.current = true;
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
     ctx.lineWidth = 3;
@@ -61,14 +66,24 @@ export default function SignaturePad({ onChange, disabled = false, initialValue 
   };
   const finish = () => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !drawingRef.current) return;
+    drawingRef.current = false;
     const data = canvas.toDataURL("image/png");
-    onChange(signed ? data : null);
+    setSigned(true);
+    onChange(data);
   };
   const clear = () => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const previousStroke = undoStackRef.current.pop();
+    if (previousStroke) {
+      ctx.putImageData(previousStroke, 0, 0);
+      setSigned(true);
+      onChange(canvas.toDataURL("image/png"));
+      return;
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     setSigned(false);
     onChange(null);
   };
@@ -81,7 +96,7 @@ export default function SignaturePad({ onChange, disabled = false, initialValue 
     </div>
     <div className="flex items-center justify-between gap-2">
       <p className="text-xs text-muted-foreground">{signed ? "Signature manuscrite saisie." : "Signez dans la zone avec votre doigt, votre stylet ou la souris."}</p>
-      <Button type="button" size="sm" variant="outline" onClick={clear} disabled={disabled || !signed}>Effacer</Button>
+      <Button type="button" size="sm" variant="destructive" className="bg-red-600 text-white hover:bg-red-700" onClick={clear} disabled={disabled || !signed}>Effacer</Button>
     </div>
   </div>;
 }
