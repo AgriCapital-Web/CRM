@@ -166,30 +166,30 @@ const SeasonalCelebration = () => {
   return (
     <>
       {!open && (
-        <button type="button" className="crm-seasonal-launcher" onClick={() => setOpen(true)} aria-label={"Afficher le message : " + campaign.title}>
-          <span className="crm-seasonal-launcher__icon"><Gift size={16} /></span>
-          <span className="crm-seasonal-launcher__text">{campaign.title}</span>
-          <Sparkles size={14} className="crm-seasonal-launcher__sparkle" />
-          <ArrowUpRight size={14} className="crm-seasonal-launcher__arrow" />
+        <button type="button" className="seasonal-launcher" onClick={() => setOpen(true)} aria-label={"Afficher le message : " + campaign.title}>
+          <span className="seasonal-launcher-icon"><Gift size={17} /></span>
+          <span>{campaign.title}</span>
+          <Sparkles size={14} className="seasonal-launcher-sparkle" />
         </button>
       )}
       {open && (
-        <div className="crm-seasonal-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
-          <section className="crm-seasonal-card" role="dialog" aria-modal="true" aria-labelledby="crm-seasonal-title">
-            <video className="crm-seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true">
+        <div className="seasonal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
+          <section className="seasonal-card" role="dialog" aria-modal="true" aria-labelledby="seasonal-title">
+            <button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={19} /></button>
+            <video className="seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true">
               <source src="/505006117_1797931391123254.mp4" type="video/mp4" />
             </video>
-            <div className="crm-seasonal-shade" aria-hidden="true" />
-            <button type="button" className="crm-seasonal-close" onClick={close} aria-label="Fermer"><X size={18} /></button>
-            <div className="crm-seasonal-content">
-              <span className="crm-seasonal-emblem" aria-hidden="true"><Sparkles size={22} /></span>
-              <p className="crm-seasonal-kicker">AGRICAPITAL · CÉLÉBRATION</p>
-              <h2 id="crm-seasonal-title">{campaign.title}</h2>
-              <span className="crm-seasonal-rule" />
-              <p className="crm-seasonal-message">{campaign.message}</p>
-              <p className="crm-seasonal-signature">Investir la terre. Cultiver l’avenir.</p>
-              <button type="button" className="crm-seasonal-continue" onClick={close}>Continuer</button>
+            <div className="seasonal-video-shade" aria-hidden="true" />
+            <div className="seasonal-decoration" aria-hidden="true">
+              {["✦", "✧", "✦", "✧"].map((symbol, index) => <span key={index} style={{ "--ornament-index": index } as React.CSSProperties}>{symbol}</span>)}
             </div>
+            <div className="seasonal-brand"><img src="/images/Logo  AgriCapital -360°.png" alt="AgriCapital" /></div>
+            <p className="seasonal-kicker">AGRICAPITAL · CÉLÉBRONS ENSEMBLE</p>
+            <h2 id="seasonal-title">{campaign.title}</h2>
+            <div className="seasonal-rule" />
+            <p className="seasonal-message">{campaign.message}</p>
+            <p className="seasonal-signature">Investir la terre. Cultiver l’avenir.</p>
+            <button type="button" className="seasonal-continue" onClick={close}>Continuer la visite</button>
           </section>
         </div>
       )}
