@@ -4,23 +4,28 @@ import nodemailer from "nodemailer";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import { sanitizeMailHtml } from "./sanitize-mail-html.js";
-import { createDecipheriv } from "node:crypto";
+import { decryptMailPassword } from "./mail-credentials.js";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const key = () => {
-  const value = Buffer.from(process.env.MAIL_CREDENTIALS_ENCRYPTION_KEY || "", "base64");
-  if (value.length !== 32) throw new Error("Clé de chiffrement indisponible.");
-  return value;
-};
-const decrypt = (row: any) => {
-  try {
-    const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(row.password_iv, "base64"));
-    decipher.setAuthTag(Buffer.from(row.password_tag, "base64"));
-    return Buffer.concat([decipher.update(Buffer.from(row.password_ciphertext, "base64")), decipher.final()]).toString("utf8");
-  } catch {
-    throw new Error("Les identifiants de cette boîte sont chiffrés avec l’ancienne clé indisponible. Reconnectez la boîte pour rétablir le service.");
+const decrypt = async (client: any, row: any) => {
+  const decoded = decryptMailPassword(row);
+  const mailboxId = String(row.mailbox_id || row.id || "");
+  if (decoded.reencrypted && mailboxId) {
+    const { error } = await client.from("mailbox_connections").update({
+      ...decoded.reencrypted,
+      credential_key_version: decoded.credential_key_version,
+      last_error: null,
+      updated_at: new Date().toISOString(),
+    }).eq("id", mailboxId);
+    if (error) {
+      console.warn("[mail-dispatch] Credential migration deferred; ciphertext retained.", {
+        mailboxId,
+        code: error.code,
+      });
+    }
   }
+  return decoded.password;
 };
 const safeHtml = (html: string) => sanitizeMailHtml(html);
 const summarizeDispatchError = (error: any) => {
@@ -48,7 +53,7 @@ const forwardDirectionInbox = async (client: any, secret: string) => {
   let imap: ImapFlow | null = null;
   let lock: any = null;
   try {
-    const password = decrypt(mailbox);
+    const password = await decrypt(client, mailbox);
     const hosts = Array.from(new Set([mailbox.imap_host, "mail.agricapital.ci", process.env.MAIL_CONNECT_HOST || "91.204.209.51"].filter(Boolean)));
     let lastConnectionError: any = null;
     for (const host of hosts) {
@@ -158,7 +163,7 @@ const processAutomaticReplies = async (client: any, secret: string) => {
       let transport: any = null;
       let sent = 0, ignored = 0, failed = 0;
       try {
-        const password = decrypt(mailbox);
+        const password = await decrypt(client, mailbox);
         const hosts = Array.from(new Set([mailbox.imap_host, "mail.agricapital.ci", process.env.MAIL_CONNECT_HOST || "91.204.209.51"].filter(Boolean)));
         let connectionError: any = null;
         for (const host of hosts) {
@@ -295,7 +300,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let sent = 0, failed = 0;
     for (const item of (due || []) as any[]) {
       try {
-        const password = decrypt(item);
+        const password = await decrypt(client, item);
         const transport = nodemailer.createTransport({
           host: process.env.MAIL_CONNECT_HOST || "91.204.209.51", port: Number(item.smtp_port || 465), secure: Boolean(item.smtp_secure),
           requireTLS: Number(item.smtp_port) === 587,

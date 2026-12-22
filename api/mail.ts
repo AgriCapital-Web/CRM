@@ -6,7 +6,8 @@ import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
 import { simpleParser } from "mailparser";
 import { sanitizeMailHtml } from "./sanitize-mail-html.js";
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { decryptMailPassword, encryptMailPassword, hasLegacyMailCredentialKey } from "./mail-credentials.js";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmemZzbXBzdWVtcGFmaGtxaHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzExNDE5NjcsImV4cCI6MjA4NjcxNzk2N30.v3sQGr7QHdDqkg4EVHf8l702KKbcOZ8XiP9ALisJFl4";
@@ -37,23 +38,24 @@ const makeUserClient = (token: string) => createClient(SUPABASE_URL, SUPABASE_KE
   auth: { persistSession: false, autoRefreshToken: false },
   global: { headers: { Authorization: `Bearer ${token}` } },
 });
-const encryptionKey = () => {
-  const value = process.env.MAIL_CREDENTIALS_ENCRYPTION_KEY || "";
-  const key = Buffer.from(value, "base64");
-  if (key.length !== 32) throw new Error("La clé de chiffrement des boîtes e-mail n'est pas configurée.");
-  return key;
-};
-const encryptPassword = (password: string) => {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
-  const ciphertext = Buffer.concat([cipher.update(password, "utf8"), cipher.final()]);
-  return { password_ciphertext: ciphertext.toString("base64"), password_iv: iv.toString("base64"), password_tag: cipher.getAuthTag().toString("base64") };
-};
-const decryptPassword = (row: Pick<Mailbox, "password_ciphertext" | "password_iv" | "password_tag" | "credential_key_version">) => {
-  if (Number(row.credential_key_version ?? 0) !== 1) throw new Error("Cette boîte utilise une ancienne clé de chiffrement indisponible. Reconnectez-la avec son mot de passe pour rétablir la réception et l’envoi.");
-  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(row.password_iv, "base64"));
-  decipher.setAuthTag(Buffer.from(row.password_tag, "base64"));
-  return Buffer.concat([decipher.update(Buffer.from(row.password_ciphertext, "base64")), decipher.final()]).toString("utf8");
+const encryptPassword = (password: string) => encryptMailPassword(password);
+const decryptPassword = async (client: any, row: Mailbox) => {
+  const decoded = decryptMailPassword(row);
+  if (decoded.reencrypted) {
+    const { error } = await client.from("mailbox_connections").update({
+      ...decoded.reencrypted,
+      credential_key_version: decoded.credential_key_version,
+      last_error: null,
+      updated_at: new Date().toISOString(),
+    }).eq("id", row.id).eq("owner_user_id", row.owner_user_id);
+    if (error) {
+      console.warn("[api/mail] Credential migration deferred; ciphertext retained.", {
+        mailboxId: row.id,
+        code: error.code,
+      });
+    }
+  }
+  return decoded.password;
 };
 const getMailbox = async (client: any, userId: string, mailboxId?: string) => {
   let query = client.from("mailbox_connections").select("*").eq("owner_user_id", userId);
@@ -335,10 +337,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "status") {
       const { data, error } = await client.from("mailbox_connections")
-        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,credential_key_version,last_sync_at,last_error,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at")
+        .select("id,owner_user_id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,credential_key_version,password_ciphertext,password_iv,password_tag,last_sync_at,last_error,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at")
         .eq("owner_user_id", user.id).order("is_default", { ascending: false });
       if (error) throw error;
-      return res.status(200).json({ mailboxes: data || [] });
+      const mailboxes = await Promise.all((data || []).map(async (row: any) => {
+        let credentialRecoveryAvailable = Number(row.credential_key_version ?? 0) === 1;
+        if (!credentialRecoveryAvailable) {
+          try {
+            await decryptPassword(client, row as Mailbox);
+            credentialRecoveryAvailable = true;
+          } catch {
+            credentialRecoveryAvailable = false;
+          }
+        }
+        const { owner_user_id, password_ciphertext, password_iv, password_tag, ...safeMailbox } = row;
+        return { ...safeMailbox, credential_recovery_available: credentialRecoveryAvailable };
+      }));
+      return res.status(200).json({ mailboxes, legacy_key_configured: hasLegacyMailCredentialKey() });
     }
 
     if (action === "connect") {
@@ -599,7 +614,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const mailbox = await getMailbox(client, user.id, String(req.query.mailboxId || ""));
-    const password = decryptPassword(mailbox);
+    const password = await decryptPassword(client, mailbox);
     const imapConnection = await connectImap(mailbox, password);
     const imap = imapConnection.imap;
     if (action === "share") {

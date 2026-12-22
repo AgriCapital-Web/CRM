@@ -8,9 +8,24 @@ describe("modification d'un membre", () => {
     const result = userFormSchema.safeParse({
       ...base, district_id: null, region_id: null, departement_geo_id: null, sous_prefecture_id: null,
       equipe_id: null, type_piece_identite: null, numero_piece_identite: null, salaire_base: null,
-      telephone_whatsapp: null, telephone_secondaire_whatsapp: null, departement: null, relation_rh: null,
+      telephone_principal_whatsapp: null, telephone_whatsapp: null, telephone_secondaire_whatsapp: null, departement: null, relation_rh: null,
     });
     expect(result.success).toBe(true);
+  });
+
+  it("conserve les indicateurs WhatsApp principal et secondaire dans les données validées", () => {
+    const result = userFormSchema.safeParse({
+      ...base,
+      telephone_principal_whatsapp: true,
+      telephone_whatsapp: true,
+      telephone_secondaire_whatsapp: false,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.telephone_principal_whatsapp).toBe(true);
+      expect(result.data.telephone_whatsapp).toBe(true);
+      expect(result.data.telephone_secondaire_whatsapp).toBe(false);
+    }
   });
 
   it("accepte un salaire enregistré sous forme de nombre", () => {

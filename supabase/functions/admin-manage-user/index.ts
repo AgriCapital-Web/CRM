@@ -29,8 +29,12 @@ serve(async (req) => {
     const { data: caller } = await admin.auth.getUser(token);
     if (!caller?.user) return json({ error: "Session invalide", step }, 401);
     step = "parse_body";
-    const { action, user_id, password, username, email, nom_complet, nom, prenoms, genre, telephone, telephone_indicatif, telephone_local, telephone_principal_whatsapp, telephone_secondaire, telephone_secondaire_local, telephone_secondaire_indicatif, telephone_secondaire_whatsapp, whatsapp, whatsapp_indicatif, whatsapp_local, departement, relation_rh, equipe_id, photo_url, type_piece_identite, numero_piece_identite, piece_identite_url, piece_identite_recto_url, piece_identite_verso_url, piece_identite_page_principale_url, roles, role, actif } = await req.json();
-    if (!action || (action !== "create_user" && !user_id)) return json({ error: "action requis et user_id obligatoire sauf pour create_user", step }, 400);
+    const { action, user_id, profile_id, profile_data, update_roles, primary_role, sync_zone, zone_type, zone_id, password, username, email, nom_complet, nom, prenoms, genre, telephone, telephone_indicatif, telephone_local, telephone_principal_whatsapp, telephone_secondaire, telephone_secondaire_local, telephone_secondaire_indicatif, telephone_secondaire_whatsapp, whatsapp, whatsapp_indicatif, whatsapp_local, departement, relation_rh, equipe_id, photo_url, type_piece_identite, numero_piece_identite, piece_identite_url, piece_identite_recto_url, piece_identite_verso_url, piece_identite_page_principale_url, roles, role, actif } = await req.json();
+    if (!action
+      || (action !== "create_user" && action !== "update_profile" && !user_id)
+      || (action === "update_profile" && !profile_id)) {
+      return json({ error: "action et identifiant cible obligatoires.", step }, 400);
+    }
 
     if (action === "complete_forced_password_change") {
       if (caller.user.id !== user_id) return json({ error: "Action non autorisée", step }, 403);
@@ -175,6 +179,142 @@ serve(async (req) => {
         await admin.auth.admin.deleteUser(authId).catch(() => {});
         throw error;
       }
+    }
+
+    if (action === "update_profile") {
+      step = "update_profile";
+      const targetProfileId = String(profile_id || "").trim();
+      const profileData = profile_data && typeof profile_data === "object" && !Array.isArray(profile_data)
+        ? { ...(profile_data as Record<string, unknown>) }
+        : null;
+      if (!targetProfileId || !profileData) {
+        return json({ error: "Identifiant du profil et données de modification obligatoires.", step }, 400);
+      }
+
+      const { data: targetProfile, error: targetProfileError } = await admin
+        .from("profiles").select("*").eq("id", targetProfileId).maybeSingle();
+      if (targetProfileError) return json({ error: targetProfileError.message, step: "load_profile" }, 400);
+      if (!targetProfile || targetProfile.type_compte !== "interne") {
+        return json({ error: "Profil interne introuvable.", step: "load_profile" }, 404);
+      }
+
+      const targetAuthId = targetProfile.user_id ? String(targetProfile.user_id) : null;
+      const authorizationTargetId = targetAuthId || targetProfile.id;
+      const { data: allowed, error: permissionError } = await admin.rpc("user_can_manage_admin_action", {
+        p_actor_user_id: caller.user.id,
+        p_target_user_id: authorizationTargetId,
+        p_action: "update_profile",
+      });
+      if (permissionError) return json({ error: permissionError.message, step: "authorize_profile_update" }, 400);
+      if (allowed !== true) return json({ error: "Permission insuffisante pour modifier cette fiche utilisateur.", step: "authorize_profile_update" }, 403);
+
+      const nextEmail = String(profileData.email ?? targetProfile.email ?? "").trim().toLowerCase();
+      const nextUsername = String(profileData.username ?? targetProfile.username ?? "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        return json({ error: "Adresse e-mail invalide.", step: "validate_profile_email" }, 400);
+      }
+      if (!/^[a-z0-9._-]{2,64}$/.test(nextUsername)) {
+        return json({ error: "Identifiant invalide (2 à 64 caractères : lettres, chiffres, . _ -).", step: "validate_profile_username" }, 400);
+      }
+      profileData.email = nextEmail;
+      profileData.username = nextUsername;
+
+      let authTarget: any = null;
+      let previousMetadata: Record<string, unknown> = {};
+      if (targetAuthId) {
+        const { data: authData, error: authError } = await admin.auth.admin.getUserById(targetAuthId);
+        if (authError || !authData?.user) return json({ error: "Compte Auth associé introuvable.", step: "load_auth_user" }, 404);
+        authTarget = authData.user;
+        previousMetadata = (authTarget.user_metadata || {}) as Record<string, unknown>;
+        const authPayload: Record<string, unknown> = {
+          user_metadata: { ...previousMetadata, username: nextUsername },
+        };
+        if (String(authTarget.email || "").toLowerCase() !== nextEmail || !authTarget.email_confirmed_at) {
+          authPayload.email = nextEmail;
+          authPayload.email_confirm = true;
+        }
+        const { error: authUpdateError } = await admin.auth.admin.updateUserById(targetAuthId, authPayload);
+        if (authUpdateError) return json({ error: authUpdateError.message, step: "sync_auth_identity" }, 400);
+      }
+
+      const { data: updatedProfile, error: updateError } = await admin.rpc("admin_update_user_profile_authorized", {
+        p_profile_id: targetProfileId,
+        p_profile_data: profileData,
+        p_actor_user_id: caller.user.id,
+        p_update_roles: update_roles === true && Boolean(targetAuthId),
+        p_primary_role: update_roles === true && targetAuthId ? String(primary_role || "") : null,
+        p_sync_zone: sync_zone === true && Boolean(targetAuthId),
+        p_zone_type: sync_zone === true && targetAuthId ? (zone_type ? String(zone_type) : null) : null,
+        p_zone_id: sync_zone === true && targetAuthId && zone_id ? String(zone_id) : null,
+      });
+      if (updateError) {
+        if (authTarget && targetAuthId) {
+          const { error: rollbackAuthError } = await admin.auth.admin.updateUserById(targetAuthId, {
+            email: authTarget.email || undefined,
+            email_confirm: true,
+            user_metadata: previousMetadata,
+          });
+          if (rollbackAuthError) {
+            return json({ error: updateError.message + " La restauration de l'identité Auth doit être vérifiée : " + rollbackAuthError.message, step: "rollback_auth_identity" }, 500);
+          }
+        }
+        return json({ error: updateError.message, step: "persist_profile" }, 400);
+      }
+
+      const { data: verifiedProfile, error: verifyProfileError } = await admin.from("profiles")
+        .select("id,user_id,email,username,telephone_principal_whatsapp,telephone_whatsapp,telephone_secondaire_whatsapp,equipe_id,departement,relation_rh,salaire_base,district_id,region_id")
+        .eq("id", targetProfileId).maybeSingle();
+      const profileMismatch = !verifiedProfile
+        || String(verifiedProfile.email || "").toLowerCase() !== nextEmail
+        || String(verifiedProfile.username || "").toLowerCase() !== nextUsername
+        || verifiedProfile.telephone_principal_whatsapp !== Boolean(profileData.telephone_principal_whatsapp ?? profileData.telephone_whatsapp ?? targetProfile.telephone_principal_whatsapp ?? targetProfile.telephone_whatsapp)
+        || verifiedProfile.telephone_whatsapp !== verifiedProfile.telephone_principal_whatsapp
+        || verifiedProfile.telephone_secondaire_whatsapp !== Boolean(profileData.telephone_secondaire_whatsapp ?? targetProfile.telephone_secondaire_whatsapp);
+      if (verifyProfileError || profileMismatch) {
+        if (authTarget && targetAuthId) {
+          await admin.auth.admin.updateUserById(targetAuthId, {
+            email: authTarget.email || undefined,
+            email_confirm: true,
+            user_metadata: previousMetadata,
+          });
+        }
+        return json({ error: verifyProfileError?.message || "La vérification des champs enregistrés a échoué.", step: "verify_profile" }, 500);
+      }
+
+      if (targetAuthId) {
+        const { data: verifiedAuth, error: verifyAuthError } = await admin.auth.admin.getUserById(targetAuthId);
+        if (verifyAuthError || !verifiedAuth?.user
+          || String(verifiedAuth.user.email || "").toLowerCase() !== nextEmail
+          || String(verifiedAuth.user.user_metadata?.username || "").toLowerCase() !== nextUsername
+          || !verifiedAuth.user.email_confirmed_at) {
+          await admin.auth.admin.updateUserById(targetAuthId, {
+            email: authTarget.email || undefined,
+            email_confirm: true,
+            user_metadata: previousMetadata,
+          });
+          return json({ error: verifyAuthError?.message || "La synchronisation du compte de connexion n'a pas été confirmée.", step: "verify_auth_identity" }, 500);
+        }
+      }
+
+      return json({
+        success: true,
+        action,
+        profile_id: targetProfileId,
+        user_id: targetAuthId,
+        email: verifiedProfile.email,
+        username: verifiedProfile.username,
+        telephone_principal_whatsapp: verifiedProfile.telephone_principal_whatsapp,
+        telephone_whatsapp: verifiedProfile.telephone_whatsapp,
+        telephone_secondaire_whatsapp: verifiedProfile.telephone_secondaire_whatsapp,
+        equipe_id: verifiedProfile.equipe_id,
+        departement: verifiedProfile.departement,
+        relation_rh: verifiedProfile.relation_rh,
+        salaire_base: verifiedProfile.salaire_base,
+        district_id: verifiedProfile.district_id,
+        region_id: verifiedProfile.region_id,
+        database_verified: true,
+        auth_verified: Boolean(targetAuthId),
+      });
     }
 
     if (action === "set_active") {

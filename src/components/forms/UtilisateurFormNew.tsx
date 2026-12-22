@@ -30,19 +30,33 @@ interface UtilisateurFormProps {
 const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFormProps) => {
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
     resolver: zodResolver(userFormSchema),
-    defaultValues: utilisateur ? { ...utilisateur, nom: utilisateur.nom || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(-1)[0] || "", prenoms: utilisateur.prenoms || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(0,-1).join(" ") || "" } : {},
+    defaultValues: utilisateur ? {
+      ...utilisateur,
+      nom: utilisateur.nom || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(-1)[0] || "",
+      prenoms: utilisateur.prenoms || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(0,-1).join(" ") || "",
+      telephone_principal_whatsapp: Boolean(utilisateur.telephone_principal_whatsapp ?? utilisateur.telephone_whatsapp),
+      telephone_whatsapp: Boolean(utilisateur.telephone_principal_whatsapp ?? utilisateur.telephone_whatsapp),
+      telephone_secondaire_whatsapp: Boolean(utilisateur.telephone_secondaire_whatsapp),
+    } : {
+      telephone_principal_whatsapp: false,
+      telephone_whatsapp: false,
+      telephone_secondaire_whatsapp: false,
+    },
   });
   const { toast } = useToast();
   const { can, capabilities } = usePermissions();
   const canManageRoles = can("roles.manage_permissions") || can("utilisateurs.manage_roles") || capabilities.globalAdmin;
   const canCreateUsers = can("utilisateurs.create") || capabilities.globalAdmin;
   const canManagePayroll = can("finance.payroll") || can("finance.manage");
+  const canManageCommission = can("finance.manage");
   const canAssignRoles = canManageRoles || (!utilisateur && canCreateUsers);
   const [loading, setLoading] = useState(false);
   const [createdAccount, setCreatedAccount] = useState<{ user_id: string; tempPassword: string } | null>(null);
-  const [selectedRole, setSelectedRole] = useState<string>(utilisateur?.user_roles?.[0]?.role || "");
+  const [selectedRole, setSelectedRole] = useState<string>(utilisateur?.user_roles?.find((item: any) => item.is_primary)?.role || utilisateur?.user_roles?.[0]?.role || "");
   const [equipes, setEquipes] = useState<any[]>([]);
   const [showEquipe, setShowEquipe] = useState(false);
+  const [teamOptionsLoaded, setTeamOptionsLoaded] = useState(false);
+  const [teamOptionsError, setTeamOptionsError] = useState("");
   const [roleCoverage, setRoleCoverage] = useState<string | null>(null);
   const [roleCoverageLoading, setRoleCoverageLoading] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string>(utilisateur?.photo_url || "");
@@ -51,8 +65,8 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
   const [pieceVersoFile, setPieceVersoFile] = useState<File | null>(null);
   const [piecePassportFile, setPiecePassportFile] = useState<File | null>(null);
   const relationRH = watch("relation_rh");
-  const [primaryIsWhatsapp, setPrimaryIsWhatsapp] = useState(Boolean(utilisateur?.telephone_principal_whatsapp ?? utilisateur?.telephone_whatsapp));
-  const [secondaryIsWhatsapp, setSecondaryIsWhatsapp] = useState(Boolean(utilisateur?.telephone_secondaire_whatsapp));
+  const primaryIsWhatsapp = Boolean(watch("telephone_principal_whatsapp") ?? watch("telephone_whatsapp"));
+  const secondaryIsWhatsapp = Boolean(watch("telephone_secondaire_whatsapp"));
   const departementSelectionne = watch("departement") ?? utilisateur?.departement;
 
   // Référentiels dynamiques : la base de données est la seule source de vérité.
@@ -108,16 +122,21 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
   }, [departementSelectionne]);
 
   const fetchEquipes = async (department?: string) => {
+    setTeamOptionsLoaded(false);
+    setTeamOptionsError("");
     const { data, error } = await (supabase as any).rpc("get_team_options_for_department", {
       p_departement: department || "",
     });
     if (error) {
       setEquipes([]);
-      setShowEquipe(false);
+      setShowEquipe(["commercial", "technique"].includes(String(department || "").trim().toLowerCase()));
+      setTeamOptionsError(getSafeErrorMessage(error));
+      setTeamOptionsLoaded(true);
       return;
     }
     setEquipes(data?.equipes || []);
     setShowEquipe(data?.requires_team === true);
+    setTeamOptionsLoaded(true);
   };
 
   const savePrimaryZoneAssignment = async (userId: string, data: any) => {
@@ -156,6 +175,22 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
     }
     if (canAssignRoles && effectiveRole && roleCoverage === null) {
       toast({ variant: "destructive", title: "Couverture indisponible", description: "Impossible de vérifier le niveau de couverture du rôle dans le référentiel." });
+      return;
+    }
+    if (!teamOptionsLoaded) {
+      toast({ variant: "destructive", title: "Équipes en chargement", description: "Attendez la fin du chargement des équipes avant d'enregistrer la fiche." });
+      return;
+    }
+    if (teamOptionsError) {
+      toast({ variant: "destructive", title: "Référentiel des équipes indisponible", description: "Aucune donnée d'équipe ne sera effacée. Réessayez lorsque le référentiel sera disponible." });
+      return;
+    }
+    if (showEquipe && data.equipe_id && !equipes.some((item) => item.id === data.equipe_id)) {
+      toast({ variant: "destructive", title: "Équipe invalide", description: "L'équipe sélectionnée n'appartient pas au département actuel." });
+      return;
+    }
+    if (showEquipe && !data.equipe_id) {
+      toast({ variant: "destructive", title: "Équipe requise", description: "Sélectionnez une équipe active compatible avec le département." });
       return;
     }
     const requiredGeo = canAssignRoles && needsCoverage ? requiredGeoLevel() : null;
@@ -205,97 +240,91 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           piecePassportUrl = null;
         }
 
-        // Update existing user
-        const { data: updatedProfile, error: profileError } = await (supabase as any)
-          .from("profiles")
-          .update({
-            nom: normalizedNom,
-            prenoms: normalizedPrenoms,
-            genre: data.genre,
-            nom_complet: fullName,
-            username: String(data.username || "").trim(),
-            email: String(data.email || "").trim(),
-            telephone: data.telephone || null,
-            telephone_indicatif: data.telephone_indicatif || null,
-            telephone_local: data.telephone_local || null,
-            telephone_principal_whatsapp: primaryIsWhatsapp,
-            telephone_whatsapp: primaryIsWhatsapp,
-            telephone_secondaire: data.telephone_secondaire || null,
-            telephone_secondaire_local: data.telephone_secondaire_local || null,
-            telephone_secondaire_indicatif: data.telephone_secondaire_indicatif || null,
-            telephone_secondaire_whatsapp: secondaryIsWhatsapp,
-            whatsapp: data.whatsapp || null,
-            whatsapp_indicatif: data.whatsapp_indicatif || null,
-            whatsapp_local: data.whatsapp_local || null,
-            departement: data.departement || null,
-            relation_rh: data.relation_rh || null,
-            ...(canManagePayroll ? { salaire_base: data.salaire_base === "" || data.salaire_base == null ? null : Number(data.salaire_base) } : {}),
+        // Mise à jour sécurisée et atomique du profil, de l'identité, des rôles et de la couverture.
+        const uid = utilisateur.user_id ? String(utilisateur.user_id) : null;
+        const ancienRole = String(utilisateur?.user_roles?.find((item: any) => item.is_primary)?.role || utilisateur?.user_roles?.[0]?.role || "");
+        const roleChanged = Boolean(uid && canManageRoles && selectedRole && selectedRole !== ancienRole);
+        const zoneField = canAssignRoles && uid && needsCoverage ? requiredGeoLevel() : null;
+        const zoneType = zoneField === "district_id" ? "district"
+          : zoneField === "region_id" ? "region"
+          : zoneField === "departement_geo_id" ? "departement"
+          : zoneField === "sous_prefecture_id" ? "sous_prefecture"
+          : null;
+        const zoneId = zoneField ? (data[zoneField] || utilisateur?.[zoneField] || null) : null;
+        if (canAssignRoles && uid && needsCoverage && !zoneId) {
+          throw new Error("La couverture géographique exigée par le rôle est obligatoire.");
+        }
+
+        const profileData: Record<string, unknown> = {
+          nom: normalizedNom,
+          prenoms: normalizedPrenoms,
+          genre: data.genre,
+          nom_complet: fullName,
+          username: String(data.username || "").trim().toLowerCase(),
+          email: String(data.email || "").trim().toLowerCase(),
+          telephone: data.telephone || null,
+          telephone_indicatif: data.telephone_indicatif || null,
+          telephone_local: data.telephone_local || null,
+          telephone_principal_whatsapp: primaryIsWhatsapp,
+          telephone_whatsapp: primaryIsWhatsapp,
+          telephone_secondaire: data.telephone_secondaire || null,
+          telephone_secondaire_local: data.telephone_secondaire_local || null,
+          telephone_secondaire_indicatif: data.telephone_secondaire_indicatif || null,
+          telephone_secondaire_whatsapp: secondaryIsWhatsapp,
+          whatsapp: data.whatsapp || null,
+          whatsapp_indicatif: data.whatsapp_indicatif || null,
+          whatsapp_local: data.whatsapp_local || null,
+          departement: data.departement || null,
+          relation_rh: data.relation_rh || null,
+          equipe_id: showEquipe ? (data.equipe_id || null) : null,
+          photo_url: photoUrl || null,
+          type_piece_identite: data.type_piece_identite || null,
+          numero_piece_identite: data.numero_piece_identite || null,
+          piece_identite_url: pieceRectoUrl || null,
+          piece_identite_recto_url: pieceRectoUrl || null,
+          piece_identite_verso_url: pieceVersoUrl || null,
+          piece_identite_page_principale_url: piecePassportUrl || null,
+          ...(!uid ? { district_id: data.district_id || null, region_id: data.region_id || null } : {}),
+          ...(canManagePayroll ? {
+            salaire_base: data.salaire_base === "" || data.salaire_base == null ? null : Number(data.salaire_base),
+          } : {}),
+          ...(canManageCommission ? {
             taux_commission: data.taux_commission === "" || data.taux_commission == null ? null : Number(data.taux_commission),
-            district_id: data.district_id || null,
-            region_id: data.region_id || null,
-            equipe_id: showEquipe ? (data.equipe_id || null) : null,
-            photo_url: photoUrl || null,
-            type_piece_identite: data.type_piece_identite || null,
-            numero_piece_identite: data.numero_piece_identite || null,
-            piece_identite_url: pieceRectoUrl || null,
-            piece_identite_recto_url: pieceRectoUrl || null,
-            piece_identite_verso_url: pieceVersoUrl || null,
-            piece_identite_page_principale_url: piecePassportUrl || null,
-          })
-          .eq("id", utilisateur.id)
-          .select("id")
-          .maybeSingle();
+          } : {}),
+        };
 
-        if (profileError) throw profileError;
-        if (!updatedProfile?.id) {
-          throw new Error("Aucune modification confirmée : le profil est inaccessible ou vos droits ne permettent pas cette mise à jour.");
+        const { data: updateResult, error: updateError } = await supabase.functions.invoke("admin-manage-user", {
+          body: {
+            action: "update_profile",
+            profile_id: utilisateur.id,
+            user_id: uid,
+            profile_data: profileData,
+            update_roles: roleChanged,
+            primary_role: roleChanged ? selectedRole : null,
+            sync_zone: Boolean(uid && canAssignRoles),
+            zone_type: zoneType,
+            zone_id: zoneId,
+          },
+        });
+        if (updateError || updateResult?.error || updateResult?.success !== true || updateResult?.database_verified !== true) {
+          throw new Error(updateResult?.error || updateError?.message || "La modification du profil n'a pas été confirmée en base.");
         }
 
-        if (canManagePayroll) {
-          const baseSalary = data.salaire_base === "" || data.salaire_base == null ? null : Number(data.salaire_base);
-          if (baseSalary !== null && Number.isFinite(baseSalary) && baseSalary > 0) {
-            const { error: salaryError } = await (supabase as any).from("finance_salary_profiles")
-              .upsert({ profile_id: utilisateur.id, base_salary: baseSalary, pay_day: 28, active: true }, { onConflict: "profile_id" });
-            if (salaryError) throw salaryError;
-          } else {
-            const { error: salaryError } = await (supabase as any).from("finance_salary_profiles")
-              .update({ active: false }).eq("profile_id", utilisateur.id);
-            if (salaryError) throw salaryError;
-          }
-        }
-
-        // Les rôles sont liés au compte Auth. Un ancien profil sans compte de connexion
-        // ne doit jamais provoquer une erreur de clé étrangère.
-        const uid = utilisateur.user_id;
-        const ancienRole = String(utilisateur?.user_roles?.[0]?.role || "");
-        if (uid) {
-          const roleChanged = selectedRole !== ancienRole;
-          if (canManageRoles && roleChanged) {
-            const { data: roleResult, error: roleError } = await supabase.functions.invoke("admin-manage-user", {
-              body: { action: "set_roles", user_id: uid, role: selectedRole },
-            });
-            if (roleError || roleResult?.error || roleResult?.success !== true) {
-              throw new Error(roleResult?.error || roleError?.message || "L'enregistrement du rôle n'a pas été confirmé.");
-            }
-          }
-
-          if (canAssignRoles && effectiveRole) {
-            await savePrimaryZoneAssignment(uid, data);
-          }
-
-          await logAdminAction({
-            action: "MODIFICATION_UTILISATEUR",
-            entite: "profiles",
-            entite_id: utilisateur.id,
-            cible_user_id: uid,
-            cible_libelle: fullName,
-            ancienne_valeur: { role: ancienRole, departement: utilisateur?.departement },
-            nouvelle_valeur: { role: selectedRole, departement: data.departement },
-          });
-          toast({ title: "Succès", description: "Utilisateur modifié" });
-        } else {
-          toast({ title: "Profil modifié", description: "Le profil est enregistré. Aucun rôle n'a été modifié car ce personnel ne possède pas encore de compte de connexion." });
-        }
+        await logAdminAction({
+          action: "MODIFICATION_UTILISATEUR",
+          entite: "profiles",
+          entite_id: utilisateur.id,
+          cible_user_id: uid,
+          cible_libelle: fullName,
+          ancienne_valeur: { role: ancienRole, departement: utilisateur?.departement },
+          nouvelle_valeur: { role: selectedRole, departement: data.departement, telephone_principal_whatsapp: primaryIsWhatsapp, telephone_secondaire_whatsapp: secondaryIsWhatsapp },
+        });
+        toast({
+          title: "Succès",
+          description: uid
+            ? "Utilisateur, identité de connexion et champs associés enregistrés et vérifiés."
+            : "Profil interne enregistré et vérifié. Aucun compte de connexion n'est associé à cette fiche.",
+        });
 
       } else {
         let tempPassword = createdAccount?.tempPassword || "";
@@ -469,7 +498,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             <Label>Numéro principal</Label>
             <CountryPhoneInput label="" countryCode={watch("telephone_indicatif")||undefined} localValue={watch("telephone_local") || (() => { const raw=String(watch("telephone") || ""); const cc=String(watch("telephone_indicatif") || ""); return raw.startsWith(cc) ? raw.slice(cc.length) : raw; })()} onChange={v=>{setValue("telephone_indicatif",v.callingCode);setValue("telephone_local",v.localValue);setValue("telephone",v.internationalValue)}}/>
             {errors.telephone?.message && <p className="text-sm text-destructive">{String(errors.telephone.message)}</p>}
-            <label className="flex items-center gap-2 text-xs"><Checkbox checked={primaryIsWhatsapp} onCheckedChange={v=>setPrimaryIsWhatsapp(v===true)} />Dispose d'un compte WhatsApp !</label>
+            <label className="flex items-center gap-2 text-xs"><Checkbox checked={primaryIsWhatsapp} onCheckedChange={v=>{const checked=v===true;setValue("telephone_principal_whatsapp",checked,{shouldDirty:true,shouldValidate:true});setValue("telephone_whatsapp",checked,{shouldDirty:true});}} />Dispose d'un compte WhatsApp !</label>
           </div>
 
           <div className="min-w-0 space-y-2">
@@ -478,7 +507,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
               <div className="min-w-0 flex-1"><CountryPhoneInput label="" countryCode={watch("telephone_secondaire_indicatif")||undefined} localValue={watch("telephone_secondaire_local") || String(watch("telephone_secondaire") || "").replace(/^\+?\d{1,4}/, "")} onChange={v=>{setValue("telephone_secondaire_indicatif",v.callingCode);setValue("telephone_secondaire_local",v.localValue);setValue("telephone_secondaire",v.internationalValue)}}/></div>
               {utilisateur && <div className="w-full shrink-0 lg:w-28"><FileUploadVisual label="Photo de profil" field="photo" accept="image/*" compact currentPreview={photoPreview} onFileChange={(_,f,p)=>{setPhotoPreview(p);setPhotoFile(f)}} /></div>}
             </div>
-            <label className="flex items-center gap-2 text-xs"><Checkbox checked={secondaryIsWhatsapp} onCheckedChange={v=>setSecondaryIsWhatsapp(v===true)} />Dispose d'un compte WhatsApp !</label>
+            <label className="flex items-center gap-2 text-xs"><Checkbox checked={secondaryIsWhatsapp} onCheckedChange={v=>setValue("telephone_secondaire_whatsapp",v===true,{shouldDirty:true,shouldValidate:true})} />Dispose d'un compte WhatsApp !</label>
           </div>
         </CardContent>
       </Card>
@@ -559,18 +588,18 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
               <SelectContent>{departementsEntreprise.map((d) => <SelectItem key={d.id} value={d.nom}>{d.nom}</SelectItem>)}</SelectContent>
             </Select>
           </div>}
-          {utilisateur && <div className="space-y-2">
+          {utilisateur && canManagePayroll && <div className="space-y-2">
             <Label>Salaire de base mensuel (FCFA)</Label>
             <Input type="number" min="0" step="1" {...register("salaire_base")} defaultValue={utilisateur?.salaire_base ?? ""} placeholder="Laisser vide si non salarié" />
           </div>}
-          {utilisateur && showEquipe && <div className="space-y-2">
+          {showEquipe && <div className="space-y-2">
             <Label>Équipe</Label>
             <Select value={watch("equipe_id") || ""} onValueChange={(value) => setValue("equipe_id", value)}>
               <SelectTrigger><SelectValue placeholder="Sélectionner une équipe" /></SelectTrigger>
               <SelectContent>{equipes.map((eq) => <SelectItem key={eq.id} value={eq.id}>{eq.nom}</SelectItem>)}</SelectContent>
             </Select>
           </div>}
-          {utilisateur && relationRH === "Prestataire" && <div className="space-y-2">
+          {utilisateur && relationRH === "Prestataire" && canManageCommission && <div className="space-y-2">
             <Label>Taux de commission (FCFA/ha)</Label>
             <Input type="number" step="1" {...register("taux_commission")} placeholder="Ex: 2500" />
           </div>}

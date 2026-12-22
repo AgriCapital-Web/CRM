@@ -24,6 +24,7 @@ export const userFormSchema = z.object({
   telephone_secondaire: z.string().nullish(),
   telephone_secondaire_local: z.string().nullish(),
   telephone_secondaire_indicatif: z.string().nullish(),
+  telephone_principal_whatsapp: z.boolean().nullish(),
   telephone_whatsapp: z.boolean().nullish(),
   telephone_secondaire_whatsapp: z.boolean().nullish(),
   telephone_indicatif: z.string().nullish(),
