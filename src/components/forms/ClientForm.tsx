@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { deleteItem, getItem, putItem, STORES } from "@/lib/offlineDb";
 import { offlineUpdate, offlineUpsert } from "@/lib/offlineWrite";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -50,6 +51,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
   const { toast } = useToast();
   const [form, setForm] = useState<any>(() => ({ ...(client || {}) }));
   const [loading, setLoading] = useState(false);
+  const [createDraftReady, setCreateDraftReady] = useState(false);
   const [commercialPhone, setCommercialPhone] = useState(initialCommercialPhone.replace(/[^0-9]/g, ""));
   const [hasReferrer, setHasReferrer] = useState(Boolean(client?.has_referrer));
   const [referrerClientId, setReferrerClientId] = useState<string | null>(client?.referrer_client_id || null);
@@ -75,6 +77,85 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
   const { byCategory: refs } = useSystemReferences(["civilite","statut_marital"]);
 
   const setField = (key: string, value: any) => setForm((x: any) => ({ ...x, [key]: value }));
+
+  const persistCreateDraft = useCallback(async () => {
+    if (!createMode || !user?.id) return;
+    const key = `client-form:create:${user.id}`;
+    const hasContent = Object.keys(form).length > 0 || hasReferrer ||
+      Boolean(referrerClientId || referrerName || referrerPhone || referrerIdentifier ||
+        photoFile || pieceRectoFile || pieceVersoFile || contractFile);
+    if (!hasContent) {
+      await deleteItem(STORES.META, key);
+      return;
+    }
+    await putItem(STORES.META, {
+      key,
+      value: {
+        form, hasReferrer, referrerClientId, referrerName, referrerPhone,
+        referrerIdentifier, commercialPhone, photoFile, photoPreview,
+        pieceRectoFile, pieceRectoPreview, pieceVersoFile, pieceVersoPreview,
+        contractFile, contractPreview,
+      },
+      updated_at: new Date().toISOString(),
+    });
+  }, [createMode, user?.id, form, hasReferrer, referrerClientId, referrerName,
+    referrerPhone, referrerIdentifier, commercialPhone, photoFile, photoPreview,
+    pieceRectoFile, pieceRectoPreview, pieceVersoFile, pieceVersoPreview,
+    contractFile, contractPreview]);
+
+  // Le brouillon de création est local à l'utilisateur et conserve aussi les
+  // fichiers (IndexedDB sait stocker les objets File). L'édition d'un client
+  // existant n'est jamais sauvegardée comme brouillon.
+  useEffect(() => {
+    let active = true;
+    if (!createMode || !user?.id) {
+      setCreateDraftReady(false);
+      return () => { active = false; };
+    }
+    setCreateDraftReady(false);
+    const key = `client-form:create:${user.id}`;
+    void getItem(STORES.META, key).then((record) => {
+      if (!active) return;
+      const draft = record?.value;
+      if (draft) {
+        setForm(draft.form || {});
+        setHasReferrer(Boolean(draft.hasReferrer));
+        setReferrerClientId(draft.referrerClientId || null);
+        setReferrerName(draft.referrerName || "");
+        setReferrerPhone(draft.referrerPhone || "");
+        setReferrerIdentifier(draft.referrerIdentifier || "");
+        setCommercialPhone(draft.commercialPhone || initialCommercialPhone.replace(/[^0-9]/g, ""));
+        setPhotoFile(draft.photoFile || null);
+        setPhotoPreview(draft.photoPreview || "");
+        setPieceRectoFile(draft.pieceRectoFile || null);
+        setPieceRectoPreview(draft.pieceRectoPreview || "");
+        setPieceVersoFile(draft.pieceVersoFile || null);
+        setPieceVersoPreview(draft.pieceVersoPreview || "");
+        setContractFile(draft.contractFile || null);
+        setContractPreview(draft.contractPreview || "");
+      }
+    }).catch((error) => {
+      console.warn("[ClientForm] Restauration du brouillon local impossible", error);
+    }).finally(() => {
+      if (active) setCreateDraftReady(true);
+    });
+    return () => { active = false; };
+  }, [createMode, user?.id, initialCommercialPhone]);
+
+  useEffect(() => {
+    if (!createMode || !user?.id || !createDraftReady) return;
+    const timer = window.setTimeout(() => {
+      void persistCreateDraft().catch((error) => console.warn("[ClientForm] Sauvegarde du brouillon local impossible", error));
+    }, 350);
+    const persistOnHide = () => {
+      void persistCreateDraft().catch((error) => console.warn("[ClientForm] Conservation du brouillon impossible", error));
+    };
+    window.addEventListener("pagehide", persistOnHide);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", persistOnHide);
+    };
+  }, [createMode, user?.id, createDraftReady, persistCreateDraft]);
 
   // Conserver un nouveau dossier tant qu'il est incomplet, mais vider
   // intégralement le formulaire après une création confirmée.
@@ -386,6 +467,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
           description: uploadErrors.length ? `La fiche ${created?.id_unique || ""} est enregistrée, mais certaines pièces n'ont pas pu être rattachées : ${uploadErrors.join(", ")}.` : `La fiche ${created?.id_unique || ""} est enregistrée et transmise à la validation.`,
           variant: uploadErrors.length ? "destructive" : "default",
         });
+        if (user?.id) await deleteItem(STORES.META, `client-form:create:${user.id}`);
         resetCreateForm();
         onSuccess();
       } catch (error: any) {
@@ -734,7 +816,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
 
       </fieldset>
       <div className="flex justify-end gap-3 sticky bottom-0 bg-background py-2 border-t">
-        <Button type="button" variant="secondary" onClick={() => { if (readOnly) { setForm({ ...(client || {}) }); setIsEditing(false); setPhotoFile(null); setPieceRectoFile(null); setPieceVersoFile(null); } else onCancel(); }}>{isEditing ? "Annuler" : "Retour"}</Button>
+        <Button type="button" variant="secondary" onClick={() => { if (readOnly) { setForm({ ...(client || {}) }); setIsEditing(false); setPhotoFile(null); setPieceRectoFile(null); setPieceVersoFile(null); } else { if (createMode) void persistCreateDraft(); onCancel(); } }}>{isEditing ? "Annuler" : "Retour"}</Button>
         {(publicMode || (isEditing && canEditClient)) && <Button type="button" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Enregistrement..." : publicMode ? "Soumettre ma demande" : createMode ? "Créer le client" : "Enregistrer les modifications"}</Button>}
       </div>
       <Dialog open={!!overpayment} onOpenChange={() => undefined}>
