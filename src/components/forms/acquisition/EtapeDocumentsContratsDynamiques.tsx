@@ -22,12 +22,16 @@ interface Props {
 
 const conditionActive = (doc: any, formData: any) => {
   const condition = doc.condition || {};
+  const representativeActive = Boolean(formData.has_representant || ["personne_morale", "famille_informelle"].includes(formData.type_personne));
+  if (condition.when === "representant_active" && !representativeActive) return false;
+  if (condition.when === "organisation_active" && formData.type_personne !== "personne_morale") return false;
+  if (condition.when === "organisation_nature" && (formData.type_personne !== "personne_morale" || (condition.nature_organisation_code && condition.nature_organisation_code !== formData.nature_organisation_code))) return false;
   if (condition.relation === "mandataire" && formData.representant_type !== "mandataire") return false;
-  if (condition.when === "representant_active") return Boolean(formData.has_representant);
-  if (condition.when === "offre_plus") return /PLUS|DELEGUE|\+/i.test(String(formData.formule_code || "") + " " + String(formData.formule_nom || ""));
-  if (condition.when === "necessaire") return Boolean(formData.document_securisation_necessaire);
-  if (condition.when === "client_land") return Boolean(formData.offre?.necessite_foncier_client);
-  if (condition.when === "acquisition") return Boolean(formData.offre?.contrat_acquisition_requis);
+  if (condition.signature_mode && condition.signature_mode !== String(formData.contract_signature_mode || "online")) return false;
+  if (condition.when === "offre_plus" && !/PLUS|DELEGUE|\+/i.test(String(formData.formule_code || "") + " " + String(formData.formule_nom || ""))) return false;
+  if (condition.when === "necessaire" && !formData.document_securisation_necessaire) return false;
+  if (condition.when === "client_land" && !formData.offre?.necessite_foncier_client) return false;
+  if (condition.when === "acquisition" && !formData.offre?.contrat_acquisition_requis) return false;
   return true;
 };
 
@@ -71,11 +75,16 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
     return () => { mounted = false; };
   }, [offerId]);
 
-  const identityDocumentCodes = new Set(["client_piece_recto", "client_piece_verso", "client_photo_profil"]);
+  const identityDocumentCodes = new Set([
+    "client_piece_recto", "client_piece_verso", "client_photo_profil",
+    "representant_piece_recto", "representant_piece_verso", "representant_photo_profil",
+    "procuration_representant",
+  ]);
   const visibleDocuments = useMemo(
     () => documents.filter((doc) => !identityDocumentCodes.has(doc.code) && conditionActive(doc, formData)),
-    [documents, formData.representant_type, formData.has_representant, formData.offre_code, formData.formule_code,
-      formData.formule_nom, formData.document_securisation_necessaire, formData.offre?.necessite_foncier_client,
+    [documents, formData.representant_type, formData.has_representant, formData.type_personne, formData.nature_organisation_code,
+      formData.contract_signature_mode, formData.offre_code, formData.formule_code, formData.formule_nom,
+      formData.document_securisation_necessaire, formData.offre?.necessite_foncier_client,
       formData.offre?.contrat_acquisition_requis]
   );
 
