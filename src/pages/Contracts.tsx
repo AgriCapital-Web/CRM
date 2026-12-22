@@ -117,6 +117,9 @@ export default function Contracts() {
   const [legalPersonType, setLegalPersonType] = useState<"personne_physique" | "personne_morale">("personne_physique");
   const [clientId, setClientId] = useState("none");
   const [ownerId, setOwnerId] = useState("none");
+  const [owners, setOwners] = useState<any[]>([]);
+  const [ownerConventions, setOwnerConventions] = useState<any[]>([]);
+  const [ownerParcels, setOwnerParcels] = useState<any[]>([]);
   const [autoRouteFromClient, setAutoRouteFromClient] = useState(true);
   const [preparationNote, setPreparationNote] = useState("");
   const [signatureDraft, setSignatureDraft] = useState<string | null>(null);
@@ -463,6 +466,70 @@ export default function Contracts() {
   };
 
   useEffect(() => { if (detailOpen && selected?.status === "approved") void loadShares(selected.id); else setShares([]); }, [detailOpen, selected?.id, selected?.status, loadShares]);
+
+  const openTemplate = async (template: TemplateRecord) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", {
+        body: { action: "template_url", template_id: template.id },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.url) throw new Error("Lien temporaire du modèle indisponible.");
+      window.open(data.url, "_blank", "noopener,noreferrer");
+    } catch (error: any) {
+      toast.error("Ouverture du modèle impossible : " + (error?.message || "accès refusé"));
+    }
+  };
+
+  const uploadTemplate = async (file: File) => {
+    if (!user?.id || !canManage) return;
+    if (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf")) {
+      toast.error("Le modèle doit être un fichier PDF.");
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("Le modèle dépasse la limite de 50 Mo.");
+      return;
+    }
+    if (!newTemplateKey.trim() || !newTemplateVersion.trim() || !newTemplateLabel.trim()) {
+      toast.error("Renseignez le type, le libellé et la version du modèle.");
+      return;
+    }
+    setSaving(true);
+    let uploadedPath: string | null = null;
+    try {
+      uploadedPath = user.id + "/templates/" + crypto.randomUUID() + "-" + safeFileName(file.name);
+      const { error: uploadError } = await supabase.storage.from("contracts").upload(
+        uploadedPath, file, { contentType: "application/pdf", upsert: false },
+      );
+      if (uploadError) throw uploadError;
+
+      const { data, error } = await supabase.functions.invoke("contract-workflow", {
+        body: {
+          action: "register_template",
+          template_key: newTemplateKey,
+          version: newTemplateVersion.trim(),
+          label: newTemplateLabel.trim(),
+          storage_path: uploadedPath,
+          source_file_name: file.name,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      setTemplateUploadOpen(false);
+      toast.success("Modèle PDF officiel enregistré.");
+      await load();
+    } catch (error: any) {
+      if (uploadedPath) {
+        const { error: cleanupError } = await supabase.storage.from("contracts").remove([uploadedPath]);
+        if (cleanupError) console.warn("[Contrats] Nettoyage du modèle incomplet", cleanupError);
+      }
+      toast.error("Enregistrement du modèle impossible : " + (error?.message || "erreur inconnue"));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const statusVariant = (status: string) => status === "approved" ? "default" : status === "rejected" ? "destructive" : "outline";
 
