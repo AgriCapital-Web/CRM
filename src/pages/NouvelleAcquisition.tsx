@@ -111,7 +111,7 @@ function documentConditionActive(doc: any, formData: any, offer: any = formData.
   if (condition.when === "organisation_nature" && (formData.type_personne !== "personne_morale" || (condition.nature_organisation_code && condition.nature_organisation_code !== formData.nature_organisation_code))) return false;
   if (condition.relation === "mandataire" && formData.representant_type !== "mandataire") return false;
   if (condition.signature_mode && condition.signature_mode !== String(formData.contract_signature_mode || "online")) return false;
-  if (condition.when === "offre_plus" && !/PLUS|DELEGUE|\\+/i.test(String(formData.formule_code || "") + " " + String(formData.formule_nom || ""))) return false;
+  if (condition.when === "offre_plus" && !/PLUS|DELEGUE|\+/i.test(String(formData.formule_code || "") + " " + String(formData.formule_nom || ""))) return false;
   if (condition.when === "necessaire" && !formData.document_securisation_necessaire) return false;
   if (condition.when === "client_land" && !offer?.necessite_foncier_client) return false;
   if (condition.when === "acquisition" && !offer?.contrat_acquisition_requis) return false;
@@ -1279,9 +1279,9 @@ const NouvelleAcquisition = () => {
     if (autoResumeAttempted.current || draftLoading || loadingSteps || saving || !user || !brouillonId) return;
     if (!formData.offre_id || current !== activeSteps.length - 1) return;
     if (!formData.contrat_lu || !formData.documents_authentiques || !formData.autorisation_donnees) return;
-    const requiredIdentityReady = ["photo_profil", "photo_piece_recto", "photo_piece_verso"].every((field) =>
-      Boolean(recoverFile(formData[field + "_file"], formData[field + "_preview"], field))
-    );
+    const requiredIdentityReady = (formData.type_personne || "personne_physique") === "personne_physique"
+      ? ["photo_profil", "photo_piece_recto", "photo_piece_verso"].every((field) => Boolean(formData[field+"_file"] || formData[field+"_preview"]))
+      : ["representant_photo_profil", "representant_piece_recto", "representant_piece_verso"].every((field) => Boolean(formData[field+"_file"] || formData[field+"_preview"] || formData[field+"_path"]));
     if (!requiredIdentityReady) return;
     autoResumeAttempted.current = true;
     const timer = window.setTimeout(() => { void submit(); }, 900);
