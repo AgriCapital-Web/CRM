@@ -16,6 +16,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
   const pendingIce = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const channelRef = useRef<any>(null);
   const [ready, setReady] = useState(false);
+  const iceServersRef = useRef<RTCIceServer[]>([]);
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [status, setStatus] = useState("Connexion à la salle…");
@@ -44,7 +45,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     const makePeer = (remoteId: string) => {
       let pc = peers.current.get(remoteId);
       if (pc) return pc;
-      pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, { urls: "stun:stun2.l.google.com:19302" }], iceCandidatePoolSize: 10 });
+      pc = new RTCPeerConnection({ iceServers: iceServersRef.current, iceCandidatePoolSize: 10 });
       streamRef.current?.getTracks().forEach(track => pc!.addTrack(track, streamRef.current!));
       pc.onicecandidate = e => { if (e.candidate) send({ from: profileId, to: remoteId, kind: "ice", candidate: e.candidate.toJSON() }); };
       pc.ontrack = async e => {
@@ -154,6 +155,13 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       setReady(false);
       setRemoteConnected(false);
       try {
+        setStatus("Connexion au relais média AgriCapital…");
+        const { data: turnConfig, error: turnError } = await supabase.functions.invoke("turn-credentials", { body: {} });
+        if (turnError || !Array.isArray(turnConfig?.iceServers) || turnConfig.iceServers.length === 0) {
+          console.error("[AgriCapital TURN] Configuration indisponible", turnError);
+          throw new Error("relais TURN AgriCapital indisponible");
+        }
+        iceServersRef.current = turnConfig.iceServers as RTCIceServer[];
         if (isCaller && !isGuestCaller) {
           let stream: MediaStream;
           try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === "video" }); }
@@ -190,7 +198,9 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       } catch (e) {
         console.error(e);
         const err = e as any;
-        const message = err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError"
+        const message = String(err?.message || "").includes("relais TURN")
+          ? "Le relais média interne AgriCapital n’est pas encore configuré. L’appel est suspendu pour éviter tout recours à un serveur externe."
+          : err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError"
           ? "Autorisation refusée par le navigateur. Vérifiez les autorisations du site puis réessayez."
           : err?.name === "NotFoundError"
             ? "Aucun micro compatible n’a été détecté sur cet appareil."
