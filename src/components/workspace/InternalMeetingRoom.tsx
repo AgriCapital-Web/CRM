@@ -51,6 +51,8 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const screenStreamRef = useRef<MediaStream | null>(null);
   const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
+  const iceServersRef = useRef<RTCIceServer[]>([]);
+  const iceServersPromiseRef = useRef<Promise<RTCIceServer[]> | null>(null);
   const channelRef = useRef<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const annotationCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -178,14 +180,32 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     sendSignal("media", { state: mediaStateRef.current });
   }, [sendSignal]);
 
-  const makePeer = useCallback((remoteId: string) => {
+  const loadInternalIceServers = useCallback(async () => {
+    if (iceServersRef.current.length) return iceServersRef.current;
+    if (!iceServersPromiseRef.current) {
+      iceServersPromiseRef.current = (async () => {
+        const { data, error } = await supabase.functions.invoke("turn-credentials", { body: {} });
+        if (error || !Array.isArray(data?.iceServers) || data.iceServers.length === 0) {
+          throw new Error(data?.error || "Le relais média interne AgriCapital n'est pas configuré. L'appel reste suspendu sans serveur externe.");
+        }
+        iceServersRef.current = data.iceServers as RTCIceServer[];
+        return iceServersRef.current;
+      })().finally(() => { iceServersPromiseRef.current = null; });
+    }
+    return await iceServersPromiseRef.current;
+  }, []);
+
+  const makePeer = useCallback(async (remoteId: string) => {
     const existing = peersRef.current.get(remoteId);
     if (existing) return existing;
-    const pc = new RTCPeerConnection({ iceServers: [
-      { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" },
-    ], iceCandidatePoolSize: 10 });
+    let iceServers: RTCIceServer[];
+    try {
+      iceServers = await loadInternalIceServers();
+    } catch (error: any) {
+      toast.error(error?.message || "Le relais TURN interne AgriCapital est indisponible.");
+      return null;
+    }
+    const pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 10 });
     const audioTracks = localStreamRef.current?.getAudioTracks() || [];
     const videoTrack = screenStreamRef.current?.getVideoTracks()[0] || localStreamRef.current?.getVideoTracks()[0];
     const outgoing = new MediaStream([...audioTracks, ...(videoTrack ? [videoTrack] : [])]);
@@ -200,7 +220,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     };
     peersRef.current.set(remoteId, pc);
     return pc;
-  }, [sendSignal]);
+  }, [sendSignal, loadInternalIceServers]);
 
   const flushIce = useCallback(async (remoteId: string, pc: RTCPeerConnection) => {
     const pending = pendingIceRef.current.get(remoteId) || [];
@@ -229,7 +249,8 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         setRemoteStates((current) => ({ ...current, [remoteId]: current[remoteId] || {} }));
       }
       if (profileId.localeCompare(remoteId) < 0) {
-        const pc = makePeer(remoteId);
+        const pc = await makePeer(remoteId);
+        if (!pc) return;
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         sendSignal("offer", { sdp: pc.localDescription }, remoteId);
@@ -237,7 +258,8 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       return;
     }
     if (signal.kind === "offer") {
-      const pc = makePeer(remoteId);
+      const pc = await makePeer(remoteId);
+      if (!pc) return;
       await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
       await flushIce(remoteId, pc);
       const answer = await pc.createAnswer();

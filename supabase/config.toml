@@ -13,4 +13,5 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.turn-credentials]
-verify_jwt = true
+# The function verifies authenticated member JWTs itself and validates one-time guest invite hashes.
+verify_jwt = false

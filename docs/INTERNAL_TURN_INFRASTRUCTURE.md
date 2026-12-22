@@ -8,15 +8,15 @@ Les appels audio/vidéo du CRM utilisent exclusivement un relais TURN exploité 
 - **Transport :** TURN/UDP et TURN/TCP sur 3478 ; TURN/TLS sur 5349.
 - **Plage relais :** 49160–49200 UDP/TCP.
 - **Authentification :** TURN REST avec secret partagé serveur à serveur ; identifiants temporaires de 10 minutes signés HMAC-SHA1.
-- **Émission des identifiants :** Edge Function Supabase `turn-credentials`, JWT obligatoire et vérification de la session utilisateur.
-- **Confidentialité :** le secret statique reste sur le VPS et dans les secrets Edge Function ; il n'est jamais envoyé au navigateur. Les mots de passe temporaires sont liés à l'UUID de l'utilisateur et expirent.
+- **Émission des identifiants :** Edge Function Supabase `turn-credentials`. Elle valide elle-même soit le JWT d'un membre connecté, soit le hash d'une invitation externe déjà échangée, encore valide et non révoquée. La passerelle JWT de cette fonction est désactivée uniquement pour permettre le parcours invité ; l'authentification applicative reste obligatoire.
+- **Confidentialité :** le secret statique reste sur le VPS et dans les secrets Edge Function ; il n'est jamais envoyé au navigateur. Les identifiants temporaires sont liés à l'UUID du membre ou à l'invitation et expirent.
 - **Média :** WebRTC chiffre les flux avec DTLS-SRTP. Le relais transporte les paquets chiffrés sans les déchiffrer.
 
-Vercel et Supabase Edge Functions ne relaient pas les flux média. Supabase ne sert ici qu'à authentifier l'utilisateur et signer des identifiants TURN temporaires.
+Tous les parcours — appels internes, réunions internes et invités externes — utilisent exclusivement les identifiants TURN émis par l'infrastructure AgriCapital. Aucun serveur STUN/TURN public n'est utilisé en secours. Vercel et Supabase Edge Functions ne relaient pas les flux média.
 
 ## État de livraison
 
-Le code client et l'Edge Function sont ajoutés au dépôt. L'Edge Function est déployée avec vérification JWT. Le service coturn est prêt à être installé, mais il n'est pas encore démarré : aucune adresse IP publique, aucun serveur VPS, aucun DNS TURN ni certificat TLS n'ont été fournis ou configurés. Ne pas annoncer les appels TURN opérationnels avant le test de connectivité réel.
+Le code client et les deux parcours d'émission des identifiants (membre et invité) sont ajoutés au dépôt. L'Edge Function est déployée ; elle vérifie le JWT membre ou l'invitation invitée dans son code. Le service coturn est prêt à être installé, mais il n'est pas encore démarré : aucune adresse IP publique, aucun serveur VPS, aucun DNS TURN ni certificat TLS n'ont été fournis ou configurés. Ne pas annoncer les appels TURN opérationnels avant le test de connectivité réel.
 
 ## Pré-requis d'infrastructure
 

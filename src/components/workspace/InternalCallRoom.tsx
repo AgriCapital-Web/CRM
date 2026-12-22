@@ -7,7 +7,7 @@ import { useSignedUrl } from "@/hooks/useSignedUrl";
 
 type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject" | "cancel" | "hangup"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean }; video?: boolean };
 
-export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false, callType = "audio", role, peerName = "", peerPhoto = null, autoAccept = false }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean; callType?: "audio" | "video"; role?: "caller" | "callee"; peerName?: string; peerPhoto?: string | null; autoAccept?: boolean }) {
+export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false, callType = "audio", role, peerName = "", peerPhoto = null, autoAccept = false, guestTokenHash, guestMeetingId }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean; callType?: "audio" | "video"; role?: "caller" | "callee"; peerName?: string; peerPhoto?: string | null; autoAccept?: boolean; guestTokenHash?: string; guestMeetingId?: string }) {
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const remoteAudio = useRef<HTMLAudioElement>(null);
@@ -156,7 +156,12 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       setRemoteConnected(false);
       try {
         setStatus("Connexion au relais média AgriCapital…");
-        const { data: turnConfig, error: turnError } = await supabase.functions.invoke("turn-credentials", { body: {} });
+        if (isGuestCaller && (!guestTokenHash || !guestMeetingId)) {
+          throw new Error("Invitation externe invalide : identifiants de réunion manquants.");
+        }
+        const { data: turnConfig, error: turnError } = await supabase.functions.invoke("turn-credentials", {
+          body: isGuestCaller ? { guestTokenHash, meetingId: guestMeetingId } : {},
+        });
         if (turnError || !Array.isArray(turnConfig?.iceServers) || turnConfig.iceServers.length === 0) {
           console.error("[AgriCapital TURN] Configuration indisponible", turnError);
           throw new Error("relais TURN AgriCapital indisponible");
@@ -220,7 +225,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       if (channelRef.current) void supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     };
-  }, [roomId, profileId, retryKey, isCaller, isGuestCaller, incomingCallInitially, autoAccept, callType, peerLabel]);
+  }, [roomId, profileId, retryKey, isCaller, isGuestCaller, incomingCallInitially, autoAccept, callType, peerLabel, guestTokenHash, guestMeetingId]);
 
   const acceptIncoming = async () => {
     try {
