@@ -6,6 +6,7 @@ import { Users, Shield, Settings2, List, Bell, Globe, Package, UsersRound, UserP
 import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSearchParams } from "react-router-dom";
+import { APP_BUILD_VERSION } from "@/lib/appVersion";
 const Utilisateurs = lazy(() => import("@/pages/Utilisateurs"));
 const Offres = lazy(() => import("@/pages/Offres"));
 const Equipes = lazy(() => import("@/pages/Equipes"));
@@ -94,6 +95,19 @@ const Parametres = () => {
               </TabsContent>
             ))}
           </Tabs>
+
+          <section aria-label="Informations de l’App" className="rounded-xl border bg-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold">Informations de l’App</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Version actuellement intégrée à cette application AgriCapital 360.</p>
+              </div>
+              <div className="rounded-lg border bg-muted/40 px-3 py-2 text-right">
+                <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Version installée</span>
+                <strong className="text-lg tabular-nums">v{APP_BUILD_VERSION}</strong>
+              </div>
+            </div>
+          </section>
         </div>
       </MainLayout>
     </ProtectedRoute>
