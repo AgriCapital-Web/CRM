@@ -15,7 +15,30 @@ import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/hooks/useAuth";
 
-const lazyPage = (loader: () => Promise<{ default: ComponentType<any> }>) => lazy(loader);
+const routeModuleLoaders: Array<() => Promise<{ default: ComponentType<any> }>> = [];
+const lazyPage = (loader: () => Promise<{ default: ComponentType<any> }>) => {
+  routeModuleLoaders.push(loader);
+  return lazy(loader);
+};
+
+const RouteModulePreloader = () => {
+  const { user, loading } = useAuth();
+  useEffect(() => {
+    if (!user?.id || loading) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      // Précharge les écrans du CRM après l'arrivée au tableau de bord.
+      // Les changements de page suivants affichent immédiatement leur interface,
+      // puis leurs données se mettent à jour sans écran de chargement global.
+      for ( (let index = 0; index < routeModuleLoaders.length; index += 4) {
+        if (cancelled) return;
+        await Promise.all(routeModuleLoaders.slice(index, index + 4).map(loader => loader().catch(() => null)));
+      }
+    }, 1200);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [user?.id, loading]);
+  return null;
+};
 
 const Index = lazyPage(() => import("./pages/Index"));
 const Login = lazyPage(() => import("./pages/Login"));
@@ -205,6 +228,7 @@ const DomainRouter = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
+      <RouteModulePreloader />
       <TooltipProvider>
         <Toaster />
         <Sonner />
