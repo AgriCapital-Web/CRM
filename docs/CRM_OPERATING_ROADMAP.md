@@ -1,3 +1,12 @@
+# Livraison 3.2.5 — Mail et actualisation manuelle — 23 décembre 2026
+
+- Mail professionnel : le dossier Envoyés récupère et analyse la source MIME des messages pour produire un aperçu du corps réel (texte ou HTML converti en texte), au lieu de réutiliser l’objet comme faux aperçu.
+- Mail professionnel : les chargements de liste ne réinitialisent plus le détail du message ni l’UID sélectionné ; l’action Actualiser reste le déclencheur explicite de synchronisation.
+- Suppression des événements automatiques `visibilitychange` et `online` qui relançaient la boîte lors du retour depuis une autre application ou le sélecteur de fichiers, ainsi que du polling Inbox toutes les 60 secondes.
+- Service Worker : retrait des vérifications périodiques et des contrôles au retour au premier plan ; la mise à jour est demandée par l’action dédiée dans le CRM.
+- Version 3.2.5 : package, lockfile, appVersion, manifeste, URL de manifeste et cache PWA v91 alignés.
+- Migration de schéma Supabase : aucune requise. Contrôles de build/CI et déploiement à confirmer.
+
 # Intervention — calendrier des célébrations et fenêtre flottante après connexion — 23 décembre 2026
 
 - Le composant global `src/components/SeasonalCelebration.tsx` est réservé aux sessions authentifiées et aux profils actifs. La fenêtre modale apparaît cinq secondes après la connexion effective, après l'hydratation du profil et des rôles.
