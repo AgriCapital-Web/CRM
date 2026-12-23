@@ -6,7 +6,7 @@ AgriCapital 360 est la plateforme métier intégrée d’AgriCapital SARL. Elle 
 
 **Fondateur et Président-Directeur Général (PDG) :** Inocent KOFFI.
 
-**Version de l’application :** 2.3.9
+**Version de l’application :** 3.2.7
 
 ## Stack
 

@@ -1,10 +1,30 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
-import { nextAgriCapitalVersion } from "@/lib/appVersion";
+import { APP_BUILD_VERSION, nextAgriCapitalVersion } from "@/lib/appVersion";
+
+const readRootFile = (path: string) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 
 describe("versionnement AgriCapital 360", () => {
   it("utilise trois segments décimaux compris chacun entre 0 et 9", () => {
     expect(APP_BUILD_VERSION).toMatch(/^\d\.\d\.\d$/);
+  });
+
+  it("synchronise toutes les références actives de la version publiée", () => {
+    const packageJson = JSON.parse(readRootFile("package.json"));
+    const packageLock = JSON.parse(readRootFile("package-lock.json"));
+    const manifest = JSON.parse(readRootFile("public/manifest-crm.json"));
+    const indexHtml = readRootFile("index.html");
+    const serviceWorker = readRootFile("public/sw.js");
+    const manifestUrl = indexHtml.match(/manifest-crm\.json\?v=([^"\s]+)/)?.[1];
+
+    expect(packageJson.version).toBe(APP_BUILD_VERSION);
+    expect(packageLock.version).toBe(APP_BUILD_VERSION);
+    expect(packageLock.packages[""].version).toBe(APP_BUILD_VERSION);
+    expect(manifest.version).toBe(APP_BUILD_VERSION);
+    expect(manifestUrl).toMatch(/^\d{8}-v\d+$/);
+    expect(manifestUrl?.endsWith("v" + APP_BUILD_VERSION.replaceAll(".", ""))).toBe(true);
+    expect(serviceWorker).toContain("/manifest-crm.json?v=" + manifestUrl);
+    expect(serviceWorker).toMatch(/const CACHE_NAME = "agricapital-crm-v\d+"/);
   });
 
   it("applique le report du correctif vers le segment mineur", () => {
@@ -12,7 +32,6 @@ describe("versionnement AgriCapital 360", () => {
     expect(nextAgriCapitalVersion("2.3.9", "patch")).toBe("2.4.0");
     expect(nextAgriCapitalVersion("3.1.9", "minor")).toBe("3.2.0");
     expect(nextAgriCapitalVersion("3.2.2", "patch")).toBe("3.2.3");
-    expect(APP_BUILD_VERSION).toBe("3.2.3");
   });
 
   it("applique le report du segment mineur vers le majeur", () => {

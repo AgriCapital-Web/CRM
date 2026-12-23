@@ -1,7 +1,20 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 23 décembre 2026 — version 3.2.3**  
+**Dernière mise à jour : 23 décembre 2026 — version 3.2.7**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
+
+# Livraison 3.2.7 — Connexion par e-mail et répondeur maîtrisé — 23 décembre 2026
+
+- Version de référence corrigée et synchronisée : \`package.json\`, les deux entrées racine de \`package-lock.json\`, \`src/lib/appVersion.ts\`, le manifeste PWA, l'URL de manifeste dans \`index.html\` et le Service Worker.
+- Cache PWA renouvelé de \`agricapital-crm-v94\` à \`agricapital-crm-v95\` ; URL de manifeste alignée sur \`20261223-v327\`.
+- Tests de version renforcés : ils vérifient la cohérence entre paquet, verrou, code applicatif, manifeste, URL de manifeste et Service Worker sans figer la version courante.
+- Correction du littéral IMAP \`\\Seen\` dans les trois opérations de lecture/marquage afin de supprimer les erreurs ESLint \`no-useless-escape\` qui bloquaient le build Vercel.
+- La résolution de connexion déduplique les lignes de profil par compte utilisateur ; les e-mails principal et secondaire pointent vers l’adresse canonique Auth, sans relâcher le contrôle du mot de passe, du statut actif ni des rôles.
+- Migration Supabase versionnée : \`20261223190000_resolve_login_email_profile_aliases.sql\`.
+- Le répondeur automatique classe les messages avant réponse et ignore les notifications, promotions, listes, messages automatisés, adresses internes et expéditeurs de type no-reply / bounce / postmaster.
+- Vérification DNS du domaine expéditeur (MX ou A/AAAA) avant tout envoi automatique ; les domaines sans service de messagerie valide sont ignorés.
+- Feuille de route, README et journal des versions alignés sur la livraison 3.2.7. Publication à confirmer après build Vercel READY et contrôle du domaine de production.
+
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
 
