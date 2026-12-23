@@ -1,3 +1,11 @@
+# Livraison 3.2.6 — Navigation globale et célébrations — 23 décembre 2026
+
+- Portée globale : le gestionnaire HTTP commun ne relance plus la file de synchronisation sur focus ou visibilitychange. Le retour depuis un sélecteur de fichiers ou une autre application ne déclenche donc plus cette synchronisation.
+- Navigation : les modules de pages sont préchargés après authentification ; React Router conserve l'écran précédent pendant les transitions de chargement des modules. Les données restent en arrière-plan et ne doivent pas bloquer l'interface.
+- Célébrations : suppression de la condition profile.actif, qui pouvait empêcher l'affichage malgré une session authentifiée. La campagne planifiée s'ouvre 1,5 seconde après connexion, reste affichée jusqu'à fermeture explicite et utilise une nouvelle clé de session/événement.
+- Version 3.2.6 : package, lockfile, appVersion, manifeste, URL de manifeste et cache PWA v92 alignés.
+- Migration de schéma Supabase : aucune requise. Vérification du build et déploiement à confirmer.
+
 # Livraison 3.2.5 — Mail et actualisation manuelle — 23 décembre 2026
 
 - Mail professionnel : le dossier Envoyés récupère et analyse la source MIME des messages pour produire un aperçu du corps réel (texte ou HTML converti en texte), au lieu de réutiliser l’objet comme faux aperçu.
