@@ -24,6 +24,9 @@ export default tseslint.config(
       // Le projet s’appuie encore sur des réponses Supabase dynamiques dans plusieurs modules.
       // Les usages restent visibles comme warnings sans bloquer le déploiement.
       "@typescript-eslint/no-explicit-any": "warn",
+      // TypeScript assure déjà la résolution des identifiants ; no-undef de ESLint
+      // produit des faux positifs dans les fonctions serveur/Edge multi-runtime.
+      "no-undef": "off",
     },
   },
 );
