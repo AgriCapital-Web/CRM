@@ -611,10 +611,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       setDrafts(localDrafts);
     }
     try {
-      const [s, d, sent, failed] = await Promise.all([api("scheduled"), api("drafts"), api("sent"), api("failed")]);
+      const [s, d, failed] = await Promise.all([api("scheduled"), api("drafts"), api("failed")]);
       setScheduled(s.messages || []);
       setDrafts([...localDrafts, ...(d.drafts || [])]);
-      setSentMessages(sent.messages || []);
+      // Envoyés et Échecs sont alimentés par les dossiers et rapports du serveur IMAP.
+      setSentMessages([]);
       setFailedMessages(failed.messages || []);
     } catch (error: any) { toast.error(error.message); }
   }, [api, mailboxId]);
@@ -898,10 +899,20 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     return () => window.clearTimeout(timer);
   }, [selectedMailbox?.id, autoReplyEnabled, autoReplySubject, autoReplyBody, api]);
 
-  const sentFolder = folders.find(entry => String(entry.specialUse || "").replace(/^\\\\+/, "").toLowerCase() === "sent")
-    || folders.find(entry => /(^|[./])(sent|sent items|sent mail|éléments envoyés|envoyés)$/i.test(String(entry.path || entry.name || "")));
+  const folderSpecialUse = (entry: any) => String(entry.specialUse || "").replace(/^\\\\+/, "").toLowerCase();
+  const folderPath = (entry: any) => String(entry.path || entry.name || "").toLowerCase();
+  const sentFolder = folders.find(entry => folderSpecialUse(entry) === "sent")
+    || folders.find(entry => /(^|[./])(sent|sent items|sent mail|éléments envoyés|envoyés)$/i.test(folderPath(entry)));
+  const draftsFolder = folders.find(entry => folderSpecialUse(entry) === "drafts")
+    || folders.find(entry => /(^|[./])(drafts|brouillons)$/i.test(folderPath(entry)));
+  const outboxFolder = folders.find(entry => folderSpecialUse(entry) === "outbox")
+    || folders.find(entry => /(^|[./])(outbox|pending|queue|en attente)$/i.test(folderPath(entry)));
+  const serverFailureMessages = useMemo(() => messages.filter((m) =>
+    /undeliver|delivery status|delivery failure|returned mail|mail delivery|non remis|non distribue|échec de remise|message non distribué/i.test(String(m.subject || "")) ||
+    /mailer-daemon|postmaster/i.test(String(m.from || ""))
+  ), [messages]);
   const filteredMessages = useMemo(() => messages.filter((m) => [m.from, m.subject, m.snippet].join(" ").toLowerCase().includes(search.toLowerCase())), [messages, search]);
-  const visibleMessages = useMemo(() => filteredMessages.filter(item => classifyMail(item) === mailCategory), [filteredMessages, mailCategory]);
+  const visibleMessages = useMemo(() => folder.toUpperCase() === "INBOX" ? filteredMessages.filter(item => classifyMail(item) === mailCategory) : filteredMessages, [filteredMessages, mailCategory, folder]);
   const categoryCounts = useMemo(() => ({
     primary: messages.filter(item => classifyMail(item) === "primary").length,
     notifications: messages.filter(item => classifyMail(item) === "notifications").length,
@@ -1132,16 +1143,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               <Inbox className="h-4 w-4" /><span>Boîte</span>
             </Button>
             <Button variant={tab === "sent" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Envoyés" aria-label="Envoyés" onClick={() => { setTab("sent"); setFolder(sentFolder?.path || "Sent"); }}><Send className="h-4 w-4"/><span>Envoyés</span><Badge variant="outline">{Number(sentFolder?.total || 0)}</Badge></Button>
-            <Button variant={tab === "drafts" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Brouillons" aria-label="Brouillons" onClick={() => { setTab("drafts"); void loadQueues(); }}>
-              <FileText className="h-4 w-4" /><span>Brouillons</span><Badge variant="outline">{drafts.length}</Badge>
+            <Button variant={(tab === "drafts" || (tab === "inbox" && Boolean(draftsFolder) && folder === draftsFolder.path)) ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Brouillons" aria-label="Brouillons" onClick={() => { if (draftsFolder) { setFolder(draftsFolder.path); setTab("inbox"); } else { setTab("drafts"); void loadQueues(); } }}>
+              <FileText className="h-4 w-4" /><span>Brouillons</span><Badge variant="outline">{Number(draftsFolder?.total || drafts.length)}</Badge>
             </Button>
-            <Button variant={tab === "scheduled" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="En attente" aria-label="En attente" onClick={() => { setTab("scheduled"); void loadQueues(); }}>
-              <Clock3 className="h-4 w-4" /><span>En attente</span><Badge variant="outline">{scheduled.length}</Badge>
+            <Button variant={tab === "scheduled" || (tab === "inbox" && Boolean(outboxFolder) && folder === outboxFolder.path) ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="En attente" aria-label="En attente" onClick={() => { if (outboxFolder) { setFolder(outboxFolder.path); setTab("inbox"); } else { setTab("scheduled"); void loadQueues(); } }}>
+              <Clock3 className="h-4 w-4" /><span>En attente</span><Badge variant="outline">{Number(outboxFolder?.total || scheduled.length)}</Badge>
             </Button>
-            <Button variant={tab === "failed" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Échecs" aria-label="Échecs" onClick={() => { setTab("failed"); void loadQueues(); }}>
-              <AlertCircle className="h-4 w-4" /><span>Échecs</span><Badge variant="outline">{failedMessages.length}</Badge>
+            <Button variant={tab === "failed" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Échecs" aria-label="Échecs" onClick={() => { setTab("failed"); setFolder("INBOX"); }}>
+              <AlertCircle className="h-4 w-4" /><span>Échecs</span><Badge variant="outline">{serverFailureMessages.length}</Badge>
             </Button>
-            {orderedFolders.filter(f => !["Boîte", "Boîte", "Envoyés", "Brouillons"].includes(folderLabel(f))).map(f => (
+            {orderedFolders.filter(f => !["Boîte", "Envoyés", "Brouillons"].includes(folderLabel(f))).map(f => (
               <Button key={f.path} variant={tab === "inbox" && folder === f.path ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title={folderLabel(f)} aria-label={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}>
                 {folderLabel(f) === "Corbeille" ? <Trash2 className="h-4 w-4" /> : folderLabel(f) === "Indésirables" ? <AlertCircle className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
                 <span>{folderLabel(f)}</span><Badge variant="outline">{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>
@@ -1164,7 +1175,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             {tab === "drafts" ? <div className="divide-y">{drafts.filter(d => [d.subject, ...(d.to_addresses || [])].join(" ").toLowerCase().includes(search.toLowerCase())).map((d) => <button key={d.id} className="w-full p-3 text-left hover:bg-muted/50" onClick={() => selectDraft(d)}><div className="font-medium">{d.subject || "(Sans objet)"}</div><div className="truncate text-xs text-muted-foreground">{(d.to_addresses || []).join(", ")}</div><div className="text-xs text-muted-foreground">{formatDate(d.updated_at)}</div></button>)}{!drafts.length && <p className="p-5 text-sm text-muted-foreground">Aucun brouillon.</p>}</div>
               : tab === "scheduled" ? <div className="divide-y">{scheduled.map((item) => <div key={item.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words font-semibold">{item.subject || "(Sans objet)"}</p><p className="truncate text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")} · {formatDate(item.send_at)}</p><Badge variant="outline">En attente d’envoi</Badge></div><div className="flex shrink-0 gap-1"><Button size="icon" variant="outline" title="Modifier" aria-label="Modifier" onClick={() => editScheduled(item)}><PenSquare className="h-4 w-4" /></Button><Button size="icon" variant="ghost" title="Annuler" aria-label="Annuler" onClick={() => void cancelScheduled(item.id)}><X className="h-4 w-4" /></Button></div></div>)}{!scheduled.length && <p className="p-5 text-sm text-muted-foreground">Aucun message en attente.</p>}</div>
               : tab === "sent" ? <div className="divide-y">{filteredMessages.map(m => <button type="button" key={m.uid} onClick={() => void openMessage(m)} className="flex w-full min-w-0 items-center justify-between gap-3 border-b p-3 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{m.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">À : {m.to || "—"}</span></span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></button>)}{!messages.length && <p className="p-5 text-sm text-muted-foreground">Aucun message dans le dossier Envoyés.</p>}</div>
-              : tab === "failed" ? <div className="divide-y">{failedMessages.filter(item => [item.subject, ...(item.to_addresses || []), item.error_message || ""].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <div key={item.id} className="flex min-w-0 items-center gap-2 p-3"><button className="min-w-0 flex-1 text-left" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{(item.to_addresses || []).join(", ")} · {item.error_message || "Échec d’envoi"}</span></button><Button size="icon" variant="outline" title="Relancer" aria-label="Relancer" onClick={() => void retryMessage(item)}><Send className="h-4 w-4" /></Button></div>)}{!failedMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun échec d’envoi.</p>}</div>
+              : tab === "failed" ? <div className="divide-y">{serverFailureMessages.filter(item => [item.from, item.subject, item.snippet].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button type="button" key={item.uid} onClick={() => void openMessage(item)} className="flex w-full min-w-0 items-center justify-between gap-3 p-3 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{item.from || "Serveur de messagerie"} · {item.snippet}</span></span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(item.date)}</span></button>)}{!serverFailureMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement des rapports du serveur…" : "Aucun rapport d’échec reçu dans la boîte du serveur."}</p>}</div>
               : <div className="divide-y">{inboxError && <p role="alert" className="p-3 text-sm text-destructive">{inboxError}</p>}{visibleMessages.map((m) => <div key={m.uid} className={`flex min-w-0 items-center gap-1 border-b px-2 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><button type="button" onClick={() => void openMessage(m)} className="min-w-0 flex-1 p-2 text-left transition-colors hover:bg-muted/50"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{senderDisplayName(m.from)}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p title={m.subject || "(Sans objet)"} className="flex min-w-0 items-center gap-2 whitespace-normal break-words text-sm font-semibold leading-snug">{m.subject || "(Sans objet)"}{m.directionForwarded && <Badge variant="outline" className="shrink-0 border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">Transfert</Badge>}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button><div className="flex shrink-0 items-center gap-0.5"><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} aria-label={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => void toggleMessagePin(m)}><Star className={`h-4 w-4 ${(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button>{canManageFolders && <><Select onValueChange={destination => void moveMessageFromList(m, destination)}><SelectTrigger aria-label="Déplacer le message" title="Déplacer vers" className="h-8 w-8 shrink-0 px-1"><MoveRight className="h-4 w-4" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Supprimer" aria-label="Supprimer" onClick={() => void deleteMessageFromList(m)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></>}</div></div>)}{!visibleMessages.length && <p className={`p-5 text-sm ${inboxError ? "text-destructive" : "text-muted-foreground"}`}>{inboxError || (loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie.")}</p>}</div>}
           </CardContent>
         </Card>}

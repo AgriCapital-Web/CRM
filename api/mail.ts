@@ -766,7 +766,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (action === "list") {
           const status = await imap.status(folder, { messages: true });
           const messageCount = status && typeof status === "object" ? Number(status.messages || 0) : 0;
-          const start = Math.max(1, messageCount - 199);
+          const start = 1; // Lire tout le dossier IMAP, sans limite arbitraire aux 200 derniers messages.
           const messages: any[] = [];
           if (messageCount > 0) {
             for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true })) {

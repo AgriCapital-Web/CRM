@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 23 décembre 2026 — version 3.3.3**  
+**Dernière mise à jour : 23 décembre 2026 — version 3.2.3**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -1245,3 +1245,15 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - **Rechargements** : aucun rechargement automatique sur `controllerchange` ni sur erreur de chargement dynamique. Une nouvelle version attend l'action explicite « Mettre à jour – V x.y.z ». Le rechargement n'a lieu qu'après cette action volontaire.
 - **Version** : correctif 3.3.2 → 3.3.3 ; manifeste, paquet, verrou, Service Worker et libellé de mise à jour alignés ; cache `agricapital-crm-v88`.
 - **Migration Supabase appliquée** : `20261223170000_add_mailbox_specific_profile_photos` ; colonne, bucket privé et politiques de stockage limitées au propriétaire de la boîte.
+
+
+## Livraison corrective 3.2.3 — messagerie serveur et cohérence de version — 23 décembre 2026
+
+- Version de livraison confirmée : **3.2.3**. Les références actives de l'application, des paquets, du manifeste, des tests et du cache PWA sont alignées sur cette version.
+- L'onglet Envoyés lit le dossier Envoyés IMAP de la boîte active. Il inclut tous les messages présents sur le serveur, y compris ceux expédiés depuis le webmail, un téléphone ou une autre application ; il ne dépend pas du journal d'envoi CRM.
+- Les dossiers IMAP disponibles sont lus depuis le serveur et restent accessibles individuellement. La liste de chaque dossier récupère tout son contenu, sans fenêtre limitée aux 200 derniers messages.
+- L'onglet Échecs repère les rapports de non-distribution et de retard reçus dans la boîte serveur, indépendamment de l'origine de l'envoi.
+- Les dossiers IMAP Brouillons et En attente sont utilisés lorsqu'ils existent ; les brouillons locaux et messages programmés CRM restent des solutions distinctes lorsqu'aucun dossier serveur n'est disponible.
+- La configuration Mail unifiée, le répondeur automatique par boîte, la photo dédiée à chaque boîte et l'enregistrement automatique sont conservés.
+- Le Service Worker ne recharge pas l'application de lui-même lors d'un changement de contrôleur. Le rechargement ne se produit qu'après action explicite sur le bouton de mise à jour, lequel affiche la version réelle.
+- Contrôles de base de données : colonne `mailbox_photo_path` et bucket privé `mailbox-photos` présents en production.
