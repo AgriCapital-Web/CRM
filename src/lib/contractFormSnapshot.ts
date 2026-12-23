@@ -14,6 +14,16 @@ export type ContractFormSnapshot = {
   fingerprint: string;
 };
 
+export function resolveContractTemplateKey(
+  contractType: "palm_invest" | "terra_palm" | "palm_terroir",
+  personType: string,
+): string | null {
+  if (contractType === "palm_terroir") return "palmterroir";
+  if (personType === "personne_physique") return "acquisition_personne_physique";
+  if (personType === "personne_morale" || personType === "famille_informelle") return "acquisition_personne_morale";
+  return null;
+}
+
 export function buildContractFormSnapshot(
   formData: AnyRecord,
   baseOffer: AnyRecord,
@@ -72,12 +82,12 @@ export function buildContractFormSnapshot(
   if (!contractType) return null;
 
   const personType = String(formData.type_personne || "");
-  if (!["personne_physique", "personne_morale"].includes(personType)) return null;
-  const templateKey = contractType === "palm_terroir"
-    ? "palmterroir"
-    : personType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique";
+  const isOrganization = personType === "personne_morale" || personType === "famille_informelle";
+  const templateKey = resolveContractTemplateKey(contractType, personType);
+  if (!templateKey) return null;
+  if (isOrganization && !String(formData.nature_organisation_code || "").trim()) return null;
 
-  const subjectName = personType === "personne_morale"
+  const subjectName = isOrganization
     ? String(formData.denomination_sociale || formData.nom_complet || "").trim()
     : [formData.nom, formData.prenoms].filter(Boolean).join(" ").trim();
   if (!subjectName) return null;
@@ -203,7 +213,7 @@ export function buildContractFormSnapshot(
     offre_snapshot: offerSnapshot,
     metadata: { montant_promo_applique: reduction, promotion_id: pricing.promotion_id || null },
   };
-  const representatives = formData.has_representant ? [{
+  const representatives = (formData.has_representant || isOrganization) ? [{
     type_relation: formData.representant_type || "cotitulaire",
     lien_client: formData.representant_lien || null,
     civilite: formData.representant_civilite || null,
@@ -241,10 +251,9 @@ export function buildContractFormSnapshot(
     parcel_snapshot: parcelSnapshot,
     contract_context_source: "new_acquisition_form",
   };
-  const identityType = String(formData.type_piece || (personType === "personne_morale" ? "RCCM" : ""));
-  const identityNumber = String(formData.numero_piece || (personType === "personne_morale" ? formData.numero_enregistrement || "" : ""));
+  const identityType = String(formData.type_piece || (personType === "personne_morale" ? "RCCM / IDU / Récépissé" : personType === "famille_informelle" ? "Justificatif du groupement" : ""));
+  const identityNumber = String(formData.numero_piece || formData.numero_enregistrement || "");
   if (personType === "personne_physique" && (!identityType || !identityNumber)) return null;
-  if (personType === "personne_morale" && !identityNumber) return null;
   const subjectEmail = String(formData.email || "");
   const subjectPhone = [formData.telephone_indicatif || "+225", formData.telephone || ""].join("");
   const fingerprint = JSON.stringify({ contractType, templateKey, subjectName, subjectEmail, subjectPhone, identityType, identityNumber, contractData });

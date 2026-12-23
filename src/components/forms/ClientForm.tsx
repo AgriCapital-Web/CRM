@@ -102,6 +102,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
     setContractPreview("");
     setStoredContractPreview("");
     setContractDocument(null);
+    setLoading(false);
   };
 
   const selectReferrer = (match: any) => {
@@ -144,7 +145,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
   // valeurs ou les médias du client précédent lorsque l'identifiant change.
   useEffect(() => {
     setForm({ ...(client || {}) });
-    if (publicMode && initialCommercialPhone) setCommercialPhone(initialCommercialPhone.replace(/[^0-9]/g, ""));
+    setCommercialPhone(initialCommercialPhone.replace(/[^0-9]/g, ""));
     setIsEditing(publicMode || createMode || (!readOnly && canEditClient));
     setHasReferrer(Boolean(client?.has_referrer));
     setReferrerClientId(client?.referrer_client_id || null);
@@ -164,7 +165,10 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
     setContractFile(null);
     setContractPreview("");
     setStoredContractPreview("");
-    setContractDocument(null);  }, [client?.id, readOnly, canEditClient, publicMode, createMode, initialCommercialPhone]);
+    setContractDocument(null);
+    setOverpayment(null);
+    setLoading(false);
+  }, [client?.id, readOnly, canEditClient, publicMode, createMode, initialCommercialPhone]);
 
   useEffect(() => {
     let active = true;

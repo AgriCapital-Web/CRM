@@ -25,6 +25,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { PERMISSIONS } from "@/lib/roles";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { recalculateContract } from "@/lib/clientContract";
+import { isRestorableNewClientDraft } from "@/lib/clientDraft";
 
 
 type Step = { code:string; titre:string; description?:string; ordre:number; obligatoire:boolean };
@@ -108,7 +109,7 @@ function documentConditionActive(doc: any, formData: any, offer: any = formData.
   const representativeActive = Boolean(formData.has_representant || ["personne_morale","famille_informelle"].includes(formData.type_personne));
   if (condition.when === "representant_active" && !representativeActive) return false;
   if (condition.when === "organisation_active" && formData.type_personne !== "personne_morale") return false;
-  if (condition.when === "organisation_nature" && (formData.type_personne !== "personne_morale" || (condition.nature_organisation_code && condition.nature_organisation_code !== formData.nature_organisation_code))) return false;
+  if (condition.when === "organisation_nature" && (!["personne_morale", "famille_informelle"].includes(String(formData.type_personne || "")) || (condition.nature_organisation_code && condition.nature_organisation_code !== formData.nature_organisation_code))) return false;
   if (condition.relation === "mandataire" && formData.representant_type !== "mandataire") return false;
   if (condition.signature_mode && condition.signature_mode !== String(formData.contract_signature_mode || "online")) return false;
   if (condition.when === "offre_plus" && !/PLUS|DELEGUE|\+/i.test(String(formData.formule_code || "") + " " + String(formData.formule_nom || ""))) return false;
@@ -431,52 +432,60 @@ const NouvelleAcquisition = () => {
     return()=>{active=false;};
   },[recordId,navigate]);
 
-  // Restaurer le brouillon avant d'autoriser la saisie : un chargement réseau tardif
-  // ne doit jamais interférer avec les premières modifications de l'utilisateur.
-  useEffect(()=>{
-    let mounted=true;
-    if(recordId){setBrouillonId(null);setDraftLoading(true);return()=>{mounted=false;};}
+  // Restaurer uniquement un brouillon de nouvelle inscription appartenant à l'utilisateur.
+  // Une fiche existante en édition ne doit jamais réapparaître dans « Nouveau client ».
+  useEffect(() => {
+    let mounted = true;
+    if (recordId) {
+      setBrouillonId(null);
+      setDraftLoading(true);
+      return () => { mounted = false; };
+    }
+
     const isLeadOrProspectConversion = Boolean(searchParams.get("lead_id") || searchParams.get("prospect_id"));
+    setFormData({});
+    setBrouillonId(null);
+    setCurrent(0);
+    setSyncState("draft");
+
     if (isLeadOrProspectConversion) {
-      // A conversion always starts at the first official step. Never restore an unrelated
-      // draft's step index into a lead/prospect conversion.
-      setBrouillonId(null);
-      setCurrent(0);
       setDraftLoading(false);
       return () => { mounted = false; };
     }
-    // The explicit "Nouveau client" action must start from a clean form.
-    // Keep the saved draft untouched until the user starts entering the new record,
-    // but never preload it into a newly requested client form.
-    if (searchParams.get("nouveau") === "1" && !(user?.id && window.localStorage.getItem(`agricapital:client-draft:${user.id}`))) {
-      setFormData({});
-      setBrouillonId(null);
-      setCurrent(0);
-      setSyncState("draft");
-      setDraftLoading(false);
-      return () => { mounted = false; };
-    }
+
     setDraftLoading(true);
-    (async()=>{
+    (async () => {
+      let key = "";
       try {
         const currentUser = user;
-        if(!currentUser) return;
-        const key = `agricapital:client-draft:${currentUser.id}`;
+        if (!currentUser) return;
+        key = `agricapital:client-draft:${currentUser.id}`;
         const raw = window.localStorage.getItem(key);
-        if(!raw || !mounted) return;
+        if (!raw || !mounted) return;
+
         const draft = JSON.parse(raw);
+        if (!isRestorableNewClientDraft(draft, currentUser.id)) {
+          window.localStorage.removeItem(key);
+          return;
+        }
+
         setBrouillonId(key);
         const restoredDraft = restoreDraftFiles(draft.donnees || {});
-        setFormData((current:any)=>({...restoredDraft,...current}));
-        setCurrent((current:number)=>current===0?Math.max(0,Number(draft.etape_actuelle||0)):current);
+        setFormData(restoredDraft);
+        setCurrent(Math.max(0, Number(draft.etape_actuelle || 0)));
       } catch (error) {
-        console.warn("[Client] Brouillon local illisible; aucun brouillon serveur n'est créé.",error);
+        if (key) window.localStorage.removeItem(key);
+        setFormData({});
+        setBrouillonId(null);
+        setCurrent(0);
+        console.warn("[Client] Brouillon local invalide; le formulaire démarre vierge.", error);
       } finally {
-        if(mounted) setDraftLoading(false);
+        if (mounted) setDraftLoading(false);
       }
     })();
-    return()=>{mounted=false;};
-  },[user, searchParams, recordId]);
+
+    return () => { mounted = false; };
+  }, [user?.id, searchParams, recordId]);
 
   useEffect(()=>{
     if(recordId){
@@ -554,7 +563,7 @@ const NouvelleAcquisition = () => {
       const commonMissing=["telephone","domicile"].filter(f=>!formData[f]);
       const physicalMissing=typePersonne==="personne_physique" ? ["civilite","nom","prenoms","date_naissance","lieu_naissance","nationalite","statut_marital","type_piece","numero_piece"].filter(f=>!formData[f]) : [];
       const organisationMissing=typePersonne==="personne_morale" ? ["denomination_sociale","nature_organisation_code","responsable_legal_nom","responsable_legal_prenoms"].filter(f=>!formData[f]) : [];
-      const familyMissing=typePersonne==="famille_informelle" ? ["denomination_sociale","responsable_legal_nom","responsable_legal_prenoms"].filter(f=>!formData[f]) : [];
+      const familyMissing=typePersonne==="famille_informelle" ? ["denomination_sociale","nature_organisation_code","responsable_legal_nom","responsable_legal_prenoms"].filter(f=>!formData[f]) : [];
       const identityMissing=typePersonne==="personne_physique" && ((!formData.photo_piece_recto_file&&!formData.photo_piece_recto_preview)||(!formData.photo_piece_verso_file&&!formData.photo_piece_verso_preview)||(!formData.photo_profil_file&&!formData.photo_profil_preview));
 
       if(commonMissing.length||physicalMissing.length||organisationMissing.length||familyMissing.length||identityMissing||(typePersonne==="famille_informelle"&&Number(formData.nombre_membres||0)<2)){
@@ -624,7 +633,7 @@ const NouvelleAcquisition = () => {
       if (!payload[field + "_preview"] && formData["doc_" + code + "_preview"]) payload[field + "_preview"] = formData["doc_" + code + "_preview"];
     }
     const key = `agricapital:client-draft:${currentUser.id}`;
-    window.localStorage.setItem(key, JSON.stringify({id:key,created_by:currentUser.id,etape_actuelle:index,donnees:payload,updated_at:new Date().toISOString()}));
+    window.localStorage.setItem(key, JSON.stringify({id:key,created_by:currentUser.id,draft_type:"new_acquisition",etape_actuelle:index,donnees:payload,updated_at:new Date().toISOString()}));
     setBrouillonId(key);
     setSyncState("draft");
     return key;

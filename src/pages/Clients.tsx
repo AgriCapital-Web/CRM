@@ -75,6 +75,7 @@ const Clients = () => {
   const [selectedClient, setSelectedClient] = useState<any>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<"view" | "edit" | "new">("new");
+  const [clientFormInstance, setClientFormInstance] = useState(0);
   const [teamPerformance,setTeamPerformance]=useState<any[]>([]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [clientToDelete, setClientToDelete] = useState<any>(null);
@@ -430,7 +431,7 @@ const Clients = () => {
               )}
               {can("clients.create") && (
                 <div className="min-w-0">
-                  <Button onClick={() => { setSelectedClient(null); setFormMode("new"); setIsFormOpen(true); }} className="h-10 min-h-10 w-full min-w-0 whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm bg-primary hover:bg-primary-hover">
+                  <Button onClick={() => { setSelectedClient(null); setFormMode("new"); setClientFormInstance(value => value + 1); setIsFormOpen(true); }} className="h-10 min-h-10 w-full min-w-0 whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm bg-primary hover:bg-primary-hover">
                     <UsersRound className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
                     <span className="sm:hidden">Client</span><span className="hidden sm:inline">Nouveau client</span>
                   </Button>
@@ -685,6 +686,7 @@ const Clients = () => {
               </DialogTitle>
             </DialogHeader>
             <ClientForm
+              key={clientFormInstance}
               createMode={formMode === "new"}
               client={selectedClient}
               readOnly={formMode === "view"}

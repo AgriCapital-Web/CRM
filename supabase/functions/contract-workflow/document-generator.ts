@@ -139,7 +139,44 @@ export async function createContractDocumentPdf(templateBytes: Uint8Array, detai
   const village = first(client.village_nom, parcel.village, client.localite, parcel.nom);
   const parcelCode = first(parcel.id_unique, parcel.code_parc, acquisition.parcelle_id, client.parcelle_id);
   const management = first(acquisition.gestion_type, client.gestion_type, formulaConfig.gestion_type, formula.gestion_type);
-  const isPalmTerroir = String(offerCode || offerName || details.contractType).toLowerCase().includes("terroir");
+  const isPalmTerroir = details.contractType === "palm_terroir" || String(offerCode || offerName).toLowerCase().includes("terroir");
+  const isAcquisition = details.contractType === "palm_invest" || details.contractType === "terra_palm";
+
+  if (isAcquisition) {
+    // Official acquisition templates use distinct page-2 coordinates for
+    // physical and legal-person/groupement versions. The annex below also
+    // states that this approved replacement prevails over the source wording.
+    const acquisitionPage = pdf.getPages()[1];
+    if (acquisitionPage) {
+      const isOrganizationModel = personType === "personne_morale" || personType === "famille_informelle";
+      const pageSize = acquisitionPage.getSize();
+      const scaleX = pageSize.width / 595.28;
+      const scaleY = pageSize.height / 841.89;
+      const baselineY = (isOrganizationModel ? 238.64 : 261.54) * scaleY;
+      const rectangleY = (isOrganizationModel ? 236.4 : 258.7) * scaleY;
+      const replacementText = safeText("8.1 La propriété de la plantation est acquise à l’Acquéreur à l’issue des quarante-deux (42) mois de création, sous réserve du règlement intégral du prix.");
+      const maxWidth = 520 * scaleX;
+      let fontSize = 7.3 * scaleY;
+      while (regular.widthOfTextAtSize(replacementText, fontSize) > maxWidth && fontSize > 5.8 * scaleY) {
+        fontSize -= 0.1 * scaleY;
+      }
+      acquisitionPage.drawRectangle({
+        x: 35 * scaleX,
+        y: rectangleY,
+        width: 525 * scaleX,
+        height: 11.4 * scaleY,
+        color: rgb(1, 1, 1),
+        borderColor: rgb(1, 1, 1),
+      });
+      acquisitionPage.drawText(replacementText, {
+        x: 37.55 * scaleX,
+        y: baselineY,
+        size: fontSize,
+        font: regular,
+        color: INK,
+      });
+    }
+  }
 
   let currentPage: any = null;
   let y = PAGE.top;
@@ -358,11 +395,18 @@ export async function createContractDocumentPdf(templateBytes: Uint8Array, detai
       ["Servitudes et restrictions", foncier.servitudes],
     ]);
   }
+  if (isAcquisition) {
+    section("7. Clause de propriété applicable");
+    paragraph("Pour les offres PalmInvest et TerraPalm, la disposition ci-dessous remplace l’article 8.1 du modèle source et prévaut sur toute rédaction contraire de cet article :", { size: 8.5 });
+    paragraph("La propriété de la plantation est acquise à l’Acquéreur à l’issue des quarante-deux (42) mois de création, sous réserve du règlement intégral du prix.", { font: bold, size: 9 });
+  }
   if (isPalmTerroir) {
     section("7. Modalités particulières PalmTerroir");
-    paragraph("AgriCapital intervient en qualité de promoteur de l’offre PalmTerroir. Les intrants nécessaires à la plantation sont définis selon les besoins agronomiques constatés et font l’objet d’une facturation distincte, avec paiement progressif selon les besoins et les modalités de règlement arrêtées au moment de chaque besoin.", { size: 8.5 });
+    paragraph("AgriCapital intervient en qualité de promoteur de l’offre PalmTerroir. La seule formule applicable au présent dossier est « " + safeText(formulaName || formulaCode || "formule sélectionnée") + " ». Les autres formules et montants indicatifs figurant dans le modèle ne s’appliquent pas au présent dossier ; les montants et échéances opposables sont ceux du tableau et de l’échéancier de la présente annexe.", { size: 8.5 });
+    paragraph("La période initiale de mise en place et d’encadrement payant est de trente-six (36) mois. La phase productive de vingt-cinq (25) ans débute à l’achèvement de cette période initiale ; le suivi technique se poursuit sans frais supplémentaires pendant cette phase, tandis que l’entretien courant et les opérations culturales restent à la charge du Client.", { size: 8.5 });
+    paragraph("Les intrants nécessaires à la plantation sont facturés séparément du prix de la formule et leur règlement peut être organisé progressivement selon les besoins agronomiques de la plantation et les modalités arrêtées au moment de chaque besoin.", { size: 8.5 });
   }
-  section(isPalmTerroir ? "8. Signatures des parties" : "7. Signatures des parties");
+  section(isPalmTerroir || isAcquisition ? "8. Signatures des parties" : "7. Signatures des parties");
   paragraph("Les signatures ci-dessous se rapportent au dossier contractuel référencé " + details.reference + ".", { size: 8 });
   ensure(125, "ANNEXE CONTRACTUELLE PERSONNALISÉE");
   const signatureTop = y;

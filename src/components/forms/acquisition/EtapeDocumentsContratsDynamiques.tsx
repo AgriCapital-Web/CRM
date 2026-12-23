@@ -25,7 +25,7 @@ const conditionActive = (doc: any, formData: any) => {
   const representativeActive = Boolean(formData.has_representant || ["personne_morale", "famille_informelle"].includes(formData.type_personne));
   if (condition.when === "representant_active" && !representativeActive) return false;
   if (condition.when === "organisation_active" && formData.type_personne !== "personne_morale") return false;
-  if (condition.when === "organisation_nature" && (formData.type_personne !== "personne_morale" || (condition.nature_organisation_code && condition.nature_organisation_code !== formData.nature_organisation_code))) return false;
+  if (condition.when === "organisation_nature" && (!["personne_morale", "famille_informelle"].includes(String(formData.type_personne || "")) || (condition.nature_organisation_code && condition.nature_organisation_code !== formData.nature_organisation_code))) return false;
   if (condition.relation === "mandataire" && formData.representant_type !== "mandataire") return false;
   if (condition.signature_mode && condition.signature_mode !== String(formData.contract_signature_mode || "online")) return false;
   if (condition.when === "offre_plus" && !/PLUS|DELEGUE|\+/i.test(String(formData.formule_code || "") + " " + String(formData.formule_nom || ""))) return false;

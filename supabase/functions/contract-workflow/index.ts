@@ -28,6 +28,11 @@ const TEMPLATE_KEYS: Record<string, string[]> = {
 };
 const isObject = (v: unknown): v is Record<string, unknown> =>
   Boolean(v && typeof v === "object" && !Array.isArray(v));
+const SUPPORTED_PERSON_TYPES = new Set(["personne_physique", "personne_morale", "famille_informelle"]);
+const isOrganizationPersonType = (value: string) => value === "personne_morale" || value === "famille_informelle";
+const acquisitionTemplateForPersonType = (value: string) =>
+  value === "personne_physique" ? "acquisition_personne_physique"
+    : isOrganizationPersonType(value) ? "acquisition_personne_morale" : "";
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -319,11 +324,21 @@ serve(async (req) => {
         return json({ error: "Aucun modèle contractuel officiel n'est configuré pour cette offre." }, 400);
       }
       if (!TEMPLATE_KEYS[contractType]?.includes(templateKey)) return json({ error: "Le modèle ne correspond pas à l'offre sélectionnée." }, 400);
-      if ((contractType === "palm_invest" || contractType === "terra_palm")) {
-        const expectedKey = personType === "personne_morale" ? "acquisition_personne_morale"
-          : personType === "personne_physique" ? "acquisition_personne_physique" : "";
-        if (!expectedKey || templateKey !== expectedKey) {
-          return json({ error: "La qualité juridique du client doit correspondre au modèle personne physique ou personne morale." }, 400);
+      if (["palm_invest", "terra_palm", "palm_terroir"].includes(contractType)) {
+        if (!SUPPORTED_PERSON_TYPES.has(personType)) {
+          return json({ error: "Le type de client doit être personne physique, personne morale ou famille/groupement informel." }, 400);
+        }
+        if (isOrganizationPersonType(personType)) {
+          const clientSnapshot = isObject(contractData.client_snapshot) ? contractData.client_snapshot : {};
+          if (!String(clientSnapshot.nature_organisation_code || "").trim()) {
+            return json({ error: "La nature de l'organisation ou du groupement doit être renseignée avant la génération du contrat." }, 400);
+          }
+        }
+        if (contractType !== "palm_terroir") {
+          const expectedKey = acquisitionTemplateForPersonType(personType);
+          if (!expectedKey || templateKey !== expectedKey) {
+            return json({ error: "Le modèle d'acquisition doit correspondre au type de client : personne physique ou personne morale/groupement." }, 400);
+          }
         }
       }
       if (!subjectName) return json({ error: "Le nom du signataire est obligatoire." }, 400);
@@ -497,16 +512,17 @@ serve(async (req) => {
           if (!["palm_invest", "terra_palm", "palm_terroir"].includes(contractType)) {
             return json({ error: "L’offre enregistrée ne correspond à aucun modèle contractuel officiel actif. Aucun modèle de substitution ne sera utilisé." }, 400);
           }
-          if (contractType === "palm_invest" || contractType === "terra_palm") {
-            const legalType = String(client.type_personne || "");
-            if (!["personne_physique", "personne_morale"].includes(legalType)) {
-              return json({ error: "La qualité juridique du client doit être renseignée dans sa fiche avant de choisir le modèle d’acquisition." }, 400);
-            }
-            contractData = { ...contractData, personne_type: legalType };
-            templateKey = legalType === "personne_morale" ? "acquisition_personne_morale" : "acquisition_personne_physique";
-          } else {
-            templateKey = "palmterroir";
+          const legalType = String(client.type_personne || "");
+          if (!SUPPORTED_PERSON_TYPES.has(legalType)) {
+            return json({ error: "Le type de client doit être renseigné dans sa fiche avant de générer le contrat." }, 400);
           }
+          if (isOrganizationPersonType(legalType) && !String(client.nature_organisation_code || "").trim()) {
+            return json({ error: "La nature de l'organisation ou du groupement doit être renseignée dans la fiche client." }, 400);
+          }
+          contractData = { ...contractData, personne_type: legalType };
+          templateKey = contractType === "palm_terroir"
+            ? "palmterroir"
+            : acquisitionTemplateForPersonType(legalType);
           const { data: routedTemplate, error: routedTemplateError } = await admin.from("contract_templates")
             .select("version").eq("template_key", templateKey).eq("is_active", true)
             .order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -519,16 +535,26 @@ serve(async (req) => {
           ? "Aucun modèle juridique officiel n'est enregistré pour ce type de prestation. Aucun contrat commercial ne sera substitué."
           : "Modèle incompatible avec le type de dossier." }, 400);
       }
-      if (contractType === "palm_invest" || contractType === "terra_palm") {
+      if (["palm_invest", "terra_palm", "palm_terroir"].includes(contractType)) {
         const actualLegalType = String(clientContext?.client.type_personne || "");
         const legalType = String(contractData.personne_type || actualLegalType || "");
         if (actualLegalType && legalType !== actualLegalType) {
-          return json({ error: "Le modèle personne physique/morale doit correspondre à la qualité juridique enregistrée dans la fiche client." }, 400);
+          return json({ error: "Le type de client du contrat doit correspondre à celui enregistré dans la fiche client." }, 400);
         }
-        const expectedKey = legalType === "personne_morale" ? "acquisition_personne_morale"
-          : legalType === "personne_physique" ? "acquisition_personne_physique" : "";
-        if (!expectedKey || templateKey !== expectedKey) {
-          return json({ error: "Le type de personne (physique ou morale) doit correspondre au modèle d'acquisition sélectionné." }, 400);
+        if (!SUPPORTED_PERSON_TYPES.has(legalType)) {
+          return json({ error: "Le type de client doit être personne physique, personne morale ou famille/groupement informel." }, 400);
+        }
+        if (isOrganizationPersonType(legalType)) {
+          const clientSnapshot = isObject(contractData.client_snapshot) ? contractData.client_snapshot : {};
+          const organizationNature = String(clientSnapshot.nature_organisation_code || clientContext?.client.nature_organisation_code || "").trim();
+          if (!organizationNature) return json({ error: "La nature de l'organisation ou du groupement doit être renseignée avant la génération." }, 400);
+        }
+        contractData = { ...contractData, personne_type: legalType };
+        if (contractType !== "palm_terroir") {
+          const expectedKey = acquisitionTemplateForPersonType(legalType);
+          if (!expectedKey || templateKey !== expectedKey) {
+            return json({ error: "Le modèle d'acquisition ne correspond pas au type de client sélectionné." }, 400);
+          }
         }
       }
       if (!templateVersion) return json({ error: "Version du modèle officiel requise." }, 400);

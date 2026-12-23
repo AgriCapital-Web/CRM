@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 23 décembre 2026 — version 3.2.0**  
+**Dernière mise à jour : 23 décembre 2026 — version 3.3.0**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -1194,3 +1194,25 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 
 ### Validation de livraison
 - La version 3.2.0 est la prochaine version mineure prévue après 3.1.9. La publication doit être confirmée par le déploiement Vercel READY et le contrôle de la version servie sur `app.agricapital.ci`.
+
+## Livraison 3.3.0 — routage contractuel et réinitialisation Nouveau client — 23 décembre 2026
+
+### Modèles et règles contractuelles
+- PalmInvest et TerraPalm : modèle personne physique pour une personne physique ; modèle personne morale / groupement pour une personne morale ou une famille / un groupement informel.
+- PalmTerroir : modèle officiel d'accompagnement agricole pour les personnes physiques, personnes morales et groupements ; l'annexe reprend l'identité, la nature de l'organisation, le représentant, la formule choisie, les montants et l'échéancier.
+- Pour une famille / un groupement informel, la nature (communauté ou autre organisation) est recueillie. Les justificatifs conditionnels correspondants sont contrôlés à partir des référentiels et règles documentaires déjà présents en base.
+- Le serveur vérifie la qualité juridique et le modèle choisi ; un modèle personne physique ne peut pas être utilisé pour une personne morale ou un groupement, et inversement.
+- Les PDF d'acquisition remplacent visuellement l'article 8.1 : propriété acquise à l'issue des 42 mois de création, sous réserve du règlement intégral du prix. La disposition est également reprise dans l'annexe personnalisée comme clause de remplacement.
+- Pour PalmTerroir, l'annexe précise que seule la formule sélectionnée s'applique, rappelle les 36 mois de mise en place et les 25 ans de phase productive, et confirme la facturation séparée et progressive des intrants.
+- Les modèles actifs restent ceux du stockage privé `contracts` ; aucune nouvelle table ni colonne n'est requise pour ce lot.
+
+### Formulaires Nouveau client
+- Le bouton Nouveau client du module Acquisition force une nouvelle instance du formulaire et vide aussi les états transitoires (téléphone commercial, trop-perçu, fichiers, aperçus et contrat).
+- Le bouton du Tableau de bord ouvre explicitement `/nouvelle-acquisition?nouveau=1`.
+- La restauration est limitée aux brouillons de nouvelle inscription appartenant à l'utilisateur courant. Les brouillons d'édition ou mal formés sont écartés ; un brouillon de création interrompue reste récupérable.
+
+### Migration, version et validation
+- Aucun changement de schéma SQL n'est nécessaire : les tables de modèles et les conditions documentaires existaient déjà. La fonction Edge `contract-workflow` doit être redéployée avec le nouveau contrôle serveur.
+- Version applicative : `3.3.0`, progression mineure depuis `3.2.0`. Cache Service Worker : `agricapital-crm-v85`.
+- Tests ajoutés pour le routage des modèles et les règles de restauration des brouillons.
+- La publication n'est considérée terminée qu'après le build complet, le déploiement Edge Function et le contrôle HTTP/version sur `app.agricapital.ci`.
