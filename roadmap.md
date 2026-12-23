@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 23 décembre 2026 — version 2.6.0**  
+**Dernière mise à jour : 23 décembre 2026 — version 3.2.0**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -1167,7 +1167,7 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Les données chiffrées n'ont pas été supprimées ni remplacées. Récupération requise : retrouver la clé interne utilisée lors de l'enregistrement des boîtes, puis migrer les trois valeurs vers la clé active. À défaut, seule une nouvelle saisie des mots de passe dans le formulaire sécurisé du CRM ou une réinitialisation TPeCloud peut rétablir les boîtes.
 
 
-## Livraison 2.6.0 — réinitialisation Mail, accès e-mail et prévisionnel mensuel — 23 décembre 2026
+## Livraison 3.2.0 — réinitialisation Mail, accès e-mail et prévisionnel mensuel — 23 décembre 2026
 
 ### Messagerie
 - Réinitialisation demandée par l'administrateur exécutée sur les trois connexions enregistrées dans `mailbox_connections`.
@@ -1187,10 +1187,10 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Tests unitaires ajoutés pour J+30, l'évolution du portefeuille, les tarifs distincts et les acquisitions annulées/contrats soldés.
 
 ### Version applicative
-- Version déclarée : `2.6.0` (progression mineure depuis `2.5.0`).
+- Version déclarée : `3.2.0` (progression mineure depuis `3.1.9`, avec report du segment de correction arrivé à 9).
 - Version centralisée dans `src/lib/appVersion.ts`, utilisée par le service worker, l'écran de connexion et la navigation principale.
-- `package.json`, `package-lock.json`, manifeste PWA et cache du Service Worker alignés sur `2.6.0`.
+- `package.json`, `package-lock.json`, manifeste PWA et cache du Service Worker alignés sur `3.2.0`.
 - La page Paramètres affiche désormais « Informations de l’App » et la version intégrée, sur mobile comme sur ordinateur.
 
 ### Validation de livraison
-- Vérifications de compilation, tests, CI et déploiement de production à confirmer après le dernier commit de cette livraison. Ne pas considérer la version 2.6.0 comme publiée tant que Vercel n'est pas READY et que `app.agricapital.ci` ne sert pas le build correspondant.
+- La version 3.2.0 est la prochaine version mineure prévue après 3.1.9. La publication doit être confirmée par le déploiement Vercel READY et le contrôle de la version servie sur `app.agricapital.ci`.
