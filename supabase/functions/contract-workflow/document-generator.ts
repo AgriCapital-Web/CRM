@@ -142,40 +142,103 @@ export async function createContractDocumentPdf(templateBytes: Uint8Array, detai
   const isPalmTerroir = details.contractType === "palm_terroir" || String(offerCode || offerName).toLowerCase().includes("terroir");
   const isAcquisition = details.contractType === "palm_invest" || details.contractType === "terra_palm";
 
-  if (isAcquisition) {
-    // Official acquisition templates use distinct page-2 coordinates for
-    // physical and legal-person/groupement versions. The annex below also
-    // states that this approved replacement prevails over the source wording.
-    const acquisitionPage = pdf.getPages()[1];
-    if (acquisitionPage) {
-      const isOrganizationModel = personType === "personne_morale" || personType === "famille_informelle";
-      const pageSize = acquisitionPage.getSize();
-      const scaleX = pageSize.width / 595.28;
-      const scaleY = pageSize.height / 841.89;
-      const baselineY = (isOrganizationModel ? 238.64 : 261.54) * scaleY;
-      const rectangleY = (isOrganizationModel ? 236.4 : 258.7) * scaleY;
-      const replacementText = safeText("8.1 La propriété de la plantation est acquise à l’Acquéreur à l’issue des quarante-deux (42) mois de création, sous réserve du règlement intégral du prix.");
-      const maxWidth = 520 * scaleX;
-      let fontSize = 7.3 * scaleY;
-      while (regular.widthOfTextAtSize(replacementText, fontSize) > maxWidth && fontSize > 5.8 * scaleY) {
-        fontSize -= 0.1 * scaleY;
+  const replaceTemplateRegion = (
+    pageIndex: number,
+    top: number,
+    bottom: number,
+    entries: Array<{ text: string; baselines: number[]; size: number; font?: any; color?: any; center?: boolean }>,
+  ) => {
+    const page = pdf.getPages()[pageIndex];
+    if (!page) return;
+    const pageSize = page.getSize();
+    const scaleX = pageSize.width / 595.28;
+    const scaleY = pageSize.height / 841.89;
+    const maxWidth = 535 * scaleX;
+    page.drawRectangle({
+      x: 32 * scaleX,
+      y: pageSize.height - bottom * scaleY,
+      width: 550 * scaleX,
+      height: (bottom - top) * scaleY,
+      color: rgb(1, 1, 1),
+      borderColor: rgb(1, 1, 1),
+    });
+    const wrap = (value: string, font: any, size: number) => {
+      const words = safeText(value).split(/\s+/).filter(Boolean);
+      const lines: string[] = [];
+      let line = "";
+      for (const word of words) {
+        const candidate = line ? line + " " + word : word;
+        if (font.widthOfTextAtSize(candidate, size) <= maxWidth || !line) line = candidate;
+        else { lines.push(line); line = word; }
       }
-      acquisitionPage.drawRectangle({
-        x: 35 * scaleX,
-        y: rectangleY,
-        width: 525 * scaleX,
-        height: 11.4 * scaleY,
-        color: rgb(1, 1, 1),
-        borderColor: rgb(1, 1, 1),
-      });
-      acquisitionPage.drawText(replacementText, {
-        x: 37.55 * scaleX,
-        y: baselineY,
-        size: fontSize,
-        font: regular,
-        color: INK,
+      if (line) lines.push(line);
+      return lines;
+    };
+    for (const entry of entries) {
+      const font = entry.font || regular;
+      let size = entry.size * scaleY;
+      let lines = wrap(entry.text, font, size);
+      while (lines.length > entry.baselines.length && size > 5.6 * scaleY) {
+        size -= 0.1 * scaleY;
+        lines = wrap(entry.text, font, size);
+      }
+      if (lines.length > entry.baselines.length) throw new Error("Impossible de faire tenir le texte corrigé dans la zone du modèle contractuel.");
+      lines.forEach((line, index) => {
+        const lineWidth = font.widthOfTextAtSize(line, size);
+        const x = entry.center ? (pageSize.width - lineWidth) / 2 : 37.5 * scaleX;
+        page.drawText(line, { x, y: pageSize.height - entry.baselines[index] * scaleY, size, font, color: entry.color || INK });
       });
     }
+  };
+
+  if (isAcquisition) {
+    // Remove ambiguous handover wording from both official acquisition models.
+    // Early payment never shortens the 42-month creation phase.
+    const isOrganizationModel = personType === "personne_morale" || personType === "famille_informelle";
+    const offset = isOrganizationModel ? 22.9 : 0;
+    const articleOneOffset = isOrganizationModel ? 33.5 : 0;
+
+    replaceTemplateRegion(0, 127.5, 136.4, [{
+      text: "Création : 42 mois | Production : 25 ans à compter de la fin de la création et du règlement intégral du prix.",
+      baselines: [134.8], size: 7.6, center: true,
+    }]);
+    replaceTemplateRegion(1, 121.3 + articleOneOffset, 140.8 + articleOneOffset, [{
+      text: "Le présent contrat a pour objet l’acquisition, par l’Acquéreur, d’une plantation de palmier à huile, créée et mise en place par AgriCapital. Il est complété par les annexes énumérées en fin de document.",
+      baselines: [128.5 + articleOneOffset, 139.1 + articleOneOffset], size: 7.4,
+    }]);
+    replaceTemplateRegion(1, 188.0 + offset, 196.9 + offset, [{
+      text: "2.1 Formule libre : à compter de la fin de la phase de création de quarante-deux (42) mois et du règlement intégral du prix, l’Acquéreur gère lui-même sa plantation.",
+      baselines: [195.2 + offset], size: 7.2,
+    }]);
+    replaceTemplateRegion(1, 200.6 + offset, 220.0 + offset, [{
+      text: "2.2 Formule sous gestion : à compter de la fin de la phase de création de quarante-deux (42) mois et du règlement intégral du prix, AgriCapital assure la gestion de la plantation dans le cadre d’une convention de gestion distincte, conclue à cette échéance et jointe en Annexe " + (isOrganizationModel ? "3" : "2") + ".",
+      baselines: [207.8 + offset, 218.3 + offset], size: 7.2,
+    }]);
+    replaceTemplateRegion(1, 244.2 + offset, 263.6 + offset, [{
+      text: "3.1 Le contrat comporte deux phases : la création de la plantation, d’une durée de quarante-deux (42) mois à compter de la signature ; puis la production, d’une durée de vingt-cinq (25) ans, à compter de l’achèvement de la création et du règlement intégral du prix.",
+      baselines: [251.4 + offset, 262.0 + offset], size: 7.2,
+    }]);
+    replaceTemplateRegion(1, 312.9 + offset, 332.3 + offset, [{
+      text: "4.2 Les mensualités sont réglées exclusivement par les canaux officiels d’AgriCapital. Toute mensualité versée à un commercial ou à un tiers est inopposable à AgriCapital.",
+      baselines: [320.1 + offset, 330.6 + offset], size: 7.2,
+    }]);
+    replaceTemplateRegion(1, 369.0 + offset, 388.5 + offset, [{
+      text: "5.1 AgriCapital assure, pendant les quarante-deux (42) mois de création, la mise en place complète de la plantation, incluant la fourniture des plants et intrants, l’entretien ainsi que le suivi technique, conformément aux normes agronomiques en vigueur.",
+      baselines: [376.2 + offset, 386.8 + offset], size: 7.2,
+    }]);
+    replaceTemplateRegion(1, 415.2 + offset, 424.1 + offset, [{
+      text: "5.3 AgriCapital accompagne l’écoulement de la production et assure, à titre gratuit, le suivi technique de la plantation à compter du début de la phase productive.",
+      baselines: [422.5 + offset], size: 7.2,
+    }]);
+    replaceTemplateRegion(1, 560.7 + offset, 605.0 + offset, [
+      { text: "Article 8 — Achèvement de la phase de création", baselines: [569.2 + offset], size: 8.5, font: bold, color: GREEN },
+      { text: "8.1 La propriété de la plantation est acquise à l’Acquéreur à l’issue des quarante-deux (42) mois de création, sous réserve du règlement intégral du prix.", baselines: [580.3 + offset], size: 7.2 },
+      { text: "8.2 La phase de production de vingt-cinq (25) ans débute automatiquement à l’issue de ces quarante-deux (42) mois et après le règlement intégral du prix. Aucun acte ou procès-verbal distinct n’est requis.", baselines: [592.9 + offset, 603.4 + offset], size: 7.2 },
+    ]);
+    replaceTemplateRegion(1, 668.9 + offset, 689.0 + offset, [{
+      text: "9.4 À compter du début de la phase productive, informer AgriCapital, dans un délai de soixante-douze (72) heures, de tout événement affectant la plantation ou ses droits.",
+      baselines: [676.2 + offset, 686.8 + offset], size: 7.2,
+    }]);
   }
 
   let currentPage: any = null;
@@ -396,9 +459,9 @@ export async function createContractDocumentPdf(templateBytes: Uint8Array, detai
     ]);
   }
   if (isAcquisition) {
-    section("7. Clause de propriété applicable");
-    paragraph("Pour les offres PalmInvest et TerraPalm, la disposition ci-dessous remplace l’article 8.1 du modèle source et prévaut sur toute rédaction contraire de cet article :", { size: 8.5 });
-    paragraph("La propriété de la plantation est acquise à l’Acquéreur à l’issue des quarante-deux (42) mois de création, sous réserve du règlement intégral du prix.", { font: bold, size: 9 });
+    section("7. Calendrier contractuel et propriété");
+    paragraph("La phase de création dure quarante-deux (42) mois à compter de la signature. Un paiement intégral anticipé ne réduit pas cette durée.", { size: 8.5 });
+    paragraph("Le solde éventuel du prix est exigible à l’issue de la phase de création. La propriété de la plantation est acquise à l’Acquéreur à l’issue des quarante-deux (42) mois, sous réserve du règlement intégral du prix. La phase de production de vingt-cinq (25) ans débute à cette même échéance, sous réserve du règlement intégral du prix. Aucun acte ou procès-verbal distinct n’est requis.", { size: 8.5 });
   }
   if (isPalmTerroir) {
     section("7. Modalités particulières PalmTerroir");

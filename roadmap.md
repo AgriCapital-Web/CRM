@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 23 décembre 2026 — version 3.3.0**  
+**Dernière mise à jour : 23 décembre 2026 — version 3.3.1**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -1216,3 +1216,12 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Version applicative : `3.3.0`, progression mineure depuis `3.2.0`. Cache Service Worker : `agricapital-crm-v85`.
 - Tests ajoutés pour le routage des modèles et les règles de restauration des brouillons.
 - La publication n'est considérée terminée qu'après le build complet, le déploiement Edge Function et le contrôle HTTP/version sur `app.agricapital.ci`.
+
+## Correctif 3.3.1 — calendrier d'acquisition sans acte de remise — 23 décembre 2026
+
+- Les modèles PalmInvest et TerraPalm, personne physique et personne morale/groupement, sont harmonisés sur le calendrier contractuel validé.
+- Toutes les occurrences visibles de « remise » relatives à la plantation sont remplacées dans les PDF générés par des repères explicites de fin de phase de création ou de début de phase productive. La mention de mensualité « remise » à un commercial est clarifiée en « versée ».
+- La création dure quarante-deux (42) mois à compter de la signature. Un paiement intégral anticipé ne réduit pas cette durée ; le solde éventuel est exigible à son terme.
+- La propriété est acquise à l'issue des 42 mois, sous réserve du règlement intégral du prix. La phase productive de vingt-cinq (25) ans débute à cette échéance sous la même réserve. Aucun acte ni procès-verbal distinct n'est requis.
+- La règle est reprise dans l'annexe personnalisée pour prévaloir sur toute rédaction source contraire. Les modèles physiques et personnes morales ont été contrôlés visuellement sur leurs fichiers de référence.
+- Version corrective : `3.3.1` (patch depuis `3.3.0`). Cache Service Worker : `agricapital-crm-v86`.
