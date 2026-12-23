@@ -218,7 +218,8 @@ const NouvelleAcquisition = () => {
   const { user } = useAuth();
   const { can } = usePermissions();
   const canEditExisting = Boolean(existingRecord?.client) && can("clients.update");
-  const [searchParams]=useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const skipNextDraftRestoreRef = useRef(false);
   const {data:promotionActive}=usePromotionActive(formData.offre_id, formData.formule_code, !recordId, Number(formData.superficie_prevue || 0));
 
   const updateFormData = useCallback((data: any) => setFormData((prev: any) => ({ ...prev, ...data })), []);
