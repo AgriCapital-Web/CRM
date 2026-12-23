@@ -11,7 +11,7 @@ describe("versionnement AgriCapital 360", () => {
     expect(nextAgriCapitalVersion("3.2.1", "patch")).toBe("3.2.2");
     expect(nextAgriCapitalVersion("3.2.2", "patch")).toBe("3.2.3");
     expect(nextAgriCapitalVersion("3.2.6", "patch")).toBe("3.2.7");
-    expect(APP_BUILD_VERSION).toMatch(/^\\d\\.\\d\\.\\d$/);
+    expect(APP_BUILD_VERSION).toMatch(/^\d\.\d\.\d$/);
   });
 });
 
