@@ -7,6 +7,7 @@ import { PlantationsMap } from "@/components/dashboard/PlantationsMap";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useAuth } from "@/hooks/useAuth";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
+import { calculateMonthlyInstallmentForecast } from "@/lib/monthlyInstallmentForecast";
 import { PERMISSIONS, ROLE_SHORT_LABELS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatStructuredPersonName, formatStructuredTablePersonName, formatTablePersonName, matchesAccentInsensitive } from "@/lib/utils";
@@ -453,43 +454,14 @@ const Dashboard = () => {
           p.est_paiement_initial !== true
         )
         .reduce((sum: number, p: any) => sum + Number(p.montant_paye ?? p.montant ?? 0), 0);
-      // Première mensualité à J+30, puis échéances mensuelles au même jour
-      // (ramené au dernier jour du mois lorsque celui-ci est plus court).
-      const addCalendarMonths = (date: Date, months: number) => {
-        const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
-        const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
-        target.setDate(Math.min(date.getDate(), lastDay));
-        return target;
-      };
+      // Chaque acquisition ouvre son propre cycle : J+30 pour la première
+      // échéance, puis une échéance par mois, au tarif contractuel de cette acquisition.
       const monthStart = new Date(nowForFinance.getFullYear(), nowForFinance.getMonth(), 1);
-      const monthEnd = new Date(nowForFinance.getFullYear(), nowForFinance.getMonth() + 1, 1);
-      const monthlyForecast = commercialClients
-        .filter((client: any) =>
-          client.validation_statut === "valide" &&
-          ["actif", "active"].includes(String(client.statut || client.statut_global || "").toLowerCase()) &&
-          !client.contrat_solde_at &&
-          Number(client.montant_total_contrat || 0) > 0
-        )
-        .reduce((sum: number, client: any) => {
-          const clientAcquisitions = acquisitions
-            .filter((item: any) => item.client_id === client.id && !["annule", "annulee", "refuse", "supprime"].includes(String(item.statut || "").toLowerCase()))
-            .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
-          const latestAcquisition = clientAcquisitions[0];
-          const monthlyAmount = Number(client.mensualite_montant || latestAcquisition?.mensualite_montant || 0);
-          const startValue = client.paiement_initial_paye_at || client.pi_paye_at || client.contrat_debut_at || latestAcquisition?.created_at || client.created_at;
-          if (!startValue || monthlyAmount <= 0) return sum;
-          const startDate = new Date(startValue);
-          if (!Number.isFinite(startDate.getTime())) return sum;
-          const firstDue = new Date(startDate);
-          firstDue.setDate(firstDue.getDate() + 30);
-          firstDue.setHours(0, 0, 0, 0);
-          const duration = Math.max(0, Number(client.duree_paiement_mois || latestAcquisition?.duree_paiement_mois || 0));
-          for (let cycleIndex = 0; cycleIndex < duration; cycleIndex += 1) {
-            const dueDate = addCalendarMonths(firstDue, cycleIndex);
-            if (dueDate >= monthStart && dueDate < monthEnd) return sum + monthlyAmount;
-          }
-          return sum;
-        }, 0);
+      const monthlyForecast = calculateMonthlyInstallmentForecast({
+        clients: commercialClients,
+        acquisitions,
+        month: monthStart,
+      });
       const overdue = payments.filter((p: any) => {
         if (!commercialClients.some((client: any) => client.id === p.client_id)) return false;
         if (p.statut === "valide" || p.statut === "annule" || p.statut === "planifie") return false;
@@ -1103,7 +1075,11 @@ const Dashboard = () => {
           .filter((p: any) => String(p.date_paiement || p.created_at || "").slice(0, 7) === monthKey &&
             String(p.type_paiement || "").toUpperCase() === "MENSUALITE" && p.est_paiement_initial !== true)
           .reduce((sum: number, p: any) => sum + Number(p.montant_paye ?? p.montant ?? 0), 0);
-        const monthForecast = monthlyForecast;
+        const monthForecast = calculateMonthlyInstallmentForecast({
+          clients: commercialClients,
+          acquisitions,
+          month: monthDate,
+        });
         const monthGap = Math.max(0, monthForecast - monthCollected);
         quarterMonths.push({
           mois: monthDate.toLocaleDateString("fr-FR", { month: "long" }),
