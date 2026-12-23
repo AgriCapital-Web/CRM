@@ -30,7 +30,7 @@ const RouteModulePreloader = () => {
       // Précharge les écrans du CRM après l'arrivée au tableau de bord.
       // Les changements de page suivants affichent immédiatement leur interface,
       // puis leurs données se mettent à jour sans écran de chargement global.
-      for ( (let index = 0; index < routeModuleLoaders.length; index += 4) {
+      for (let index = 0; index < routeModuleLoaders.length; index += 4) {
         if (cancelled) return;
         await Promise.all(routeModuleLoaders.slice(index, index + 4).map(loader => loader().catch(() => null)));
       }
