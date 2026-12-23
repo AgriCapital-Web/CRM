@@ -8,7 +8,7 @@ export function rowsToParams(rows:RegleRow[]):RemunerationParams{
  amount("COMMERCIAL_ACQUISITION_FLEXIBLE",v=>p.commissionHaTerroir=v);amount("COMMERCIAL_ACQUISITION_ESSENTIEL",v=>p.commissionHaTerroirEssentielle=v);
  rate("COMMERCIAL_REC_PARTENAIRE_AN1",v=>p.tauxRecouvrement=v);rate("COMMERCIAL_REC_FLEXIBLE",v=>p.tauxRecouvrementTerroir=v);
  rate("PARAM_COMMERCIAL_COMPTANT_TAUX",v=>p.tauxComptant=v);rate("PARAM_SEUIL_IMPAYES_BONUS",v=>p.seuilImpayesBonus=v);
- amount("PARAM_MENSUALITE_PALMINVEST",v=>p.mensualite.palminvest=v);amount("PARAM_MENSUALITE_TERRAPALM",v=>p.mensualite.terrapalm=v);
+ amount("PARAM_COMMISSION_RECOUVREMENT_MENSUEL_PALMINVEST",v=>p.commissionRecouvrementMensuelleHa.palminvest=v);amount("PARAM_COMMISSION_RECOUVREMENT_MENSUEL_TERRAPALM",v=>p.commissionRecouvrementMensuelleHa.terrapalm=v);
  amount("PARAM_COMMISSION_COMPTANT_PALMINVEST",v=>p.commissionComptantHa.palminvest=v);amount("PARAM_COMMISSION_COMPTANT_TERRAPALM",v=>p.commissionComptantHa.terrapalm=v);
  amount("PARAM_DUREE_PALMINVEST",v=>p.dureeMois.palminvest=v);amount("PARAM_DUREE_TERRAPALM",v=>p.dureeMois.terrapalm=v);amount("PARAM_DUREE_PALMTERROIR",v=>p.dureeMois.palmterroir=v);
  amount("TECHNIQUE_MISE_EN_TERRE",v=>p.tarifIntervention=v);amount("PARAM_TECH_VISITE_AN1",v=>p.tarifVisiteHa.an1=v);amount("PARAM_TECH_VISITE_AN2",v=>p.tarifVisiteHa.an2=v);amount("PARAM_TECH_VISITE_AN3",v=>p.tarifVisiteHa.an3=v);amount("PARAM_TECH_TRANCHE_HA",v=>p.trancheHaBonus=v);

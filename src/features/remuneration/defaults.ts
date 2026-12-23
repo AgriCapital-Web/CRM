@@ -1,6 +1,6 @@
 import type { RemunerationParams } from "./types";
 export const DEFAULT_PARAMS:RemunerationParams={
- commissionComptantHa:{palminvest:74037,terrapalm:48657},mensualite:{palminvest:56600,terrapalm:36600},
+ commissionComptantHa:{palminvest:74037,terrapalm:48657},commissionRecouvrementMensuelleHa:{palminvest:1415,terrapalm:915},
  dureeMois:{palminvest:42,terrapalm:42,palmterroir:36},commissionHa:10000,commissionHaTerraPalm:10000,commissionHaTerroir:5000,commissionHaTerroirEssentielle:15000,
  tauxComptant:.03,tauxRecouvrement:.025,tauxRecouvrementTerroir:.025,
  paliersBonus:[{haParMois:10,bonus:15000},{haParMois:15,bonus:25000},{haParMois:20,bonus:35000},{haParMois:25,bonus:50000}],
