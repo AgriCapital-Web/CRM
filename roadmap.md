@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 19 décembre 2026 — version 2.3.9**  
+**Dernière mise à jour : 23 décembre 2026 — version 2.6.0**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -1165,3 +1165,32 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Si l'A record mail a été supprimé, le restaurer chez TPeCloud : hôte `mail`, type A, valeur `91.204.209.51`. Ne pas modifier le domaine racine ni inventer un MX ; conserver le MX existant s'il pointe déjà vers `mail.agricapital.ci`.
 - Trois boîtes restent en base avec leurs mots de passe chiffrés, version 0. La clé interne actuellement configurée dans Vercel ne déchiffre pas ces trois valeurs. Cette clé a été créée par ChatGPT le 21 décembre ; elle n'est pas un paramètre TPeCloud. La variable de compatibilité `MAIL_CREDENTIALS_ENCRYPTION_KEY_LEGACY` est une mécanique interne de code, jamais un paramètre fourni par l'utilisateur.
 - Les données chiffrées n'ont pas été supprimées ni remplacées. Récupération requise : retrouver la clé interne utilisée lors de l'enregistrement des boîtes, puis migrer les trois valeurs vers la clé active. À défaut, seule une nouvelle saisie des mots de passe dans le formulaire sécurisé du CRM ou une réinitialisation TPeCloud peut rétablir les boîtes.
+
+
+## Livraison 2.6.0 — réinitialisation Mail, accès e-mail et prévisionnel mensuel — 23 décembre 2026
+
+### Messagerie
+- Réinitialisation demandée par l'administrateur exécutée sur les trois connexions enregistrées dans `mailbox_connections`.
+- Les curseurs IMAP, brouillons CRM liés aux boîtes, messages programmés et journaux/états associés ont été supprimés par les dépendances SQL. Les messages hébergés dans les boîtes TPeCloud n'ont pas été supprimés.
+- Contrôle SQL après opération : zéro connexion, zéro curseur de synchronisation, zéro brouillon, zéro message programmé, zéro journal de réponse automatique, zéro partage de pièce jointe et zéro journal de transfert.
+- Les prochaines connexions seront chiffrées avec la clé serveur principale actuellement configurée. Chaque utilisateur devra reconnecter sa boîte dans le formulaire sécurisé.
+
+### Connexion
+- Le parcours de connexion tente maintenant la résolution serveur pour tout identifiant, y compris l'adresse e-mail principale et l'adresse secondaire, avant l'authentification cliente.
+- Si la résolution est temporairement indisponible, une adresse e-mail est tout de même essayée directement auprès de Supabase Auth ; les identifiants courts continuent d'exiger la résolution.
+- Migration Supabase `resolve_login_by_auth_email` appliquée : le RPC `resolve_login_email` reconnaît désormais également l'adresse canonique de `auth.users.email`, en plus du nom d'utilisateur, de `profiles.email` et de l'adresse secondaire. La limitation de tentatives est conservée.
+
+### Activité financière
+- Le prévisionnel est maintenant recalculé par mois à partir des acquisitions individuelles, du tarif mensuel enregistré sur chaque acquisition, de sa date de création (jour 1), de sa première échéance à J+30 et de sa durée.
+- Chaque mois du trimestre est calculé séparément ; le montant du mois courant n'est plus recopié sur les autres mois.
+- Les acquisitions annulées/refusées/supprimées et les contrats soldés sont exclus.
+- Tests unitaires ajoutés pour J+30, l'évolution du portefeuille, les tarifs distincts et les acquisitions annulées/contrats soldés.
+
+### Version applicative
+- Version déclarée : `2.6.0` (progression mineure depuis `2.5.0`).
+- Version centralisée dans `src/lib/appVersion.ts`, utilisée par le service worker, l'écran de connexion et la navigation principale.
+- `package.json`, `package-lock.json`, manifeste PWA et cache du Service Worker alignés sur `2.6.0`.
+- La page Paramètres affiche désormais « Informations de l’App » et la version intégrée, sur mobile comme sur ordinateur.
+
+### Validation de livraison
+- Vérifications de compilation, tests, CI et déploiement de production à confirmer après le dernier commit de cette livraison. Ne pas considérer la version 2.6.0 comme publiée tant que Vercel n'est pas READY et que `app.agricapital.ci` ne sert pas le build correspondant.
