@@ -1,4 +1,4 @@
-const CACHE_NAME = "agricapital-crm-v92";
+const CACHE_NAME = "agricapital-crm-v93";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
