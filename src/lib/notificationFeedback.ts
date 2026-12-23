@@ -137,3 +137,62 @@ export function stopIncomingCallAlert() {
     try { navigator.vibrate(0); } catch { /* Vibration is optional on this device. */ }
   }
 }
+
+
+let outgoingCallTimer: number | null = null;
+let outgoingCallActive = false;
+
+function playOutgoingRingbackBurst() {
+  const context = getAudioContext();
+  if (!context) return;
+  const play = () => {
+    if (!outgoingCallActive || context.state !== "running") return;
+    [440, 480].forEach((frequency) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.055, context.currentTime + 0.035);
+      gain.gain.setValueAtTime(0.055, context.currentTime + 1.65);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 1.8);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 1.85);
+    });
+  };
+  play();
+}
+
+export function startOutgoingCallAlert() {
+  stopOutgoingCallAlert();
+  outgoingCallActive = true;
+  const context = getAudioContext();
+  if (!context) return;
+  const start = () => {
+    if (!outgoingCallActive) return;
+    playOutgoingRingbackBurst();
+    outgoingCallTimer = window.setInterval(playOutgoingRingbackBurst, 4000);
+  };
+  if (context.state === "suspended") void context.resume().then(start).catch(() => undefined);
+  else start();
+}
+
+export function stopOutgoingCallAlert() {
+  outgoingCallActive = false;
+  if (outgoingCallTimer !== null) window.clearInterval(outgoingCallTimer);
+  outgoingCallTimer = null;
+}
+
+export function playCallUnavailableAlert() {
+  stopOutgoingCallAlert();
+  const context = getAudioContext();
+  if (!context) return;
+  const play = () => {
+    tone(620, 180, 0.16);
+    window.setTimeout(() => tone(480, 520, 0.16), 260);
+  };
+  if (context.state === "suspended") void context.resume().then(play).catch(() => undefined);
+  else play();
+}
