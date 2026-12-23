@@ -28,39 +28,6 @@ import ResponsiveTablePagination from "@/components/common/ResponsiveTablePagina
 type Offre = Tables<'offres'>;
 type Promotion = Tables<'promotions'>;
 
-const getIcone = (code: string) => {
-  switch (code) {
-    case 'palm-invest-plus':
-      return Crown;
-    case 'palm-invest':
-      return TrendingUp;
-    case 'terra-palm':
-      return Leaf;
-    default:
-      return Crown;
-  }
-};
-
-const getCouleur = (code: string, couleur?: string | null) => {
-  if (couleur) {
-    return {
-      text: `text-[${couleur}]`,
-      bg: `bg-[${couleur}]/10`,
-      border: `border-[${couleur}]/30`
-    };
-  }
-  switch (code) {
-    case 'palm-invest-plus':
-      return { text: 'text-amber-600', bg: 'bg-amber-500/10', border: 'border-amber-500/30' };
-    case 'palm-invest':
-      return { text: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/30' };
-    case 'terra-palm':
-      return { text: 'text-emerald-700', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30' };
-    default:
-      return { text: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/30' };
-  }
-};
-
 const Offres = () => {
   const { byCategory: refs } = useSystemReferences(["offre_tarification_mode"]);
   const { toast } = useToast();
@@ -76,7 +43,6 @@ const Offres = () => {
   const [isOffreDialogOpen, setIsOffreDialogOpen] = useState(false);
   const [isPromoDialogOpen, setIsPromoDialogOpen] = useState(false);
   const [editingPromo, setEditingPromo] = useState<Promotion | null>(null);
-  const [detailsFamily, setDetailsFamily] = useState<string | null>(null);
   const [tableSearch, setTableSearch] = useState("");
   const [tablePage, setTablePage] = useState(1);
   const pageSize = useResponsivePageSize();
@@ -129,15 +95,8 @@ const Offres = () => {
   // Update offre
   const updateOffreMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Offre> }) => {
-      const current = (offres || []).find((o: any) => o.id === id) as any;
-      const family = String(current?.famille_offre || "").toUpperCase();
-      const targets = ["PALMINVEST","TERRAPALM"].includes(family)
-        ? (offres || []).filter((o: any) => String(o.famille_offre || "").toUpperCase() === family)
-        : [current];
-      for (const target of targets) {
-        const { error } = await supabase.from('offres').update(updates).eq('id', target.id);
-        if (error) throw error;
-      }
+      const { error } = await supabase.from('offres').update(updates).eq('id', id);
+      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['offres'] });
@@ -151,41 +110,6 @@ const Offres = () => {
     onError: () => {
       toast({ variant: "destructive", title: "Erreur", description: "Impossible de mettre à jour l'offre." });
     }
-  });
-
-  // Toggle offre
-  const toggleOffreMutation = useMutation({
-    mutationFn: async ({ id, actif }: { id: string; actif: boolean }) => {
-      const { error } = await supabase
-        .from('offres')
-        .update({ actif })
-        .eq('id', id);
-      
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['offres'] });
-      queryClient.invalidateQueries({ queryKey: ['offres-actives'] });
-      queryClient.invalidateQueries({ queryKey: ['offres-prix-effectif'] });
-      queryClient.invalidateQueries({ queryKey: ['offres-acquisition'] });
-    }
-  });
-
-  const deleteOffreMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('offres').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast({ title: 'Offre supprimée' });
-      queryClient.invalidateQueries({ queryKey: ['offres'] });
-      queryClient.invalidateQueries({ queryKey: ['offres-actives'] });
-      queryClient.invalidateQueries({ queryKey: ['offres-prix-effectif'] });
-      queryClient.invalidateQueries({ queryKey: ['offres-acquisition'] });
-    },
-    onError: (err: any) => {
-      toast({ variant: 'destructive', title: 'Suppression impossible', description: err?.message });
-    },
   });
 
   // Save promotion
@@ -296,11 +220,12 @@ const Offres = () => {
         const duration = Math.max(1, Number(formula.duree_paiement_mois ?? (editOffre as any).duree_paiement_mois ?? 36) || 36);
         const tranches = buildFormulaTranches(duration, monthly);
         const total = pi + tranches.reduce((sum, tranche) => sum + tranche.total_periode_par_ha, 0);
+        const cash = Math.max(0, Number(formula.montant_cash_par_ha ?? total));
         return {
           ...formula,
           utilise_tarif_commun: false,
           montant_pi_par_ha: pi,
-          montant_cash_par_ha: total,
+          montant_cash_par_ha: cash,
           mensualite_par_ha: monthly,
           montant_total_par_ha: total,
           duree_paiement_mois: duration,
@@ -329,15 +254,15 @@ const Offres = () => {
     }
 
     const pi = Math.max(0, Number(editOffre.montant_pi_par_ha) || 0);
-    const monthly = Math.max(0, Number(getTranches(editOffre).slice(-1)[0]?.mensualite_par_ha) || 0);
+    const monthly = Math.max(0, Number(editOffre.mensualite_par_ha ?? getTranches(editOffre).slice(-1)[0]?.mensualite_par_ha) || 0);
     const duree = Math.max(1, Number(editOffre.duree_paiement_mois) || 42);
     const tranches = buildFormulaTranches(duree, monthly);
     const total = pi + monthly * duree;
-    const lastMonthly = monthly;
+    const cash = Math.max(0, Number(editOffre.montant_cash_par_ha) || 0);
     const formulas = (Array.isArray((editOffre as any).formules_configuration) ? (editOffre as any).formules_configuration : []).map((formula: any) => ({
       ...formula,
       montant_pi_par_ha: pi,
-      montant_cash_par_ha: total,
+      montant_cash_par_ha: cash,
       mensualite_par_ha: monthly,
       montant_total_par_ha: total,
       duree_paiement_mois: duree,
@@ -349,8 +274,8 @@ const Offres = () => {
         nom: editOffre.nom,
         description: editOffre.description,
         montant_pi_par_ha: pi,
-        montant_cash_par_ha: total,
-        mensualite_par_ha: lastMonthly,
+        montant_cash_par_ha: cash,
+        mensualite_par_ha: monthly,
         montant_total_par_ha: total,
         duree_paiement_mois: duree,
         tranches_paiement: tranches as any,
@@ -359,11 +284,6 @@ const Offres = () => {
         avantages: editOffre.avantages
       }
     });
-  };
-
-  const tranchesStartMonth = (index: number, tranches: any[]) => {
-    const previous = tranches.slice(0, index).reduce((sum, tranche) => sum + Number(tranche.mois || 0), 0);
-    return previous + 1;
   };
 
   const resetPromoForm = () => {
@@ -426,18 +346,6 @@ const Offres = () => {
       return;
     }
     savePromoMutation.mutate(promoFormData);
-  };
-
-  const parseAvantages = (avantages: any): string[] => {
-    if (Array.isArray(avantages)) return avantages;
-    if (typeof avantages === 'string') {
-      try {
-        return JSON.parse(avantages);
-      } catch {
-        return [avantages];
-      }
-    }
-    return [];
   };
 
   const calculateReducedAmount = (offreMontant: number, percentage: number, fixed = 0) => {
@@ -565,10 +473,10 @@ const Offres = () => {
                             <Badge variant={offer.actif ? "default" : "secondary"}>{offer.actif ? "Active" : "Inactive"}</Badge>
                           </div>
                           {family.key !== "PALMTERROIR" && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Prix total / ha</span><b className="text-sm tabular-nums">{formatMontant(total)} F CFA</b></div>
+                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Total à crédit / ha</span><b className="text-sm tabular-nums">{formatMontant(total)} F CFA</b></div>
                             <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Comptant / ha</span><b className="text-sm tabular-nums">{formatMontant(cash)} F CFA</b></div>
-                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Mensualités</span><b className="text-sm tabular-nums">{duration} mois</b></div>
-                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Prix / mensualité / ha</span><b className="text-sm tabular-nums">{formatMontant(monthly)} F CFA</b></div>
+                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Durée du paiement</span><b className="text-sm tabular-nums">{duration} mois</b></div>
+                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Mensualité / ha</span><b className="text-sm tabular-nums">{formatMontant(monthly)} F CFA</b></div>
                           </div>}
                           {family.key === "PALMTERROIR" && formulas.length > 0 && <div className="mt-3 grid gap-2 sm:grid-cols-2">
                             {formulas.map((formula: any) => {
@@ -610,82 +518,6 @@ const Offres = () => {
             })}
           </div>
 
-          <Dialog open={!!detailsFamily} onOpenChange={(open) => !open && setDetailsFamily(null)}>
-            <DialogContent className="max-h-[90vh] w-[calc(100vw-1rem)] max-w-3xl overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Détails et configuration de l'offre</DialogTitle>
-                
-              </DialogHeader>
-              {detailsFamily && (
-                <div className="space-y-3">
-                  {(offres || []).filter((o: any) => String(o.famille_offre || "").toUpperCase() === detailsFamily).map((offre: any) => {
-                    const pe = parOffre(offre.id);
-                    const tranches = pe?.tranches_effectives?.length ? pe.tranches_effectives : getTranches(offre);
-                    const totalParHa = Number((pe as any)?.montant_total_effectif ?? (pe as any)?.montant_total_base ?? offre.montant_total_par_ha ?? (
-                      Number((pe as any)?.pi_effectif ?? offre.montant_pi_par_ha ?? 0) +
-                      tranches.reduce((sum: number, tranche: any) => sum + Number(tranche.mensualite_par_ha_effective ?? tranche.mensualite_par_ha ?? 0) * Number(tranche.mois ?? Math.max(0, Number(tranche.mois_fin ?? 0) - Number(tranche.mois_debut ?? 1) + 1)), 0)
-                    ));
-                    return (
-                      <Card key={offre.id} className="border-border">
-                        <CardContent className="p-4">
-                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                            <div className="min-w-0">
-                              <p className="font-semibold">{offre.formule_nom || offre.nom}</p>
-                              <p className="text-xs text-muted-foreground">{offre.formule_code}</p>
-                            </div>
-                            {canEditOffers && <Button size="sm" variant="outline" onClick={() => { setEditOffre(offre); setDetailsFamily(null); setIsOffreDialogOpen(true); }}>
-                              <Pencil className="mr-1 h-4 w-4" /> Modifier
-                            </Button>}
-                          </div>
-                          {String(detailsFamily || "").toUpperCase() === "PALMTERROIR" ? (
-                            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                              {(Array.isArray(offre.formules_configuration) ? offre.formules_configuration : []).map((formula: any) => (
-                                <div key={formula.code} className="rounded-lg border p-3">
-                                  <p className="font-semibold">{formula.nom}</p>
-                                  <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                                    <div className="rounded bg-muted/40 p-2"><span className="block text-muted-foreground">Paiement initial / ha</span><b>{formatMontant(Number(formula.montant_pi_par_ha || 0))} F</b></div>
-                                    <div className="rounded bg-muted/40 p-2"><span className="block text-muted-foreground">Mensualité / ha</span><b>{formatMontant(Number(formula.mensualite_par_ha || 0))} F</b></div>
-                                    <div className="rounded bg-muted/40 p-2"><span className="block text-muted-foreground">Durée</span><b>{Number(formula.duree_paiement_mois || 36)} mois</b></div>
-                                    <div className="rounded bg-muted/40 p-2"><span className="block text-muted-foreground">Total / ha</span><b>{formatMontant(Number(formula.montant_total_par_ha || 0))} F</b></div>
-                                  </div>
-                                  <div className="mt-2 space-y-1">
-                                    {(Array.isArray(formula.tranches_paiement) ? formula.tranches_paiement : []).map((tranche: any, index: number) => (
-                                      <div key={`${tranche.mois_debut || index}-${tranche.mois_fin || tranche.mois || index}`} className="flex justify-between gap-2 rounded bg-background p-2 text-xs">
-                                        <span>{`Mensualité · ${tranche.mois || ((tranche.mois_fin || 0) - (tranche.mois_debut || 0) + 1)} mois`}</span>
-                                        <b>{formatMontant(Number(tranche.mensualite_par_ha || 0))} F/ha</b>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <>
-                              <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                                <div className="rounded-lg bg-muted/40 p-2"><span className="block text-[10px] text-muted-foreground">PI / ha</span><b>{formatMontant((pe as any)?.pi_effectif ?? offre.montant_pi_par_ha)} F</b></div>
-                                <div className="rounded-lg bg-muted/40 p-2"><span className="block text-[10px] text-muted-foreground">Mensualité / ha</span><b>{formatMontant(offre.mensualite_par_ha || 0)} F</b></div>
-                                <div className="rounded-lg bg-muted/40 p-2"><span className="block text-[10px] text-muted-foreground">Durée</span><b>{offre.duree_paiement_mois || 0} mois</b></div>
-                                <div className="rounded-lg bg-muted/40 p-2"><span className="block text-[10px] text-muted-foreground">Total / ha</span><b>{formatMontant(totalParHa)} F</b></div>
-                              </div>
-                              <div className="mt-3 space-y-1">
-                                {tranches.filter((t: any) => Number(t.mensualite_par_ha_effective ?? t.mensualite_par_ha ?? 0) > 0).map((t: any, i: number) => (
-                                  <div key={i} className="flex min-w-0 justify-between gap-3 rounded-md bg-background p-2 text-xs">
-                                    <span>Mensualité · {t.mois ?? ((t.mois_fin ?? 0) - (t.mois_debut ?? 0) + 1)} mois</span>
-                                    <span className="shrink-0 font-semibold">{formatMontant(Number(t.mensualite_par_ha_effective ?? t.mensualite_par_ha ?? 0))} F/ha</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </>
-                          )}
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              )}
-            </DialogContent>
-          </Dialog>
-
           <Dialog open={isOffreDialogOpen} onOpenChange={(open) => { setIsOffreDialogOpen(open); if (!open) setEditOffre(null); }}>
             <DialogContent className="max-h-[90vh] w-[calc(100vw-1rem)] max-w-2xl overflow-y-auto">
               <DialogHeader>
@@ -706,47 +538,19 @@ const Offres = () => {
                             <p className="font-semibold">{formula.nom}</p>
                             
                           </div>
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={formula.montant_pi_par_ha ?? ""} onChange={e => {
-                              const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_pi_par_ha:Number(e.target.value)} : item);
-                              setEditOffre({...editOffre,formules_configuration:next} as any);
-                            }} /></div>
-                            <div><Label>Mensualité / ha (F)</Label><Input type="number" min="0" value={formula.mensualite_par_ha ?? ""} onChange={e => {
-                              const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,mensualite_par_ha:Number(e.target.value)} : item);
-                              setEditOffre({...editOffre,formules_configuration:next} as any);
-                            }} /></div>
-                            <div><Label>Durée de paiement (mois)</Label><Input type="number" min="1" max="120" value={formula.duree_paiement_mois ?? (editOffre as any).duree_paiement_mois ?? 36} onChange={e => {
-                              const duration = Math.max(1, Number(e.target.value) || 36);
-                              const next = (editOffre as any).formules_configuration.map((item: any) => item.code === formula.code ? {...item, duree_paiement_mois: duration, tranches_paiement: buildFormulaTranches(duration, Number(item.mensualite_par_ha || 0))} : item);
-                              setEditOffre({...editOffre, formules_configuration: next} as any);
-                            }} /></div>
-                          </div>
-                          
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <div><Label>PI / ha (F)</Label><Input type="number" min="0" value={editOffre.montant_pi_par_ha ?? ""} onChange={e => setEditOffre({...editOffre, montant_pi_par_ha:Number(e.target.value)})} /></div>
-                        <div><Label>Comptant / ha (F)</Label><Input type="number" min="0" value={editOffre.montant_cash_par_ha ?? ""} onChange={e => setEditOffre({...editOffre, montant_cash_par_ha:Number(e.target.value)})} /></div>
-                        <div><Label>Durée de paiement (mois)</Label><Input type="number" min="1" max="120" value={editOffre.duree_paiement_mois ?? 42} onChange={e => setEditOffre({...editOffre, duree_paiement_mois: Math.max(1, Number(e.target.value) || 42)})} /></div>
-                      </div>
-                      <div className="rounded-xl border p-3">
-                        <p className="mb-2 text-sm font-semibold">Échéancier mensuel</p>
-                        {getTranches(editOffre).map((t:any,i:number) => (
-                          <div key={i} className="grid grid-cols-1 gap-2 border-t py-2 first:border-t-0 sm:grid-cols-3">
-                            <Label className="text-xs">Mensualité · {Number(editOffre.duree_paiement_mois || 42)} mois</Label>
-                            <Input type="number" min="1" placeholder="Mois" value={t.mois ?? ""} onChange={e => {
-                              const next=getTranches(editOffre).map((x:any,j:number)=>j===i?{...x,mois:Number(e.target.value)}:x);
-                              setEditOffre({...editOffre,tranches_paiement:next} as any);
-                            }} />
-                            <Input type="number" min="0" placeholder="Mensualité / ha" value={t.mensualite_par_ha ?? ""} onChange={e => {
-                              const next=getTranches(editOffre).map((x:any,j:number)=>j===i?{...x,mensualite_par_ha:Number(e.target.value)}:x);
-                              setEditOffre({...editOffre,tranches_paiement:next} as any);
-                            }} />
-                          </div>
-                        ))}
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={editOffre.montant_pi_par_ha ?? ""} onChange={e => setEditOffre({...editOffre, montant_pi_par_ha:Number(e.target.value)})} /></div>
+                        <div><Label>Prix comptant / ha (F)</Label><Input type="number" min="0" value={editOffre.montant_cash_par_ha ?? ""} onChange={e => setEditOffre({...editOffre, montant_cash_par_ha:Number(e.target.value)})} /></div>
+                        <div><Label>Mensualité / ha (F)</Label><Input type="number" min="0" value={editOffre.mensualite_par_ha ?? getTranches(editOffre).slice(-1)[0]?.mensualite_par_ha ?? 0} onChange={e => {
+                          const monthly = Math.max(0, Number(e.target.value) || 0);
+                          const duration = Math.max(1, Number(editOffre.duree_paiement_mois) || 42);
+                          setEditOffre({...editOffre, mensualite_par_ha:monthly, tranches_paiement:buildFormulaTranches(duration, monthly)} as any);
+                        }} /></div>
+                        <div><Label>Durée de paiement (mois)</Label><Input type="number" min="1" max="120" value={editOffre.duree_paiement_mois ?? 42} onChange={e => {
+                          const duration = Math.max(1, Number(e.target.value) || 42);
+                          const monthly = Math.max(0, Number(editOffre.mensualite_par_ha ?? getTranches(editOffre).slice(-1)[0]?.mensualite_par_ha) || 0);
+                          setEditOffre({...editOffre, duree_paiement_mois:duration, tranches_paiement:buildFormulaTranches(duration, monthly)} as any);
+                        }} /></div>
                       </div>
                     </>
                   )}

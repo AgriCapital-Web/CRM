@@ -1,3 +1,12 @@
+# Correction — Catalogue Offres et rémunération — 24 décembre 2026
+
+- Paramètres : retrait du bloc « Informations de l’App » et de la version installée.
+- Paramètres → Rémunération : seuls les barèmes commerciaux, techniques et fonciers restent modifiables. Les prix, mensualités et durées ne sont plus dupliqués ici.
+- Source de vérité : les mensualités, durées et commissions comptant utilisées par le simulateur sont dérivées du catalogue `offres` via `v_public_remuneration`. La vue ne publie que les données calculatoires nécessaires, sans exposer les prix bruts.
+- Catalogue Offres : correction de l’enregistrement pour préserver séparément le prix comptant et le prix à échéancier ; édition directe de la mensualité et de la durée ; mise à jour limitée à l’offre sélectionnée ; suppression d’une fenêtre de détails orpheline et de mutations inutilisées.
+- Supabase : suppression des paramètres dupliqués `PARAM_PRIX_*`, `PARAM_MENSUALITE_*` et `PARAM_DUREE_*` de `grille_remuneration`. Les données contractuelles restent dans `offres` et continuent de propager leurs valeurs aux simulateurs.
+- Version applicative conservée à 3.2.7 ; cache PWA renouvelé pour cette livraison.
+
 # Finalisation — Rémunération et popup des célébrations — 23 décembre 2026
 
 - Paramètres → Rémunération : lecture des règles historiques et des paramètres `PARAM_*`, modification centralisée des barèmes, statut actif/inactif et relecture de confirmation en base. Aucun recalcul rétroactif des commissions historiques.

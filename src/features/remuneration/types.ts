@@ -4,7 +4,7 @@ export interface PalierBonus { haParMois:number; bonus:number }
 export interface PalierReussite { tauxMin:number; bonusParTranche:number }
 export interface Objectif { moisDebut:number; moisFin:number; haParMois:number }
 export interface RemunerationParams {
- prixComptant:Record<Offre,number>; prixCredit:Record<Offre,number>; mensualite:Record<Offre,number>;
+ commissionComptantHa:Record<Offre,number>; mensualite:Record<Offre,number>;
  dureeMois:Record<OffreAvecTerroir,number>;
  commissionHa:number; commissionHaTerraPalm:number; commissionHaTerroir:number; commissionHaTerroirEssentielle:number;
  tauxComptant:number; tauxRecouvrement:number; tauxRecouvrementTerroir:number;

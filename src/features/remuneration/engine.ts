@@ -4,13 +4,13 @@ export const mensualiteMoyenne=(p:P)=>p.partPalmInvest*p.mensualite.palminvest+(
 export const commissionMoyenneHa=(p:P)=>p.partPalmInvest*p.commissionHa+(1-p.partPalmInvest)*p.commissionHaTerraPalm;
 export function bonusPalier(p:P,haParMois:number){let b=0;for(const t of [...p.paliersBonus].sort((a,c)=>a.haParMois-c.haParMois))if(haParMois>=t.haParMois)b=t.bonus;return b;}
 export const recouvrementParHa=(p:P,o:Offre)=>p.mensualite[o]*p.dureeMois[o]*p.tauxRecouvrement;
-export function commissionParHa(p:P,o:Offre,mode:"credit"|"comptant"){const signature=o==="palminvest"?p.commissionHa:p.commissionHaTerraPalm,variable=mode==="credit"?recouvrementParHa(p,o):p.prixComptant[o]*p.tauxComptant;return{signature,variable,total:signature+variable};}
+export function commissionParHa(p:P,o:Offre,mode:"credit"|"comptant"){const signature=o==="palminvest"?p.commissionHa:p.commissionHaTerraPalm,variable=mode==="credit"?recouvrementParHa(p,o):p.commissionComptantHa[o];return{signature,variable,total:signature+variable};}
 export interface EntreeCommercial{haCreditPalmInvest:number;haCreditTerraPalm:number;haComptantPalmInvest:number;haComptantTerraPalm:number;haPalmTerroirEssentielle:number;haPalmTerroirFlexible:number;mensualitesEncaissees:number;mensualitesEncaisseesTerroir:number;tauxImpayes:number;}
 export function simulerCommercial(p:P,e:EntreeCommercial){
  const pi=pos(e.haCreditPalmInvest)+pos(e.haComptantPalmInvest),tp=pos(e.haCreditTerraPalm)+pos(e.haComptantTerraPalm);
  const haEssentielle=pos(e.haPalmTerroirEssentielle),haFlexible=pos(e.haPalmTerroirFlexible),haTotal=pi+tp+haEssentielle+haFlexible;
  const signature=pi*p.commissionHa+tp*p.commissionHaTerraPalm+haEssentielle*p.commissionHaTerroirEssentielle+haFlexible*p.commissionHaTerroir;
- const comptant=pos(e.haComptantPalmInvest)*p.prixComptant.palminvest*p.tauxComptant+pos(e.haComptantTerraPalm)*p.prixComptant.terrapalm*p.tauxComptant;
+ const comptant=pos(e.haComptantPalmInvest)*p.commissionComptantHa.palminvest+pos(e.haComptantTerraPalm)*p.commissionComptantHa.terrapalm;
  const recouvrement=pos(e.mensualitesEncaissees)*p.tauxRecouvrement+pos(e.mensualitesEncaisseesTerroir)*p.tauxRecouvrementTerroir;
  const bonusBrut=bonusPalier(p,haTotal),bonusAnnule=e.tauxImpayes>=p.seuilImpayesBonus,bonus=bonusAnnule?0:bonusBrut;
  return{haTotal,signature,comptant,recouvrement,bonus,bonusAnnule,total:signature+comptant+recouvrement+bonus};
