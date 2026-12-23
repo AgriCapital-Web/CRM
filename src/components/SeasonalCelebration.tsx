@@ -123,27 +123,26 @@ const SeasonalCelebration = () => {
  const drag=useRef<{id:number;x:number;y:number;left:number;top:number;moved:boolean}|null>(null),suppress=useRef(false);
  useEffect(()=>{
   if(loading)return;
-  if(!user?.id||profile?.actif!==true){setCampaign(null);setOpen(false);setLauncherVisible(false);setPosition(null);return;}
+  if(!user?.id){setCampaign(null);setOpen(false);setLauncherVisible(false);setPosition(null);return;}
   const active=getScheduledCampaign();if(!active)return;
   setCampaign(active);setLauncherVisible(true);
-  const key="agricapital-crm-seasonal-"+active.year+"-"+active.id+"-v2";
+  const key="agricapital-crm-seasonal-"+active.year+"-"+active.id+"-v3";
   if(wasShown(key)){setOpen(false);return;}
-  const show=window.setTimeout(()=>setOpen(true),5000);
-  const hide=window.setTimeout(()=>{markShown(key);setOpen(false);},20000);
-  return()=>{window.clearTimeout(show);window.clearTimeout(hide);};
- },[user?.id,loading,profile?.actif]);
+  const show=window.setTimeout(()=>setOpen(true),1500);
+  return()=>window.clearTimeout(show);
+ },[user?.id,loading]);
  useEffect(()=>{
   if(!open)return;
-  const key="agricapital-crm-seasonal-"+(campaign?.year??"")+"-"+(campaign?.id??"")+"-v2";
+  const key="agricapital-crm-seasonal-"+(campaign?.year??"")+"-"+(campaign?.id??"")+"-v3";
   const esc=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(campaign)markShown(key);setOpen(false);}};
   window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc);
  },[open,campaign]);
- const key=campaign?"agricapital-crm-seasonal-"+campaign.year+"-"+campaign.id+"-v2":"";
+ const key=campaign?"agricapital-crm-seasonal-"+campaign.year+"-"+campaign.id+"-v3":"";
  const close=()=>{if(key)markShown(key);setOpen(false);};
  const down=(e:React.PointerEvent<HTMLButtonElement>)=>{if(e.button!==0&&e.pointerType!=="touch")return;const r=e.currentTarget.getBoundingClientRect();drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};e.currentTarget.setPointerCapture(e.pointerId);};
  const move=(e:React.PointerEvent<HTMLButtonElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>5)d.moved=true;if(!d.moved)return;const r=e.currentTarget.getBoundingClientRect();setPosition({left:Math.max(8,Math.min(innerWidth-r.width-8,d.left+dx)),top:Math.max(8,Math.min(innerHeight-r.height-8,d.top+dy))});};
  const up=(e:React.PointerEvent<HTMLButtonElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;if(d.moved){suppress.current=true;window.setTimeout(()=>{suppress.current=false;},0);}drag.current=null;};
- if(!campaign||!launcherVisible||!user?.id||profile?.actif!==true)return null;
+ if(!campaign||!launcherVisible||!user?.id)return null;
  return <>{!open&&<button type="button" className="seasonal-launcher" style={position?{left:position.left,top:position.top,right:"auto",bottom:"auto"}:undefined} onClick={()=>{if(!suppress.current)setOpen(true);}} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label={"Déplacer ou afficher le message : "+campaign.title} title="Faire glisser pour déplacer · Toucher pour ouvrir"><span className="seasonal-launcher-icon"><Gift size={17}/></span><span>{campaign.title}</span><Move size={13} className="seasonal-launcher-move"/><Sparkles size={14} className="seasonal-launcher-sparkle"/></button>}
  {open&&<div className="seasonal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)close();}}><section className="seasonal-card" data-theme={campaign.theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title"><button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={19}/></button><video className="seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true"><source src="/505006117_1797931391123254.mp4" type="video/mp4"/></video><div className="seasonal-video-shade" aria-hidden="true"/><div className="seasonal-decoration" aria-hidden="true">{["✦","✧","✦","✧"].map((symbol,index)=><span key={index} style={{"--ornament-index":index} as React.CSSProperties}>{symbol}</span>)}</div><div className="seasonal-brand"><img src="/images/Logo  AgriCapital -360°.png" alt="AgriCapital"/></div><p className="seasonal-kicker">AGRICAPITAL · CÉLÉBRONS ENSEMBLE</p><h2 id="seasonal-title">{campaign.title}</h2><div className="seasonal-rule"/><p className="seasonal-message">{campaign.message}</p><p className="seasonal-signature">Investir la terre. Cultiver l’avenir.</p><button type="button" className="seasonal-continue" onClick={close}>Continuer</button></section></div>}</>;
 };
