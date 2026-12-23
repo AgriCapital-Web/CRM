@@ -1,3 +1,11 @@
+## 3.2.5 — 23 décembre 2026 · Mail et actualisation maîtrisée
+- Les aperçus du dossier Envoyés sont désormais extraits du corps réel des messages IMAP, et non de leur objet.
+- L’actualisation de la liste Mail conserve le message ouvert et la sélection.
+- Suppression des rechargements automatiques de Mail au retour d’une autre application, après sélection d’un fichier et lors de la reconnexion ; suppression du polling automatique de la boîte.
+- Les mises à jour PWA ne sont plus recherchées périodiquement ni au retour au premier plan ; l’action explicite de mise à jour reste disponible.
+- Version npm, verrou, manifeste, code applicatif et cache PWA alignés sur 3.2.5.
+- Aucun changement de schéma Supabase requis : correctifs applicatifs uniquement.
+
 ## 3.2.3 — 23 décembre 2026 · Messagerie serveur et cohérence de version
 
 - Alignement des références actives sur 3.2.3.
