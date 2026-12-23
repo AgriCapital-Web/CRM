@@ -1195,7 +1195,7 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 ### Validation de livraison
 - La version 3.2.0 est la prochaine version mineure prévue après 3.1.9. La publication doit être confirmée par le déploiement Vercel READY et le contrôle de la version servie sur `app.agricapital.ci`.
 
-## Livraison 3.3.0 — routage contractuel et réinitialisation Nouveau client — 23 décembre 2026
+## Livraison 3.2.0 — routage contractuel et réinitialisation Nouveau client — 23 décembre 2026
 
 ### Modèles et règles contractuelles
 - PalmInvest et TerraPalm : modèle personne physique pour une personne physique ; modèle personne morale / groupement pour une personne morale ou une famille / un groupement informel.
@@ -1213,29 +1213,29 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 
 ### Migration, version et validation
 - Aucun changement de schéma SQL n'est nécessaire : les tables de modèles et les conditions documentaires existaient déjà. La fonction Edge `contract-workflow` doit être redéployée avec le nouveau contrôle serveur.
-- Version applicative : `3.3.0`, progression mineure depuis `3.2.0`. Cache Service Worker : `agricapital-crm-v85`.
+- Version applicative : `3.2.0`, progression mineure depuis `3.1.9`. Cache Service Worker : `agricapital-crm-v85`.
 - Tests ajoutés pour le routage des modèles et les règles de restauration des brouillons.
 - La publication n'est considérée terminée qu'après le build complet, le déploiement Edge Function et le contrôle HTTP/version sur `app.agricapital.ci`.
 
-## Correctif 3.3.1 — calendrier d'acquisition sans acte de remise — 23 décembre 2026
+## Correctif 3.2.1 — calendrier d'acquisition sans acte de remise — 23 décembre 2026
 
 - Les modèles PalmInvest et TerraPalm, personne physique et personne morale/groupement, sont harmonisés sur le calendrier contractuel validé.
 - Toutes les occurrences visibles de « remise » relatives à la plantation sont remplacées dans les PDF générés par des repères explicites de fin de phase de création ou de début de phase productive. La mention de mensualité « remise » à un commercial est clarifiée en « versée ».
 - La création dure quarante-deux (42) mois à compter de la signature. Un paiement intégral anticipé ne réduit pas cette durée ; le solde éventuel est exigible à son terme.
 - La propriété est acquise à l'issue des 42 mois, sous réserve du règlement intégral du prix. La phase productive de vingt-cinq (25) ans débute à cette échéance sous la même réserve. Aucun acte ni procès-verbal distinct n'est requis.
 - La règle est reprise dans l'annexe personnalisée pour prévaloir sur toute rédaction source contraire. Les modèles physiques et personnes morales ont été contrôlés visuellement sur leurs fichiers de référence.
-- Version corrective : `3.3.1` (patch depuis `3.3.0`). Cache Service Worker : `agricapital-crm-v86`.
+- Version corrective : `3.2.1` (patch depuis `3.2.0`). Cache Service Worker : `agricapital-crm-v86`.
 
-## Correctif 3.3.2 — distinction nouveau dossier / reprise de brouillon — 23 décembre 2026
+## Correctif 3.2.2 — distinction nouveau dossier / reprise de brouillon — 23 décembre 2026
 
 - Un clic explicite sur « Nouveau client » depuis le Tableau de bord démarre une fiche vierge et écarte le brouillon précédent, puis retire le marqueur `nouveau=1` de l'URL.
 - Si l'utilisateur est interrompu après avoir commencé cette nouvelle fiche, le rechargement normal de la page restaure uniquement son brouillon de nouvelle inscription valide.
 - Les brouillons d'édition et les brouillons appartenant à un autre utilisateur ne sont jamais restaurés.
 - Le bouton « Nouveau client » du module Acquisition continue de forcer une nouvelle instance vierge du formulaire.
 - Tests ajoutés sur la distinction entre clic explicite, édition/conversion et reprise après rechargement.
-- Version corrective : `3.3.2` (patch depuis `3.3.1`). Cache Service Worker : `agricapital-crm-v87`.
+- Version corrective : `3.2.2` (patch depuis `3.2.1`). Cache Service Worker : `agricapital-crm-v87`.
 
-## Livraison corrective 3.3.3 — Mail, session et PWA — 23 décembre 2026
+## Livraison corrective 3.2.3 — Mail, session et PWA — 23 décembre 2026
 
 - **Envoyés** : l'onglet lit maintenant le dossier IMAP identifié par `\\Sent` (ou son nom équivalent) dans la boîte sélectionnée. Il affiche ainsi les messages envoyés directement depuis le webmail TPeCloud, même lorsqu'aucune ligne n'existe dans la file d'envoi CRM.
 - **Configuration Mail** : un seul formulaire rassemble l'adresse, le mot de passe, le nom affiché, le port SMTP, la signature et le répondeur. Le bouton unique est « Se connecter ». La reconnexion/ajout de boîte passe par cette même fenêtre.
@@ -1243,7 +1243,7 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - **Signature** : les champs de signature sont enregistrés automatiquement sur la boîte active, sans modifier les champs globaux du profil.
 - **Photo** : aperçu miniature de la photo du profil par défaut ; le remplacement est stocké dans un bucket privé et dans `mailbox_connections.mailbox_photo_path`, isolé par utilisateur et identifiant de boîte. Aucun changement de photo de profil ni des autres boîtes.
 - **Rechargements** : aucun rechargement automatique sur `controllerchange` ni sur erreur de chargement dynamique. Une nouvelle version attend l'action explicite « Mettre à jour – V x.y.z ». Le rechargement n'a lieu qu'après cette action volontaire.
-- **Version** : correctif 3.3.2 → 3.3.3 ; manifeste, paquet, verrou, Service Worker et libellé de mise à jour alignés ; cache `agricapital-crm-v88`.
+- **Version** : correctif 3.2.2 → 3.2.3 ; manifeste, paquet, verrou, Service Worker et libellé de mise à jour alignés ; cache `agricapital-crm-v89`.
 - **Migration Supabase appliquée** : `20261223170000_add_mailbox_specific_profile_photos` ; colonne, bucket privé et politiques de stockage limitées au propriétaire de la boîte.
 
 
