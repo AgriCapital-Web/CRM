@@ -1148,3 +1148,20 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - [ ] Intégrer le parcours utilisateur, l’OCR complet, les signatures et les rendus PDF.
 - [ ] Intégrer les modèles officiels validés par AgriCapital.
 - [ ] Vérifier les permissions, tests, build et déploiement consolidé.
+
+
+## Appels sortants et diagnostic Mail TPeCloud — 23 décembre 2026
+
+### Appels audio/vidéo
+- L'appelant entend maintenant une tonalité de retour d'appel locale, en double fréquence 440/480 Hz, avec un rythme régulier pendant l'attente.
+- Le destinataire actif confirme la réception du signal par `ring-ack`. Cette confirmation maintient la tonalité normale chez l'appelant.
+- En l'absence de confirmation après 8 secondes, la tonalité normale s'arrête et un signal distinct indique que le correspondant semble hors ligne ou injoignable. L'appel continue d'attendre jusqu'au délai de non-réponse existant.
+- La sonnerie MP3 entrante déjà présente (`src/assets/AgriCapital - Investir la terre..mp3`) reste inchangée.
+- Déploiement production du commit `8dd6b0fee33c9574c5ee88fc3aab9ed26fd01eee` : READY, domaine `app.agricapital.ci`. Le test réel entre deux appareils reste à effectuer ; un délai sans accusé peut aussi refléter une absence de signalisation réseau.
+
+### Messagerie TPeCloud
+- Paramètres d'hôte retrouvés : `mail.agricapital.ci`, IMAP 993/TLS, SMTP 465/SSL-TLS, IP directe `91.204.209.51`.
+- Les serveurs DNS autoritaires du domaine sont TPeCloud (`dns1.tpecloud.top`, `dns2.tpecloud.top`). Le projet Vercel CRM est associé à `app.agricapital.ci` uniquement ; `mail.agricapital.ci` ne doit pas être ajouté à Vercel.
+- Si l'A record mail a été supprimé, le restaurer chez TPeCloud : hôte `mail`, type A, valeur `91.204.209.51`. Ne pas modifier le domaine racine ni inventer un MX ; conserver le MX existant s'il pointe déjà vers `mail.agricapital.ci`.
+- Trois boîtes restent en base avec leurs mots de passe chiffrés, version 0. La clé interne actuellement configurée dans Vercel ne déchiffre pas ces trois valeurs. Cette clé a été créée par ChatGPT le 21 décembre ; elle n'est pas un paramètre TPeCloud. La variable de compatibilité `MAIL_CREDENTIALS_ENCRYPTION_KEY_LEGACY` est une mécanique interne de code, jamais un paramètre fourni par l'utilisateur.
+- Les données chiffrées n'ont pas été supprimées ni remplacées. Récupération requise : retrouver la clé interne utilisée lors de l'enregistrement des boîtes, puis migrer les trois valeurs vers la clé active. À défaut, seule une nouvelle saisie des mots de passe dans le formulaire sécurisé du CRM ou une réinitialisation TPeCloud peut rétablir les boîtes.
