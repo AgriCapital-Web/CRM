@@ -55,20 +55,8 @@ export async function registerAppServiceWorker() {
     });
     notifyWaiting();
 
-    let updateCheck: Promise<void> | null = null;
-    let lastCheckAt = 0;
-    const check = () => {
-      if (updateCheck || Date.now() - lastCheckAt < 5 * 60 * 1000) return updateCheck || Promise.resolve();
-      lastCheckAt = Date.now();
-      updateCheck = registration.update().then(notifyWaiting).catch(() => undefined).finally(() => { updateCheck = null; });
-      return updateCheck;
-    };
-    void check();
-    window.addEventListener("online", () => void check());
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") void check();
-    });
-    window.setInterval(() => void check(), 30 * 60 * 1000);
+    // Aucune vérification périodique ni au retour de premier plan.
+    // La recherche et l'installation d'une mise à jour restent déclenchées par l'action explicite de l'utilisateur.
   } catch {
     // Les erreurs temporaires de service worker ne bloquent pas le CRM.
   }
