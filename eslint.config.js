@@ -21,6 +21,8 @@ export default tseslint.config(
       ...Object.fromEntries(Object.entries(reactHooks.configs.recommended.rules).map(([rule, setting]) => [rule, Array.isArray(setting) ? ["warn", ...setting.slice(1)] : "warn"])),
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      // Les fichiers TS/TSX utilisent la règle TypeScript ; éviter le doublon JS de base.
+      "no-unused-vars": "off",
       // Le projet s’appuie encore sur des réponses Supabase dynamiques dans plusieurs modules.
       // Les usages restent visibles comme warnings sans bloquer le déploiement.
       "@typescript-eslint/no-explicit-any": "warn",
