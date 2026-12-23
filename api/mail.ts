@@ -506,10 +506,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "sent" || action === "failed") {
       const status = action === "sent" ? "sent" : "failed";
-      const { data, error } = await client.from("mail_scheduled_messages")
+      let historyQuery = client.from("mail_scheduled_messages")
         .select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,send_at,status,sent_at,error_message,delivery_status,bounce_reason,bounced_at,provider_message_id,smtp_response,created_at,retry_of")
-        .eq("owner_user_id", user.id).eq("status", status)
-        .order(action === "sent" ? "sent_at" : "created_at", { ascending: false }).limit(100);
+        .eq("owner_user_id", user.id).eq("status", status);
+      const requestedMailboxId = String(req.query.mailboxId || "").trim();
+      if (requestedMailboxId) historyQuery = historyQuery.eq("mailbox_id", requestedMailboxId);
+      const { data, error } = await historyQuery
+        .order(action === "sent" ? "sent_at" : "created_at", { ascending: false }).limit(500);
       if (error) throw error;
       return res.status(200).json({ messages: (data || []).map((message: any) => ({ ...message, attachments: sanitizeStoredAttachments(message.attachments || [], false).map((attachment: any) => attachment.shareUrl || !attachment.storagePath ? attachment : ({ ...attachment, downloadUrl: `/api/mail-attachment?mailboxId=${encodeURIComponent(message.mailbox_id)}&path=${encodeURIComponent(attachment.storagePath)}` })) })) });
     }
@@ -773,9 +776,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { source: true } : {}) })) {
               if (!item) continue;
               let snippet = "";
+              let parsedSubject = "";
               if (isSentFolder && item.source) {
                 try {
                   const parsed = await simpleParser(item.source);
+                  parsedSubject = String(parsed.subject || "").trim();
                   const bodyText = String(parsed.text || parsed.html || "")
                     .replace(/<style[\s\S]*?<\/style>/gi, " ")
                     .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -790,7 +795,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               }
               const rawDate = item.internalDate || item.envelope?.date || new Date();
               const messageDate = rawDate instanceof Date ? rawDate : new Date(rawDate);
-              messages.push({ uid: item.uid, subject: item.envelope?.subject || "(Sans objet)",
+              messages.push({ uid: item.uid, subject: parsedSubject || String(item.envelope?.subject || "").trim() || "(Sans objet)",
                 from: addressText(item.envelope?.from), to: addressText(item.envelope?.to), cc: addressText(item.envelope?.cc), date: messageDate.toISOString(),
                 snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []) });
             }

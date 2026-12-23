@@ -1,4 +1,5 @@
 # Livraison 3.2.7 — Connexion par e-mail et répondeur maîtrisé — 23 décembre 2026
+- Historique « Envoyés » : fusion de l’historique SMTP conservé en base avec les messages IMAP historiques, filtré par boîte ; l’objet est relu depuis l’en-tête MIME quand l’enveloppe IMAP est incomplète.
 
 - Version de référence corrigée et synchronisée : \`package.json\`, les deux entrées racine de \`package-lock.json\`, \`src/lib/appVersion.ts\`, le manifeste PWA, l'URL de manifeste dans \`index.html\` et le Service Worker.
 - Cache PWA renouvelé de \`agricapital-crm-v94\` à \`agricapital-crm-v95\` ; URL de manifeste alignée sur \`20261223-v327\`.

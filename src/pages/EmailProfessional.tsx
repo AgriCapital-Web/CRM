@@ -328,6 +328,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [scheduled, setScheduled] = useState<any[]>([]);
   const [drafts, setDrafts] = useState<any[]>([]);
   const [sentDetail, setSentDetail] = useState<any | null>(null);
+  const [sentHistory, setSentHistory] = useState<any[]>([]);
   const [attachmentViewer, setAttachmentViewer] = useState<{ items: MailAttachment[]; index: number } | null>(null);
   const [attachmentViewerUrl, setAttachmentViewerUrl] = useState<string | null>(null);
   const [attachmentViewerLoading, setAttachmentViewerLoading] = useState(false);
@@ -608,9 +609,14 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       setDrafts(localDrafts);
     }
     try {
-      const [s, d] = await Promise.all([api("scheduled"), api("drafts")]);
+      const [s, d, h] = await Promise.all([
+        api("scheduled"),
+        api("drafts"),
+        mailboxId ? api("sent", undefined, { mailboxId }) : Promise.resolve({ messages: [] }),
+      ]);
       setScheduled(s.messages || []);
       setDrafts([...localDrafts, ...(d.drafts || [])]);
+      setSentHistory(h.messages || []);
     } catch (error: any) { toast.error(error.message); }
   }, [api, mailboxId]);
 
@@ -876,6 +882,23 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   ), [messages]);
   const filteredMessages = useMemo(() => messages.filter((m) => [m.from, m.subject, m.snippet].join(" ").toLowerCase().includes(search.toLowerCase())), [messages, search]);
   const visibleMessages = useMemo(() => folder.toUpperCase() === "INBOX" ? filteredMessages.filter(item => classifyMail(item) === mailCategory) : filteredMessages, [filteredMessages, mailCategory, folder]);
+  const visibleSentHistory = useMemo(() => {
+    const history = sentHistory.filter(item => [
+      item.subject, ...(item.to_addresses || []), ...(item.cc_addresses || []), ...(item.bcc_addresses || []),
+    ].join(" ").toLocaleLowerCase("fr-FR").includes(search.toLocaleLowerCase("fr-FR")));
+    const legacyImap = filteredMessages.filter(item => !history.some(saved => {
+      const sameSubject = String(saved.subject || "").trim().toLocaleLowerCase("fr-FR") === String(item.subject || "").trim().toLocaleLowerCase("fr-FR");
+      const savedRecipients = [...(saved.to_addresses || []), ...(saved.cc_addresses || [])].map((value: string) => value.toLocaleLowerCase("fr-FR"));
+      const sameRecipient = savedRecipients.includes(String(item.to || "").toLocaleLowerCase("fr-FR"));
+      const savedTime = new Date(saved.sent_at || saved.created_at || 0).getTime();
+      const imapTime = new Date(item.date || 0).getTime();
+      return sameSubject && sameRecipient && Number.isFinite(savedTime) && Number.isFinite(imapTime) && Math.abs(savedTime - imapTime) < 5 * 60_000;
+    }));
+    return [
+      ...history.map(item => ({ ...item, _source: "database" as const })),
+      ...legacyImap.map(item => ({ ...item, _source: "imap" as const })),
+    ].sort((a, b) => new Date(b.sent_at || b.date || b.created_at || 0).getTime() - new Date(a.sent_at || a.date || a.created_at || 0).getTime());
+  }, [sentHistory, filteredMessages, search]);
   const categoryCounts = useMemo(() => ({
     primary: messages.filter(item => classifyMail(item) === "primary").length,
     notifications: messages.filter(item => classifyMail(item) === "notifications").length,

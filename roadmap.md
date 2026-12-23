@@ -1,4 +1,5 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
+- Historique « Envoyés » : fusion de l’historique SMTP conservé en base avec les messages IMAP historiques, filtré par boîte ; l’objet est relu depuis l’en-tête MIME quand l’enveloppe IMAP est incomplète.
 
 **Dernière mise à jour : 23 décembre 2026 — version 3.2.7**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
