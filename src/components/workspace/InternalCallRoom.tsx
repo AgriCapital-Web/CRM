@@ -155,13 +155,16 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       setReady(false);
       setRemoteConnected(false);
       try {
-        setStatus("Connexion au relais média AgriCapital…");
-        const { data: turnConfig, error: turnError } = await supabase.functions.invoke("turn-credentials", { body: {} });
-        if (turnError || !Array.isArray(turnConfig?.iceServers) || turnConfig.iceServers.length === 0) {
-          console.error("[AgriCapital TURN] Configuration indisponible", turnError);
-          throw new Error("relais TURN AgriCapital indisponible");
-        }
-        iceServersRef.current = turnConfig.iceServers as RTCIceServer[];
+        // Revenir au fonctionnement WebRTC initial : STUN public pour la
+        // découverte réseau, sans dépendance à un serveur TURN auto-hébergé,
+        // à un DNS dédié ou à des secrets Supabase supplémentaires.
+        // Le média reste chiffré de pair à pair via DTLS-SRTP.
+        setStatus("Initialisation de la connexion audio/vidéo…");
+        iceServersRef.current = [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" },
+        ];
         if (isCaller && !isGuestCaller) {
           let stream: MediaStream;
           try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === "video" }); }
