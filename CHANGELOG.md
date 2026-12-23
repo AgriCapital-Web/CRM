@@ -1,3 +1,10 @@
+## 3.2.7 — 23 décembre 2026 · Connexion par e-mail et répondeur maîtrisé
+- La résolution de connexion déduplique les lignes de profil par compte utilisateur ; les e-mails principal et secondaire pointent vers l’adresse canonique Auth, sans relâcher le contrôle du mot de passe, du statut actif ni des rôles.
+- Migration Supabase versionnée : `20261223190000_resolve_login_email_profile_aliases.sql`.
+- Le répondeur automatique classe désormais les messages avant réponse et ignore les notifications, promotions, listes, messages automatisés, adresses internes et expéditeurs de type no-reply / bounce / postmaster.
+- Vérification DNS du domaine expéditeur (MX ou A/AAAA) avant tout envoi automatique ; les domaines sans service de messagerie valide sont ignorés.
+- Cache PWA renouvelé ; versions npm, verrou, manifeste et code applicatif alignés sur 3.2.7.
+
 ## 3.2.6 — 23 décembre 2026 · Navigation CRM et célébrations
 - Suppression du déclenchement de synchronisation visible au retour d'une autre application, du sélecteur de fichiers ou à la reprise de focus, dans le gestionnaire HTTP global.
 - Préchargement en arrière-plan des modules de pages après connexion ; React Router utilise une transition qui conserve l'écran courant pendant le chargement d'un module. Les données restent gérées silencieusement et les actualisations manuelles restent explicites.
