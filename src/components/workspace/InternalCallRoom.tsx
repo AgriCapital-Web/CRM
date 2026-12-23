@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Video, VideoOff, PhoneOff, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
+import { playCallUnavailableAlert, startOutgoingCallAlert, stopOutgoingCallAlert } from "@/lib/notificationFeedback";
 
-type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "accept" | "reject" | "cancel" | "hangup"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean }; video?: boolean };
+type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "ring-ack" | "accept" | "reject" | "cancel" | "hangup"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean }; video?: boolean };
 
 export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false, callType = "audio", role, peerName = "", peerPhoto = null, autoAccept = false }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean; callType?: "audio" | "video"; role?: "caller" | "callee"; peerName?: string; peerPhoto?: string | null; autoAccept?: boolean }) {
   const localVideo = useRef<HTMLVideoElement>(null);
@@ -39,7 +40,9 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     callAcceptedRef.current = false;
     let ringTimer: number | undefined;
     let noAnswerTimer: number | undefined;
-    const stopOutgoing = () => { if (ringTimer) window.clearInterval(ringTimer); if (noAnswerTimer) window.clearTimeout(noAnswerTimer); ringTimer = undefined; setOutgoingRinging(false); };
+    let unreachableTimer: number | undefined;
+    let recipientAcknowledged = false;
+    const stopOutgoing = () => { if (ringTimer) window.clearInterval(ringTimer); if (noAnswerTimer) window.clearTimeout(noAnswerTimer); if (unreachableTimer) window.clearTimeout(unreachableTimer); ringTimer = undefined; noAnswerTimer = undefined; unreachableTimer = undefined; stopOutgoingCallAlert(); setOutgoingRinging(false); };
     if (incomingCallInitially && !autoAccept) setIncomingCall(true);
     const send = (payload: Signal) => channelRef.current?.send({ type: "broadcast", event: "signal", payload });
     const makePeer = (remoteId: string) => {
@@ -73,14 +76,23 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     const handleSignal = async (signal: Signal) => {
       if (!alive || !signal?.from || signal.from === profileId || (signal.to && signal.to !== profileId)) return;
       try {
-        if (signal.kind === "ring" && !isCaller) {
+        if (signal.kind === "ring-ack" && isCaller) {
+          if (!recipientAcknowledged) {
+            recipientAcknowledged = true;
+            if (unreachableTimer) window.clearTimeout(unreachableTimer);
+            unreachableTimer = undefined;
+            startOutgoingCallAlert();
+            setStatus("Ça sonne chez " + peerLabel + "…");
+          }
+        } else if (signal.kind === "ring" && !isCaller) {
           if (callAcceptedRef.current) return;
+          void send({ from: profileId, to: signal.from, kind: "ring-ack" });
           if (autoAccept) return;
           setIncomingCall(true);
           setStatus("Appel entrant de " + peerLabel);
         } else if ((signal.kind === "cancel" || signal.kind === "hangup") && signal.from !== profileId) {
           setIncomingCall(false);
-          setOutgoingRinging(false);
+          stopOutgoing();
           setStatus(peerLabel + " a raccroché.");
           streamRef.current?.getTracks().forEach(track => track.stop());
           peers.current.forEach(pc => pc.close());
@@ -186,6 +198,15 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
             if (isCaller) {
               setStatus("Appel de " + peerLabel + "…");
               setOutgoingRinging(true);
+              recipientAcknowledged = false;
+              startOutgoingCallAlert();
+              unreachableTimer = window.setTimeout(() => {
+                if (!callAcceptedRef.current && !recipientAcknowledged) {
+                  stopOutgoingCallAlert();
+                  playCallUnavailableAlert();
+                  setStatus(peerLabel + " semble hors ligne ou injoignable.");
+                }
+              }, 8000);
               const ring = () => { if (!callAcceptedRef.current) void channel.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "ring" } }); };
               ring();
               ringTimer = window.setInterval(ring, 2500);
