@@ -327,8 +327,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [mailCategory, setMailCategory] = useState<MailCategory>("primary");
   const [scheduled, setScheduled] = useState<any[]>([]);
   const [drafts, setDrafts] = useState<any[]>([]);
-  const [sentMessages, setSentMessages] = useState<any[]>([]);
-  const [failedMessages, setFailedMessages] = useState<any[]>([]);
   const [sentDetail, setSentDetail] = useState<any | null>(null);
   const [attachmentViewer, setAttachmentViewer] = useState<{ items: MailAttachment[]; index: number } | null>(null);
   const [attachmentViewerUrl, setAttachmentViewerUrl] = useState<string | null>(null);
@@ -611,12 +609,9 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       setDrafts(localDrafts);
     }
     try {
-      const [s, d, failed] = await Promise.all([api("scheduled"), api("drafts"), api("failed")]);
+      const [s, d] = await Promise.all([api("scheduled"), api("drafts")]);
       setScheduled(s.messages || []);
       setDrafts([...localDrafts, ...(d.drafts || [])]);
-      // Envoyés et Échecs sont alimentés par les dossiers et rapports du serveur IMAP.
-      setSentMessages([]);
-      setFailedMessages(failed.messages || []);
     } catch (error: any) { toast.error(error.message); }
   }, [api, mailboxId]);
 
