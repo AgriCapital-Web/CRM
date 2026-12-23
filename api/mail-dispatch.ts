@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
+import { resolveMx, resolve4, resolve6 } from "node:dns/promises";
 import { sanitizeMailHtml } from "./sanitize-mail-html.js";
 import { decryptMailPassword } from "./mail-credentials.js";
 
@@ -27,7 +28,54 @@ const decrypt = async (client: any, row: any) => {
   }
   return decoded.password;
 };
+
 const safeHtml = (html: string) => sanitizeMailHtml(html);
+
+// Une réponse automatique n'est autorisée que pour un expéditeur humain probable,
+// après classification et vérification DNS du domaine destinataire.
+const hasDeliverableMailDomain = async (address: string) => {
+  const match = /^([a-z0-9.!#$%&'*+/=?^`{|}~-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(String(address || "").trim());
+  if (!match || match[1].startsWith(".") || match[1].endsWith(".") || match[1].includes("..")) return false;
+  const domain = match[2].toLowerCase();
+  const lookup = (async () => {
+    try {
+      const mx = await resolveMx(domain);
+      if (mx.length) return true;
+    } catch { /* certains domaines utilisent directement leur enregistrement A/AAAA */ }
+    try {
+      const addresses = await Promise.allSettled([resolve4(domain), resolve6(domain)]);
+      return addresses.some((result) => result.status === "fulfilled" && result.value.length > 0);
+    } catch { return false; }
+  })();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      lookup,
+      new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), 3500); }),
+    ]);
+  } finally { if (timer) clearTimeout(timer); }
+};
+
+const classifyAutoReplyCandidate = (parsed: any, sender: string) => {
+  const localPart = sender.split("@")[0] || "";
+  const subject = String(parsed.subject || "").toLowerCase();
+  const autoSubmitted = String(parsed.headers.get("auto-submitted") || "no").trim().toLowerCase();
+  const precedence = String(parsed.headers.get("precedence") || "").toLowerCase();
+  const automated = autoSubmitted !== "no"
+    || /bulk|list|junk/.test(precedence)
+    || parsed.headers.has("list-id")
+    || parsed.headers.has("x-auto-response-suppress")
+    || parsed.headers.has("x-loop")
+    || parsed.headers.has("feedback-id")
+    || /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce|notifications?|newsletter|marketing|updates?|alerts?)([+@._-]|$)/i.test(localPart)
+    || /mailer-daemon|postmaster|delivery status|undeliverable|delivery failure|returned mail|message not delivered|échec de livraison|non distribué/i.test(subject);
+  if (automated) return "automated";
+  if (parsed.headers.has("list-unsubscribe") || /bulk|list|junk/.test(precedence)
+    || /promotion|promo|offre spéciale|newsletter|désinscription|soldes|réduction|marketing|campagne commerciale/i.test(subject)) return "promotions";
+  if (/notification|alert|alerte|rapport automatique|confirmation automatique|code de vérification|verification code|receipt|reçu de paiement|facture disponible|rappel automatique/i.test(subject)
+    || parsed.headers.has("x-notification-type")) return "notifications";
+  return "primary";
+};
 const summarizeDispatchError = (error: any) => {
   const raw = String(error?.message || error || "Erreur de traitement");
   const htmlTitle = raw.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim();
@@ -205,20 +253,23 @@ const processAutomaticReplies = async (client: any, secret: string) => {
           const senderName = String(parsed.from?.value?.[0]?.name || "").trim();
           const subject = String(parsed.subject || "(Sans objet)").trim().slice(0, 500);
           const receivedAt = item.internalDate ? new Date(item.internalDate) : parsed.date ? new Date(parsed.date) : new Date();
-          const autoSubmitted = String(parsed.headers.get("auto-submitted") || "no").toLowerCase();
-          const precedence = String(parsed.headers.get("precedence") || "").toLowerCase();
-          const isAutomated = autoSubmitted !== "no"
-            || /bulk|list|junk/.test(precedence)
-            || parsed.headers.has("list-id")
-            || parsed.headers.has("x-auto-response-suppress")
-            || parsed.headers.has("x-loop")
-            || /^(no-?reply|mailer-daemon|postmaster)([+@._-]|$)/i.test(sender)
-            || /mailer-daemon|postmaster|delivery status|undeliverable|delivery failure|returned mail/i.test(subject);
+          const category = classifyAutoReplyCandidate(parsed, sender);
           const isInternal = !sender || sender === String(mailbox.email_address).toLowerCase()
             || sender.endsWith("@agricapital.ci");
           const enabledAt = mailbox.auto_reply_enabled_at ? new Date(mailbox.auto_reply_enabled_at) : new Date();
-          if (receivedAt < enabledAt || isAutomated || isInternal) {
+          const validAddress = /^[a-z0-9.!#$%&'*+/=?^`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(sender)
+            && !sender.includes("..");
+          // Les messages automatiques, listes, promotions et notifications sont
+          // classés mais ne déclenchent jamais le répondeur.
+          if (receivedAt < enabledAt || category !== "primary" || isInternal || !validAddress) {
             await client.rpc("mail_auto_reply_finish_uid", { p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "ignored", p_error: null });
+            ignored++; continue;
+          }
+          if (!(await hasDeliverableMailDomain(sender))) {
+            await client.rpc("mail_auto_reply_finish_uid", {
+              p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid,
+              p_status: "ignored", p_error: "Domaine expéditeur sans MX ni adresse A/AAAA valide.",
+            });
             ignored++; continue;
           }
           const { data: claimed, error: claimError } = await client.rpc("mail_auto_reply_claim_uid", {
