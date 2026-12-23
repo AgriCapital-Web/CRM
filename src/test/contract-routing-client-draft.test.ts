@@ -7,8 +7,8 @@ import { isRestorableNewClientDraft } from "@/lib/clientDraft";
 describe("versionnement AgriCapital 360", () => {
   it("applique les progressions mineure et corrective selon la règle documentée", () => {
     expect(nextAgriCapitalVersion("3.2.0", "minor")).toBe("3.3.0");
-    expect(nextAgriCapitalVersion("3.3.0", "patch")).toBe("3.3.1");
-    expect(APP_BUILD_VERSION).toBe("3.3.1");
+    expect(nextAgriCapitalVersion("3.3.1", "patch")).toBe("3.3.2");
+    expect(APP_BUILD_VERSION).toBe("3.3.2");
   });
 });
 

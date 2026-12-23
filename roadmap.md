@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 23 décembre 2026 — version 3.3.1**  
+**Dernière mise à jour : 23 décembre 2026 — version 3.3.2**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -1225,3 +1225,12 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - La propriété est acquise à l'issue des 42 mois, sous réserve du règlement intégral du prix. La phase productive de vingt-cinq (25) ans débute à cette échéance sous la même réserve. Aucun acte ni procès-verbal distinct n'est requis.
 - La règle est reprise dans l'annexe personnalisée pour prévaloir sur toute rédaction source contraire. Les modèles physiques et personnes morales ont été contrôlés visuellement sur leurs fichiers de référence.
 - Version corrective : `3.3.1` (patch depuis `3.3.0`). Cache Service Worker : `agricapital-crm-v86`.
+
+## Correctif 3.3.2 — distinction nouveau dossier / reprise de brouillon — 23 décembre 2026
+
+- Un clic explicite sur « Nouveau client » depuis le Tableau de bord démarre une fiche vierge et écarte le brouillon précédent, puis retire le marqueur `nouveau=1` de l'URL.
+- Si l'utilisateur est interrompu après avoir commencé cette nouvelle fiche, le rechargement normal de la page restaure uniquement son brouillon de nouvelle inscription valide.
+- Les brouillons d'édition et les brouillons appartenant à un autre utilisateur ne sont jamais restaurés.
+- Le bouton « Nouveau client » du module Acquisition continue de forcer une nouvelle instance vierge du formulaire.
+- Tests ajoutés sur la distinction entre clic explicite, édition/conversion et reprise après rechargement.
+- Version corrective : `3.3.2` (patch depuis `3.3.1`). Cache Service Worker : `agricapital-crm-v87`.

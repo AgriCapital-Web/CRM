@@ -1,5 +1,13 @@
 type DraftRecord = Record<string, unknown>;
 
+export function shouldRestoreNewClientDraft(options: {
+  recordId?: string | null;
+  isLeadOrProspectConversion?: boolean;
+  explicitNewRequest?: boolean;
+}): boolean {
+  return !options.recordId && !options.isLeadOrProspectConversion && !options.explicitNewRequest;
+}
+
 export function isRestorableNewClientDraft(value: unknown, userId: string): boolean {
   if (!userId || !value || typeof value !== "object" || Array.isArray(value)) return false;
   const draft = value as DraftRecord;

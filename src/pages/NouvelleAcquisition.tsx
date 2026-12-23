@@ -25,7 +25,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { PERMISSIONS } from "@/lib/roles";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { recalculateContract } from "@/lib/clientContract";
-import { isRestorableNewClientDraft } from "@/lib/clientDraft";
+import { isRestorableNewClientDraft, shouldRestoreNewClientDraft } from "@/lib/clientDraft";
 
 
 type Step = { code:string; titre:string; description?:string; ordre:number; obligatoire:boolean };
@@ -432,10 +432,17 @@ const NouvelleAcquisition = () => {
     return()=>{active=false;};
   },[recordId,navigate]);
 
-  // Restaurer uniquement un brouillon de nouvelle inscription appartenant à l'utilisateur.
-  // Une fiche existante en édition ne doit jamais réapparaître dans « Nouveau client ».
+  // Un clic explicite sur « Nouveau client » démarre toujours une fiche vierge.
+  // Après le premier chargement, l'URL est nettoyée : un rechargement ultérieur
+  // pourra alors restaurer le brouillon de création interrompue.
   useEffect(() => {
     let mounted = true;
+
+    if (skipNextDraftRestoreRef.current) {
+      skipNextDraftRestoreRef.current = false;
+      return () => { mounted = false; };
+    }
+
     if (recordId) {
       setBrouillonId(null);
       setDraftLoading(true);
@@ -443,12 +450,34 @@ const NouvelleAcquisition = () => {
     }
 
     const isLeadOrProspectConversion = Boolean(searchParams.get("lead_id") || searchParams.get("prospect_id"));
+    const explicitNewRequest = searchParams.get("nouveau") === "1";
+
     setFormData({});
     setBrouillonId(null);
     setCurrent(0);
     setSyncState("draft");
 
     if (isLeadOrProspectConversion) {
+      setDraftLoading(false);
+      return () => { mounted = false; };
+    }
+
+    if (explicitNewRequest) {
+      if (!user?.id) {
+        setDraftLoading(true);
+        return () => { mounted = false; };
+      }
+      const previousDraftKey = `agricapital:client-draft:${user.id}`;
+      try { window.localStorage.removeItem(previousDraftKey); } catch { /* stockage local indisponible */ }
+      setDraftLoading(false);
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("nouveau");
+      skipNextDraftRestoreRef.current = true;
+      setSearchParams(nextParams, { replace: true });
+      return () => { mounted = false; };
+    }
+
+    if (!shouldRestoreNewClientDraft({ recordId, isLeadOrProspectConversion, explicitNewRequest })) {
       setDraftLoading(false);
       return () => { mounted = false; };
     }
@@ -485,7 +514,7 @@ const NouvelleAcquisition = () => {
     })();
 
     return () => { mounted = false; };
-  }, [user?.id, searchParams, recordId]);
+  }, [user?.id, searchParams, recordId, setSearchParams]);
 
   useEffect(()=>{
     if(recordId){
