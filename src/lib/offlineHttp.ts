@@ -814,10 +814,8 @@ export function installOfflineFetch(): typeof fetch {
     });
   }
   window.addEventListener("online", resumeQueue);
-  window.addEventListener("focus", resumeQueue);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") resumeQueue();
-  });
+  // Le retour au premier plan ou depuis le sélecteur de fichiers ne déclenche aucune synchronisation visible.
+  // La file continue d'être traitée en arrière-plan et à la reconnexion réseau.
   window.setInterval(resumeQueue, 30_000);
 
   return wrapped as typeof fetch;
