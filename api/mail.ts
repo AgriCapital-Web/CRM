@@ -742,7 +742,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const uid = Number(req.query.uid);
           if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
           if (action === "mark-read") {
-            await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
+            await imap.messageFlagsAdd(uid, ["\Seen"], { uid: true });
             return res.status(200).json({ ok: true });
           }
           if (action === "flag") {
@@ -777,12 +777,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 try {
                   const parsed = await simpleParser(item.source);
                   const bodyText = String(parsed.text || parsed.html || "")
-                    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
-                    .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+                    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+                    .replace(/<script[\s\S]*?<\/script>/gi, " ")
                     .replace(/<[^>]+>/g, " ")
                     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
                     .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-                    .replace(/\\s+/g, " ").trim();
+                    .replace(/\s+/g, " ").trim();
                   snippet = bodyText.slice(0, 220);
                 } catch (parseError) {
                   console.warn("[api/mail] aperçu du message envoyé non analysé", String((parseError as any)?.message || parseError).slice(0, 160));
@@ -792,7 +792,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               const messageDate = rawDate instanceof Date ? rawDate : new Date(rawDate);
               messages.push({ uid: item.uid, subject: item.envelope?.subject || "(Sans objet)",
                 from: addressText(item.envelope?.from), to: addressText(item.envelope?.to), cc: addressText(item.envelope?.cc), date: messageDate.toISOString(),
-                snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []) });
+                snippet, seen: Array.from(item.flags || []).includes("\Seen"), flags: Array.from(item.flags || []) });
             }
           }
           await client.from("mailbox_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", mailbox.id);
@@ -857,7 +857,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const item = await imap.fetchOne(uid, { uid: true, envelope: true, flags: true, internalDate: true, source: true }, { uid: true });
           if (!item || !item.source) return res.status(404).json({ error: "Message introuvable." });
           const parsed = await simpleParser(item.source);
-          await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
+          await imap.messageFlagsAdd(uid, ["\Seen"], { uid: true });
           const parsedAttachments = [];
           for (const attachment of parsed.attachments || []) {
             if (attachment.contentDisposition === "inline" && attachment.contentId) continue;
