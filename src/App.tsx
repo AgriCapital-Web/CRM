@@ -231,7 +231,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <AppErrorBoundary>
-          <BrowserRouter future={{ v7_startTransition: true }}>
+          <BrowserRouter>
             {!IS_CARD_VERIFICATION_HOST && <InstallPrompt />}
             {!IS_CARD_VERIFICATION_HOST && <RequiredPwaUpdate />}
             {!IS_CARD_VERIFICATION_HOST && <SeasonalCelebration />}
