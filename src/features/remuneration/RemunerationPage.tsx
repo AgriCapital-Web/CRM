@@ -98,6 +98,11 @@ function Commercial({ p }: { p: RemunerationParams }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
       <Card title="Activité du mois">
+        <div className="mb-3 space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] leading-relaxed text-emerald-950">
+          <p><strong>PalmInvest / TerraPalm :</strong> {fcfa(p.commissionHa)} / {fcfa(p.commissionHaTerraPalm)} FCFA par hectare ; recouvrement de {pct(p.tauxRecouvrement)} sur les mensualités encaissées pendant {p.dureeMois.palminvest} mois. En comptant, {pct(p.tauxComptant)} du montant encaissé remplace le recouvrement.</p>
+          <p><strong>PalmTerroir Essentielle :</strong> {fcfa(p.commissionHaTerroirEssentielle)} FCFA/ha, sans mensualité ni recouvrement. <strong>Flexible :</strong> {fcfa(p.commissionHaTerroir)} FCFA/ha + {pct(p.tauxRecouvrementTerroir)} des mensualités encaissées pendant {p.dureeMois.palmterroir} mois.</p>
+          <p><strong>Bonus mensuel :</strong> {p.paliersBonus.map(x => x.haParMois + " ha : " + fcfa(x.bonus)).join(" · ")}. Annulé dès {pct(p.seuilImpayesBonus)} d’impayés.</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Num label="PalmInvest crédit" value={v.ci} onChange={set("ci")} unit="ha" max={50} />
           <Num label="TerraPalm crédit" value={v.ct} onChange={set("ct")} unit="ha" max={50} />
@@ -137,7 +142,11 @@ function Technique({ p }: { p: RemunerationParams }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
       <Card title="Activité">
-        <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] leading-relaxed text-emerald-950">Une intervention = un cycle complet, du défrichage et du nettoyage jusqu’à la mise en terre achevée. Les tâches isolées ne sont pas rémunérées séparément. Chaque visite de suivi doit être réalisée et son compte rendu validé.</div>
+        <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] leading-relaxed text-emerald-950">
+          <p><strong>Intervention complète :</strong> {fcfa(p.tarifIntervention)} par cycle validé, du défrichage et du nettoyage jusqu’à la mise en terre achevée. Les tâches isolées ne sont pas rémunérées séparément.</p>
+          <p className="mt-1"><strong>Visites :</strong> {fcfa(p.tarifVisiteHa.an1)} / {fcfa(p.tarifVisiteHa.an2)} / {fcfa(p.tarifVisiteHa.an3)} FCFA par ha et par mois (12 premiers mois / année 2 / année 3 et suivantes). Chaque visite doit être réalisée et son compte rendu validé.</p>
+          <p className="mt-1"><strong>Bonus annuel :</strong> {p.paliersReussite.map(x => pct(x.tauxMin) + " : " + fcfa(x.bonusParTranche)).join(" · ")} par tranche complète de {p.trancheHaBonus} ha suivis, taux évalué au 12e mois.</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Num label="Cycles complets de mise en terre validés" value={v.i} onChange={set("i")} unit="" max={100} />
           <Num label="Ha visités — année 1" value={v.a1} onChange={set("a1")} unit="ha" max={200} />
@@ -166,7 +175,10 @@ function Foncier({ p }: { p: RemunerationParams }) {
   const data = [{ name: "Par hectare", value: r.parHa, color: GREEN }, { name: "Bonus de tranche", value: r.bonus, color: GOLD }];
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
-      <Card title="Activité"><Num label="Hectares mobilisés" value={ha} onChange={setHa} unit="ha" max={300} /></Card>
+      <Card title="Activité">
+        <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] leading-relaxed text-emerald-950">{fcfa(p.foncierParHa)} FCFA par hectare mobilisé + {fcfa(p.foncierBonusTranche)} FCFA par tranche complète de {p.foncierTrancheHa} hectares.</div>
+        <Num label="Hectares mobilisés" value={ha} onChange={setHa} unit="ha" max={300} />
+      </Card>
       <div className="space-y-4">
         <Tile dark label="Rémunération estimée" value={fcfa(r.total)} sub={`${r.tranches} tranche(s) complète(s) de ${p.foncierTrancheHa} ha`} />
         <Card title="Détail">
