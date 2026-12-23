@@ -17,7 +17,7 @@ import logoAgriCapital from "@/assets/logo-agricapital-v2.png";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { invalidateOnlineReadCacheForPath } from "@/lib/offlineHttp";
-import { APP_BUILD_VERSION } from "@/lib/registerAppServiceWorker";
+import { APP_BUILD_VERSION } from "@/lib/appVersion";
 import {
   LayoutDashboard, Users, Sprout, CreditCard, LogOut, Menu, Receipt, History, Pin, PinOff,
   BarChart3, Ticket, Wallet, FileText, Settings, UserCircle, Wifi, WifiOff, RefreshCw, Signal,
