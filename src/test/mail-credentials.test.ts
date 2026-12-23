@@ -47,7 +47,7 @@ describe("Mail credential key rotation", () => {
       password_tag: "preserved-tag",
       credential_key_version: 0,
     };
-    expect(() => decryptMailPassword(row)).toThrow(/identifiants Mail chiffrés sont conservés/i);
+    expect(() => decryptMailPassword(row)).toThrow(/Impossible de déchiffrer les identifiants Mail enregistrés/i);
     expect(row).toEqual({
       password_ciphertext: "preserved-ciphertext",
       password_iv: "preserved-iv",
