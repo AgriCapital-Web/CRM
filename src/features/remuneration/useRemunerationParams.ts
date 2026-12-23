@@ -23,6 +23,7 @@ export function useRemunerationParams() {
     const channel = supabase
       .channel("public-remuneration-params")
       .on("postgres_changes", { event: "*", schema: "public", table: "grille_remuneration" }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "offres" }, () => { void load(); })
       .subscribe();
     return () => { live = false; void supabase.removeChannel(channel); };
   }, []);

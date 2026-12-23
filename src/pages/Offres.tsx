@@ -534,11 +534,32 @@ const Offres = () => {
                     <div className="space-y-3">
                       {(Array.isArray((editOffre as any).formules_configuration) ? (editOffre as any).formules_configuration : []).map((formula: any) => (
                         <div key={formula.code} className="rounded-xl border p-3 space-y-3">
-                          <div>
-                            <p className="font-semibold">{formula.nom}</p>
-                            
-                          </div>
+                          <p className="font-semibold">{formula.nom}</p>
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={formula.montant_pi_par_ha ?? ""} onChange={e => {
+                              const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_pi_par_ha:Number(e.target.value)} : item);
+                              setEditOffre({...editOffre,formules_configuration:next} as any);
+                            }} /></div>
+                            <div><Label>Prix comptant / ha (F)</Label><Input type="number" min="0" value={formula.montant_cash_par_ha ?? ""} onChange={e => {
+                              const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_cash_par_ha:Number(e.target.value)} : item);
+                              setEditOffre({...editOffre,formules_configuration:next} as any);
+                            }} /></div>
+                            <div><Label>Mensualité / ha (F)</Label><Input type="number" min="0" value={formula.mensualite_par_ha ?? ""} onChange={e => {
+                              const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,mensualite_par_ha:Number(e.target.value)} : item);
+                              setEditOffre({...editOffre,formules_configuration:next} as any);
+                            }} /></div>
+                            <div><Label>Durée de paiement (mois)</Label><Input type="number" min="1" max="120" value={formula.duree_paiement_mois ?? (editOffre as any).duree_paiement_mois ?? 36} onChange={e => {
+                              const duration = Math.max(1, Number(e.target.value) || 36);
+                              const next = (editOffre as any).formules_configuration.map((item: any) => item.code === formula.code ? {...item, duree_paiement_mois: duration, tranches_paiement: buildFormulaTranches(duration, Number(item.mensualite_par_ha || 0))} : item);
+                              setEditOffre({...editOffre,formules_configuration:next} as any);
+                            }} /></div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={editOffre.montant_pi_par_ha ?? ""} onChange={e => setEditOffre({...editOffre, montant_pi_par_ha:Number(e.target.value)})} /></div>
                         <div><Label>Prix comptant / ha (F)</Label><Input type="number" min="0" value={editOffre.montant_cash_par_ha ?? ""} onChange={e => setEditOffre({...editOffre, montant_cash_par_ha:Number(e.target.value)})} /></div>
                         <div><Label>Mensualité / ha (F)</Label><Input type="number" min="0" value={editOffre.mensualite_par_ha ?? getTranches(editOffre).slice(-1)[0]?.mensualite_par_ha ?? 0} onChange={e => {
