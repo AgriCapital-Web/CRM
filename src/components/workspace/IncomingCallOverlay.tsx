@@ -75,7 +75,12 @@ export default function IncomingCallOverlay() {
     startIncomingCallAlert();
     const channel = supabase.channel("agricapital-meeting:" + call.roomId, { config: { broadcast: { self: false } } });
     channelRef.current = channel;
+    let ringAcknowledged = false;
     channel.on("broadcast", { event: "signal" }, ({ payload }: any) => {
+      if (payload?.kind === "ring" && !ringAcknowledged) {
+        ringAcknowledged = true;
+        void channel.send({ type: "broadcast", event: "signal", payload: { from: profile?.id || "callee", to: payload.from, kind: "ring-ack" } });
+      }
       if (payload?.kind === "cancel" || payload?.kind === "reject" || payload?.kind === "hangup") setCall(null);
     }).subscribe();
     if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
