@@ -1,3 +1,15 @@
+# Finalisation — Rémunération et popup des célébrations — 23 décembre 2026
+
+- Paramètres → Rémunération : lecture des règles historiques et des paramètres `PARAM_*`, modification centralisée des barèmes, statut actif/inactif et relecture de confirmation en base. Aucun recalcul rétroactif des commissions historiques.
+- Commercial : PalmInvest et TerraPalm = 10 000 FCFA/ha + 2,5 % de chaque mensualité encaissée pendant 42 mois ; comptant = 3 % du montant encaissé à la place du recouvrement ; bonus mensuel 10/15/20/25 ha = 15 000/25 000/35 000/50 000 FCFA, annulé dès 25 % d'impayés.
+- PalmTerroir Essentielle = 15 000 FCFA/ha, sans mensualité ni recouvrement. PalmTerroir Flexible = 5 000 FCFA/ha + 2,5 % des mensualités encaissées pendant 36 mois.
+- Technique : 5 000 FCFA par cycle complet validé (défrichage/nettoyage, préparation et mise en terre achevée) ; visites à 2 000/1 000/500 FCFA par ha et par mois, payées uniquement après réalisation et validation du compte rendu ; bonus annuel par tranche complète de 50 ha à 90/95/98 % de réussite au 12e mois.
+- Foncier : 10 000 FCFA/ha mobilisé + 25 000 FCFA par tranche complète de 50 ha.
+- Page publique : distinction Essentielle/Flexible, simulateurs alignés et cartes protégées contre les débordements.
+- Popup : logo officiel, palette strictement vert AgriCapital #036E35, suppression des accents rouges/or et vidéo d'arrière-plan rendue visible derrière un voile léger.
+- Migration additive `20261223220000_remuneration_public_page_parameters.sql` : 17 paramètres `PARAM_*` et description complète de l'intervention technique.
+- Version conservée à **3.2.7** ; cache PWA renouvelé à `agricapital-crm-v97`.
+
 # Livraison — Page publique /remuneration refondue — 23 décembre 2026
 
 - Nouvelle page publique `/remuneration` (routes `/remuneration` et `/remuneration/:profile` inchangées) : Vue d'ensemble, Commercial, Technique et Foncier ; simulateurs à curseurs, graphiques (anneaux, barres, cumul sur 36 mois) et bonus annulé à 25 % d'impayés. `src/pages/RemunerationPublique.tsx` ne contient plus qu'un re-export vers `src/features/remuneration/RemunerationPage.tsx`.

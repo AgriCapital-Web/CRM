@@ -18,22 +18,22 @@ type Profile = (typeof PROFILES)[number]["id"];
 
 /* ——— briques ——— */
 const Card = ({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) => (
-  <section className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 ${className}`}>
-    {title && <h3 className="mb-3 text-sm font-extrabold text-slate-900">{title}</h3>}
+  <section className={`min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5 ${className}`}>
+    {title && <h3 title={title} className="mb-3 truncate whitespace-nowrap text-xs font-extrabold leading-tight text-slate-900 sm:text-sm">{title}</h3>}
     {children}
   </section>
 );
 const Tile = ({ label, value, sub, dark = false }: { label: string; value: string; sub?: string; dark?: boolean }) => (
-  <div className={`rounded-2xl p-4 ${dark ? "bg-gradient-to-br from-[#073f30] via-[#00643C] to-[#12805c] text-white shadow-lg" : "border border-slate-200 bg-white"}`}>
-    <p className={`text-[10px] font-bold uppercase tracking-[.14em] ${dark ? "text-emerald-100" : "text-slate-500"}`}>{label}</p>
-    <p className={`mt-1.5 text-xl font-black tabular-nums sm:text-2xl ${dark ? "" : "text-[#00643C]"}`}>{value}</p>
+  <div className={`min-w-0 overflow-hidden rounded-2xl p-3 sm:p-4 ${dark ? "bg-gradient-to-br from-[#073f30] via-[#00643C] to-[#12805c] text-white shadow-lg" : "border border-slate-200 bg-white"}`}>
+    <p className={`truncate whitespace-nowrap text-[9px] font-bold uppercase leading-tight tracking-[.08em] sm:text-[10px] ${dark ? "text-emerald-100" : "text-slate-500"}`}>{label}</p>
+    <p className={`mt-1.5 break-words text-lg font-black tabular-nums sm:text-xl ${dark ? "" : "text-[#00643C]"}`}>{value}</p>
     {sub && <p className={`mt-0.5 text-[11px] ${dark ? "text-emerald-100" : "text-slate-400"}`}>{sub}</p>}
   </div>
 );
 function Num({ label, value, onChange, unit, max }: { label: string; value: number; onChange: (v: number) => void; unit: string; max?: number }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-600">{label}<span className="text-[11px] font-bold text-[#00643C]">{value} {unit}</span></span>
+      <span className="mb-1 flex min-w-0 items-center justify-between gap-2 text-[11px] font-semibold leading-tight text-slate-600"><span className="min-w-0 truncate" title={label}>{label}</span><span className="shrink-0 whitespace-nowrap text-[10px] font-bold text-[#00643C]">{value} {unit}</span></span>
       {max ? <input type="range" min={0} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-2 w-full cursor-pointer accent-[#00643C]" aria-label={label} /> : null}
       <input type="number" min={0} inputMode="decimal" value={value} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
         className="mt-1.5 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-bold tabular-nums outline-none focus:border-[#00643C] focus:ring-4 focus:ring-[#00643C]/10" />
@@ -78,7 +78,7 @@ function Overview({ p }: { p: RemunerationParams }) {
           </ResponsiveContainer>
         </Card>
       </div>
-      <Card title="Revenu cumulé — plan de vente sur 36 mois">
+      <Card title="Projection indicative — PalmInvest et TerraPalm sur 36 mois">
         <ResponsiveContainer width="100%" height={280}>
           <AreaChart data={plan}><defs><linearGradient id="cum" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={GREEN} stopOpacity={0.35} /><stop offset="95%" stopColor={GREEN} stopOpacity={0} /></linearGradient></defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#eef2f0" /><XAxis dataKey="mois" /><YAxis tickFormatter={compact} /><Tooltip {...tip} labelFormatter={(m) => `Mois ${m}`} />
@@ -90,9 +90,9 @@ function Overview({ p }: { p: RemunerationParams }) {
 }
 
 function Commercial({ p }: { p: RemunerationParams }) {
-  const [v, setV] = useState({ ci: 8, ct: 4, oi: 2, ot: 1, pt: 0, m: 600_000, mt: 0, imp: 10 });
+  const [v, setV] = useState({ ci: 8, ct: 4, oi: 2, ot: 1, ptE: 0, ptF: 0, m: 600_000, mt: 0, imp: 10 });
   const set = (k: keyof typeof v) => (x: number) => setV((o) => ({ ...o, [k]: x }));
-  const r = E.simulerCommercial(p, { haCreditPalmInvest: v.ci, haCreditTerraPalm: v.ct, haComptantPalmInvest: v.oi, haComptantTerraPalm: v.ot, haPalmTerroir: v.pt, mensualitesEncaissees: v.m, mensualitesEncaisseesTerroir: v.mt, tauxImpayes: v.imp / 100 });
+  const r = E.simulerCommercial(p, { haCreditPalmInvest: v.ci, haCreditTerraPalm: v.ct, haComptantPalmInvest: v.oi, haComptantTerraPalm: v.ot, haPalmTerroirEssentielle: v.ptE, haPalmTerroirFlexible: v.ptF, mensualitesEncaissees: v.m, mensualitesEncaisseesTerroir: v.mt, tauxImpayes: v.imp / 100 });
   const parts = [{ name: "Signature", value: r.signature, color: GREEN }, { name: "Comptant", value: r.comptant, color: GOLD }, { name: "Recouvrement", value: r.recouvrement, color: MINT }, { name: "Bonus", value: r.bonus, color: SLATE }];
   const grille = Array.from({ length: 10 }, (_, i) => { const ha = (i + 1) * 5; return { ha, Revenu: ha * p.commissionHa + E.bonusPalier(p, ha) }; });
   return (
@@ -103,10 +103,11 @@ function Commercial({ p }: { p: RemunerationParams }) {
           <Num label="TerraPalm crédit" value={v.ct} onChange={set("ct")} unit="ha" max={50} />
           <Num label="PalmInvest comptant" value={v.oi} onChange={set("oi")} unit="ha" max={30} />
           <Num label="TerraPalm comptant" value={v.ot} onChange={set("ot")} unit="ha" max={30} />
-          <Num label="PalmTerroir Flexible" value={v.pt} onChange={set("pt")} unit="ha" max={30} />
+          <Num label="PalmTerroir Essentielle" value={v.ptE} onChange={set("ptE")} unit="ha" max={30} />
+          <Num label="PalmTerroir Flexible" value={v.ptF} onChange={set("ptF")} unit="ha" max={30} />
           <Num label="Impayés" value={v.imp} onChange={set("imp")} unit="%" max={100} />
           <Num label="Mensualités encaissées" value={v.m} onChange={set("m")} unit="FCFA" />
-          <Num label="Mensualités PalmTerroir" value={v.mt} onChange={set("mt")} unit="FCFA" />
+          <Num label="Mensualités encaissées — Flexible" value={v.mt} onChange={set("mt")} unit="FCFA" />
         </div>
       </Card>
       <div className="space-y-4">
@@ -136,8 +137,9 @@ function Technique({ p }: { p: RemunerationParams }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
       <Card title="Activité">
+        <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] leading-relaxed text-emerald-950">Une intervention = un cycle complet, du défrichage et du nettoyage jusqu’à la mise en terre achevée. Les tâches isolées ne sont pas rémunérées séparément. Chaque visite de suivi doit être réalisée et son compte rendu validé.</div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Num label="Interventions réalisées" value={v.i} onChange={set("i")} unit="" max={100} />
+          <Num label="Cycles complets de mise en terre validés" value={v.i} onChange={set("i")} unit="" max={100} />
           <Num label="Ha visités — année 1" value={v.a1} onChange={set("a1")} unit="ha" max={200} />
           <Num label="Ha visités — année 2" value={v.a2} onChange={set("a2")} unit="ha" max={200} />
           <Num label="Ha visités — année 3 et +" value={v.a3} onChange={set("a3")} unit="ha" max={200} />
@@ -191,7 +193,8 @@ export default function RemunerationPage() {
           <a href="/login" className="rounded-full border border-[#00643C]/20 px-4 py-2 text-xs font-bold text-[#00643C] hover:bg-[#00643C]/5 sm:text-sm">Espace équipe <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></a>
         </div>
       </header>
-      <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-6">
+      <div className="mx-auto max-w-7xl min-w-0 space-y-4 px-3 py-4 sm:px-6 sm:py-6">
+        <div className="min-w-0"><h1 className="truncate text-lg font-black text-[#123c27] sm:text-2xl">Plan de rémunération AgriCapital</h1><p className="mt-1 text-xs leading-relaxed text-slate-500">Barèmes commerciaux, techniques et fonciers — simulateur indicatif fondé sur les paramètres actifs.</p></div>
         <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Profils">
           {[{ id: "overview", label: "Vue d'ensemble", Icon: LayoutDashboard }, ...PROFILES].map(({ id, label, Icon }) => {
             const on = current === id;
