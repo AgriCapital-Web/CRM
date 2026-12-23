@@ -1,3 +1,12 @@
+## 3.3.3 — 23 décembre 2026 · Mail et stabilité de session
+
+- L'onglet Envoyés lit le dossier IMAP de la boîte active et retrouve les messages expédiés depuis le webmail.
+- Configuration Mail réunie dans une fenêtre unique : identifiants, connexion, signature et répondeur ; sauvegarde automatique des champs et un seul bouton « Se connecter ».
+- Répondeur automatique réduit à un objet, un corps et un contrôle Activer/Désactiver, avec persistance automatique par boîte.
+- Photo dédiée à chaque boîte dans un stockage privé distinct ; le profil utilisateur et les autres boîtes restent inchangés.
+- Suppression des rechargements automatiques au changement de contrôleur Service Worker et aux erreurs de chargement différé ; mise à jour explicite affichant la version.
+- Version corrective 3.3.2 → 3.3.3 ; cache Service Worker v88.
+
 ## 2.5.0 — 21 décembre 2026 · Génération contractuelle dynamique
 
 - Le moteur documentaire conserve intégralement les pages et clauses du modèle juridique officiel sélectionné, puis génère dans le même PDF une annexe contractuelle structurée à partir des informations réellement enregistrées dans la fiche client et l'acquisition.

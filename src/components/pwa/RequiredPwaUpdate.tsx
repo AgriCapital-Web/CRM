@@ -40,7 +40,7 @@ export default function RequiredPwaUpdate() {
       <div className="w-full max-w-sm rounded-2xl bg-background p-5 shadow-2xl">
         <Button className="w-full" onClick={apply} disabled={installing} aria-label="Mettre à jour AgriCapital 360">
           <RefreshCw className={installing ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />
-          {installing ? "Mise à jour…" : "Mettre à jour"}
+          {installing ? "Mise à jour…" : `Mettre à jour – V ${detail.version || APP_BUILD_VERSION}`}
         </Button>
       </div>
     </div>

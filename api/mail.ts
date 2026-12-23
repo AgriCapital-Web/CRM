@@ -298,7 +298,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       sent: "mail_professionnel.view", failed: "mail_professionnel.view",
       connect: "mail_professionnel.manage_mailboxes",
       "update-signature": "mail_professionnel.manage_signatures",
-      "update-reply-template": "mail_professionnel.manage_signatures",
+      "update-mailbox-photo": "mail_professionnel.manage_signatures",
       "update-auto-reply": "mail_professionnel.manage_signatures",
       "save-draft": "mail_professionnel.view", "delete-draft": "mail_professionnel.view",
       scheduled: "mail_professionnel.view", "cancel-scheduled": "mail_professionnel.send",
@@ -337,7 +337,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === "status") {
       const { data, error } = await client.from("mailbox_connections")
-        .select("id,owner_user_id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,credential_key_version,password_ciphertext,password_iv,password_tag,last_sync_at,last_error,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at")
+        .select("id,owner_user_id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,mailbox_photo_path,is_default,credential_key_version,password_ciphertext,password_iv,password_tag,last_sync_at,last_error,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at")
         .eq("owner_user_id", user.id).order("is_default", { ascending: false });
       if (error) throw error;
       const mailboxes = await Promise.all((data || []).map(async (row: any) => {
@@ -408,7 +408,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (defaultsError) throw defaultsError;
       stage = "mailbox-persistence";
       const { data, error } = await client.from("mailbox_connections").upsert(payload, { onConflict: "owner_user_id,email_address" })
-        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,is_default,credential_key_version,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at").single();
+        .select("id,email_address,display_name,imap_host,imap_port,smtp_host,smtp_port,smtp_secure,signature_html,signature_name,signature_position,signature_phone,signature_email,mailbox_photo_path,is_default,credential_key_version,auto_reply_enabled,auto_reply_subject,auto_reply_body,auto_reply_enabled_at").single();
       if (error) throw error;
       return res.status(200).json({ mailbox: data, message: "Boîte professionnelle connectée." });
     }
@@ -419,12 +419,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const signaturePosition = String(body.signaturePosition || "").trim();
       const signaturePhone = String(body.signaturePhone || "").trim();
       const signatureEmail = String(body.signatureEmail || "").trim().toLowerCase();
-      const { error: profileError } = await client.from("profiles").update({
-        mail_signature_name: signatureName, mail_signature_position: signaturePosition,
-        mail_signature_phone: signaturePhone, mail_signature_email: signatureEmail,
-        updated_at: new Date().toISOString(),
-      }).eq("user_id", user.id);
-      if (profileError) throw profileError;
       const mailboxId = String(body.mailboxId || "").trim();
       if (mailboxId) {
         const { error } = await client.from("mailbox_connections").update({
@@ -437,11 +431,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true });
     }
 
-    if (action === "update-reply-template") {
+    if (action === "update-mailbox-photo") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
-      const subjectTemplate = String(body.subjectTemplate || "Re: {objet}").trim().slice(0, 300);
-      const bodyTemplate = String(body.bodyTemplate || "").trim().slice(0, 5000);
-      const { error } = await client.from("profiles").update({ mail_reply_subject: subjectTemplate || "Re: {objet}", mail_reply_body: bodyTemplate, updated_at: new Date().toISOString() }).eq("user_id", user.id);
+      const mailboxId = String(body.mailboxId || "").trim();
+      const photoPath = String(body.photoPath || "").trim();
+      if (!mailboxId || (photoPath && !photoPath.startsWith(user.id + "/" + mailboxId + "/"))) return res.status(400).json({ error: "Photo de boîte invalide." });
+      const { error } = await client.from("mailbox_connections").update({ mailbox_photo_path: photoPath || null, updated_at: new Date().toISOString() }).eq("id", mailboxId).eq("owner_user_id", user.id);
       if (error) throw error;
       return res.status(200).json({ ok: true });
     }

@@ -1591,3 +1591,16 @@ Le besoin ne porte pas sur les champs AcroForm. Les formulaires CRM sont la sour
 - Interface compacte et responsive, vidéo contenue sans débordement, prise en compte des zones de sécurité mobiles et de `prefers-reduced-motion`.
 - Fichiers : `src/components/SeasonalCelebration.tsx`, `src/components/seasonal-celebration.css`, `src/pages/Login.tsx` et cette feuille de route.
 - Aucune migration Supabase ni modification de données requise. Tests TypeScript/lint/Vitest/build, contrôle visuel mobile/ordinateur et déploiement Vercel READY à effectuer avant clôture.
+
+
+## Livraison corrective 3.3.3 — Mail, session et PWA — 23 décembre 2026
+
+- **Envoyés** : l'onglet lit maintenant le dossier IMAP identifié par `\\Sent` (ou son nom équivalent) dans la boîte sélectionnée. Il affiche ainsi les messages envoyés directement depuis le webmail TPeCloud, même lorsqu'aucune ligne n'existe dans la file d'envoi CRM.
+- **Configuration Mail** : un seul formulaire rassemble l'adresse, le mot de passe, le nom affiché, le port SMTP, la signature et le répondeur. Le bouton unique est « Se connecter ». La reconnexion/ajout de boîte passe par cette même fenêtre.
+- **Répondeur** : un seul objet et un seul corps, un contrôle Activer/Désactiver et une sauvegarde automatique après saisie. Les mêmes champs alimentent le modèle de réponse manuelle. Les anciens boutons d'enregistrement et les blocs en double sont supprimés.
+- **Signature** : les champs de signature sont enregistrés automatiquement sur la boîte active, sans modifier les champs globaux du profil.
+- **Photo** : aperçu miniature de la photo du profil par défaut ; le remplacement est stocké dans un bucket privé et dans `mailbox_connections.mailbox_photo_path`, isolé par utilisateur et identifiant de boîte. Aucun changement de photo de profil ni des autres boîtes.
+- **Rechargements** : aucun rechargement automatique sur `controllerchange` ni sur erreur de chargement dynamique. Une nouvelle version attend l'action explicite « Mettre à jour – V x.y.z ». Le rechargement n'a lieu qu'après cette action volontaire.
+- **Version** : correctif 3.3.2 → 3.3.3 ; manifeste, paquet, verrou, Service Worker et libellé de mise à jour alignés ; cache `agricapital-crm-v88`.
+- **Migration Supabase appliquée** : `20261223170000_add_mailbox_specific_profile_photos` ; colonne, bucket privé et politiques de stockage limitées au propriétaire de la boîte.
+

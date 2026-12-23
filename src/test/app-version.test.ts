@@ -11,6 +11,8 @@ describe("versionnement AgriCapital 360", () => {
     expect(nextAgriCapitalVersion("2.3.8", "patch")).toBe("2.3.9");
     expect(nextAgriCapitalVersion("2.3.9", "patch")).toBe("2.4.0");
     expect(nextAgriCapitalVersion("3.1.9", "minor")).toBe("3.2.0");
+    expect(nextAgriCapitalVersion("3.3.2", "patch")).toBe("3.3.3");
+    expect(APP_BUILD_VERSION).toBe("3.3.3");
   });
 
   it("applique le report du segment mineur vers le majeur", () => {

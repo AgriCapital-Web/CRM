@@ -1,6 +1,6 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
-**Dernière mise à jour : 23 décembre 2026 — version 3.3.2**  
+**Dernière mise à jour : 23 décembre 2026 — version 3.3.3**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 Ce document consolide les décisions et règles AgriCapital présentes dans le contexte projet accessible, les changements déjà appliqués et les dossiers en attente. Il sert de mémoire durable entre conversations et entre assistants. Il ne prétend pas reconstituer des conversations historiques qui ne seraient pas accessibles dans le contexte courant. Toute nouvelle décision confirmée doit être ajoutée ici, sans effacer les décisions antérieures encore valides.
@@ -1234,3 +1234,14 @@ Contrôles à exécuter avant livraison : TypeScript, lint, tests, build, CI, es
 - Le bouton « Nouveau client » du module Acquisition continue de forcer une nouvelle instance vierge du formulaire.
 - Tests ajoutés sur la distinction entre clic explicite, édition/conversion et reprise après rechargement.
 - Version corrective : `3.3.2` (patch depuis `3.3.1`). Cache Service Worker : `agricapital-crm-v87`.
+
+## Livraison corrective 3.3.3 — Mail, session et PWA — 23 décembre 2026
+
+- **Envoyés** : l'onglet lit maintenant le dossier IMAP identifié par `\\Sent` (ou son nom équivalent) dans la boîte sélectionnée. Il affiche ainsi les messages envoyés directement depuis le webmail TPeCloud, même lorsqu'aucune ligne n'existe dans la file d'envoi CRM.
+- **Configuration Mail** : un seul formulaire rassemble l'adresse, le mot de passe, le nom affiché, le port SMTP, la signature et le répondeur. Le bouton unique est « Se connecter ». La reconnexion/ajout de boîte passe par cette même fenêtre.
+- **Répondeur** : un seul objet et un seul corps, un contrôle Activer/Désactiver et une sauvegarde automatique après saisie. Les mêmes champs alimentent le modèle de réponse manuelle. Les anciens boutons d'enregistrement et les blocs en double sont supprimés.
+- **Signature** : les champs de signature sont enregistrés automatiquement sur la boîte active, sans modifier les champs globaux du profil.
+- **Photo** : aperçu miniature de la photo du profil par défaut ; le remplacement est stocké dans un bucket privé et dans `mailbox_connections.mailbox_photo_path`, isolé par utilisateur et identifiant de boîte. Aucun changement de photo de profil ni des autres boîtes.
+- **Rechargements** : aucun rechargement automatique sur `controllerchange` ni sur erreur de chargement dynamique. Une nouvelle version attend l'action explicite « Mettre à jour – V x.y.z ». Le rechargement n'a lieu qu'après cette action volontaire.
+- **Version** : correctif 3.3.2 → 3.3.3 ; manifeste, paquet, verrou, Service Worker et libellé de mise à jour alignés ; cache `agricapital-crm-v88`.
+- **Migration Supabase appliquée** : `20261223170000_add_mailbox_specific_profile_photos` ; colonne, bucket privé et politiques de stockage limitées au propriétaire de la boîte.

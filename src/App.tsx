@@ -15,29 +15,7 @@ import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/hooks/useAuth";
 
-const lazyPage = (loader: () => Promise<{ default: ComponentType<any> }>) =>
-  lazy(async () => {
-    try {
-      const page = await loader();
-      try { sessionStorage.removeItem(`agricapital:chunk-reload:${window.location.pathname}`); } catch { /* Session storage may be unavailable. */ }
-      return page;
-    } catch (error) {
-      const message = String(error instanceof Error ? error.message : error || "");
-      const isChunkLoadError = /failed to fetch dynamically imported module|importing a module script failed|loading chunk .* failed|error loading dynamically imported module/i.test(message);
-      if (isChunkLoadError && typeof window !== "undefined") {
-        const key = `agricapital:chunk-reload:${window.location.pathname}`;
-        try {
-          if (sessionStorage.getItem(key) !== "1") {
-            sessionStorage.setItem(key, "1");
-            window.location.reload();
-          }
-        } catch {
-          window.location.reload();
-        }
-      }
-      throw error;
-    }
-  });
+const lazyPage = (loader: () => Promise<{ default: ComponentType<any> }>) => lazy(loader);
 
 const Index = lazyPage(() => import("./pages/Index"));
 const Login = lazyPage(() => import("./pages/Login"));

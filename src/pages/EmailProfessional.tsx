@@ -12,17 +12,16 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Save, Table2, Star, Undo2, Redo2, ExternalLink, Share2 } from "lucide-react";
+import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Table2, Star, Undo2, Redo2, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
-type Mailbox = { id: string; email_address: string; display_name: string; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; credential_key_version?: number; credential_recovery_available?: boolean; last_sync_at?: string | null; auto_reply_enabled?: boolean; auto_reply_subject?: string; auto_reply_body?: string; auto_reply_enabled_at?: string | null };
+type Mailbox = { id: string; email_address: string; display_name: string; mailbox_photo_path?: string | null; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; credential_key_version?: number; credential_recovery_available?: boolean; last_sync_at?: string | null; auto_reply_enabled?: boolean; auto_reply_subject?: string; auto_reply_body?: string; auto_reply_enabled_at?: string | null };
 type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[]; directionForwarded?: boolean };
 type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null; downloadUrl?: string | null; shareUrl?: string | null; storagePath?: string; cid?: string };
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
-const normalizeReplyTemplate = (value: unknown) => String(value || "").trim() || "Bonjour,\\n\\nMerci pour votre message.\\n\\nCordialement,";
 const profileMailPosition = (person: any) => String(person?.poste || person?.fonction || person?.role_label || person?.role || "");
 const profileMailPhone = (person: any) => String(person?.telephone || person?.telephone_local || "");
 const isValidAddress = (value: string) => /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(String(value || "").trim());
@@ -304,14 +303,12 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const canViewMail = can("mail_professionnel.view");
   const canSendMail = can("mail_professionnel.send");
   const canManageMailboxes = can("mail_professionnel.manage_mailboxes");
-  const canManageSignatures = can("mail_professionnel.manage_signatures");
   const canManageFolders = can("mail_professionnel.manage_folders");
   const editorRef = useRef<HTMLDivElement>(null);
   const editorSelectionRef = useRef<Range | null>(null);
   const editorContentPendingRef = useRef(false);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
-  const [connectOpen, setConnectOpen] = useState(false);
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
   const needsMailboxKeyRestore = mailboxes.some((mailbox) => Number(mailbox.credential_key_version ?? 0) !== 1 && mailbox.credential_recovery_available === false);
   const [mailboxId, setMailboxId] = useState("");
@@ -372,27 +369,29 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [showConnectionPassword, setShowConnectionPassword] = useState(false);
   const [smtpPort, setSmtpPort] = useState("465");
   const [signaturePhotoUrl, setSignaturePhotoUrl] = useState("");
+  const [mailboxPhotoUploading, setMailboxPhotoUploading] = useState(false);
+  const mailboxPhotoInputRef = useRef<HTMLInputElement>(null);
+  const autoReplyHydratedMailboxRef = useRef("");
   const [signatureName, setSignatureName] = useState("");
   const [signaturePosition, setSignaturePosition] = useState("");
   const [signaturePhone, setSignaturePhone] = useState("");
   const [signatureEmail, setSignatureEmail] = useState("");
-  const [replySubjectTemplate, setReplySubjectTemplate] = useState(String((profile as any)?.mail_reply_subject || "Re: {objet}"));
-  const [replyBodyTemplate, setReplyBodyTemplate] = useState(normalizeReplyTemplate((profile as any)?.mail_reply_body));
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
   const [autoReplySubject, setAutoReplySubject] = useState("Re: {objet}");
   const [autoReplyBody, setAutoReplyBody] = useState("Bonjour,\n\nMerci pour votre message. Nous en confirmons la bonne réception et reviendrons vers vous dans les meilleurs délais.\n\nCordialement,");
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
   const orderedFolders = useMemo(() => [...folders].sort((a, b) => String(a.path || "").localeCompare(String(b.path || ""), "fr")), [folders]);
-  useEffect(() => {
-    setAutoReplyEnabled(Boolean(selectedMailbox?.auto_reply_enabled));
-    setAutoReplySubject(String(selectedMailbox?.auto_reply_subject || "Re: {objet}"));
-    setAutoReplyBody(String(selectedMailbox?.auto_reply_body || "Bonjour,\n\nMerci pour votre message. Nous en confirmons la bonne réception et reviendrons vers vous dans les meilleurs délais.\n\nCordialement,"));
-  }, [selectedMailbox?.id, selectedMailbox?.auto_reply_enabled, selectedMailbox?.auto_reply_subject, selectedMailbox?.auto_reply_body]);
   const currentProfile = profile as any;
   useEffect(() => {
-    if (currentProfile?.mail_reply_subject) setReplySubjectTemplate(String(currentProfile.mail_reply_subject));
-    if (currentProfile?.mail_reply_body) setReplyBodyTemplate(normalizeReplyTemplate(currentProfile.mail_reply_body));
-  }, [currentProfile?.mail_reply_subject, currentProfile?.mail_reply_body]);
+    if (!selectedMailbox) return;
+    autoReplyHydratedMailboxRef.current = selectedMailbox.id;
+    setAutoReplyEnabled(Boolean(selectedMailbox.auto_reply_enabled));
+    setAutoReplySubject(String(selectedMailbox.auto_reply_subject || "Re: {objet}"));
+    setAutoReplyBody(String(selectedMailbox.auto_reply_body || "Bonjour,\\n\\nMerci pour votre message. Nous en confirmons la bonne réception et reviendrons vers vous dans les meilleurs délais.\\n\\nCordialement,"));
+    setConnectionEmail(selectedMailbox.email_address);
+    setConnectionName(selectedMailbox.display_name || profileMailName(currentProfile || {}));
+    setConnectionPassword("");
+  }, [selectedMailbox?.id]);
   const generatedSignature = useMemo(() => {
     const safe = (value: string) => escapeHtml(value.trim());
     const name = signatureName || profileMailName(currentProfile || {});
@@ -437,16 +436,17 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   }, [selectedMailbox?.id]);
 
   const refreshSignaturePhotoUrl = useCallback(async () => {
-    const raw = String(currentProfile?.photo_url || "").trim();
+    const raw = String(selectedMailbox?.mailbox_photo_path || currentProfile?.photo_url || "").trim();
     if (!raw) { setSignaturePhotoUrl(""); return ""; }
-    const path = profilePhotoPath(raw);
+    const mailboxPhoto = Boolean(selectedMailbox?.mailbox_photo_path);
+    const path = mailboxPhoto ? raw : profilePhotoPath(raw);
     if (!path) { setSignaturePhotoUrl(raw); return raw; }
-    const photoBucket = path.startsWith("pending/") ? "account-request-photos" : "photos-profils";
+    const photoBucket = mailboxPhoto ? "mailbox-photos" : path.startsWith("pending/") ? "account-request-photos" : "photos-profils";
     const { data, error } = await supabase.storage.from(photoBucket).createSignedUrl(path, 3600);
     if (error || !data?.signedUrl) throw error || new Error("Photo de profil indisponible.");
     setSignaturePhotoUrl(data.signedUrl);
     return data.signedUrl;
-  }, [currentProfile?.photo_url]);
+  }, [selectedMailbox?.id, selectedMailbox?.mailbox_photo_path, currentProfile?.photo_url]);
 
   useEffect(() => {
     let active = true;
@@ -500,6 +500,26 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     }
     return result;
   }, []);
+
+  const uploadMailboxPhoto = async (file?: File) => {
+    if (!file || !selectedMailbox || !user?.id) return;
+    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) { toast.error("Image de 5 Mo maximum."); return; }
+    setMailboxPhotoUploading(true);
+    try {
+      const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      const path = `${user.id}/${selectedMailbox.id}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from("mailbox-photos").upload(path, file, { contentType: file.type, upsert: false, cacheControl: "3600" });
+      if (uploadError) throw uploadError;
+      await api("update-mailbox-photo", { mailboxId: selectedMailbox.id, photoPath: path });
+      const previous = selectedMailbox.mailbox_photo_path;
+      setMailboxes(current => current.map(item => item.id === selectedMailbox.id ? { ...item, mailbox_photo_path: path } : item));
+      const { data, error } = await supabase.storage.from("mailbox-photos").createSignedUrl(path, 3600);
+      if (error || !data?.signedUrl) throw error || new Error("Aperçu indisponible.");
+      setSignaturePhotoUrl(data.signedUrl);
+      if (previous) await supabase.storage.from("mailbox-photos").remove([previous]);
+    } catch (error: any) { toast.error(error.message || "Photo non mise à jour."); }
+    finally { setMailboxPhotoUploading(false); if (mailboxPhotoInputRef.current) mailboxPhotoInputRef.current.value = ""; }
+  };
 
   const mailboxPreferenceKey = user?.id ? `agricapital_mailbox_preference_${user.id}` : "";
 
@@ -718,10 +738,10 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setSubject(reply ? (/^(re|tr|fwd):/i.test(reply.subject) ? reply.subject : `${prefix}: ${reply.subject}`) : "");
     const signature = generatedSignature;
     const originalSubject = reply ? String(reply.subject || "").replace(/^(re|tr|fwd):\s*/i, "") : "";
-    const replySubject = replySubjectTemplate.replace(/\{objet\}/gi, originalSubject).trim();
+    const replySubject = autoReplySubject.replace(/\{objet\}/gi, originalSubject).trim();
     setSubject(reply ? (mode === "forward" ? (String(reply.subject || "").match(/^(tr|fwd):/i) ? reply.subject : "TR: " + reply.subject) : (replySubject || ("Re: " + originalSubject))) : "");
     const quote = reply && mode === "forward" ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
-    const replyIntro = reply && mode !== "forward" ? '<div>' + escapeHtml(replyBodyTemplate).replace(/\r?\n/g, "<br>") + '</div><p>&nbsp;</p>' : '<p>&nbsp;</p>';
+    const replyIntro = reply && mode !== "forward" ? '<div>' + escapeHtml(autoReplyBody).replace(/\r?\n/g, "<br>") + '</div><p>&nbsp;</p>' : '<p>&nbsp;</p>';
     loadEditorContent(replyIntro + signature + (quote ? `<p>&nbsp;</p>${quote}` : ""));
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
@@ -839,7 +859,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
 
   const connectMailbox = async (event: FormEvent) => {
     event.preventDefault();
-    if (!canManageMailboxes) { toast.error("Vous ne disposez pas de la permission de gérer les boîtes e-mail."); return; }
     setConnecting(true);
     try {
       const result = await api("connect", { emailAddress: connectionEmail, displayName: connectionName, password: connectionPassword, smtpPort: Number(smtpPort), signatureHtml: generatedSignature, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
@@ -849,22 +868,38 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       try {
         if (mailboxPreferenceKey) window.localStorage.setItem(mailboxPreferenceKey, result.mailbox.id);
       } catch { /* La connexion serveur reste persistante. */ }
-      setSettingsOpen(false); setConnectOpen(false); setStatusError(""); setStatusLoading(false);
+      setSettingsOpen(false); setSettingsOpen(false); setStatusError(""); setStatusLoading(false);
       toast.success("Votre boîte professionnelle est connectée.");
     } catch (error: any) { toast.error(error.message); }
     finally { setConnecting(false); }
   };
 
   const updateSignature = async () => {
-    const nextSignatureHtml = generatedSignature;
-    if (!canManageSignatures) { toast.error("Vous ne disposez pas de la permission de modifier les signatures."); return; }
+    if (!selectedMailbox) return;
     try {
-      await api("update-signature", { mailboxId: mailboxId || null, signatureHtml: nextSignatureHtml, signatureName, signaturePosition: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signaturePhone, signatureEmail });
-      setMailboxes((current) => current.map((m) => m.id === mailboxId ? { ...m, signature_html: nextSignatureHtml, signature_name: signatureName, signature_position: signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition, signature_phone: signaturePhone, signature_email: signatureEmail } : m));
-      toast.success("Signature mise à jour.");
-    } catch (error: any) { toast.error(error.message); }
+      await api("update-signature", { mailboxId: selectedMailbox.id, signatureHtml: generatedSignature, signatureName, signaturePosition, signaturePhone, signatureEmail });
+      setMailboxes(current => current.map(item => item.id === selectedMailbox.id ? { ...item, signature_name: signatureName, signature_position: signaturePosition, signature_phone: signaturePhone, signature_email: signatureEmail, signature_html: generatedSignature } : item));
+    } catch (error: any) { toast.error(error.message || "Enregistrement impossible."); }
   };
 
+  useEffect(() => {
+    if (!selectedMailbox || signatureMailboxInitializedRef.current !== selectedMailbox.id) return;
+    const timer = window.setTimeout(() => { void updateSignature(); }, 650);
+    return () => window.clearTimeout(timer);
+  }, [selectedMailbox?.id, signatureName, signaturePosition, signaturePhone, signatureEmail, generatedSignature]);
+  useEffect(() => {
+    if (!selectedMailbox || autoReplyHydratedMailboxRef.current !== selectedMailbox.id) return;
+    const timer = window.setTimeout(async () => {
+      try {
+        await api("update-auto-reply", { mailboxId: selectedMailbox.id, enabled: autoReplyEnabled, subjectTemplate: autoReplySubject, bodyTemplate: autoReplyBody });
+        setMailboxes(current => current.map(item => item.id === selectedMailbox.id ? { ...item, auto_reply_enabled: autoReplyEnabled, auto_reply_subject: autoReplySubject, auto_reply_body: autoReplyBody } : item));
+      } catch (error: any) { toast.error(error.message || "Enregistrement impossible."); }
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [selectedMailbox?.id, autoReplyEnabled, autoReplySubject, autoReplyBody, api]);
+
+  const sentFolder = folders.find(entry => String(entry.specialUse || "").replace(/^\\\\+/, "").toLowerCase() === "sent")
+    || folders.find(entry => /(^|[./])(sent|sent items|sent mail|éléments envoyés|envoyés)$/i.test(String(entry.path || entry.name || "")));
   const filteredMessages = useMemo(() => messages.filter((m) => [m.from, m.subject, m.snippet].join(" ").toLowerCase().includes(search.toLowerCase())), [messages, search]);
   const visibleMessages = useMemo(() => filteredMessages.filter(item => classifyMail(item) === mailCategory), [filteredMessages, mailCategory]);
   const categoryCounts = useMemo(() => ({
@@ -1078,7 +1113,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <div className="relative min-w-0 flex-1 basis-0"><Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" /><Input className="h-7 min-w-0 px-1 pl-7 text-[10px] sm:h-8 sm:px-3 sm:pl-7 sm:text-xs" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
           {tab === "inbox" && ([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="icon" className="h-6 w-6 shrink-0 p-0 sm:h-8 sm:w-8" variant={mailCategory === item.id ? "secondary" : "ghost"} title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "primary" ? <Inbox className="h-4 w-4"/> : item.id === "notifications" ? <Bell className="h-4 w-4"/> : item.id === "promotions" ? <Tag className="h-4 w-4"/> : <AlertCircle className="h-4 w-4"/>}</Button>)}
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
-          <Button type="button" size="sm" className="h-7 w-7 shrink-0 px-0 sm:h-8 sm:w-auto sm:px-2.5" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => mailboxes.length > 0 ? openCompose() : setConnectOpen(true)}>
+          <Button type="button" size="sm" className="h-7 w-7 shrink-0 px-0 sm:h-8 sm:w-auto sm:px-2.5" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => mailboxes.length > 0 ? openCompose() : setSettingsOpen(true)}>
             <PenSquare className="h-4 w-4"/><span className="hidden sm:inline">Nouveau mail</span>
           </Button>
           <Button type="button" size="icon" variant="outline" className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" title="Configuration" aria-label="Configuration" onClick={() => setSettingsOpen(true)}><Settings className="h-4 w-4"/></Button>
@@ -1088,7 +1123,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         <span className="min-w-0 flex-1">Les identifiants chiffrés et les boîtes sont conservés. La clé historique de restauration doit être rétablie dans la configuration serveur. Ne reconnectez pas votre boîte et ne supprimez aucun identifiant.</span>
       </div>}
       {mailboxes.length === 0 ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
-        {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setConnectOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
+        {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setSettingsOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
       </div> : <div className={`grid min-h-0 flex-1 w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[10rem_minmax(15rem,0.8fr)_minmax(18rem,1.2fr)]`}>
         <aside className="flex min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 lg:w-48 lg:overflow-y-auto lg:border-b-0 lg:border-r">
 
@@ -1096,9 +1131,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Boîte" aria-label="Boîte" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
               <Inbox className="h-4 w-4" /><span>Boîte</span>
             </Button>
-            <Button variant={tab === "sent" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Envoyés" aria-label="Envoyés" onClick={() => { setTab("sent"); void loadQueues(); }}>
-              <Send className="h-4 w-4" /><span>Envoyés</span><Badge variant="outline">{sentMessages.length}</Badge>
-            </Button>
+            <Button variant={tab === "sent" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Envoyés" aria-label="Envoyés" onClick={() => { setTab("sent"); setFolder(sentFolder?.path || "Sent"); }}><Send className="h-4 w-4"/><span>Envoyés</span><Badge variant="outline">{Number(sentFolder?.total || 0)}</Badge></Button>
             <Button variant={tab === "drafts" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Brouillons" aria-label="Brouillons" onClick={() => { setTab("drafts"); void loadQueues(); }}>
               <FileText className="h-4 w-4" /><span>Brouillons</span><Badge variant="outline">{drafts.length}</Badge>
             </Button>
@@ -1130,7 +1163,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             
             {tab === "drafts" ? <div className="divide-y">{drafts.filter(d => [d.subject, ...(d.to_addresses || [])].join(" ").toLowerCase().includes(search.toLowerCase())).map((d) => <button key={d.id} className="w-full p-3 text-left hover:bg-muted/50" onClick={() => selectDraft(d)}><div className="font-medium">{d.subject || "(Sans objet)"}</div><div className="truncate text-xs text-muted-foreground">{(d.to_addresses || []).join(", ")}</div><div className="text-xs text-muted-foreground">{formatDate(d.updated_at)}</div></button>)}{!drafts.length && <p className="p-5 text-sm text-muted-foreground">Aucun brouillon.</p>}</div>
               : tab === "scheduled" ? <div className="divide-y">{scheduled.map((item) => <div key={item.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words font-semibold">{item.subject || "(Sans objet)"}</p><p className="truncate text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")} · {formatDate(item.send_at)}</p><Badge variant="outline">En attente d’envoi</Badge></div><div className="flex shrink-0 gap-1"><Button size="icon" variant="outline" title="Modifier" aria-label="Modifier" onClick={() => editScheduled(item)}><PenSquare className="h-4 w-4" /></Button><Button size="icon" variant="ghost" title="Annuler" aria-label="Annuler" onClick={() => void cancelScheduled(item.id)}><X className="h-4 w-4" /></Button></div></div>)}{!scheduled.length && <p className="p-5 text-sm text-muted-foreground">Aucun message en attente.</p>}</div>
-              : tab === "sent" ? <div className="divide-y">{sentMessages.filter(item => [item.subject, ...(item.to_addresses || []), ...(item.cc_addresses || []), ...(item.bcc_addresses || [])].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button key={item.id} className="flex w-full min-w-0 flex-col items-start gap-1 p-3 text-left hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:gap-3" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><span className="block min-w-0 w-full flex-1"><strong title={String(typeof item.subject === "string" ? item.subject : item.subject?.subject || item.subject?.text || item.subject?.value || "(Sans objet)")} className="block max-w-full whitespace-normal break-all text-sm">{String(item.subject || "(Sans objet)")}</strong><span className="block truncate text-xs text-muted-foreground" title={[(item.to_addresses || []).join(", "), (item.cc_addresses || []).length ? "Cc : " + item.cc_addresses.join(", ") : "", (item.bcc_addresses || []).length ? "Cci : " + item.bcc_addresses.join(", ") : ""].filter(Boolean).join(" · ")}>À : {(item.to_addresses || [])[0] || "—"}{(item.to_addresses || []).length > 1 || item.cc_addresses?.length || item.bcc_addresses?.length ? " · autres destinataires" : ""}</span></span><span className="shrink-0 text-right"><span className="block text-[10px] text-muted-foreground">{formatDate(item.sent_at)}</span><Badge variant={item.delivery_status === "bounced" ? "destructive" : "outline"}>{item.delivery_status === "bounced" ? "Non distribué" : item.delivery_status === "delayed" ? "Retardé" : item.delivery_status === "delivered" ? "Distribué" : "Envoyé"}</Badge></span></button>)}{!sentMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun message envoyé depuis le CRM.</p>}</div>
+              : tab === "sent" ? <div className="divide-y">{filteredMessages.map(m => <button type="button" key={m.uid} onClick={() => void openMessage(m)} className="flex w-full min-w-0 items-center justify-between gap-3 border-b p-3 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{m.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">À : {m.to || "—"}</span></span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></button>)}{!messages.length && <p className="p-5 text-sm text-muted-foreground">Aucun message dans le dossier Envoyés.</p>}</div>
               : tab === "failed" ? <div className="divide-y">{failedMessages.filter(item => [item.subject, ...(item.to_addresses || []), item.error_message || ""].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <div key={item.id} className="flex min-w-0 items-center gap-2 p-3"><button className="min-w-0 flex-1 text-left" onClick={() => { setMessageDetail(null); setSelectedUid(null); setSentDetail(item); }}><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{(item.to_addresses || []).join(", ")} · {item.error_message || "Échec d’envoi"}</span></button><Button size="icon" variant="outline" title="Relancer" aria-label="Relancer" onClick={() => void retryMessage(item)}><Send className="h-4 w-4" /></Button></div>)}{!failedMessages.length && <p className="p-5 text-sm text-muted-foreground">Aucun échec d’envoi.</p>}</div>
               : <div className="divide-y">{inboxError && <p role="alert" className="p-3 text-sm text-destructive">{inboxError}</p>}{visibleMessages.map((m) => <div key={m.uid} className={`flex min-w-0 items-center gap-1 border-b px-2 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><button type="button" onClick={() => void openMessage(m)} className="min-w-0 flex-1 p-2 text-left transition-colors hover:bg-muted/50"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{senderDisplayName(m.from)}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p title={m.subject || "(Sans objet)"} className="flex min-w-0 items-center gap-2 whitespace-normal break-words text-sm font-semibold leading-snug">{m.subject || "(Sans objet)"}{m.directionForwarded && <Badge variant="outline" className="shrink-0 border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">Transfert</Badge>}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button><div className="flex shrink-0 items-center gap-0.5"><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} aria-label={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => void toggleMessagePin(m)}><Star className={`h-4 w-4 ${(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button>{canManageFolders && <><Select onValueChange={destination => void moveMessageFromList(m, destination)}><SelectTrigger aria-label="Déplacer le message" title="Déplacer vers" className="h-8 w-8 shrink-0 px-1"><MoveRight className="h-4 w-4" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Supprimer" aria-label="Supprimer" onClick={() => void deleteMessageFromList(m)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></>}</div></div>)}{!visibleMessages.length && <p className={`p-5 text-sm ${inboxError ? "text-destructive" : "text-muted-foreground"}`}>{inboxError || (loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie.")}</p>}</div>}
           </CardContent>
@@ -1222,58 +1255,32 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           </div>
         </DialogContent>
       </Dialog>
-      <Dialog open={connectOpen} onOpenChange={setConnectOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Connecter votre boîte</DialogTitle></DialogHeader><Card className="border-0 shadow-none"><CardContent><form className="space-y-4" onSubmit={connectMailbox}>
-        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Adresse professionnelle</Label><Input type="email" required placeholder="prenom.nom@agricapital.ci" value={connectionEmail} onChange={(e) => { setConnectionEmail(e.target.value); if (!selectedMailbox) setSignatureEmail(e.target.value); }} /></div><div className="space-y-1"><Label>Nom de la personne</Label><Input required placeholder="Ex. : Aïssata KOFFI" value={connectionName} onChange={(e) => setConnectionName(e.target.value)} /></div></div>
-        <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label>Mot de passe de la boîte</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required autoComplete="new-password" value={connectionPassword} onChange={(e) => setConnectionPassword(e.target.value)} className="pr-11" /><Button type="button" variant="ghost" size="icon" aria-label={showConnectionPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground" onClick={() => setShowConnectionPassword((v) => !v)}>{showConnectionPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div><div className="flex items-end text-sm text-muted-foreground">Connexion sécurisée automatique</div></div>
-        <div className="space-y-1"><Label>Signature professionnelle automatique</Label><div className="rounded-lg border bg-muted/20 p-3"><SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone} /></div></div>
-        <Button type="submit" disabled={connecting} className="w-full">{connecting ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <ShieldCheck className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">Tester et connecter la boîte</span></Button>
-      </form></CardContent></Card></DialogContent></Dialog>
-
-      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>Configuration de la boîte professionnelle</DialogTitle></DialogHeader>
-        <div className="space-y-4">
-          <div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-semibold">{selectedMailbox?.email_address || "Signature personnelle du compte"}</p></div>
-          <div className="space-y-1"><Label>Signature professionnelle</Label><p className="text-xs text-muted-foreground">Renseignez les informations ci-dessous. La signature est mise en forme automatiquement.</p></div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label>Dernier prénom et NOM</Label><Input value={signatureName} onChange={event => setSignatureName(event.target.value)} placeholder="Inocent KOFFI" /></div>
-            <div className="space-y-1"><Label>Poste</Label><Input value={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} readOnly={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI"} onChange={event => setSignaturePosition(event.target.value)} placeholder="Votre fonction" /></div>
-            <div className="space-y-1"><Label>Téléphone professionnel</Label><Input value={signaturePhone} onChange={event => setSignaturePhone(event.target.value)} placeholder="+225 07 00 00 00 00" /></div>
-            <div className="space-y-1"><Label>Adresse e-mail</Label><Input type="email" value={signatureEmail} onChange={event => setSignatureEmail(event.target.value)} placeholder="prenom.nom@agricapital.ci" /></div>
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] overflow-y-auto p-3 sm:max-w-xl sm:p-5"><DialogHeader><DialogTitle>Configuration Mail</DialogTitle></DialogHeader>
+        <form className="space-y-3" onSubmit={connectMailbox}>
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1"><Label>Adresse e-mail</Label><Input type="email" required value={connectionEmail} onChange={event => setConnectionEmail(event.target.value)} placeholder="prenom.nom@agricapital.ci"/></div>
+            <div className="min-w-0 space-y-1"><Label>Mot de passe</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required value={connectionPassword} onChange={event => setConnectionPassword(event.target.value)} className="pr-10" autoComplete="current-password"/><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2" onClick={() => setShowConnectionPassword(value => !value)} aria-label="Afficher ou masquer le mot de passe">{showConnectionPassword ? <EyeOff className="h-3.5 w-3.5"/> : <Eye className="h-3.5 w-3.5"/>}</Button></div></div>
           </div>
-          <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label>Aperçu en direct</Label><span className="text-[11px] text-muted-foreground">Logo AgriCapital intégré automatiquement</span></div>
-            <SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone}  />
+          <div className="grid min-w-0 grid-cols-2 gap-2"><div className="min-w-0 space-y-1"><Label>Nom affiché</Label><Input value={connectionName} onChange={event => setConnectionName(event.target.value)}/></div><div className="min-w-0 space-y-1"><Label>Port SMTP</Label><Select value={smtpPort} onValueChange={setSmtpPort}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="465">465 · SSL</SelectItem><SelectItem value="587">587 · TLS</SelectItem></SelectContent></Select></div></div>
+          {selectedMailbox && <div className="flex items-center gap-2">
+            <button type="button" onClick={() => mailboxPhotoInputRef.current?.click()} className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border bg-muted" aria-label="Changer la photo de cette boîte">{signaturePhotoUrl ? <img src={signaturePhotoUrl} alt="" className="h-full w-full object-cover"/> : <span className="grid h-full w-full place-items-center text-xs">AC</span>}{mailboxPhotoUploading && <span className="absolute inset-0 grid place-items-center bg-background/80"><Loader2 className="h-4 w-4 animate-spin"/></span>}</button>
+            <input ref={mailboxPhotoInputRef} type="file" accept="image/*" className="hidden" onChange={event => void uploadMailboxPhoto(event.target.files?.[0])}/>
+            <Label>Photo de cette boîte</Label>
+          </div>}
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1"><Label>Nom et prénom</Label><Input value={signatureName} onChange={event => setSignatureName(event.target.value)} placeholder="Inocent KOFFI"/></div>
+            <div className="min-w-0 space-y-1"><Label>Fonction</Label><Input value={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} readOnly={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI"} onChange={event => setSignaturePosition(event.target.value)}/></div>
+            <div className="min-w-0 space-y-1"><Label>Téléphone</Label><Input value={signaturePhone} onChange={event => setSignaturePhone(event.target.value)}/></div>
+            <div className="min-w-0 space-y-1"><Label>Adresse de signature</Label><Input type="email" value={signatureEmail} onChange={event => setSignatureEmail(event.target.value)}/></div>
           </div>
-          <Button aria-label="Enregistrer la signature" onClick={() => void updateSignature()} disabled={!canManageSignatures}><Save className="h-4 w-4 sm:mr-2" /><span>Enregistrer la signature</span></Button>
-        </div>
-        <div className="space-y-3 border-t pt-4">
-          <div><Label>Modèle de réponse</Label><p className="text-xs text-muted-foreground">Ce message est inséré automatiquement lorsque vous répondez. Votre signature personnelle est ajoutée juste après.</p></div>
-          <div className="space-y-1"><Label>Objet de réponse</Label><Input value={replySubjectTemplate} onChange={event => setReplySubjectTemplate(event.target.value)} placeholder="Re: {objet}" /></div>
-          <div className="space-y-1"><Label>Message de réponse</Label><textarea value={replyBodyTemplate} onChange={event => setReplyBodyTemplate(event.target.value)} rows={5} className="w-full rounded-md border bg-background px-3 py-2 text-sm" /></div>
-          <Button type="button" variant="outline" onClick={async () => { try { await api("update-reply-template", { subjectTemplate: replySubjectTemplate, bodyTemplate: replyBodyTemplate }); toast.success("Modèle de réponse enregistré."); } catch (error: any) { toast.error(error.message || "Enregistrement impossible."); } }}><Save className="mr-2 h-4 w-4" />Enregistrer le modèle de réponse</Button>
-        </div>
-        <div className="space-y-3 border-t pt-4">
-          <div className="flex items-center justify-between gap-3">
-            <div><Label>Répondeur automatique</Label><p className="text-xs text-muted-foreground">Répond seul aux nouveaux messages reçus sur cette boîte, même lorsque vous n’êtes pas connecté.</p></div>
-            <Button type="button" variant={autoReplyEnabled ? "default" : "outline"} onClick={async () => {
-              if (!selectedMailbox) return;
-              const next = !autoReplyEnabled;
-              try {
-                await api("update-auto-reply", { mailboxId: selectedMailbox.id, enabled: next, subjectTemplate: autoReplySubject, bodyTemplate: autoReplyBody });
-                setAutoReplyEnabled(next);
-                setMailboxes(current => current.map(item => item.id === selectedMailbox.id ? { ...item, auto_reply_enabled: next, auto_reply_subject: autoReplySubject, auto_reply_body: autoReplyBody, auto_reply_enabled_at: next ? new Date().toISOString() : null } : item));
-                toast.success(next ? "Répondeur automatique activé." : "Répondeur automatique désactivé.");
-              } catch (error: any) { toast.error(error.message || "Modification impossible."); }
-            }} disabled={!selectedMailbox}>{autoReplyEnabled ? "Activé" : "Désactivé"}</Button>
-          </div>
-          <div className="space-y-1"><Label>Objet de la réponse automatique</Label><Input value={autoReplySubject} onChange={event => setAutoReplySubject(event.target.value)} placeholder="Re: {objet}" /></div>
-          <div className="space-y-1"><Label>Message envoyé automatiquement</Label><textarea value={autoReplyBody} onChange={event => setAutoReplyBody(event.target.value)} rows={5} className="w-full rounded-md border bg-background px-3 py-2 text-sm" /></div>
-          <Button type="button" variant="outline" onClick={async () => { try {
-            await api("update-auto-reply", { mailboxId: selectedMailbox?.id, enabled: autoReplyEnabled, subjectTemplate: autoReplySubject, bodyTemplate: autoReplyBody });
-            setMailboxes(current => current.map(item => item.id === selectedMailbox?.id ? { ...item, auto_reply_enabled: autoReplyEnabled, auto_reply_subject: autoReplySubject, auto_reply_body: autoReplyBody } : item));
-            toast.success("Paramètres du répondeur enregistrés.");
-          } catch (error: any) { toast.error(error.message || "Enregistrement impossible."); } }} disabled={!selectedMailbox}><Save className="mr-2 h-4 w-4" />Enregistrer le répondeur</Button>
-          <p className="text-xs text-muted-foreground">Une réponse maximum toutes les 48 heures pour un même expéditeur et un même objet. Si le même expéditeur écrit avec un objet différent, une nouvelle réponse part immédiatement. Les messages antérieurs à l’activation, les réponses automatiques et les messages système sont ignorés.</p>
-        </div>
-        <div className="border-t pt-4"><Button type="button" variant="outline" onClick={() => { setSettingsOpen(false); setConnectOpen(true); }}><ShieldCheck className="mr-2 h-4 w-4" />Ajouter une autre boîte professionnelle</Button></div>
+          <SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone}/>
+          {selectedMailbox && <div className="space-y-2 rounded-lg border p-2.5">
+            <div className="flex items-center justify-between gap-2"><Label>Répondeur automatique</Label><Button type="button" size="sm" variant={autoReplyEnabled ? "default" : "outline"} onClick={() => setAutoReplyEnabled(value => !value)}>{autoReplyEnabled ? "Désactiver" : "Activer"}</Button></div>
+            <Input value={autoReplySubject} onChange={event => setAutoReplySubject(event.target.value)} placeholder="Objet" aria-label="Objet du répondeur automatique" className="h-8"/>
+            <textarea value={autoReplyBody} onChange={event => setAutoReplyBody(event.target.value)} rows={3} aria-label="Message du répondeur automatique" placeholder="Message automatique" className="w-full min-w-0 resize-y rounded-md border bg-background px-2.5 py-2 text-sm"/>
+          </div>}
+          <Button type="submit" disabled={connecting || !connectionPassword.trim()} className="w-full">{connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldCheck className="mr-2 h-4 w-4"/>}Se connecter</Button>
+        </form>
       </DialogContent></Dialog>
 
       {composeOpen && <div role="dialog" aria-label="Rédaction du message" aria-modal="true" className={`fixed inset-x-0 bottom-0 z-[60] flex min-w-0 flex-col overflow-hidden border bg-background shadow-2xl md:left-64 ${composeMinimized ? "h-14" : "top-14 md:top-16"}`}><div className="flex flex-col gap-1.5 border-b px-3 py-2 sm:flex-row sm:items-center"><div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2"><RecipientField compact label="à" value={to} onChange={setTo} contacts={directory} placeholder="Destinataire" /><RecipientField compact label="cc" value={cc} onChange={setCc} contacts={directory} placeholder="Copie" /></div><div className="flex shrink-0 justify-end gap-1"><Button type="button" size="icon" variant="ghost" aria-label={composeMinimized ? "Agrandir la rédaction" : "Réduire la rédaction"} onClick={() => setComposeMinimized((value) => !value)}>{composeMinimized ? "□" : "—"}</Button><Button type="button" size="icon" variant="ghost" aria-label="Fermer la rédaction" onClick={() => setComposeOpen(false)}><X className="h-4 w-4"/></Button></div></div>{!composeMinimized && <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-6">

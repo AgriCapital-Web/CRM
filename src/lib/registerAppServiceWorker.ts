@@ -2,7 +2,6 @@ import { APP_BUILD_VERSION } from "@/lib/appVersion";
 export { APP_BUILD_VERSION };
 
 const PREVIEW_HOSTS = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
-const WORKER_RELOAD_KEY = "agricapital:worker-reload-version";
 const ACCEPTED_VERSION_KEY = "agricapital-crm-update-accepted";
 
 function registrationAllowed() {
@@ -19,10 +18,6 @@ async function unregisterAppWorkers() {
   await Promise.all(registrations.filter((registration) =>
     registration.active?.scriptURL.endsWith("/sw.js")
   ).map((registration) => registration.unregister()));
-}
-
-function isInstalledPwa() {
-  return window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
 }
 
 function requestMandatoryUpdate(registration?: ServiceWorkerRegistration) {
@@ -43,18 +38,11 @@ export async function registerAppServiceWorker() {
       scope: "/", updateViaCache: "none",
     });
 
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      try {
-        if (sessionStorage.getItem(WORKER_RELOAD_KEY) === APP_BUILD_VERSION) return;
-        sessionStorage.setItem(WORKER_RELOAD_KEY, APP_BUILD_VERSION);
-      } catch { /* La session peut être indisponible en navigation privée. */ }
-      window.location.reload();
-    });
+    // Un changement de contrôleur ne recharge jamais le CRM automatiquement.
 
     const activateWaitingWorker = () => {
-      if (!registration.waiting || !navigator.serviceWorker.controller) return;
-      if (isInstalledPwa()) requestMandatoryUpdate(registration);
-      else registration.waiting.postMessage({ type: "SKIP_WAITING" });
+      if (!registration.waiting) return;
+      requestMandatoryUpdate(registration);
     };
     const notifyWaiting = () => activateWaitingWorker();
     registration.addEventListener("updatefound", () => {
@@ -62,8 +50,7 @@ export async function registerAppServiceWorker() {
       if (!installing) return;
       installing.addEventListener("statechange", () => {
         if (installing.state !== "installed" || !navigator.serviceWorker.controller) return;
-        if (isInstalledPwa()) requestMandatoryUpdate(registration);
-        else installing.postMessage({ type: "SKIP_WAITING" });
+        requestMandatoryUpdate(registration);
       });
     });
     notifyWaiting();
@@ -108,7 +95,16 @@ export async function acceptMandatoryPwaUpdate(registration?: ServiceWorkerRegis
     waiting = target.waiting;
   }
   window.localStorage.setItem(ACCEPTED_VERSION_KEY, APP_BUILD_VERSION);
-  if (waiting) { waiting.postMessage({ type: "SKIP_WAITING" }); return; }
+  if (waiting) {
+    await new Promise<void>((resolve) => {
+      const finish = () => resolve();
+      navigator.serviceWorker.addEventListener("controllerchange", finish, { once: true });
+      waiting.postMessage({ type: "SKIP_WAITING" });
+      window.setTimeout(finish, 10000);
+    });
+    window.location.reload();
+    return;
+  }
   // Aucun nouveau worker n’est en attente : recharger la version publiée sans effacer les données locales.
   window.location.reload();
 }
