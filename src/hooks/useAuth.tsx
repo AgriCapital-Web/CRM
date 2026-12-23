@@ -205,16 +205,18 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         return { error: { message: 'Identifiants incorrects (mode hors ligne)' } };
       }
 
-      // Un e-mail de connexion est envoyé directement à Supabase Auth.
-      // L'Edge Function de résolution n'est nécessaire que pour les identifiants
-      // courts ; son indisponibilité ne doit jamais bloquer une connexion par e-mail.
+      // Résoudre d'abord tout identifiant, y compris les e-mails principal et
+      // secondaire, vers l'adresse canonique du compte Auth. Si le service de
+      // résolution est momentanément indisponible, une adresse e-mail reste
+      // essayée directement : l'indisponibilité du RPC ne bloque pas Auth.
       const isEmailAddress = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-      if (!isEmailAddress) {
-        const resolution = await resolveLogin(usernameOrEmail, password, (body, signal) =>
-          supabase.functions.invoke('resolve-username', { body, signal })
-        );
-        if (resolution.error || !resolution.email) return { error: resolution.error };
+      const resolution = await resolveLogin(usernameOrEmail, password, (body, signal) =>
+        supabase.functions.invoke('resolve-username', { body, signal })
+      );
+      if (!resolution.error && resolution.email) {
         email = resolution.email;
+      } else if (!isEmailAddress) {
+        return { error: resolution.error || { message: "Identifiant ou mot de passe incorrect." } };
       }
 
       let { data: authData, error } = await withTimeout(
