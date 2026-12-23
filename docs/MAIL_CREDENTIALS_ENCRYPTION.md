@@ -19,17 +19,13 @@ Les mots de passe des boîtes sont chiffrés côté serveur avec AES-256-GCM ava
 - Cette variable a été ajoutée au projet Vercel CRM le 21 décembre 2026 pendant une intervention technique.
 - `MAIL_CREDENTIALS_ENCRYPTION_KEY_LEGACY` est un mécanisme de compatibilité introduit ensuite dans le code pour une éventuelle migration. Ce n'est pas un paramètre TPeCloud et l'utilisateur n'a jamais eu à le fournir.
 
-## État constaté le 23 décembre 2026
+## Réinitialisation complète effectuée le 23 décembre 2026
 
-Trois boîtes sont toujours présentes dans la base et leurs champs chiffrés n'ont pas été supprimés :
+Les trois connexions Mail qui étaient enregistrées dans le CRM ont été supprimées à la demande de l'administrateur. La vérification SQL confirme qu'il ne reste aucune ligne dans `mailbox_connections`.
 
-- `inocent.koffi@agricapital.ci`
-- `larissa.konan@agricapital.ci`
-- `pierre.koffi@agricapital.ci`
+La suppression a également effacé, par les relations de dépendance de la base, les curseurs de synchronisation, brouillons internes liés aux boîtes, messages programmés, journaux de réponses automatiques, partages de pièces jointes et journaux de transfert associés. Les contenus présents dans les boîtes TPeCloud elles-mêmes n'ont pas été supprimés.
 
-Leurs lignes portent encore `credential_key_version = 0`. La clé interne actuellement enregistrée dans Vercel a été testée contre les trois valeurs chiffrées : elle ne les déchiffre pas. Aucune reconnexion, suppression ou modification de mot de passe n'a été exécutée.
-
-La priorité est de retrouver la clé qui était utilisée au moment où les boîtes ont été enregistrées, puis de migrer les trois valeurs chiffrées vers la clé interne active. Si cette ancienne clé ne peut pas être récupérée, la seule solution de secours est une nouvelle saisie des mots de passe directement dans le formulaire sécurisé du CRM ou une réinitialisation chez TPeCloud. Ne jamais demander à l'utilisateur de communiquer ses mots de passe dans une conversation.
+Il n'est donc plus nécessaire de récupérer l'ancienne clé pour reconnecter les comptes. Les nouvelles connexions seront chiffrées avec la clé serveur principale `MAIL_CREDENTIALS_ENCRYPTION_KEY`, puis chaque utilisateur pourra reconnecter sa boîte depuis le formulaire sécurisé du CRM. Ne jamais demander à l'utilisateur de communiquer ses mots de passe dans une conversation.
 
 ## Connexion réseau et DNS
 
@@ -45,7 +41,7 @@ Si l'enregistrement A de `mail.agricapital.ci` a été supprimé, le restaurer c
 
 ## Règles de sécurité
 
-- Ne jamais générer une nouvelle clé en espérant déchiffrer les anciennes boîtes.
-- Ne jamais effacer les lignes `mailbox_connections` ni leurs champs chiffrés.
-- Ne jamais imposer une reconnexion tant que la récupération de la clé d'origine n'a pas été examinée.
-- Après récupération, vérifier le déchiffrement, la migration en version 1, puis les connexions IMAP et SMTP réelles.
+- Conserver `MAIL_CREDENTIALS_ENCRYPTION_KEY` dans Vercel : elle chiffre les nouvelles connexions.
+- Ne pas réintroduire d'anciens identifiants chiffrés ni restaurer une clé historique devenue inutile après la réinitialisation.
+- Chaque utilisateur reconnecte sa boîte depuis le formulaire sécurisé du CRM ; les mots de passe ne doivent jamais être transmis dans une conversation.
+- Après reconnexion, vérifier les connexions IMAP 993/TLS et SMTP 465/SSL-TLS réelles.
