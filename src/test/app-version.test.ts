@@ -10,6 +10,7 @@ describe("versionnement AgriCapital 360", () => {
   it("applique le report du correctif vers le segment mineur", () => {
     expect(nextAgriCapitalVersion("2.3.8", "patch")).toBe("2.3.9");
     expect(nextAgriCapitalVersion("2.3.9", "patch")).toBe("2.4.0");
+    expect(nextAgriCapitalVersion("3.1.9", "minor")).toBe("3.2.0");
   });
 
   it("applique le report du segment mineur vers le majeur", () => {
