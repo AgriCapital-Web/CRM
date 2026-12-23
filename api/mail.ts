@@ -769,9 +769,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const start = 1; // Lire tout le dossier IMAP, sans limite arbitraire aux 200 derniers messages.
           const messages: any[] = [];
           if (messageCount > 0) {
-            for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true })) {
+            const isSentFolder = /sent|sent items|sent messages|éléments envoyés|envoyés/i.test(folder);
+            for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { source: true } : {}) })) {
               if (!item) continue;
-              const snippet = String(item.envelope?.subject || "").trim().slice(0, 220);
+              let snippet = "";
+              if (isSentFolder && item.source) {
+                try {
+                  const parsed = await simpleParser(item.source);
+                  const bodyText = String(parsed.text || parsed.html || "")
+                    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+                    .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+                    .replace(/<[^>]+>/g, " ")
+                    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
+                    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+                    .replace(/\\s+/g, " ").trim();
+                  snippet = bodyText.slice(0, 220);
+                } catch (parseError) {
+                  console.warn("[api/mail] aperçu du message envoyé non analysé", String((parseError as any)?.message || parseError).slice(0, 160));
+                }
+              }
               const rawDate = item.internalDate || item.envelope?.date || new Date();
               const messageDate = rawDate instanceof Date ? rawDate : new Date(rawDate);
               messages.push({ uid: item.uid, subject: item.envelope?.subject || "(Sans objet)",
