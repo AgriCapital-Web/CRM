@@ -1,32 +1,51 @@
-# Récupération et rotation des identifiants Mail
+# Diagnostic et récupération des identifiants Mail
 
-## Ce qui s'est passé
+## Paramètres TPeCloud — fournis pour la messagerie
 
-La migration 20261221214209_add_mail_credential_key_version.sql a introduit credential_key_version et a marqué les anciennes boîtes avec la version 0. Le code déployé à ce moment-là refusait volontairement ces lignes et demandait une reconnexion. Cette décision était incorrecte : les données chiffrées n'étaient pas perdues, et il fallait conserver la clé précédente comme clé de secours.
+Ces paramètres sont ceux du serveur de messagerie, et non ceux du chiffrement interne du CRM :
 
-La migration corrective 20261222041000_restore_mail_credentials_without_reconnect.sql retire uniquement le message de reconnexion ajouté par cette migration et corrige le commentaire de la colonne. Elle ne modifie aucun mot de passe chiffré et ne supprime aucune boîte.
+- Hôte : `mail.agricapital.ci`
+- IMAP entrant : port `993`, TLS
+- SMTP sortant : port `465`, SSL/TLS
+- Adresse IP utilisée comme connexion directe : `91.204.209.51`
 
-## Clés attendues
+Le CRM utilise IMAP pour lire et synchroniser les messages, et SMTP pour envoyer les messages. POP3 n'est pas utilisé par le parcours Mail professionnel.
 
-- MAIL_CREDENTIALS_ENCRYPTION_KEY : clé AES-256-GCM principale, Base64 de 32 octets. Toutes les nouvelles connexions sont chiffrées avec cette clé.
-- MAIL_CREDENTIALS_ENCRYPTION_KEY_LEGACY : ancienne clé AES-256-GCM, Base64 de 32 octets. Elle doit être conservée jusqu'à ce que toutes les boîtes de version 0 soient migrées et vérifiées.
+## Clé interne du CRM — à ne pas confondre avec TPeCloud
 
-La clé historique doit être récupérée depuis le déploiement Vercel antérieur à la rotation du 21 décembre 2026. Ne jamais remplacer la clé principale par une valeur aléatoire et ne jamais supprimer la clé historique avant la fin des vérifications.
+Les mots de passe des boîtes sont chiffrés côté serveur avec AES-256-GCM avant leur stockage dans `mailbox_connections`.
 
-## Comportement de récupération
+- `MAIL_CREDENTIALS_ENCRYPTION_KEY` est une clé technique interne du CRM. Elle n'est ni fournie par TPeCloud, ni un mot de passe de boîte mail.
+- Cette variable a été ajoutée au projet Vercel CRM le 21 décembre 2026 pendant une intervention technique.
+- `MAIL_CREDENTIALS_ENCRYPTION_KEY_LEGACY` est un mécanisme de compatibilité introduit ensuite dans le code pour une éventuelle migration. Ce n'est pas un paramètre TPeCloud et l'utilisateur n'a jamais eu à le fournir.
 
-1. L'API essaie la clé correspondant à la version de la boîte, puis l'autre clé configurée.
-2. Si la clé historique déchiffre une boîte, le mot de passe est immédiatement rechiffré avec la clé principale.
-3. La mise à jour de password_ciphertext, password_iv, password_tag et credential_key_version = 1 est persistée en base.
-4. Le worker Mail applique la même migration lors du traitement des réponses automatiques, du transfert Direction et des envois programmés.
-5. Si aucune clé ne fonctionne, la boîte et son texte chiffré restent intacts. Le message indique qu'il faut restaurer la clé serveur ; il ne demande jamais de reconnecter la boîte.
+## État constaté le 23 décembre 2026
 
-L'action status tente la migration des boîtes du propriétaire à chaque chargement de Mail. Le mot de passe, les vecteurs et les tags ne sont jamais renvoyés au navigateur.
+Trois boîtes sont toujours présentes dans la base et leurs champs chiffrés n'ont pas été supprimés :
 
-## Vérifications avant retrait de la clé historique
+- `inocent.koffi@agricapital.ci`
+- `larissa.konan@agricapital.ci`
+- `pierre.koffi@agricapital.ci`
 
-Ne retirer MAIL_CREDENTIALS_ENCRYPTION_KEY_LEGACY que lorsque :
-- aucune ligne de mailbox_connections n'a credential_key_version = 0 ;
-- les trois boîtes historiques ont été ouvertes avec succès ;
-- les tests IMAP et SMTP d'envoi et de réception sont concluants ;
-- les tâches automatiques Mail n'ont plus de dépendance à la clé historique.
+Leurs lignes portent encore `credential_key_version = 0`. La clé interne actuellement enregistrée dans Vercel a été testée contre les trois valeurs chiffrées : elle ne les déchiffre pas. Aucune reconnexion, suppression ou modification de mot de passe n'a été exécutée.
+
+La priorité est de retrouver la clé qui était utilisée au moment où les boîtes ont été enregistrées, puis de migrer les trois valeurs chiffrées vers la clé interne active. Si cette ancienne clé ne peut pas être récupérée, la seule solution de secours est une nouvelle saisie des mots de passe directement dans le formulaire sécurisé du CRM ou une réinitialisation chez TPeCloud. Ne jamais demander à l'utilisateur de communiquer ses mots de passe dans une conversation.
+
+## Connexion réseau et DNS
+
+Le code Mail utilise déjà les valeurs suivantes par défaut :
+
+- Connexion directe SMTP : `91.204.209.51`
+- Nom TLS/SNI : `mail.agricapital.ci`
+- IMAP : essaie le nom d'hôte de la boîte, puis `mail.agricapital.ci`, puis l'adresse IP directe.
+
+La zone DNS de `agricapital.ci` est gérée chez TPeCloud (`dns1.tpecloud.top`, `dns2.tpecloud.top`). Le projet Vercel CRM ne possède que le domaine applicatif `app.agricapital.ci`. Le sous-domaine `mail.agricapital.ci` ne doit pas être ajouté à Vercel : il doit pointer vers le serveur mail TPeCloud.
+
+Si l'enregistrement A de `mail.agricapital.ci` a été supprimé, le restaurer chez TPeCloud avec l'hôte `mail` et la valeur `91.204.209.51`. Conserver l'enregistrement MX existant s'il pointe déjà vers `mail.agricapital.ci` ; ne pas inventer ni remplacer sa priorité sans vérifier la configuration TPeCloud.
+
+## Règles de sécurité
+
+- Ne jamais générer une nouvelle clé en espérant déchiffrer les anciennes boîtes.
+- Ne jamais effacer les lignes `mailbox_connections` ni leurs champs chiffrés.
+- Ne jamais imposer une reconnexion tant que la récupération de la clé d'origine n'a pas été examinée.
+- Après récupération, vérifier le déchiffrement, la migration en version 1, puis les connexions IMAP et SMTP réelles.
