@@ -1,3 +1,5 @@
+export const APP_BUILD_VERSION = "2.6.0";
+
 export type AgriCapitalVersionBump = "major" | "minor" | "patch";
 
 export function nextAgriCapitalVersion(version: string, bump: AgriCapitalVersionBump): string {
