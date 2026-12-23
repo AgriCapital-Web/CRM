@@ -1,4 +1,5 @@
 import { APP_BUILD_VERSION } from "@/lib/appVersion";
+export { APP_BUILD_VERSION };
 
 const PREVIEW_HOSTS = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
 const WORKER_RELOAD_KEY = "agricapital:worker-reload-version";
