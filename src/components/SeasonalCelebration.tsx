@@ -117,7 +117,7 @@ function markShown(key: string) {
 
 
 const SeasonalCelebration = () => {
- const {user,profile,loading}=useAuth();
+ const {user,loading}=useAuth();
  const [campaign,setCampaign]=useState<ActiveCelebration|null>(null),[open,setOpen]=useState(false),[launcherVisible,setLauncherVisible]=useState(false);
  const [position,setPosition]=useState<{left:number;top:number}|null>(null);
  const drag=useRef<{id:number;x:number;y:number;left:number;top:number;moved:boolean}|null>(null),suppress=useRef(false);
