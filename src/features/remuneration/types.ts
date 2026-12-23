@@ -6,7 +6,7 @@ export interface Objectif { moisDebut:number; moisFin:number; haParMois:number }
 export interface RemunerationParams {
  prixComptant:Record<Offre,number>; prixCredit:Record<Offre,number>; mensualite:Record<Offre,number>;
  dureeMois:Record<OffreAvecTerroir,number>;
- commissionHa:number; commissionHaTerroir:number; commissionHaTerroirEssentielle:number;
+ commissionHa:number; commissionHaTerraPalm:number; commissionHaTerroir:number; commissionHaTerroirEssentielle:number;
  tauxComptant:number; tauxRecouvrement:number; tauxRecouvrementTerroir:number;
  paliersBonus:PalierBonus[]; seuilImpayesBonus:number; tarifIntervention:number;
  tarifVisiteHa:{an1:number;an2:number;an3:number}; paliersReussite:PalierReussite[]; trancheHaBonus:number;

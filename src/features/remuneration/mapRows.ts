@@ -1,11 +1,11 @@
-import {DEFAULT_PARAMS} from "./defaults";
-import type {RemunerationParams} from "./types";
+import {DEFAULT_PARAMS} from "./defaults";import type {RemunerationParams} from "./types";
 export type RegleRow={code_regle:string|null;montant:number|string|null;taux_pourcentage:number|string|null;annee_application:number|null;actif:boolean|null};
 const num=(v:unknown)=>{const n=Number(v);return Number.isFinite(n)?n:null;};
 export function rowsToParams(rows:RegleRow[]):RemunerationParams{
  const p:RemunerationParams=JSON.parse(JSON.stringify(DEFAULT_PARAMS)),by=new Map(rows.filter(r=>r.code_regle&&r.actif!==false).map(r=>[r.code_regle as string,r]));
  const amount=(code:string,set:(v:number)=>void)=>{const v=num(by.get(code)?.montant);if(v!==null)set(v);},rate=(code:string,set:(v:number)=>void)=>{const v=num(by.get(code)?.taux_pourcentage);if(v!==null)set(v/100);};
- amount("COMMERCIAL_ACQUISITION_PALMINVEST_PAR_HA",v=>p.commissionHa=v);amount("COMMERCIAL_ACQUISITION_FLEXIBLE",v=>p.commissionHaTerroir=v);amount("COMMERCIAL_ACQUISITION_ESSENTIEL",v=>p.commissionHaTerroirEssentielle=v);
+ amount("COMMERCIAL_ACQUISITION_PALMINVEST_PAR_HA",v=>p.commissionHa=v);amount("COMMERCIAL_ACQUISITION_PARTENAIRE",v=>p.commissionHaTerraPalm=v);
+ amount("COMMERCIAL_ACQUISITION_FLEXIBLE",v=>p.commissionHaTerroir=v);amount("COMMERCIAL_ACQUISITION_ESSENTIEL",v=>p.commissionHaTerroirEssentielle=v);
  rate("COMMERCIAL_REC_PARTENAIRE_AN1",v=>p.tauxRecouvrement=v);rate("COMMERCIAL_REC_FLEXIBLE",v=>p.tauxRecouvrementTerroir=v);
  rate("PARAM_COMMERCIAL_COMPTANT_TAUX",v=>p.tauxComptant=v);rate("PARAM_SEUIL_IMPAYES_BONUS",v=>p.seuilImpayesBonus=v);
  amount("PARAM_MENSUALITE_PALMINVEST",v=>p.mensualite.palminvest=v);amount("PARAM_MENSUALITE_TERRAPALM",v=>p.mensualite.terrapalm=v);

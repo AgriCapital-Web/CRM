@@ -60,7 +60,7 @@ function Overview({ p }: { p: RemunerationParams }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tile dark label="Revenu cumulé 36 mois" value={fcfa(last.cumul)} />
-        <Tile label="Commission / ha" value={fcfa(p.commissionHa)} sub="PalmInvest · TerraPalm" />
+        <Tile label="Commission / ha" value={fcfa(p.commissionHa) + " / " + fcfa(p.commissionHaTerraPalm)} sub="PalmInvest / TerraPalm" />
         <Tile label="Recouvrement" value={pct(p.tauxRecouvrement)} sub="de chaque mensualité" />
         <Tile label="Comptant" value={pct(p.tauxComptant)} sub="du montant encaissé" />
         <Tile label="Durée" value={`${p.dureeMois.palminvest} / ${p.dureeMois.palmterroir} mois`} sub="PalmInvest · TerraPalm / PalmTerroir" />
@@ -94,7 +94,7 @@ function Commercial({ p }: { p: RemunerationParams }) {
   const set = (k: keyof typeof v) => (x: number) => setV((o) => ({ ...o, [k]: x }));
   const r = E.simulerCommercial(p, { haCreditPalmInvest: v.ci, haCreditTerraPalm: v.ct, haComptantPalmInvest: v.oi, haComptantTerraPalm: v.ot, haPalmTerroirEssentielle: v.ptE, haPalmTerroirFlexible: v.ptF, mensualitesEncaissees: v.m, mensualitesEncaisseesTerroir: v.mt, tauxImpayes: v.imp / 100 });
   const parts = [{ name: "Signature", value: r.signature, color: GREEN }, { name: "Comptant", value: r.comptant, color: GOLD }, { name: "Recouvrement", value: r.recouvrement, color: MINT }, { name: "Bonus", value: r.bonus, color: SLATE }];
-  const grille = Array.from({ length: 10 }, (_, i) => { const ha = (i + 1) * 5; return { ha, Revenu: ha * p.commissionHa + E.bonusPalier(p, ha) }; });
+  const grille = Array.from({ length: 10 }, (_, i) => { const ha = (i + 1) * 5; return { ha, Revenu: ha * (p.partPalmInvest * p.commissionHa + (1 - p.partPalmInvest) * p.commissionHaTerraPalm) + E.bonusPalier(p, ha) }; });
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
       <Card title="Activité du mois">
