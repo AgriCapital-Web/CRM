@@ -564,7 +564,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       const result = await api("folders", undefined, { mailboxId });
       setFolders(result.folders || []);
     } catch (error: any) { toast.error(error.message); }
-  }, [api, mailboxId, localDraftId]);
+  }, [api, mailboxId]);
 
   const loadInbox = useCallback(async () => {
     if (!mailboxId) return;
@@ -696,6 +696,19 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       void openMessage(target);
     }
   }, [searchParams, mailboxId, folder, messages]);
+
+  const openSentHistory = (item: any) => {
+    if (item?._source === "imap") {
+      const imapMessage = messages.find(message => message.uid === Number(item.uid)) || item;
+      void openMessage(imapMessage as MailItem);
+      return;
+    }
+    openMessageRequestRef.current += 1;
+    setMessageDetail(null);
+    setDetailLoading(false);
+    setSelectedUid(null);
+    setSentDetail(item);
+  };
 
   const openCompose = async (reply?: MailDetail, mode: "reply" | "all" | "forward" = "reply") => {
     if (!canViewMail) { toast.error("Vous ne disposez pas de la permission de consulter la messagerie."); return; }
@@ -1160,8 +1173,26 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
             
             {tab === "drafts" ? <div className="divide-y">{drafts.filter(d => [d.subject, ...(d.to_addresses || [])].join(" ").toLowerCase().includes(search.toLowerCase())).map((d) => <button key={d.id} className="w-full p-3 text-left hover:bg-muted/50" onClick={() => selectDraft(d)}><div className="font-medium">{d.subject || "(Sans objet)"}</div><div className="truncate text-xs text-muted-foreground">{(d.to_addresses || []).join(", ")}</div><div className="text-xs text-muted-foreground">{formatDate(d.updated_at)}</div></button>)}{!drafts.length && <p className="p-5 text-sm text-muted-foreground">Aucun brouillon.</p>}</div>
               : tab === "scheduled" ? <div className="divide-y">{scheduled.map((item) => <div key={item.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words font-semibold">{item.subject || "(Sans objet)"}</p><p className="truncate text-xs text-muted-foreground">À : {(item.to_addresses || []).join(", ")} · {formatDate(item.send_at)}</p><Badge variant="outline">En attente d’envoi</Badge></div><div className="flex shrink-0 gap-1"><Button size="icon" variant="outline" title="Modifier" aria-label="Modifier" onClick={() => editScheduled(item)}><PenSquare className="h-4 w-4" /></Button><Button size="icon" variant="ghost" title="Annuler" aria-label="Annuler" onClick={() => void cancelScheduled(item.id)}><X className="h-4 w-4" /></Button></div></div>)}{!scheduled.length && <p className="p-5 text-sm text-muted-foreground">Aucun message en attente.</p>}</div>
-              : tab === "sent" ? <div className="divide-y">{filteredMessages.map(m => <button type="button" key={m.uid} onClick={() => void openMessage(m)} className="flex w-full min-w-0 items-center justify-between gap-3 border-b p-3 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{m.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">À : {m.to || "—"}</span><span className="block truncate text-xs text-muted-foreground">{m.snippet || "Aucun aperçu du contenu."}</span></span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></button>)}{!messages.length && <p className="p-5 text-sm text-muted-foreground">Aucun message dans le dossier Envoyés.</p>}</div>
-              : tab === "failed" ? <div className="divide-y">{serverFailureMessages.filter(item => [item.from, item.subject, item.snippet].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button type="button" key={item.uid} onClick={() => void openMessage(item)} className="flex w-full min-w-0 items-center justify-between gap-3 p-3 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{item.from || "Serveur de messagerie"} · {item.snippet}</span></span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(item.date)}</span></button>)}{!serverFailureMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement des rapports du serveur…" : "Aucun rapport d’échec reçu dans la boîte du serveur."}</p>}</div>
+              : tab === "sent" ? <div className="divide-y">{visibleSentHistory.map((item: any) => {
+                 const databaseItem = item._source === "database";
+                 const recipients = databaseItem
+                   ? [...(item.to_addresses || []), ...(item.cc_addresses || []), ...(item.bcc_addresses || [])].join(", ")
+                   : String(item.to || "");
+                 const previewSource = String(item.text_body || item.snippet || "").trim()
+                   || String(item.html_body || "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/\s+/g, " ").trim();
+                 const preview = previewSource.slice(0, 220);
+                 const date = item.sent_at || item.date || item.created_at;
+                 return <button type="button" key={databaseItem ? "db-" + item.id : "imap-" + item.uid} onClick={() => openSentHistory(item)} className="flex w-full min-w-0 items-center justify-between gap-3 border-b p-3 text-left hover:bg-muted/50">
+                   <span className="min-w-0 flex-1">
+                     <strong className="block truncate text-sm">{String(item.subject || "").trim() || "(Sans objet)"}</strong>
+                     <span className="block truncate text-xs text-muted-foreground">À : {recipients || "—"}</span>
+                     <span className="block truncate text-xs text-muted-foreground">{preview || "Aucun aperçu du contenu."}</span>
+                     {databaseItem && <span className="mt-1 inline-flex"><Badge variant={item.delivery_status === "bounced" || item.status !== "sent" ? "destructive" : "outline"}>{item.delivery_status === "delivered" ? "Distribué" : item.delivery_status === "bounced" ? "Non distribué" : "Envoyé"}</Badge></span>}
+                   </span>
+                   <span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(date)}</span>
+                 </button>;
+               })}{!visibleSentHistory.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : "Aucun message envoyé trouvé."}</p>}</div>
+               : tab === "failed" ? <div className="divide-y">{serverFailureMessages.filter(item => [item.from, item.subject, item.snippet].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button type="button" key={item.uid} onClick={() => void openMessage(item)} className="flex w-full min-w-0 items-center justify-between gap-3 p-3 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{item.from || "Serveur de messagerie"} · {item.snippet}</span></span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(item.date)}</span></button>)}{!serverFailureMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement des rapports du serveur…" : "Aucun rapport d’échec reçu dans la boîte du serveur."}</p>}</div>
               : <div className="divide-y">{inboxError && <p role="alert" className="p-3 text-sm text-destructive">{inboxError}</p>}{visibleMessages.map((m) => <div key={m.uid} className={`flex min-w-0 items-center gap-1 border-b px-2 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><button type="button" onClick={() => void openMessage(m)} className="min-w-0 flex-1 p-2 text-left transition-colors hover:bg-muted/50"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{senderDisplayName(m.from)}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p title={m.subject || "(Sans objet)"} className="flex min-w-0 items-center gap-2 whitespace-normal break-words text-sm font-semibold leading-snug">{m.subject || "(Sans objet)"}{m.directionForwarded && <Badge variant="outline" className="shrink-0 border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">Transfert</Badge>}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button><div className="flex shrink-0 items-center gap-0.5"><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} aria-label={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => void toggleMessagePin(m)}><Star className={`h-4 w-4 ${(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button>{canManageFolders && <><Select onValueChange={destination => void moveMessageFromList(m, destination)}><SelectTrigger aria-label="Déplacer le message" title="Déplacer vers" className="h-8 w-8 shrink-0 px-1"><MoveRight className="h-4 w-4" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Supprimer" aria-label="Supprimer" onClick={() => void deleteMessageFromList(m)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></>}</div></div>)}{!visibleMessages.length && <p className={`p-5 text-sm ${inboxError ? "text-destructive" : "text-muted-foreground"}`}>{inboxError || (loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie.")}</p>}</div>}
           </CardContent>
         </Card>}

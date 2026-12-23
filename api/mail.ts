@@ -772,7 +772,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const start = 1; // Lire tout le dossier IMAP, sans limite arbitraire aux 200 derniers messages.
           const messages: any[] = [];
           if (messageCount > 0) {
-            const isSentFolder = /sent|sent items|sent messages|éléments envoyés|envoyés/i.test(folder);
+            const listedFolders = await imap.list({ listOnly: true });
+            const currentFolder = listedFolders.find((entry: any) => String(entry.path || "") === folder);
+            const specialUse = String(currentFolder?.specialUse || "").replace(/^\\\\+/, "").toLowerCase();
+            const isSentFolder = specialUse === "sent" || /sent|sent items|sent messages|éléments envoyés|envoyés/i.test(folder);
             for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { source: true } : {}) })) {
               if (!item) continue;
               let snippet = "";

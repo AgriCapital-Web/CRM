@@ -1,3 +1,12 @@
+# Correctif Mail approfondi — Envoyés et synchronisation stable — 23 décembre 2026
+
+- Cause de l'objet absent : l'interface « Envoyés » affichait encore la liste IMAP seule et ignorait l'historique SMTP déjà récupéré depuis `mail_scheduled_messages`. Elle utilise désormais la fusion `visibleSentHistory` et ouvre le détail adapté à la source (historique SMTP ou message IMAP).
+- Les messages CRM affichent l'objet, les destinataires, l'aperçu du corps, la date et l'état de distribution ; les messages envoyés hors CRM restent chargés depuis le dossier IMAP réel du serveur.
+- Détection du dossier Envoyés renforcée par l'attribut IMAP standard `\\Sent`, en complément des noms usuels/localisés. La source MIME est analysée pour récupérer l'objet et l'aperçu même si l'enveloppe IMAP est incomplète.
+- Cause du rechargement répétitif : `loadFolders` dépendait de `localDraftId`, bien que cette valeur ne soit pas utilisée par la fonction. La synchronisation d'un brouillon local changeait donc l'identité de `loadFolders`, relançait l'effet de chargement général et répétait dossiers/messages/files. Cette dépendance inutile est supprimée ; les chargements automatiques ne se relancent plus à chaque mise à jour de brouillon.
+- Version conservée strictement à **3.2.7** ; aucun nouveau numéro de version créé. Cache PWA renouvelé à `agricapital-crm-v96`.
+- Aucun changement de schéma Supabase ni suppression de données. Le contenu historique IMAP/SMTP est lu, pas effacé.
+
 # Livraison 3.2.7 — Connexion par e-mail et répondeur maîtrisé — 23 décembre 2026
 - Historique « Envoyés » : fusion de l’historique SMTP conservé en base avec les messages IMAP historiques, filtré par boîte ; l’objet est relu depuis l’en-tête MIME quand l’enveloppe IMAP est incomplète.
 
