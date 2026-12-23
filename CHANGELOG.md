@@ -1,3 +1,10 @@
+## 3.2.6 — 23 décembre 2026 · Navigation CRM et célébrations
+- Suppression du déclenchement de synchronisation visible au retour d'une autre application, du sélecteur de fichiers ou à la reprise de focus, dans le gestionnaire HTTP global.
+- Préchargement en arrière-plan des modules de pages après connexion ; React Router utilise une transition qui conserve l'écran courant pendant le chargement d'un module. Les données restent gérées silencieusement et les actualisations manuelles restent explicites.
+- Les célébrations programmées sont désormais déclenchées pour tout utilisateur connecté, sans dépendre du champ de profil actif ; apparition après 1,5 seconde, sans fermeture automatique, avec une clé d'affichage renouvelée.
+- Version npm, verrou, version applicative, manifeste et cache PWA v92 alignés sur 3.2.6.
+- Aucun changement de schéma Supabase requis.
+
 ## 3.2.5 — 23 décembre 2026 · Mail et actualisation maîtrisée
 - Les aperçus du dossier Envoyés sont désormais extraits du corps réel des messages IMAP, et non de leur objet.
 - L’actualisation de la liste Mail conserve le message ouvert et la sélection.
