@@ -1,3 +1,12 @@
+# Intervention — calendrier des célébrations et fenêtre flottante après connexion — 23 décembre 2026
+
+- Le composant global `src/components/SeasonalCelebration.tsx` est réservé aux sessions authentifiées et aux profils actifs. La fenêtre modale apparaît cinq secondes après la connexion effective, après l'hydratation du profil et des rôles.
+- La fenêtre s'ouvre au centre de l'écran sans déplacer le contenu, reste visible quinze secondes, puis se replie en pilule horizontale flottante. Une fermeture manuelle produit le même repli ; toucher la pilule rouvre la fenêtre.
+- La pilule est déplaçable au pointeur ou au toucher, avec maintien dans les limites de l'écran afin de libérer les menus et commandes en bas à droite. Elle n'est jamais insérée dans le flux de page.
+- Calendrier annualisé aligné sur LE GARROT : Noël (21 déc. 01 h → 25 déc. 01 h), annonce du Nouvel An (26 déc. 01 h → 31 déc. 23 h 59), vœux du 1er janvier (01 h → 23 h 59), Carême, Pâques, Ramadan, Aïd el-Fitr, Tabaski et fêtes fixes. Ramadan/Carême et fêtes mobiles ont une priorité explicite sur les fêtes ponctuelles.
+- Les fenêtres sont calculées en heure de Côte d'Ivoire. Les dates islamiques utilisent le calendrier Umm al-Qura d'Intl et peuvent différer d'une journée des annonces officielles fondées sur l'observation lunaire.
+- Livraison applicative 3.2.4 : modification UI uniquement, aucune migration Supabase ni donnée métier modifiée. Tests, TypeScript, lint, build, contrôle réel de connexion et déploiement Vercel : à confirmer avant clôture.
+
 # Correctif critique — redirection après connexion — 22 décembre 2026
 
 - Cause identifiée dans `src/hooks/useAuth.tsx` : le listener Supabase publiait immédiatement `user`, mais ne passait `loading` à `true` qu'après un `setTimeout(0)`. Pendant cette fenêtre, `ProtectedRoute` pouvait interpréter le profil et les rôles encore vides comme un compte non autorisé et renvoyer vers `/login`, alors que l'authentification venait de réussir.

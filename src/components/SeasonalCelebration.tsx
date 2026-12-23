@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { Gift, Sparkles, X, ArrowUpRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Gift, Sparkles, X, Move } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import "./seasonal-celebration.css";
 
 type Celebration = {
@@ -10,7 +11,7 @@ type Celebration = {
   day: number;
 };
 
-type ActiveCelebration = Celebration & { year: number; dateKey: string };
+type ActiveCelebration = Celebration & { year: number; dateKey: string; startsAt: number; endsAt: number; theme: string };
 
 const fixedCelebrations: Celebration[] = [
   { id: "new-year", title: "Bonne année", message: "Toute l’équipe AgriCapital vous adresse ses meilleurs vœux de santé, de réussite et de prospérité. Que cette nouvelle année soit porteuse de projets solides et de belles réalisations.", month: 1, day: 1 },
@@ -75,50 +76,36 @@ function getCurrentAbidjanDate() {
   return { year: Number(values.year), month: Number(values.month), day: Number(values.day) };
 }
 
-function getCelebrationForToday(): ActiveCelebration | null {
-  const { year, month, day } = getCurrentAbidjanDate();
-  const today = dateKey(utcDate(year, month, day));
-  const events: ActiveCelebration[] = fixedCelebrations.map(item => ({
-    ...item, year, dateKey: dateKey(utcDate(year, item.month, item.day)),
-  }));
 
-  const easter = easterSunday(year);
-  const easterEvents = [
-    { id: "good-friday", title: "Vendredi saint", message: "En cette journée de recueillement, AgriCapital adresse ses pensées respectueuses à toutes les personnes qui observent cette célébration.", offset: -2 },
-    { id: "easter", title: "Joyeuses fêtes de Pâques", message: "Que Pâques soit pour chacun un temps d’espérance, de paix et de renouveau. Toute l’équipe AgriCapital vous souhaite de belles fêtes.", offset: 0 },
-    { id: "easter-monday", title: "Bon lundi de Pâques", message: "Toute l’équipe AgriCapital vous souhaite un agréable lundi de Pâques, placé sous le signe de la paix, du partage et de l’espérance.", offset: 1 },
-    { id: "ascension", title: "Bonne fête de l’Ascension", message: "AgriCapital souhaite une belle fête de l’Ascension à toutes celles et ceux qui la célèbrent.", offset: 39 },
-    { id: "pentecost", title: "Bonne fête de Pentecôte", message: "Que cette fête soit un moment de paix, de fraternité et de renouveau. Bonne Pentecôte à toutes et à tous.", offset: 49 },
-    { id: "whit-monday", title: "Bon lundi de Pentecôte", message: "AgriCapital vous souhaite un agréable lundi de Pentecôte, dans la paix et le partage.", offset: 50 },
-  ];
-  for (const event of easterEvents) {
-    const date = addDays(easter, event.offset);
-    events.push({ ...event, month: date.getUTCMonth() + 1, day: date.getUTCDate(), year, dateKey: dateKey(date) });
+function getScheduledCampaign(now = new Date()): ActiveCelebration | null {
+ const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Abidjan",year:"numeric"}).formatToParts(now).map(x=>[x.type,x.value]));
+ const y=Number(p.year),ms=now.getTime(),list:(ActiveCelebration&{priority:number})[]=[];
+ const at=(d:Date,h:number,m=0,end=false)=>new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),h,m,end?59:0,end?999:0));
+ const add=(id:string,title:string,message:string,start:Date,finish:Date,theme:string,priority:number)=>list.push({id,title,message,month:start.getUTCMonth()+1,day:start.getUTCDate(),year:start.getUTCFullYear(),dateKey:dateKey(start),startsAt:start.getTime(),endsAt:finish.getTime(),theme,priority} as ActiveCelebration&{priority:number});
+ const day=(d:Date,id:string,title:string,message:string)=>add(id,title,message,at(d,1),at(d,23,59,true),"standard",10);
+ const hijri=(yr:number,mo:number,dy:number)=>{for(let d=utcDate(yr,1,1);d<=utcDate(yr,12,31);d=addDays(d,1)){const h=islamicDateForGregorian(d);if(h?.month===mo&&h.day===dy)return d;}return null;};
+ for(let yr=y-1;yr<=y+1;yr++){
+  add("christmas","Joyeux Noël","Que cette fête apporte paix, joie et espérance à vos familles. Toute l’équipe AgriCapital vous souhaite un merveilleux Noël.",at(utcDate(yr,12,21),1),at(utcDate(yr,12,25),1),"christmas",110);
+  add("new-year-announcement","Cap sur la nouvelle année","Une nouvelle année se prépare. AgriCapital vous remercie pour votre confiance et vous souhaite de beaux projets, de belles réussites et un avenir prospère.",at(utcDate(yr,12,26),1),at(utcDate(yr,12,31),23,59,true),"new-year",110);
+  add("new-year-wishes","Bonne année","Toute l’équipe AgriCapital vous adresse ses meilleurs vœux de santé, de réussite et de prospérité. Que cette nouvelle année soit porteuse de projets solides et de belles réalisations.",at(utcDate(yr,1,1),1),at(utcDate(yr,1,1),23,59,true),"new-year",115);
+  for(const e of fixedCelebrations)if(e.id!=="christmas"&&e.id!=="new-year")day(utcDate(yr,e.month,e.day),e.id,e.title,e.message);
+  const easter=easterSunday(yr);
+  add("christian-lent","Bon temps de Carême","Que ce temps de Carême soit pour chacun un chemin de paix, de partage, de prière et de solidarité. AgriCapital adresse ses pensées à toutes celles et ceux qui l’observent.",at(addDays(easter,-46),1),at(addDays(easter,-2),23,59,true),"christian-lent",100);
+  add("easter","Joyeuses fêtes de Pâques","Que Pâques soit pour chacun un temps d’espérance, de paix et de renouveau. Toute l’équipe AgriCapital vous souhaite de belles fêtes.",at(addDays(easter,-1),1),at(addDays(easter,1),23,59,true),"easter",105);
+  const movable=[{id:"good-friday",title:"Vendredi saint",message:"En cette journée de recueillement, AgriCapital adresse ses pensées respectueuses à toutes les personnes qui observent cette célébration.",offset:-2},{id:"ascension",title:"Bonne fête de l’Ascension",message:"AgriCapital souhaite une belle fête de l’Ascension à toutes celles et ceux qui la célèbrent.",offset:39},{id:"pentecost",title:"Bonne fête de Pentecôte",message:"Que cette fête soit un moment de paix, de fraternité et de renouveau. Bonne Pentecôte à toutes et à tous.",offset:49},{id:"whit-monday",title:"Bon lundi de Pentecôte",message:"AgriCapital vous souhaite un agréable lundi de Pentecôte, dans la paix et le partage.",offset:50}];
+  for(const e of movable)day(addDays(easter,e.offset),e.id,e.title,e.message);
+  const md=lastSundayOfMay(yr);day(md,"mothers-day","Bonne fête des Mères","À toutes les mamans, celles qui donnent la vie, accompagnent, éduquent et transmettent : AgriCapital vous célèbre et vous souhaite une merveilleuse fête des Mères.");
+  const fd=nthWeekdayOfMonth(yr,6,0,3);day(fd,"fathers-day","Bonne fête des Pères","À tous les papas, pour leur présence, leurs efforts et les valeurs qu’ils transmettent : AgriCapital vous souhaite une très belle fête des Pères.");
+  const rs=hijri(yr,9,1),ss=hijri(yr,10,1);
+  if(rs&&ss){
+   add("ramadan","Ramadan Moubarak","En ce mois béni de Ramadan, AgriCapital souhaite à toute la communauté musulmane un temps de foi, de patience, de solidarité et de paix. Que ce mois de jeûne et de partage apporte bénédictions et sérénité à chaque famille.",at(rs,1),at(addDays(ss,-1),23,59,true),"ramadan",120);
+   add("eid-al-fitr","Bonne fête de l’Aïd el-Fitr","À l’occasion de l’Aïd el-Fitr, AgriCapital souhaite une excellente fête à toute la communauté musulmane. Paix, partage et fraternité à toutes les familles.",at(addDays(ss,-1),1),at(addDays(ss,1),23,59,true),"eid",130);
   }
-
-  const mothersDay = lastSundayOfMay(year);
-  events.push({ id: "mothers-day", title: "Bonne fête des Mères", message: "À toutes les mamans, celles qui donnent la vie, accompagnent, éduquent et transmettent : AgriCapital vous célèbre et vous souhaite une merveilleuse fête des Mères.", month: 5, day: mothersDay.getUTCDate(), year, dateKey: dateKey(mothersDay) });
-  const fathersDay = nthWeekdayOfMonth(year, 6, 0, 3);
-  events.push({ id: "fathers-day", title: "Bonne fête des Pères", message: "À tous les papas, pour leur présence, leurs efforts et les valeurs qu’ils transmettent : AgriCapital vous souhaite une très belle fête des Pères.", month: 6, day: fathersDay.getUTCDate(), year, dateKey: dateKey(fathersDay) });
-
-  const islamicEvents = [
-    { month: 1, day: 1, id: "islamic-new-year", title: "Bonne année musulmane", message: "À l’occasion de la nouvelle année hégirienne, AgriCapital adresse ses meilleurs vœux de paix, de santé et de bénédictions à toute la communauté musulmane.", offset: 0 },
-    { month: 3, day: 12, id: "maouloud", title: "Bonne célébration du Maouloud", message: "En cette journée de commémoration du Maouloud, AgriCapital adresse ses pensées respectueuses et ses vœux de paix à toute la communauté musulmane.", offset: 1 },
-    { month: 9, day: 27, id: "laylat-al-qadr", title: "Bonne Nuit du Destin", message: "En cette période spirituelle de la Nuit du Destin, AgriCapital souhaite paix, recueillement et bénédictions à toute la communauté musulmane.", offset: 1 },
-    { month: 10, day: 1, id: "eid-al-fitr", title: "Bonne fête de l’Aïd el-Fitr", message: "À l’occasion de l’Aïd el-Fitr, AgriCapital souhaite une excellente fête à toute la communauté musulmane. Paix, partage et fraternité à toutes les familles.", offset: 0 },
-    { month: 12, day: 10, id: "eid-al-adha", title: "Bonne fête de la Tabaski", message: "À l’occasion de la Tabaski, AgriCapital adresse ses meilleurs vœux de paix, de partage et de solidarité à toute la communauté musulmane.", offset: 0 },
-  ];
-  const islamicStart = utcDate(year, 1, 1), islamicEnd = utcDate(year, 12, 31);
-  for (let cursor = islamicStart; cursor <= islamicEnd; cursor = addDays(cursor, 1)) {
-    const islamic = islamicDateForGregorian(cursor);
-    if (!islamic) continue;
-    for (const item of islamicEvents) {
-      if (islamic.month !== item.month || islamic.day !== item.day) continue;
-      const actual = addDays(cursor, item.offset);
-      events.push({ id: item.id, title: item.title, message: item.message, month: actual.getUTCMonth() + 1, day: actual.getUTCDate(), year, dateKey: dateKey(actual) });
-    }
-  }
-  return events.find(item => item.dateKey === today) ?? null;
+  const tab=hijri(yr,12,10);if(tab)add("eid-al-adha","Bonne fête de la Tabaski","À l’occasion de la Tabaski, AgriCapital adresse ses meilleurs vœux de paix, de partage et de solidarité à toute la communauté musulmane.",at(addDays(tab,-1),1),at(addDays(tab,1),23,59,true),"eid",130);
+  const iy=hijri(yr,1,1);if(iy)day(iy,"islamic-new-year","Bonne année musulmane","À l’occasion de la nouvelle année hégirienne, AgriCapital adresse ses meilleurs vœux de paix, de santé et de bénédictions à toute la communauté musulmane.");
+  const ma=hijri(yr,3,12);if(ma)day(addDays(ma,1),"maouloud","Bonne célébration du Maouloud","En cette journée de commémoration du Maouloud, AgriCapital adresse ses pensées respectueuses et ses vœux de paix à toute la communauté musulmane.");
+ }
+ return list.filter(e=>ms>=e.startsAt&&ms<=e.endsAt).sort((a,b)=>b.priority-a.priority)[0]??null;
 }
 
 function wasShown(key: string) {
@@ -128,73 +115,36 @@ function markShown(key: string) {
   try { window.sessionStorage.setItem(key, "1"); } catch { /* Le CRM reste utilisable sans stockage de session. */ }
 }
 
+
 const SeasonalCelebration = () => {
-  const [campaign, setCampaign] = useState<ActiveCelebration | null>(null);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const active = getCelebrationForToday();
-    if (!active) return;
-    setCampaign(active);
-    const key = "agricapital-crm-seasonal-" + active.year + "-" + active.id + "-v1";
-    if (wasShown(key)) return;
-    setOpen(true);
-    const timer = window.setTimeout(() => {
-      markShown(key);
-      setOpen(false);
-    }, 8000);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        const key = campaign ? "agricapital-crm-seasonal-" + campaign.year + "-" + campaign.id + "-v1" : "";
-        if (key) markShown(key);
-        setOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, campaign]);
-
-  if (!campaign) return null;
-  const key = "agricapital-crm-seasonal-" + campaign.year + "-" + campaign.id + "-v1";
-  const close = () => { markShown(key); setOpen(false); };
-
-  return (
-    <>
-      {!open && (
-        <button type="button" className="seasonal-launcher" onClick={() => setOpen(true)} aria-label={"Afficher le message : " + campaign.title}>
-          <span className="seasonal-launcher-icon"><Gift size={17} /></span>
-          <span>{campaign.title}</span>
-          <Sparkles size={14} className="seasonal-launcher-sparkle" />
-        </button>
-      )}
-      {open && (
-        <div className="seasonal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-          <section className="seasonal-card" role="dialog" aria-modal="true" aria-labelledby="seasonal-title">
-            <button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={19} /></button>
-            <video className="seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true">
-              <source src="/505006117_1797931391123254.mp4" type="video/mp4" />
-            </video>
-            <div className="seasonal-video-shade" aria-hidden="true" />
-            <div className="seasonal-decoration" aria-hidden="true">
-              {["✦", "✧", "✦", "✧"].map((symbol, index) => <span key={index} style={{ "--ornament-index": index } as React.CSSProperties}>{symbol}</span>)}
-            </div>
-            <div className="seasonal-brand"><img src="/images/Logo  AgriCapital -360°.png" alt="AgriCapital" /></div>
-            <p className="seasonal-kicker">AGRICAPITAL · CÉLÉBRONS ENSEMBLE</p>
-            <h2 id="seasonal-title">{campaign.title}</h2>
-            <div className="seasonal-rule" />
-            <p className="seasonal-message">{campaign.message}</p>
-            <p className="seasonal-signature">Investir la terre. Cultiver l’avenir.</p>
-            <button type="button" className="seasonal-continue" onClick={close}>Continuer la visite</button>
-          </section>
-        </div>
-      )}
-    </>
-  );
+ const {user,profile,loading}=useAuth();
+ const [campaign,setCampaign]=useState<ActiveCelebration|null>(null),[open,setOpen]=useState(false),[launcherVisible,setLauncherVisible]=useState(false);
+ const [position,setPosition]=useState<{left:number;top:number}|null>(null);
+ const drag=useRef<{id:number;x:number;y:number;left:number;top:number;moved:boolean}|null>(null),suppress=useRef(false);
+ useEffect(()=>{
+  if(loading)return;
+  if(!user?.id||profile?.actif!==true){setCampaign(null);setOpen(false);setLauncherVisible(false);setPosition(null);return;}
+  const active=getScheduledCampaign();if(!active)return;
+  setCampaign(active);setLauncherVisible(true);
+  const key="agricapital-crm-seasonal-"+active.year+"-"+active.id+"-v2";
+  if(wasShown(key)){setOpen(false);return;}
+  const show=window.setTimeout(()=>setOpen(true),5000);
+  const hide=window.setTimeout(()=>{markShown(key);setOpen(false);},20000);
+  return()=>{window.clearTimeout(show);window.clearTimeout(hide);};
+ },[user?.id,loading,profile?.actif]);
+ useEffect(()=>{
+  if(!open)return;
+  const key="agricapital-crm-seasonal-"+(campaign?.year??"")+"-"+(campaign?.id??"")+"-v2";
+  const esc=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(campaign)markShown(key);setOpen(false);}};
+  window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc);
+ },[open,campaign]);
+ const key=campaign?"agricapital-crm-seasonal-"+campaign.year+"-"+campaign.id+"-v2":"";
+ const close=()=>{if(key)markShown(key);setOpen(false);};
+ const down=(e:React.PointerEvent<HTMLButtonElement>)=>{if(e.button!==0&&e.pointerType!=="touch")return;const r=e.currentTarget.getBoundingClientRect();drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};e.currentTarget.setPointerCapture(e.pointerId);};
+ const move=(e:React.PointerEvent<HTMLButtonElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>5)d.moved=true;if(!d.moved)return;const r=e.currentTarget.getBoundingClientRect();setPosition({left:Math.max(8,Math.min(innerWidth-r.width-8,d.left+dx)),top:Math.max(8,Math.min(innerHeight-r.height-8,d.top+dy))});};
+ const up=(e:React.PointerEvent<HTMLButtonElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;if(d.moved){suppress.current=true;window.setTimeout(()=>{suppress.current=false;},0);}drag.current=null;};
+ if(!campaign||!launcherVisible||!user?.id||profile?.actif!==true)return null;
+ return <>{!open&&<button type="button" className="seasonal-launcher" style={position?{left:position.left,top:position.top,right:"auto",bottom:"auto"}:undefined} onClick={()=>{if(!suppress.current)setOpen(true);}} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label={"Déplacer ou afficher le message : "+campaign.title} title="Faire glisser pour déplacer · Toucher pour ouvrir"><span className="seasonal-launcher-icon"><Gift size={17}/></span><span>{campaign.title}</span><Move size={13} className="seasonal-launcher-move"/><Sparkles size={14} className="seasonal-launcher-sparkle"/></button>}
+ {open&&<div className="seasonal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)close();}}><section className="seasonal-card" data-theme={campaign.theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title"><button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={19}/></button><video className="seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true"><source src="/505006117_1797931391123254.mp4" type="video/mp4"/></video><div className="seasonal-video-shade" aria-hidden="true"/><div className="seasonal-decoration" aria-hidden="true">{["✦","✧","✦","✧"].map((symbol,index)=><span key={index} style={{"--ornament-index":index} as React.CSSProperties}>{symbol}</span>)}</div><div className="seasonal-brand"><img src="/images/Logo  AgriCapital -360°.png" alt="AgriCapital"/></div><p className="seasonal-kicker">AGRICAPITAL · CÉLÉBRONS ENSEMBLE</p><h2 id="seasonal-title">{campaign.title}</h2><div className="seasonal-rule"/><p className="seasonal-message">{campaign.message}</p><p className="seasonal-signature">Investir la terre. Cultiver l’avenir.</p><button type="button" className="seasonal-continue" onClick={close}>Continuer</button></section></div>}</>;
 };
-
 export default SeasonalCelebration;
