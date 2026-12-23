@@ -82,6 +82,6 @@ export const decryptMailPassword = (row: CredentialRow): {
   }
 
   throw new Error(
-    "Les identifiants Mail chiffrés sont conservés. La clé historique de restauration doit être rétablie dans la configuration serveur ; aucune reconnexion ni suppression des boîtes n'est nécessaire.",
+    "Impossible de déchiffrer les identifiants Mail enregistrés avec la clé serveur actuellement active. Les données chiffrées sont conservées ; restaurez la clé utilisée lors de l’enregistrement avant toute nouvelle authentification.",
   );
 };
