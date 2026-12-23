@@ -868,7 +868,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       try {
         if (mailboxPreferenceKey) window.localStorage.setItem(mailboxPreferenceKey, result.mailbox.id);
       } catch { /* La connexion serveur reste persistante. */ }
-      setSettingsOpen(false); setSettingsOpen(false); setStatusError(""); setStatusLoading(false);
+      setSettingsOpen(false); setStatusError(""); setStatusLoading(false);
       toast.success("Votre boîte professionnelle est connectée.");
     } catch (error: any) { toast.error(error.message); }
     finally { setConnecting(false); }

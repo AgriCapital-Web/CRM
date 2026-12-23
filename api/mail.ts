@@ -365,7 +365,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (password.length < 8) return res.status(400).json({ error: "Le mot de passe de la boîte e-mail est requis." });
       const smtpPort = Number(body.smtpPort || 465);
       if (![465, 587].includes(smtpPort)) return res.status(400).json({ error: "Le port SMTP doit être 465 ou 587." });
-      const displayName = await getSenderName(client, user.id);
+      const displayName = String(body.displayName || await getSenderName(client, user.id)).trim();
       const probe: any = { email_address: email, display_name: displayName, imap_host: MAIL_HOST, imap_port: 993, smtp_host: MAIL_HOST, smtp_port: smtpPort, smtp_secure: smtpPort === 465 };
       stage = "imap-authentication";
       let imapConnection: Awaited<ReturnType<typeof connectImap>>;
