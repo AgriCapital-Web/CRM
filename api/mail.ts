@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
 import { simpleParser } from "mailparser";
-import { sanitizeMailHtml } from "./sanitize-mail-html.js";
+import { mailHtmlToText, sanitizeMailHtml } from "./sanitize-mail-html.js";
 import { createHash, randomBytes } from "node:crypto";
 import { decryptMailPassword, encryptMailPassword, hasLegacyMailCredentialKey } from "./mail-credentials.js";
 
@@ -17,6 +17,8 @@ const MAIL_TLS_SERVERNAME = process.env.MAIL_TLS_SERVERNAME || MAIL_HOST;
 const MAX_ATTACHMENT_BYTES = 95 * 1024 * 1024;
 const MAX_TOTAL_ATTACHMENT_BYTES = 500 * 1024 * 1024;
 const MAX_DIRECT_EMAIL_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+// The HTML-to-text parser chain contains upstream domutils advisories. Keep it disabled for untrusted mail HTML.
+const MAILPARSER_SAFE_OPTIONS = { skipHtmlToText: true, maxHtmlLengthToParse: 8 * 1024 } as const;
 
 type Mailbox = {
   id: string; owner_user_id: string; email_address: string; display_name: string;
@@ -624,7 +626,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!recipients.length) return res.status(400).json({ error: "Ajoutez au moins une adresse e-mail valide." });
       const item = await imap.fetchOne(uid, { uid: true, envelope: true, internalDate: true, source: true }, { uid: true });
       if (item === false || !item || !item.source) return res.status(404).json({ error: "Ce message n’est plus disponible." });
-      const parsed = await simpleParser(item.source);
+      const parsed = await simpleParser(item.source, MAILPARSER_SAFE_OPTIONS);
       const addressGroups = (value: any): any[] => Array.isArray(value) ? value : value ? [value] : [];
       const parsedToGroups = addressGroups(parsed.to);
       const parsedCcGroups = addressGroups(parsed.cc);
@@ -646,7 +648,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const originalHtml = sanitize(parsed.html || parsed.textAsHtml || "<pre>" + escapeMailText(String(parsed.text || "")) + "</pre>");
       const headerBlock = '<div style="margin:0 0 18px;padding:12px 14px;border-left:3px solid #16834b;background:#f5f8f6"><p style="margin:0 0 8px;font-weight:600;color:#174d31">Message partagé par ' + escapeMailText(mailbox.display_name || mailbox.email_address) + '</p><p style="margin:3px 0"><strong>De :</strong> ' + escapeMailText(originalFrom) + '</p><p style="margin:3px 0"><strong>Date :</strong> ' + escapeMailText(originalDate ? new Date(String(originalDate)).toLocaleString("fr-FR") : "—") + '</p><p style="margin:3px 0"><strong>À :</strong> ' + escapeMailText(parsedToText || "—") + '</p>' + (parsedCcText ? '<p style="margin:3px 0"><strong>Cc :</strong> ' + escapeMailText(parsedCcText) + '</p>' : "") + '</div><hr style="border:0;border-top:1px solid #dce5df;margin:16px 0"/>';
       const html = sanitize(headerBlock + originalHtml);
-      const textBody = "Message partagé par " + (mailbox.display_name || mailbox.email_address) + "\nDe : " + originalFrom + "\nDate : " + (originalDate ? new Date(String(originalDate)).toLocaleString("fr-FR") : "—") + "\nÀ : " + (parsedToText || "—") + "\nCc : " + (parsedCcText || "—") + "\n\n------------------------------\n\n" + String(parsed.text || "").slice(0, 100000);
+      const textBody = "Message partagé par " + (mailbox.display_name || mailbox.email_address) + "\nDe : " + originalFrom + "\nDate : " + (originalDate ? new Date(String(originalDate)).toLocaleString("fr-FR") : "—") + "\nÀ : " + (parsedToText || "—") + "\nCc : " + (parsedCcText || "—") + "\n\n------------------------------\n\n" + String(parsed.text || mailHtmlToText(originalHtml)).slice(0, 100000);
       const attachmentInputs: AttachmentInput[] = [];
       for (const attachment of parsed.attachments || []) {
         const content = attachment.content;
@@ -782,7 +784,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               let parsedSubject = "";
               if (isSentFolder && item.source) {
                 try {
-                  const parsed = await simpleParser(item.source);
+                  const parsed = await simpleParser(item.source, MAILPARSER_SAFE_OPTIONS);
                   parsedSubject = String(parsed.subject || "").trim();
                   const bodyText = String(parsed.text || parsed.html || "")
                     .replace(/<style[\s\S]*?<\/style>/gi, " ")
@@ -864,7 +866,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
           const item = await imap.fetchOne(uid, { uid: true, envelope: true, flags: true, internalDate: true, source: true }, { uid: true });
           if (!item || !item.source) return res.status(404).json({ error: "Message introuvable." });
-          const parsed = await simpleParser(item.source);
+          const parsed = await simpleParser(item.source, MAILPARSER_SAFE_OPTIONS);
           await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
           const parsedAttachments = [];
           for (const attachment of parsed.attachments || []) {
@@ -891,7 +893,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return res.status(200).json({ message: { uid, subject: parsed.subject || item.envelope?.subject || "(Sans objet)",
             from: addressText(parsed.from) || addressText(item.envelope?.from), to: addressText(parsed.to) || addressText(item.envelope?.to),
             cc: addressText(parsed.cc) || addressText(item.envelope?.cc), date: parsed.date || item.internalDate || null,
-            text: parsed.text || "", html, attachments: parsedAttachments } });
+            text: parsed.text || mailHtmlToText(html), html, attachments: parsedAttachments } });
         }
       } finally { lock.release(); }
       return res.status(400).json({ error: "Action de messagerie inconnue." });

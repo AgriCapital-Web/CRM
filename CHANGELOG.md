@@ -1,5 +1,7 @@
 ## 3.2.8 — 24 décembre 2026 · Récupération et synchronisation contractuelle
 
+- Parsing des e-mails entrants durci : conversion HTML-to-text désactivée pour les messages non fiables ; texte de secours généré par le sanitiseur local. Les avis amont domutils sont suivis par un contrôle CI avec garde obligatoire.
+
 - Reprise sur la base saine de `main`, qui conserve les pages complètes Contrats, Portail client et Profil ainsi que les corrections du calendrier des fêtes ; les fichiers tronqués/corrompus du commit isolé de tentative 3.2.8 ne sont pas repris.
 - Références de version alignées sur 3.2.8 dans le paquet, le verrou npm, le code applicatif et le manifeste PWA ; URL de manifeste renouvelée et cache Service Worker porté à v100.
 - Les huit modèles PDF officiels v3 et la police Kalam sont vérifiés dans le Storage privé ; les huit modèles v3 sont actifs dans `contract_templates`.

@@ -33,3 +33,7 @@ La recette interactive des parcours contractuels reste à faire. Les alertes Sup
 - 10 migrations aux noms ambigus (plusieurs versions DB possibles) restent inchangées pour revue manuelle.
 - 101 fichiers présents dans Git sans correspondance unique dans l'historique courant restent conservés et ne sont pas appliqués automatiquement.
 - Les archives `migration/recovered-sql-history/` restent des pièces de traçabilité uniquement ; elles ne sont jamais exécutées en bloc.
+
+## Courriel et audit des dépendances
+
+Les trois appels à `simpleParser` utilisent `skipHtmlToText: true` et une limite de 8 Ko. Le HTML conservé est filtré par `sanitizeMailHtml`, puis converti en texte par `mailHtmlToText`, sans passer par le convertisseur HTML-to-text dépendant de domutils. Le contrôle CI autorise uniquement les six avis GHSA connus de cette chaîne, à condition que les trois appels restent protégés ; tout nouvel avis high/critical non listé fait échouer le contrôle.
