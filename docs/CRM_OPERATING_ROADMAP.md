@@ -1683,3 +1683,12 @@ Le besoin ne porte pas sur les champs AcroForm. Les formulaires CRM sont la sour
 - **Version** : correctif 3.3.2 → 3.3.3 ; manifeste, paquet, verrou, Service Worker et libellé de mise à jour alignés ; cache `agricapital-crm-v88`.
 - **Migration Supabase appliquée** : `20261223170000_add_mailbox_specific_profile_photos` ; colonne, bucket privé et politiques de stockage limitées au propriétaire de la boîte.
 
+
+
+# Intégration de la signature électronique — 24 décembre 2026
+
+- Analyse confirmée du schéma de production : réutilisation de `contract_records`, `contract_approvals`, `document_share_links`, `document_share_recipients` et `document_share_access_events`. Aucun second registre de contrats n'a été créé.
+- Migration Supabase appliquée : `20261224120000_contract_e_signature_assets_and_audit`. Elle crée les buckets privés `contract-templates` et `contract-inputs`, ajoute le journal `contract_signature_log` avec FK vers `contract_records`, active sa RLS sans accès direct client, et limite les dépôts `contract-inputs` au dossier de l'utilisateur authentifié.
+- Contrôle de schéma : `contract_records` contient déjà `contract_data`, `identity_portrait_path`, `identity_front_path`, `identity_back_path`, `signature_path`, `signed_at`, `generated_document_path`, `validated_document_path` et les métadonnées nécessaires au rattachement documentaire. `contract_approvals` et le partage documentaire existent déjà.
+- Reste impérativement à faire avant livraison : installer les 8 PDF vierges et Kalam-Regular.ttf dans Storage ; intégrer et déployer `generate-contract` avec lecture RLS via `asUser`, contrôle de permission de génération, contrôle des chemins et verrouillage des contrats signés ; raccorder le parcours CRM/portail (aperçu, acceptation, signature par le client/mandataire/cotitulaire, attente des signatures requises, rattachement du PDF) ; ajouter les champs de formulaire manquants ; tests des 8 modèles et vérification de build.
+- État de livraison : migration DB appliquée ; code applicatif et déploiement non livrés à cette étape. Aucun déploiement Vercel ni déploiement Edge intermédiaire n'a été lancé. Version applicative conservée à 3.2.7.
