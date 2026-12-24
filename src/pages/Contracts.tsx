@@ -125,6 +125,7 @@ export default function Contracts() {
   const [autoRouteFromClient, setAutoRouteFromClient] = useState(true);
   const [preparationNote, setPreparationNote] = useState("");
   const [signatureDraft, setSignatureDraft] = useState<string | null>(null);
+  const [clientCanSign, setClientCanSign] = useState(false);
 
   const load = useCallback(async () => {
     if (!canView) { setLoading(false); return; }
@@ -161,6 +162,14 @@ export default function Contracts() {
   }, [canView, canManage, requestedContractId]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    setClientCanSign(false);
+    if (!selected?.client_id || !user?.id) return () => { active = false; };
+    void supabase.from("clients").select("user_id").eq("id", selected.client_id).maybeSingle()
+      .then(({ data, error }) => { if (active && !error) setClientCanSign(data?.user_id === user.id); });
+    return () => { active = false; };
+  }, [selected?.client_id, user?.id]);
   useEffect(() => {
     if (!canManage) return;
     let active = true;
@@ -302,13 +311,7 @@ export default function Contracts() {
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      let generatedDocumentPath: string | null = null;
-      if (intakeMode === "online") {
-        const generated = await supabase.functions.invoke("contract-workflow", { body: { action: "generate_pdf", id: data.record.id } });
-        if (generated.error) throw generated.error;
-        if (generated.data?.error) throw new Error(generated.data.error);
-        generatedDocumentPath = generated.data?.generated_document_path || null;
-      }
+      const generatedDocumentPath: string | null = null;
       setCreateOpen(false); resetForm(); await load();
       const created = {
         ...data.record, contract_type: data.record.contract_type || contractType, intake_mode: intakeMode,
@@ -359,23 +362,38 @@ export default function Contracts() {
   };
 
   const saveSignature = async () => {
-    if (!signatureDraft || !selected) return;
-    const response = await fetch(signatureDraft);
-    const blob = await response.blob();
-    const file = new File([blob], "signature-demandeur.png", { type: "image/png" });
-    await uploadFile(file, "signature");
-    setSignatureDraft(null);
+    if (!signatureDraft || !selected || !clientCanSign) return;
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-contract", {
+        body: { action: "sign", contractId: selected.id, accepted: true, signature_data_url: signatureDraft },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      const primary = (data?.documents || []).find((item: any) => item.type !== "Fiche_Procuration");
+      if (!primary?.path) throw new Error("Le PDF signé n'a pas été retourné.");
+      setSelected(current => current ? { ...current, signature_path: "enregistrée", generated_document_path: primary.path } : current);
+      setSignatureDraft(null);
+      await load();
+      toast.success("Signature du titulaire enregistrée et contrat officiel généré.");
+    } catch (error: any) {
+      toast.error("Signature impossible : " + (error?.message || "erreur inconnue"));
+    } finally { setSaving(false); }
   };
 
   const generatePdf = async () => {
     if (!selected) return;
     setSaving(true);
     try {
-      const { data, error } = await supabase.functions.invoke("contract-workflow", { body: { action: "generate_pdf", id: selected.id } });
+      const { data, error } = await supabase.functions.invoke("generate-contract", { body: { contractId: selected.id, preview: true } });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      if (!data?.generated_document_path) throw new Error("Le PDF généré n'a pas été retourné.");
-      setSelected(current => current ? { ...current, generated_document_path: data.generated_document_path } : current);
+      const preview = (data?.documents || []).find((item: any) => item.type !== "Fiche_Procuration");
+      if (!preview?.path) throw new Error("L'aperçu du modèle officiel n'a pas été retourné.");
+      const saved = await supabase.functions.invoke("contract-workflow", { body: { action: "update", id: selected.id, generated_document_path: preview.path } });
+      if (saved.error) throw saved.error;
+      if (saved.data?.error) throw new Error(saved.data.error);
+      setSelected(current => current ? { ...current, generated_document_path: preview.path } : current);
       await load();
       toast.success("Contrat complet généré à partir du modèle officiel et des données contractuelles enregistrées.");
     } catch (error: any) {
@@ -650,10 +668,12 @@ export default function Contracts() {
                 <p className="text-sm font-semibold">Contrat dynamique complet</p>
                 <Button type="button" variant="outline" className="w-full" disabled={saving || !selected.template_key || !selected.subject_name} onClick={() => void generatePdf()}>{saving ? "Génération…" : selected.generated_document_path ? "Régénérer le contrat complet" : "Générer le contrat complet"}</Button>
                 <p className="text-xs text-muted-foreground">{selected.generated_document_path ? "Modèle officiel, clauses d’origine, données du client, formule, tableaux et échéancier intégrés." : "Le contrat sera construit à partir du modèle officiel et des données enregistrées dans la fiche client et l’acquisition."}</p>
-                <Label className="flex items-center gap-2"><ShieldCheck className="h-4 w-4"/>Signature manuscrite du demandeur</Label>
-                <SignaturePad onChange={setSignatureDraft} disabled={saving}/>
-                <Button type="button" className="w-full" disabled={saving || !signatureDraft} onClick={() => void saveSignature()}>Enregistrer la signature</Button>
-                <p className="text-xs text-muted-foreground">{selected.signature_path ? "Signature enregistrée. Régénérez le PDF pour l’intégrer au document." : "La signature est requise avant la soumission pour validation."}</p>
+                {clientCanSign ? <>
+                  <Label className="flex items-center gap-2"><ShieldCheck className="h-4 w-4"/>Votre signature manuscrite</Label>
+                  <SignaturePad onChange={setSignatureDraft} disabled={saving}/>
+                  <Button type="button" className="w-full" disabled={saving || !signatureDraft} onClick={() => void saveSignature()}>Accepter et signer le contrat</Button>
+                  <p className="text-xs text-muted-foreground">En signant, vous confirmez avoir lu et accepté le contrat. La signature est enregistrée sous votre compte.</p>
+                </> : <p className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">Le titulaire du dossier doit ouvrir sa propre session pour lire et signer. Un commercial ou un agent AgriCapital ne peut pas signer à sa place.</p>}
               </div>}
               <Button className="w-full" disabled={saving || !selected.generated_document_path || (selected.intake_mode === "online" && !selected.signature_path)} onClick={() => void submit()}><Send className="mr-2 h-4 w-4"/>Soumettre pour validation</Button>
             </>}
