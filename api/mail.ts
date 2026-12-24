@@ -780,7 +780,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             const isSentFolder = specialUse === "sent" || /sent|sent items|sent messages|éléments envoyés|envoyés/i.test(folder);
             for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { headers: ["subject"] } : {}) })) {
               if (!item) continue;
-              let snippet = "";
+              const snippet = "";
               let parsedSubject = "";
               if (isSentFolder && (item as any).headers) {
                 // Seul l'en-tête « objet » est téléchargé (décodé correctement) : la liste reste légère
