@@ -66,6 +66,8 @@ const TEMPLATE_OPTIONS = [
   { value: "acquisition_personne_morale", label: "Acquisition — personne morale" },
   { value: "palmterroir", label: "PalmTerroir" },
   { value: "prestation_commerciale", label: "Prestation commerciale" },
+  { value: "prestation_technique", label: "Prestation technique" },
+  { value: "prestation_mobilisation_fonciere", label: "Prestation de mobilisation foncière" },
   { value: "attestation_propriete", label: "Attestation de propriété / droit foncier" },
   { value: "procuration", label: "Procuration" },
 ];
@@ -141,7 +143,9 @@ export default function Contracts() {
       if (templateResult.error) throw templateResult.error;
       if (templateResult.data?.error) throw new Error(templateResult.data.error);
       let activeTemplates = (templateResult.data?.templates || []) as TemplateRecord[];
-      if (activeTemplates.length === 0 && canManage) {
+      const officialKitKeys = ["acquisition_personne_physique", "acquisition_personne_morale", "palmterroir", "convention_mise_en_valeur", "procuration", "prestation_commerciale", "prestation_technique", "prestation_mobilisation_fonciere"];
+      const officialKitIncomplete = officialKitKeys.some(key => !activeTemplates.some(item => item.template_key === key && item.is_active));
+      if (officialKitIncomplete && canManage) {
         const seedResult = await supabase.functions.invoke("contract-template-seed", { body: { action: "seed" } });
         if (!seedResult.error && !seedResult.data?.error) {
           templateResult = await supabase.functions.invoke("contract-workflow", { body: { action: "list_templates" } });
