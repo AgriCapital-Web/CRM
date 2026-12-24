@@ -26,3 +26,10 @@ Le commit sain `bfe2cc7` conserve les fonctionnalités contractuelles complètes
 ## Contrôles à terminer
 
 La recette interactive des parcours contractuels reste à faire. Les alertes Supabase SECURITY DEFINER doivent être auditées fonction par fonction ; aucune révocation globale n'est appliquée sans analyse des usages métier.
+
+## Réconciliation de l'historique des migrations
+
+- 414 fichiers de migration dont le nom correspond de façon unique à une entrée Supabase ont été renommés avec leur version réellement enregistrée dans la base.
+- 10 migrations aux noms ambigus (plusieurs versions DB possibles) restent inchangées pour revue manuelle.
+- 101 fichiers présents dans Git sans correspondance unique dans l'historique courant restent conservés et ne sont pas appliqués automatiquement.
+- Les archives `migration/recovered-sql-history/` restent des pièces de traçabilité uniquement ; elles ne sont jamais exécutées en bloc.
