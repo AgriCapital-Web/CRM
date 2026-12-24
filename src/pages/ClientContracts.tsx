@@ -28,7 +28,7 @@ export default function ClientContracts(){
   if(!user?.id){setRecords([]);setLoading(false);return;}
   setLoading(true);
   try{
-   const {data,error}=await supabase.from("contract_records").select("id,reference,contract_type,status,client_id,subject_name,contract_data,metadata,signature_path,generated_document_path,signed_at,created_at").not("client_id","is",null).order("created_at",{ascending:false});
+   const {data,error}=await (supabase as any).from("contract_records").select("id,reference,contract_type,status,client_id,subject_name,contract_data,metadata,signature_path,generated_document_path,signed_at,created_at").not("client_id","is",null).order("created_at",{ascending:false});
    if(error)throw error;
    const rows=(data||[]) as ContractRecord[];
    const checks=await Promise.all(rows.map(async r=>{const x=await (supabase as any).rpc("crm_is_current_user_contract_client",{p_contract_id:r.id});return x.data===true;}));
@@ -71,7 +71,7 @@ export default function ClientContracts(){
     <Button variant="outline" size="icon" onClick={()=>void load()} disabled={loading}><RefreshCw className="h-4 w-4"/></Button>
    </header>
    {loading?<Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Chargement de vos contrats…</CardContent></Card>:records.length===0?<Card><CardContent className="py-10 text-center"><FileCheck2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground"/><p className="font-medium">Aucun contrat disponible</p><p className="mt-1 text-sm text-muted-foreground">Les contrats qui vous sont personnellement liés apparaîtront ici.</p></CardContent></Card>:records.map(r=>{
-    const roles=rolesFor(r),done=roles.filter(role=>hasSignature(r,role)),isFinal=Boolean(r.signed_at&&r.generated_document_path);
+    const roles=rolesFor(r),isFinal=Boolean(r.signed_at&&r.generated_document_path);
     return <Card key={r.id} className="overflow-hidden">
      <CardHeader className="pb-3"><div className="flex flex-wrap items-start justify-between gap-2"><div><CardTitle className="text-base">{r.reference}</CardTitle><p className="mt-1 text-sm text-muted-foreground">{r.subject_name||"Contrat AgriCapital"} · {new Date(r.created_at).toLocaleDateString("fr-FR")}</p></div><Badge variant={isFinal?"default":"outline"}>{isFinal?"Signé":"En attente de signature"}</Badge></div></CardHeader>
      <CardContent className="space-y-4">
