@@ -1,3 +1,12 @@
+# Tableau de bord — refonte compacte — 24 décembre 2026
+
+- Existant conservé : tous les calculs, droits (`can(...)`) et sections détaillées sont inchangés ; seules l'entrée de page, le chargement et la carte changent.
+- En-tête compact (photo, nom, rôle, heure, bouton Actualiser) à la place du grand bandeau ; actions rapides sur 3 colonnes en mobile.
+- Nouvelle bande « Indicateurs clés » (2 colonnes mobile, 3 tablette, 6 bureau) : chaque tuile n'apparaît que si l'utilisateur a le droit correspondant (clients, leads/prospects, encaissé/reste à encaisser, impayés, propriétaires, surface plantée/à planter, interventions en retard) ; les tuiles d'alerte passent en rouge.
+- Performance : dernier calcul conservé en mémoire (réaffichage immédiat au retour sur la page, actualisation silencieuse si > 1 min) ; carte des plantations chargée à la demande.
+- Reste à faire : fonction SQL d'agrégation par rôle pour ne plus lire 29 tables entières (à concevoir avec GPT ; `crm_dashboard_kpis` existe).
+- Livraison : branche `release/2026-12-24`, commits intermédiaires `[vercel skip]`, un seul déploiement à la fusion finale.
+
 # Messagerie, Envoyés, commissions et Offres — 24 décembre 2026
 
 - Base Supabase (projet App) : migration `20261224201241_commission_comptant_promo_duree` appliquée. `compute_commission_for_paiement` : fixe par hectare (10 000 PalmInvest/TerraPalm, 5 000 Flexible, 15 000 Essentielle) ; comptant = 3 % du montant encaissé ajouté à la commission d'acquisition (PARAM_COMMERCIAL_COMPTANT_TAUX) ; crédit = 2,5 % de chaque mensualité, arrêté après la dernière échéance (durée du contrat, 42 ou 36 mois) ; promotion en cours à la date du contrat = pourcentage de commission réduit du taux de la promotion, fixe inchangé. Aucune commission existante recalculée ; test à blanc sur les 19 paiements : aucune erreur, aucune ligne créée.
