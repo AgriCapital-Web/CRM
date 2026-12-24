@@ -76,3 +76,10 @@ La direction attend une exécution complète : ne pas s'arrêter après une part
 - Les tests de cohérence doivent comparer les références actives entre elles sans figer une valeur de version courante. Aucun déploiement ne doit être lancé avant la réussite des contrôles de cohérence, typecheck, lint, tests et build ; aucune publication ne doit être annoncée avant Vercel READY et vérification de la version servie sur le domaine de production.
 - Les tests ne doivent jamais figer la version courante à une valeur précise. Ils doivent vérifier le format et les règles de progression, afin de permettre les versions futures.
 - Ne pas réécrire l’historique des anciennes versions ou des anciennes décisions ; corriger uniquement les règles actives et les références courantes qui doivent changer.
+
+
+# Règle complémentaire — comprendre l'existant avant de modifier (24 décembre 2026)
+
+1. Avant de toucher un module, lire son code, ses tables, ses fonctions SQL et ses entrées de `docs/CRM_OPERATING_ROADMAP.md`. Ne rien réécrire sans avoir compris pourquoi l'existant est fait ainsi.
+2. Travailler sur une branche de livraison (`release/AAAA-MM-JJ`). Aucun envoi sur `main` pendant l'intervention ; les commits intermédiaires de la branche portent `[vercel skip]` afin de ne déclencher aucun build.
+3. Un seul envoi final sur `main`, sans `[vercel skip]`, déclenche l'unique déploiement de l'intervention. Vercel limite le nombre de builds par jour : chaque envoi sur `main` en consomme un.

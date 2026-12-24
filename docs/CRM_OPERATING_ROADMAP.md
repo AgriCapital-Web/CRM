@@ -4,6 +4,14 @@
 - AC_C000008 : contrat/acquisition 1 ha, affectation acquisition_lots 1 ha, plantation réelle 1 ha ; l'ancien champ de métadonnées 10 ha / 9 ha est incohérent et ne doit plus être affiché.
 - L'abonnement Push n'est plus tenté automatiquement au démarrage ; seules les souscriptions locales existantes sont resynchronisées. Les refus du service Push navigateur ne génèrent plus de toast « Activation impossible ».
 - Identité de l'application : AgriCapital 360, sans ancien identifiant PWA ac-teams. Version livrée 3.2.9 ; cache Service Worker v101.
+# Tableau de bord — refonte compacte — 24 décembre 2026
+
+- Existant conservé : tous les calculs, droits (`can(...)`) et sections détaillées sont inchangés ; seules l'entrée de page, le chargement et la carte changent.
+- En-tête compact (photo, nom, rôle, heure, bouton Actualiser) à la place du grand bandeau ; actions rapides sur 3 colonnes en mobile.
+- Nouvelle bande « Indicateurs clés » (2 colonnes mobile, 3 tablette, 6 bureau) : chaque tuile n'apparaît que si l'utilisateur a le droit correspondant (clients, leads/prospects, encaissé/reste à encaisser, impayés, propriétaires, surface plantée/à planter, interventions en retard) ; les tuiles d'alerte passent en rouge.
+- Performance : dernier calcul conservé en mémoire (réaffichage immédiat au retour sur la page, actualisation silencieuse si > 1 min) ; carte des plantations chargée à la demande.
+- Reste à faire : fonction SQL d'agrégation par rôle pour ne plus lire 29 tables entières (à concevoir avec GPT ; `crm_dashboard_kpis` existe).
+- Livraison : branche `release/2026-12-24`, commits intermédiaires `[vercel skip]`, un seul déploiement à la fusion finale.
 
 # Messagerie, Envoyés, commissions et Offres — 24 décembre 2026
 
