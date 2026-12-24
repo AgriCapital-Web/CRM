@@ -34,8 +34,8 @@ export const mailHtmlToText = (input: string) => {
     return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
   };
   return html
-    .replace(/<(?:br|hr)\\b[^>]*\\/?\\s*>/gi, "\\n")
-    .replace(/<\\/(?:p|div|li|tr|h[1-6]|blockquote|table)\\s*>/gi, "\\n")
+    .replace(/<(?:br|hr)\b[^>]*\/?\s*>/gi, "\n")
+    .replace(/<\/(?:p|div|li|tr|h[1-6]|blockquote|table)\s*>/gi, "\n")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&lt;/gi, "<")
@@ -45,8 +45,8 @@ export const mailHtmlToText = (input: string) => {
     .replace(/&#x([0-9a-f]{1,6});/gi, (_match, value: string) => decodePoint(value, 16))
     .replace(/&#([0-9]{1,7});/g, (_match, value: string) => decodePoint(value, 10))
     .replace(/&amp;/gi, "&")
-    .replace(/[ \\t\\f\\v]+/g, " ")
-    .replace(/\\s*\\n\\s*/g, "\\n")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/[ \t\f\v]+/g, " ")
+    .replace(/\s*\n\s*/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 };
