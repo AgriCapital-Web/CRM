@@ -31,7 +31,7 @@ export default function ClientContracts(){
    const {data,error}=await supabase.from("contract_records").select("id,reference,contract_type,status,client_id,subject_name,contract_data,metadata,signature_path,generated_document_path,signed_at,created_at").not("client_id","is",null).order("created_at",{ascending:false});
    if(error)throw error;
    const rows=(data||[]) as ContractRecord[];
-   const checks=await Promise.all(rows.map(async r=>{const x=await supabase.rpc("crm_is_current_user_contract_client",{p_contract_id:r.id});return x.data===true;}));
+   const checks=await Promise.all(rows.map(async r=>{const x=await (supabase as any).rpc("crm_is_current_user_contract_client",{p_contract_id:r.id});return x.data===true;}));
    setRecords(rows.filter((_,i)=>checks[i]));
   }catch(e:any){toast.error("Chargement de vos contrats impossible : "+(e?.message||"erreur inconnue"));}
   finally{setLoading(false);}
