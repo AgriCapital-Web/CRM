@@ -86,7 +86,7 @@ const fetchAllDashboardPages = async (query: any, pageSize = 1000) => {
   return { data: rows, error: null };
 };
 
-const runDashboardTasks = async (tasks: Array<() => Promise<any>>, batchSize = 4) => {
+const runDashboardTasks = async (tasks: Array<() => Promise<any>>, batchSize = 8) => {
   const results: any[] = [];
   for (let index = 0; index < tasks.length; index += batchSize) {
     const batch = tasks.slice(index, index + batchSize);
