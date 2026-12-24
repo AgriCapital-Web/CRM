@@ -25,6 +25,14 @@ describe("affectation foncière client", () => {
     })).toEqual({ allocatedHa: 0, remainingHa: 1, shouldDisplay: true });
   });
 
+  it("utilise les attributions bénéficiaires si les lignes d'acquisition sont vides en surface", () => {
+    expect(calculateClientLandAllocation({
+      contractSurfaceHa: 2,
+      acquisitionLotSurfaces: [0],
+      beneficiaryAttributionSurfaces: [1],
+    })).toEqual({ allocatedHa: 1, remainingHa: 1, shouldDisplay: true });
+  });
+
   it("préfère les affectations d'acquisition et évite les doublons bénéficiaires", () => {
     expect(calculateClientLandAllocation({
       contractSurfaceHa: 3,

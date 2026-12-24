@@ -23,18 +23,21 @@ export function calculateClientLandAllocation(input: ClientLandAllocationInput):
   const acquisitionRows = input.acquisitionLotSurfaces ?? [];
   const beneficiaryRows = input.beneficiaryAttributionSurfaces ?? [];
   const legacyRows = input.legacyLotSurfaces ?? [];
-  const selectedRows = acquisitionRows.length > 0
-    ? acquisitionRows
-    : beneficiaryRows.length > 0
-      ? beneficiaryRows
-      : legacyRows;
+  const acquisitionAllocated = sumSurfaces(acquisitionRows);
+  const beneficiaryAllocated = sumSurfaces(beneficiaryRows);
+  const legacyAllocated = sumSurfaces(legacyRows);
+  const allocatedHa = acquisitionAllocated > 0
+    ? acquisitionAllocated
+    : beneficiaryAllocated > 0
+      ? beneficiaryAllocated
+      : legacyAllocated;
   const contractSurface = Number(input.contractSurfaceHa);
   const safeContractSurface = Number.isFinite(contractSurface) && contractSurface > 0 ? contractSurface : 0;
-  const allocatedHa = sumSurfaces(selectedRows);
 
   return {
     allocatedHa,
     remainingHa: Math.max(0, safeContractSurface - allocatedHa),
-    shouldDisplay: Boolean(input.hasLandAllocationSignal) || selectedRows.length > 0,
+    shouldDisplay: Boolean(input.hasLandAllocationSignal) ||
+      acquisitionRows.length > 0 || beneficiaryRows.length > 0 || legacyRows.length > 0,
   };
 }

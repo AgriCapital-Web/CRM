@@ -202,8 +202,11 @@ const Clients = () => {
         const surfacePlantee = clientPlantations.reduce(
           (sum: number, p: any) => sum + Number(p.surface_reellement_plantee ?? p.superficie_activee ?? p.superficie_ha ?? 0), 0
         );
-        const surfaceContractuelle = activeAcquisitions.length
-          ? activeAcquisitions.reduce((sum: number, acquisition: any) => sum + Number(acquisition.superficie_ha || 0), 0)
+        const acquisitionContractSurface = activeAcquisitions.reduce(
+          (sum: number, acquisition: any) => sum + Number(acquisition.superficie_ha || 0), 0
+        );
+        const surfaceContractuelle = acquisitionContractSurface > 0
+          ? acquisitionContractSurface
           : Number(client.total_hectares ?? client.superficie_ha ?? client.metadata?.surface_contractuelle_ha ?? 0);
         const landAllocation = calculateClientLandAllocation({
           contractSurfaceHa: surfaceContractuelle,
