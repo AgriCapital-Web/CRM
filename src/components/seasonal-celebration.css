@@ -11,3 +11,33 @@
 @keyframes seasonalFade{from{opacity:0}to{opacity:1}}@keyframes seasonalModalIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes seasonalFloat{0%{transform:translate3d(0,-8px,0) rotate(0);opacity:0}20%,75%{opacity:.55}100%{transform:translate3d(16px,430px,0) rotate(180deg);opacity:0}}@keyframes seasonalPillIn{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:560px){.seasonal-overlay{padding:12px}.seasonal-card{width:100%;max-height:calc(100dvh - 24px);padding:26px 19px 22px;border-radius:20px}.seasonal-close{top:9px;right:9px;width:34px;height:34px}.seasonal-brand{margin-bottom:12px}.seasonal-message{line-height:1.58}.seasonal-signature{margin:14px 0 18px}.seasonal-launcher{right:10px;bottom:calc(env(safe-area-inset-bottom) + 5.5rem);min-height:42px;padding:.42rem .7rem;font-size:.72rem}}
 @media(prefers-reduced-motion:reduce){.seasonal-overlay,.seasonal-card,.seasonal-decoration span,.seasonal-launcher{animation:none!important;transition:none!important}.seasonal-decoration{display:none}}
+
+/* Couche décorative immersive : le film vidéo existant reste le fond du popup. */
+.seasonal-card::before,.seasonal-card::after{content:"";position:absolute;z-index:1;pointer-events:none;width:230px;height:230px;border-radius:50%;filter:blur(38px);opacity:.2;animation:seasonalGlowPulse 5.2s ease-in-out infinite alternate}
+.seasonal-card::before{top:-125px;left:-100px;background:radial-gradient(circle,#8fcfa8 0%,transparent 70%)}
+.seasonal-card::after{right:-110px;bottom:-130px;background:radial-gradient(circle,#e6bf76 0%,transparent 70%);animation-delay:-2.6s}
+.seasonal-decoration{z-index:2;overflow:hidden;contain:paint}
+.seasonal-decoration span{top:var(--particle-y);left:var(--particle-x);font-size:var(--particle-size);line-height:1;opacity:0;filter:drop-shadow(0 2px 5px rgba(3,110,53,.22));will-change:transform,opacity;animation:seasonalParticleDown var(--particle-duration) cubic-bezier(.22,.7,.25,1) infinite;animation-delay:var(--particle-delay)}
+.seasonal-decoration span:nth-child(5n+2){animation-name:seasonalParticleUp}
+.seasonal-decoration span:nth-child(5n+3){animation-name:seasonalParticleRight}
+.seasonal-decoration span:nth-child(5n+4){animation-name:seasonalParticleLeft}
+.seasonal-decoration span:nth-child(5n){animation-name:seasonalParticleBurst}
+.seasonal-decoration span:nth-child(3n){color:#d39b3d;text-shadow:0 0 12px rgba(211,155,61,.38)}
+.seasonal-decoration span:nth-child(4n){color:#6cae83}
+.seasonal-decoration span:nth-child(7n){font-size:calc(var(--particle-size) * 1.3);text-shadow:0 0 14px rgba(255,255,255,.7)}
+.seasonal-card h2{animation:seasonalTitlePop .8s cubic-bezier(.18,.9,.28,1.2) both}
+.seasonal-brand img{animation:seasonalBrandFloat 4.8s ease-in-out infinite}
+.seasonal-rule{animation:seasonalRuleShine 3.2s ease-in-out infinite}
+.seasonal-continue{position:relative;overflow:hidden}
+.seasonal-continue::after{content:"";position:absolute;inset:-40% auto -40% -55%;width:35%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:seasonalButtonShine 4s ease-in-out infinite}
+@keyframes seasonalParticleDown{0%{transform:translate3d(0,-18vh,0) rotate(0) scale(.45);opacity:0}12%{opacity:.82}34%{transform:translate3d(var(--particle-drift),22vh,0) rotate(145deg) scale(1.18)}57%{transform:translate3d(calc(var(--particle-drift) * -.55),62vh,0) rotate(270deg) scale(.92);opacity:.7}100%{transform:translate3d(var(--particle-drift),125vh,0) rotate(520deg) scale(.55);opacity:0}}
+@keyframes seasonalParticleUp{0%{transform:translate3d(0,115vh,0) rotate(0) scale(.5);opacity:0}14%{opacity:.8}48%{transform:translate3d(var(--particle-drift),-8vh,0) rotate(-190deg) scale(1.15)}100%{transform:translate3d(calc(var(--particle-drift) * -.7),-125vh,0) rotate(-500deg) scale(.5);opacity:0}}
+@keyframes seasonalParticleRight{0%{transform:translate3d(-120vw,0,0) rotate(0) scale(.45);opacity:0}15%{opacity:.78}48%{transform:translate3d(12vw,var(--particle-drift),0) rotate(190deg) scale(1.15)}100%{transform:translate3d(125vw,calc(var(--particle-drift) * -1),0) rotate(430deg) scale(.5);opacity:0}}
+@keyframes seasonalParticleLeft{0%{transform:translate3d(120vw,0,0) rotate(0) scale(.45);opacity:0}15%{opacity:.8}48%{transform:translate3d(-12vw,var(--particle-drift),0) rotate(-190deg) scale(1.2)}100%{transform:translate3d(-125vw,calc(var(--particle-drift) * -1),0) rotate(-460deg) scale(.5);opacity:0}}
+@keyframes seasonalParticleBurst{0%{transform:translate3d(0,0,0) scale(.2) rotate(0);opacity:0}18%{transform:translate3d(calc(var(--particle-drift) * -.3),-18px,0) scale(1.3) rotate(80deg);opacity:.9}42%{transform:translate3d(var(--particle-drift),32px,0) scale(.9) rotate(190deg);opacity:.75}64%{transform:translate3d(calc(var(--particle-drift) * -.6),-22px,0) scale(1.18) rotate(300deg);opacity:.65}100%{transform:translate3d(var(--particle-drift),65px,0) scale(.3) rotate(480deg);opacity:0}}
+@keyframes seasonalGlowPulse{from{transform:scale(.82);opacity:.12}to{transform:scale(1.18);opacity:.28}}
+@keyframes seasonalTitlePop{0%{opacity:0;transform:translateY(14px) scale(.94)}65%{opacity:1;transform:translateY(-3px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes seasonalBrandFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes seasonalRuleShine{0%,100%{transform:scaleX(.78);opacity:.65}50%{transform:scaleX(1.2);opacity:1}}
+@keyframes seasonalButtonShine{0%,65%{left:-55%}100%{left:130%}}
+@media(prefers-reduced-motion:reduce){.seasonal-card::before,.seasonal-card::after,.seasonal-brand img,.seasonal-card h2,.seasonal-rule,.seasonal-continue::after{animation:none!important}.seasonal-decoration span{animation:none!important;display:none!important}}
