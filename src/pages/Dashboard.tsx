@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
-import { PlantationsMap } from "@/components/dashboard/PlantationsMap";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useAuth } from "@/hooks/useAuth";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
@@ -109,6 +108,14 @@ const runDashboardTasks = async (tasks: Array<() => Promise<any>>, batchSize = 8
   return results;
 };
 
+const PlantationsMap = lazy(() => import("@/components/dashboard/PlantationsMap").then(m => ({ default: m.PlantationsMap })));
+
+// Dernier calcul du tableau de bord, gardé en mémoire : revenir sur la page réaffiche aussitôt les chiffres,
+// puis ils sont actualisés discrètement en arrière-plan (jamais d'écran de chargement bloquant).
+type DashboardSnapshot = { userId: string; at: number; data: Record<string, any> };
+let dashboardSnapshot: DashboardSnapshot | null = null;
+const SNAPSHOT_FRESH_MS = 60_000;
+
 const Dashboard = () => {
   const { profile, userRoles } = useAuth();
   const { can, capabilities } = usePermissions();
@@ -140,9 +147,10 @@ const Dashboard = () => {
   const canViewIndependentServiceItems = capabilities.independentServiceItems;
 
   const [connectionTime] = useState(new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
-  const [loading, setLoading] = useState(true);
+  const cached = dashboardSnapshot && dashboardSnapshot.userId === (profile?.user_id || profile?.id || "") ? dashboardSnapshot : null;
+  const [loading, setLoading] = useState(!cached);
 
-  const [stats, setStats] = useState({
+  const [stats, setStats] = useState(cached?.data.stats ?? {
     clients: 0,
     commercialClients: 0,
     clientsActive: 0,
@@ -217,8 +225,8 @@ const Dashboard = () => {
     independentServicePipelineAmount: 0,
   });
 
-  const [recentClients, setRecentClients] = useState<any[]>([]);
-  const [recentPayments, setRecentPayments] = useState<any[]>([]);
+  const [recentClients, setRecentClients] = useState<any[]>(cached?.data.recentClients ?? []);
+  const [recentPayments, setRecentPayments] = useState<any[]>(cached?.data.recentPayments ?? []);
   const [recentSearch, setRecentSearch] = useState("");
   const filteredRecentClients = useMemo(() => {
     const q = recentSearch.trim();
@@ -234,16 +242,16 @@ const Dashboard = () => {
       item.montant_paye, item.montant, item.mode_paiement, item.statut,
     ].some((value) => matchesAccentInsensitive(value, q))) : recentPayments;
   }, [recentPayments, recentSearch]);
-  const [monthly, setMonthly] = useState<any[]>([]);
-  const [offerPerformance, setOfferPerformance] = useState<any[]>([]);
-  const [cycle, setCycle] = useState<any[]>([]);
-  const [technicalMetrics, setTechnicalMetrics] = useState({ contractedHa: 0, plantedHa: 0, surfaceRate: 0, plantsPlanned: 0, plantsInstalled: 0, plantRate: 0, successRateAverage: 0, successRateReported: 0, nonconformingStages: 0, interventionsTotal: 0, interventionsDone: 0, interventionsLate: 0, visitReports: 0, followupsOverdue: 0, visitsDue: 0, gpsMissing: 0, plantationsTotal: 0, openTickets: 0, criticalTickets: 0 });
-  const [alerts, setAlerts] = useState<any[]>([]);
-  const [topClients, setTopClients] = useState<any[]>([]);
-  const [regional, setRegional] = useState<any[]>([]);
-  const [teamPerformance, setTeamPerformance] = useState<any[]>([]);
-  const [monthlyHighlights, setMonthlyHighlights] = useState<any>({ periodLabel: "", zones: [], teams: [], bestSeller: null, bestTechnician: null });
-  const [monthlyActivity, setMonthlyActivity] = useState({ sales: 0, hectares: 0, interventions: 0 });
+  const [monthly, setMonthly] = useState<any[]>(cached?.data.monthly ?? []);
+  const [offerPerformance, setOfferPerformance] = useState<any[]>(cached?.data.offerPerformance ?? []);
+  const [cycle, setCycle] = useState<any[]>(cached?.data.cycle ?? []);
+  const [technicalMetrics, setTechnicalMetrics] = useState(cached?.data.technicalMetrics ?? { contractedHa: 0, plantedHa: 0, surfaceRate: 0, plantsPlanned: 0, plantsInstalled: 0, plantRate: 0, successRateAverage: 0, successRateReported: 0, nonconformingStages: 0, interventionsTotal: 0, interventionsDone: 0, interventionsLate: 0, visitReports: 0, followupsOverdue: 0, visitsDue: 0, gpsMissing: 0, plantationsTotal: 0, openTickets: 0, criticalTickets: 0 });
+  const [alerts, setAlerts] = useState<any[]>(cached?.data.alerts ?? []);
+  const [topClients, setTopClients] = useState<any[]>(cached?.data.topClients ?? []);
+  const [regional, setRegional] = useState<any[]>(cached?.data.regional ?? []);
+  const [teamPerformance, setTeamPerformance] = useState<any[]>(cached?.data.teamPerformance ?? []);
+  const [monthlyHighlights, setMonthlyHighlights] = useState<any>(cached?.data.monthlyHighlights ?? { periodLabel: "", zones: [], teams: [], bestSeller: null, bestTechnician: null });
+  const [monthlyActivity, setMonthlyActivity] = useState(cached?.data.monthlyActivity ?? { sales: 0, hectares: 0, interventions: 0 });
   const fetchStats = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -1125,7 +1133,17 @@ const Dashboard = () => {
     }
   }, [canClients, canLeads, canOwners, canParcelles, canPlantations, canPayments, canFinance, canTechnical, canTickets, canCommissions, canPortfolios, canCommercialTeamPerformance, canTechnicalTeamPerformance]);
 
-  useEffect(() => { void fetchStats(false); }, [fetchStats]);
+  useEffect(() => {
+    // Données récentes déjà affichées : simple actualisation silencieuse, sans clignotement.
+    if (cached && Date.now() - cached.at < SNAPSHOT_FRESH_MS) return;
+    void fetchStats(Boolean(cached));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchStats]);
+  useEffect(() => {
+    const owner = profile?.user_id || profile?.id || "";
+    if (loading || !owner) return;
+    dashboardSnapshot = { userId: owner, at: Date.now(), data: { stats, recentClients, recentPayments, monthly, offerPerformance, cycle, technicalMetrics, alerts, topClients, regional, teamPerformance, monthlyHighlights, monthlyActivity } };
+  }, [loading, profile?.user_id, profile?.id, stats, recentClients, recentPayments, monthly, offerPerformance, cycle, technicalMetrics, alerts, topClients, regional, teamPerformance, monthlyHighlights, monthlyActivity]);
   const lastRealtimeRefresh = useRef(0);
   const realtimeRefreshTimer = useRef<number | null>(null);
   const refreshSilently = useCallback(() => {
@@ -1197,44 +1215,64 @@ const Dashboard = () => {
     ]},
   ];
 
+  const summaryTiles: Array<{ label: string; value: string | number; href: string; icon: any; alert?: boolean }> = [
+    ...(canClients ? [
+      { label: "Clients", value: stats.clients, href: "/acquisitions", icon: Users },
+      ...(stats.clientsPendingValidation > 0 ? [{ label: "À valider", value: stats.clientsPendingValidation, href: "/acquisitions/validation", icon: FileCheck, alert: true }] : []),
+    ] : []),
+    ...(canLeads ? [{ label: "Leads", value: stats.leads, href: "/leads", icon: Target }, { label: "Prospects", value: stats.prospects, href: "/leads", icon: Target }] : []),
+    ...(canDashboardExecutiveFinance ? [
+      { label: "Encaissé", value: money(stats.collected), href: "/finance", icon: CreditCard },
+      { label: "Reste à encaisser", value: money(stats.dueAmount), href: "/finance", icon: CreditCard },
+    ] : []),
+    ...(canPayments && stats.overdueCount > 0 ? [{ label: "Impayés", value: stats.overdueCount, href: "/paiements", icon: AlertCircle, alert: true }] : []),
+    ...(canOwners ? [{ label: "Propriétaires", value: stats.proprietaires, href: "/proprietaires-terres", icon: LandPlot }] : []),
+    ...(canPlantations || canTechnical ? [
+      { label: "Surface plantée", value: num(stats.patrimoineTotalHa) + " ha", href: "/plantations", icon: Sprout },
+      { label: "À planter", value: num(stats.remainingHa) + " ha", href: "/plantations", icon: Tractor },
+      ...(technicalMetrics.interventionsLate > 0 ? [{ label: "Interventions en retard", value: technicalMetrics.interventionsLate, href: "/terrain", icon: AlertCircle, alert: true }] : []),
+    ] : []),
+  ].slice(0, 12);
+
   return (
     <ProtectedRoute>
       <MainLayout>
         <div className="min-w-0 space-y-3 animate-fade-in">
-          <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary via-primary/95 to-emerald-900 p-3 text-primary-foreground shadow-lg sm:p-6">
-            <div className="flex flex-row items-center gap-2 sm:gap-4">
-              <div className="relative shrink-0">
-                <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full p-0.5 bg-gradient-to-br from-amber-400 via-transparent to-primary">
-                  <div className="h-full w-full rounded-full overflow-hidden bg-background">
-                    {profilePhotoUrl ? (
-                      <img src={profilePhotoUrl} alt={profile?.nom_complet || "Photo profil"} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="h-full w-full flex items-center justify-center bg-primary/20 text-xl font-bold">
-                        {formatStructuredPersonName(profile?.nom, profile?.prenoms).split(" ").map((n) => n[0]).join("").slice(0, 2) || "AG"}
-                      </div>
-                    )}
-                  </div>
+          <header className="flex min-w-0 items-center gap-3 rounded-xl border border-[#B7C8BE] bg-card px-3 py-2.5">
+            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#B7C8BE] bg-[#176B45]/10">
+              {profilePhotoUrl ? (
+                <img src={profilePhotoUrl} alt={profile?.nom_complet || "Photo profil"} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-sm font-bold text-[#176B45]">
+                  {formatStructuredPersonName(profile?.nom, profile?.prenoms).split(" ").map((n) => n[0]).join("").slice(0, 2) || "AG"}
                 </div>
-              </div>
-              <div className="min-w-0 flex-1">
-                <h1 className="text-sm leading-tight font-bold sm:text-2xl lg:text-3xl sm:leading-normal">Bienvenue, <span className="text-accent font-extrabold drop-shadow-sm">{formatStructuredPersonName(profile?.nom, profile?.prenoms)}</span></h1>
-                <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[10px] sm:mt-2 sm:gap-2 sm:text-sm text-primary-foreground/90">
-                  <Badge variant="secondary" className="max-w-full truncate px-2 py-0.5 text-[10px] sm:text-xs">{roleLabel || "Utilisateur"}</Badge>
-                  <span className="whitespace-nowrap">Connecté à {connectionTime}</span>
-                  <span className="hidden opacity-70 sm:inline">•</span>
-                  <Button variant="secondary" size="icon" className="ml-auto h-7 w-7 shrink-0 sm:hidden" aria-label="Actualiser le tableau de bord" title="Actualiser" onClick={() => void fetchStats(false)} disabled={loading}>
-                    <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-                  </Button>
-                </div>
-              </div>
-              <Button variant="secondary" size="sm" className="hidden sm:inline-flex" onClick={() => void fetchStats(false)} disabled={loading}>
-                <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Actualiser
-              </Button>
+              )}
             </div>
-          </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-base font-bold leading-tight sm:text-xl">Bonjour, <span className="text-[#176B45]">{formatStructuredPersonName(profile?.nom, profile?.prenoms)}</span></h1>
+              <p className="truncate text-[11px] text-muted-foreground sm:text-xs">{roleLabel || "Utilisateur"} · connecté à {connectionTime}</p>
+            </div>
+            <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" aria-label="Actualiser le tableau de bord" title="Actualiser" onClick={() => void fetchStats(false)} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </Button>
+          </header>
+
+          {!isClientOnly && summaryTiles.length > 0 && (
+            <section aria-label="Indicateurs clés" className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+              {summaryTiles.map((tile) => (
+                <Link key={tile.label} to={tile.href} className="group min-w-0 rounded-xl border border-[#B7C8BE] bg-card px-3 py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B45]">
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <tile.icon className={`h-3.5 w-3.5 shrink-0 ${tile.alert ? "text-destructive" : "text-[#176B45]"}`} />
+                    <span className="truncate text-[11px] font-medium">{tile.label}</span>
+                  </div>
+                  <p className={`mt-1 truncate text-lg font-extrabold leading-tight tabular-nums ${tile.alert ? "text-destructive" : "text-foreground"}`}>{loading && !cached ? <span className="inline-block h-5 w-16 animate-pulse rounded bg-muted" /> : tile.value}</p>
+                </Link>
+              ))}
+            </section>
+          )}
 
           {!isClientOnly && (
-            <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-6">
+            <div className="grid w-full min-w-0 grid-cols-3 items-stretch gap-2 lg:grid-cols-6">
               {canCreateAcquisition && <Button asChild className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/nouvelle-acquisition?nouveau=1"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau client</span></Link></Button>}
               <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/leads?new=1&type=prospect"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau prospect</span></Link></Button>
               {canLeads && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/leads?new=1"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau lead</span></Link></Button>}
@@ -1478,7 +1516,7 @@ const Dashboard = () => {
               {(canPlantations || canClients || canPayments || canTechnical || canLeads) && (
               <section aria-labelledby="dashboard-activity" className="space-y-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
                 <div><h2 id="dashboard-activity" className="text-lg font-extrabold uppercase tracking-wide">Activités récentes et carte interactive</h2></div>
-              {canPlantations && <PlantationsMap />}
+              {canPlantations && <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-muted" />}><PlantationsMap /></Suspense>}
 
               {((canClients && recentClients.length > 0) || (canPayments && recentPayments.length > 0)) && (
               <div className="rounded-xl border border-border bg-muted/20 p-2.5 sm:p-3">
