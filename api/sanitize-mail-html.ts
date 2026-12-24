@@ -34,8 +34,8 @@ export const mailHtmlToText = (input: string) => {
     return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
   };
   return html
-    .replace(/<(?:br|hr)\b[^>]*\/?\s*>/gi, "\n")
-    .replace(/<\/(?:p|div|li|tr|h[1-6]|blockquote|table)\s*>/gi, "\n")
+    .replace(/<(?:br|hr)[^>]*>/gi, "\n")
+    .replace(new RegExp("</(?:p|div|li|tr|h[1-6]|blockquote|table)>", "gi"), "\n")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&lt;/gi, "<")
