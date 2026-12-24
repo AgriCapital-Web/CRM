@@ -1,3 +1,13 @@
+## 3.2.8 — 24 décembre 2026 · Récupération et synchronisation contractuelle
+
+- Reprise sur la base saine de `main`, qui conserve les pages complètes Contrats, Portail client et Profil ainsi que les corrections du calendrier des fêtes ; les fichiers tronqués/corrompus du commit isolé de tentative 3.2.8 ne sont pas repris.
+- Références de version alignées sur 3.2.8 dans le paquet, le verrou npm, le code applicatif et le manifeste PWA ; URL de manifeste renouvelée et cache Service Worker porté à v100.
+- Les huit modèles PDF officiels v3 et la police Kalam sont vérifiés dans le Storage privé ; les huit modèles v3 sont actifs dans `contract_templates`.
+- Les fonctions Edge `contract-template-seed`, `generate-contract` et `submit-account-request` sont actives. La source du seed est synchronisée sur l'implémentation légère déjà déployée.
+- Dépendances Deno du moteur PDF épinglées sur `npm:pdf-lib@1.17.1` et `npm:@pdf-lib/fontkit@1.1.1` ; catalogue de champs intégré de façon reproductible depuis `fields.json`.
+- Noms de fichiers de migrations réalignés sur les versions réellement enregistrées dans Supabase, y compris `20261224101719`. Les migrations sont déjà appliquées en base : aucune réexécution ni suppression de données n'est requise.
+- La validation manuelle modèle par modèle, les scénarios multi-signataires, le parcours papier et l'accès client restent des contrôles de recette à effectuer.
+
 # Correctif Mail approfondi — Envoyés et synchronisation stable — 23 décembre 2026
 
 - Cause de l'objet absent : l'interface « Envoyés » affichait encore la liste IMAP seule et ignorait l'historique SMTP déjà récupéré depuis `mail_scheduled_messages`. Elle utilise désormais la fusion `visibleSentHistory` et ouvre le détail adapté à la source (historique SMTP ou message IMAP).

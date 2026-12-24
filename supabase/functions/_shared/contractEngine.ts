@@ -1,6 +1,6 @@
 // Moteur interne : pose les valeurs sur le PDF vierge officiel. Aucune API externe.
-import { PDFDocument, PDFFont, PDFPage, rgb, BlendMode, PDFImage } from 'pdf-lib';
-import fontkit from '@pdf-lib/fontkit';
+import { PDFDocument, PDFFont, PDFPage, rgb, BlendMode, PDFImage } from 'npm:pdf-lib@1.17.1';
+import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 
 export type ContractData = Record<string, string | number | boolean | string[] | null | undefined>;
 export interface ContractImages {

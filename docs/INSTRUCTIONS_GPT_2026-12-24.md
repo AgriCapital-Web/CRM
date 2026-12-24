@@ -1,11 +1,20 @@
-# Instructions GPT — 24 décembre 2026
+# Instructions GPT — CRM AgriCapital — 24 décembre 2026
 
-À exécuter dans cet ordre, sans modifier les entrées précédentes de la feuille de route.
+## État vérifié
 
-1. Appliquer la migration `20261224180000_rename_chef_equipe_mobilisation_fonciere.sql`.
-2. Déployer les Edge Functions `contract-template-seed`, `generate-contract` (imports `../_shared/...`) et `submit-account-request`.
-3. Ouvrir /contrats en administrateur : l'import v3 des huit modèles se lance seul. Vérifier dans Storage `contract-templates/official-kit/v3/` (8 PDF + police Kalam) et `contract_templates` (clés actives en version 3, dont prestation_technique et prestation_mobilisation_fonciere).
-4. Recette : chaque modèle page par page ; noms longs ; isolation entre clients ; circuit papier intact ; PDF visible dans le portail client et Mon espace ; demande de compte pour les six postes prestataires (contrat correct selon le poste).
-5. Promotions : une réduction de prix appliquée à une offre réduit le pourcentage des commissions pendant la période (10 000 F/ha fixes inchangés). Le comptant reste à 3 %, le recouvrement s'arrête au dernier mois (42 ou 36). Tout doit être lu depuis `offres` / `grille_remuneration` (aucune valeur dupliquée).
-6. UI à analyser et migrer ensuite : tableau de bord par permissions (compact, mobile), Messagerie type WhatsApp (boutons icônes seules sur une ligne sur mobile), Paramètres → Offres (sans textes explicatifs), liste « Envoyés » (objet réel, tous les envois).
-7. PalmTerroir personne morale : aucun modèle n'existe, à signaler à la direction.
+- La branche `main` conserve le code complet des pages Contrats, Portail client et Profil ainsi que les corrections du pop-up des fêtes. Ne pas reprendre les fichiers tronqués/corrompus du commit isolé `db6e71f`.
+- Les migrations contractuelles sont déjà appliquées dans Supabase jusqu'à `20261224101719_contract_staff_access_and_e_signature_integrity.sql`. Les fichiers du dépôt doivent garder les mêmes préfixes ; ne pas réexécuter ces migrations.
+- Les Edge Functions `contract-template-seed`, `generate-contract` et `submit-account-request` sont actives. Huit PDF v3, la police Kalam et les copies de compatibilité sont présents dans Storage ; huit clés v3 sont actives dans `contract_templates`.
+
+## Recette restante
+
+1. Tester chaque modèle page par page, champs longs, accents, montants, cases, photos et zones de signature.
+2. Vérifier l'isolation des dossiers, signataire/cotitulaire/mandataire, empreintes, horodatages et invalidation du PDF après modification.
+3. Tester le mode papier : import multi-pages, scan, OCR assisté, original et circuit d'approbation.
+4. Vérifier les validations par rôle, permission, département et périmètre ; les six postes prestataires et le recruteur.
+5. Vérifier le PDF final dans le Portail client et Mon espace, le partage OTP, la révocation et les journaux.
+6. Vérifier les promotions et commissions : réduction sur la période, 10 000 F/ha fixes inchangés, comptant à 3 %, échéancier limité à 42 ou 36 mois, valeurs lues depuis `offres` et `grille_remuneration`.
+7. Poursuivre les ajustements UI : tableau de bord par permissions, messagerie mobile, Paramètres → Offres et liste Envoyés.
+8. PalmTerroir personne morale : aucun modèle juridique dédié n'est enregistré ; ne pas substituer un autre modèle sans validation de la direction.
+
+Les protections contre les captures d'écran sont dissuasives, pas absolues. La révocation du cache hors ligne ne peut être reçue par un appareil resté durablement hors ligne avant sa reconnexion.

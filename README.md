@@ -6,7 +6,7 @@ AgriCapital 360 est la plateforme métier intégrée d’AgriCapital SARL. Elle 
 
 **Fondateur et Président-Directeur Général (PDG) :** Inocent KOFFI.
 
-**Version de l’application :** 3.2.7
+**Version de l’application :** 3.2.8
 
 ## Stack
 
@@ -39,7 +39,7 @@ Le projet est conçu pour fonctionner en mode offline-first : les écritures com
 
 Le socle de données contractuel est défini dans `supabase/migrations/20261219090000_unified_contract_document_engine.sql`. Il centralise les conventions foncières, acquisitions, accompagnement agricole et contrats de prestataires, avec modes en ligne / scan papier, pièces d’identité, signature, métadonnées OCR, versions de documents et validation séquentielle. Les liens documentaires privés disposent d’une liste nominative de destinataires, d’une révocation et d’un journal d’accès.
 
-Les modèles officiels et leurs clauses seront intégrés après réception et validation des fichiers AgriCapital. Voir `docs/CONTRACT_DOCUMENT_ENGINE_ROADMAP.md` pour le périmètre et les contrôles restants.
+Les huit modèles contractuels officiels v3 sont présents dans le Storage privé `contract-templates/official-kit/v3/`, avec la police Kalam. Les huit clés v3 sont actives dans `contract_templates`; une copie de compatibilité est conservée dans le bucket `contracts`. Le parcours de génération utilise le moteur PDF partagé et le catalogue de champs `supabase/functions/_shared/fields.json`. La recette de bout en bout reste suivie dans `docs/CONTRACT_DOCUMENT_ENGINE_ROADMAP.md` et `docs/CRM_RECOVERY_3.2.8.md`.
 
 Le formulaire public `/client` réutilise le composant métier `ClientForm` du CRM en mode public : le contact du commercial est saisi au téléphone, puis rapproché côté serveur avec un compte commercial actif. Les demandes sont reçues dans `public_client_intakes`, sans accès direct du rôle `anon` à la table métier `clients`. Le formulaire interne conserve ses modes création, consultation et modification. Le formulaire commun propose également la déclaration d’un client référent ; le rapprochement est enregistré pour vérification.
 

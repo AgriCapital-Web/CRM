@@ -1,3 +1,16 @@
+## État de récupération vérifié — 24 décembre 2026
+
+- [x] Migrations contractuelles enregistrées dans Supabase jusqu'à `20261224101719`.
+- [x] Huit PDF officiels v3 dans `contract-templates/official-kit/v3/`, police Kalam présente et copies de compatibilité dans `contracts`.
+- [x] Huit clés contractuelles v3 actives dans `contract_templates`.
+- [x] Edge Functions `contract-template-seed`, `generate-contract` et `submit-account-request` actives.
+- [x] Pages Contrats, Portail client et Profil complètes conservées sur `main` avec le pop-up des fêtes.
+- [ ] Recette manuelle : rendu page par page, noms longs, isolation, multi-signataires, signature tactile, scan papier, circuit hiérarchique et PDF final dans le portail client/Mon espace.
+- [ ] Vérifier les six postes prestataires, le recruteur et les périmètres en conditions réelles.
+- [ ] Tester le cache hors ligne et sa révocation à la reconnexion. Les protections contre les captures système restent dissuasives, pas absolues.
+
+---
+
 # Extension du moteur contractuel et documentaire — 19 décembre 2026
 
 ## Socle de données préparé
