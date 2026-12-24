@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,7 @@ const Login = () => {
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +37,9 @@ const Login = () => {
       // La session Supabase est déjà établie par signIn. Ne pas relancer ici
       // des lectures réseau successives : ProtectedRoute gère les droits et
       // l'éventuel changement obligatoire du mot de passe après hydratation.
-      navigate("/dashboard", { replace: true });
+      const requestedPath = (location.state as any)?.from?.pathname;
+      const nextPath = typeof requestedPath === "string" && requestedPath.startsWith("/") ? requestedPath : "/dashboard";
+      navigate(nextPath, { replace: true });
     } catch {
       setLoginError('Connexion temporairement indisponible. Réessayez dans quelques instants.');
     } finally {
