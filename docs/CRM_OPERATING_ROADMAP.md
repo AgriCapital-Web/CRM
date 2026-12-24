@@ -1,3 +1,12 @@
+# Performance, popup des fêtes, réunions et agenda — 24 décembre 2026
+
+- État Supabase vérifié (projet App) : modèles de contrat v3 actifs et importés, renommage « Chef d'équipe mobilisation foncière » appliqué, `submit-account-request` (v209) et `generate-contract` déployés par GPT. Aucune action restante sur les contrats côté base.
+- Performance : le CRM ne précharge plus les ~50 écrans après la connexion (Dashboard, Clients, Leads, Messagerie seulement, en temps d'inactivité, jamais en connexion lente/économie de données). Cache de données : 1 minute (au lieu d'infini, source d'incohérences), conservé 15 minutes, aucun rechargement au retour sur l'onglet.
+- Popup des fêtes : remplacé par une petite carte non bloquante (plus de fond sombre, plus de vidéo, plus de bouton flottant), affichée une seule fois par fête et par appareil, fermée seule après 12 s, jamais pendant une réunion/appel/connexion/page publique. Calcul du calendrier hégirien mis en cache et différé (il bloquait l'écran au démarrage).
+- Réunions : la salle ne relance plus caméra, canal et connexions à chaque mise à jour de l'écran (callbacks lus via refs) ; le canal est libéré proprement à la sortie.
+- Agenda : abonnement temps réel stable (n'est plus recréé à chaque chargement).
+- À suivre : tableau de bord, Messagerie, Paramètres → Offres, promotions/commissions, liste « Envoyés ».
+
 # Audit contrats, comptes prestataires et correctifs de session — 24 décembre 2026
 
 - Modèles de contrat : le kit officiel v2 embarquait d'anciennes versions (comptant 4 %, « Lu et approuvé » dans le bloc Représentant). Les huit PDF ont été régénérés depuis les modèles Word finaux (`supabase/contract-kit/templates/`), `_shared/fields.json` recalibré (clés, zones de signature et photos identiques), `contract-template-seed` passe en **v3** (`official-kit/v3/`). La page Contrats relance l'import automatiquement si une clé officielle n'est pas active en version 3.

@@ -16,24 +16,30 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/hooks/useAuth";
 
 const routeModuleLoaders: Array<() => Promise<{ default: ComponentType<any> }>> = [];
-const lazyPage = (loader: () => Promise<{ default: ComponentType<any> }>) => {
-  routeModuleLoaders.push(loader);
+const lazyPage = (loader: () => Promise<{ default: ComponentType<any> }>, preload = false) => {
+  if (preload) routeModuleLoaders.push(loader);
   return lazy(loader);
 };
 
+// Précharge seulement les écrans les plus utilisés, quand le navigateur est inactif et la connexion correcte.
+// Les autres écrans se chargent à la demande : démarrage plus léger, moins de données consommées.
 const RouteModulePreloader = () => {
   const { user, loading } = useAuth();
   useEffect(() => {
     if (!user?.id || loading) return;
+    const conn = (navigator as any).connection;
+    if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || "")) return;
     let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      // Précharge les écrans du CRM après l'arrivée au tableau de bord.
-      // Les changements de page suivants affichent immédiatement leur interface,
-      // puis leurs données se mettent à jour sans écran de chargement global.
-      if (cancelled) return;
-      await Promise.all(routeModuleLoaders.map(loader => loader().catch(() => null)));
-    }, 0);
-    return () => { cancelled = true; window.clearTimeout(timer); };
+    const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number);
+    const run = async () => {
+      for (const loader of routeModuleLoaders) {
+        if (cancelled) return;
+        await loader().catch(() => null);
+        await new Promise(r => window.setTimeout(r, 400));
+      }
+    };
+    const handle = idle ? idle(() => { void run(); }, { timeout: 8000 }) : window.setTimeout(() => { void run(); }, 5000);
+    return () => { cancelled = true; if (!idle) window.clearTimeout(handle); };
   }, [user?.id, loading]);
   return null;
 };
@@ -43,8 +49,8 @@ const Login = lazyPage(() => import("./pages/Login"));
 const ForgotPassword = lazyPage(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const ForcePasswordChange = lazyPage(() => import("./pages/ForcePasswordChange"));
-const Dashboard = lazyPage(() => import("./pages/Dashboard"));
-const Clients = lazyPage(() => import("./pages/Clients"));
+const Dashboard = lazyPage(() => import("./pages/Dashboard"), true);
+const Clients = lazyPage(() => import("./pages/Clients"), true);
 const PublicClient = lazyPage(() => import("./pages/PublicClient"));
 const ValidationDossiers = lazyPage(() => import("./pages/ValidationDossiers"));
 const ClientDetail = lazyPage(() => import("./pages/ClientDetail"));
@@ -69,7 +75,7 @@ const Contracts = lazyPage(() => import("./pages/Contracts"));
 const ClientContracts = lazyPage(() => import("./pages/ClientContracts"));
 const ContractVerification = lazyPage(() => import("./pages/ContractVerification"));
 const DocumentShare = lazyPage(() => import("./pages/DocumentShare"));
-const Leads = lazyPage(() => import("./pages/Leads"));
+const Leads = lazyPage(() => import("./pages/Leads"), true);
 const IdentitesCentrales = lazyPage(() => import("./pages/IdentitesCentrales"));
 const RelancesLeadsProspects = lazyPage(() => import("./pages/RelancesLeadsProspects"));
 const SyncQueue = lazyPage(() => import("./pages/SyncQueue"));
@@ -78,7 +84,7 @@ const RemunerationPublique = lazyPage(() => import("./pages/RemunerationPublique
 const VerificationCarte = lazyPage(() => import("./pages/VerificationCarte"));
 const BeneficiaireParticulier = lazyPage(() => import("./pages/BeneficiaireParticulier"));
 const TechnicienTerrain = lazyPage(() => import("./pages/TechnicienTerrain"));
-const Messagerie = lazyPage(() => import("./pages/Messagerie"));
+const Messagerie = lazyPage(() => import("./pages/Messagerie"), true);
 const AgriCapital360 = lazyPage(() => import("./pages/AgriCapital360"));
 const InternalMeetingRoomPage = lazyPage(() => import("./pages/InternalMeetingRoomPage"));
 const AgriCapitalIntelligence = lazyPage(() => import("./pages/AgriCapitalIntelligence"));
@@ -100,15 +106,14 @@ const LegacyVerificationRedirect = () => {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Les données restent en mémoire pendant toute la session.
-      // Une navigation ne déclenche pas un nouveau chargement automatique.
-      // Les pages actives se rafraîchissent à la demande ou via leur Realtime ciblé.
-      staleTime: Infinity,
-      gcTime: Infinity,
-      retry: 0,
-      refetchOnMount: false,
+      // Données gardées 1 minute comme « fraîches » : une navigation réaffiche aussitôt le cache
+      // puis actualise discrètement en arrière-plan si nécessaire. Aucun rechargement au retour sur l'onglet.
+      staleTime: 60_000,
+      gcTime: 15 * 60_000,
+      retry: 1,
+      refetchOnMount: true,
       refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
+      refetchOnReconnect: true,
     },
   },
 });

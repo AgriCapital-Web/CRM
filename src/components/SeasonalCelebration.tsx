@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { Gift, Sparkles, X, Move } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import "./seasonal-celebration.css";
 
@@ -58,14 +59,17 @@ function lastSundayOfMay(year: number) {
   return utcDate(year, 5, last.getUTCDay() === 0 ? last.getUTCDate() : last.getUTCDate() - last.getUTCDay());
 }
 
+let hijriFormatter: Intl.DateTimeFormat | null | undefined;
 function islamicDateForGregorian(date: Date) {
   try {
-    const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
-      timeZone: "Africa/Abidjan", month: "numeric", day: "numeric",
-    }).formatToParts(date);
+    if (hijriFormatter === undefined) {
+      hijriFormatter = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { timeZone: "Africa/Abidjan", month: "numeric", day: "numeric" });
+    }
+    if (!hijriFormatter) return null;
+    const parts = hijriFormatter.formatToParts(date);
     const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
     return { month: Number(values.month), day: Number(values.day) };
-  } catch { return null; }
+  } catch { hijriFormatter = null; return null; }
 }
 
 function getCurrentAbidjanDate() {
@@ -77,13 +81,15 @@ function getCurrentAbidjanDate() {
 }
 
 
+const hijriCache = new Map<string, Date | null>();
+
 function getScheduledCampaign(now = new Date()): ActiveCelebration | null {
  const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Abidjan",year:"numeric"}).formatToParts(now).map(x=>[x.type,x.value]));
  const y=Number(p.year),ms=now.getTime(),list:(ActiveCelebration&{priority:number})[]=[];
  const at=(d:Date,h:number,m=0,end=false)=>new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),h,m,end?59:0,end?999:0));
  const add=(id:string,title:string,message:string,start:Date,finish:Date,theme:string,priority:number)=>list.push({id,title,message,month:start.getUTCMonth()+1,day:start.getUTCDate(),year:start.getUTCFullYear(),dateKey:dateKey(start),startsAt:start.getTime(),endsAt:finish.getTime(),theme,priority} as ActiveCelebration&{priority:number});
  const day=(d:Date,id:string,title:string,message:string)=>add(id,title,message,at(d,1),at(d,23,59,true),"standard",10);
- const hijri=(yr:number,mo:number,dy:number)=>{for(let d=utcDate(yr,1,1);d<=utcDate(yr,12,31);d=addDays(d,1)){const h=islamicDateForGregorian(d);if(h?.month===mo&&h.day===dy)return d;}return null;};
+ const hijri=(yr:number,mo:number,dy:number)=>{const k=yr+"-"+mo+"-"+dy;if(hijriCache.has(k))return hijriCache.get(k)??null;let found:Date|null=null;for(let d=utcDate(yr,1,1);d<=utcDate(yr,12,31);d=addDays(d,1)){const h=islamicDateForGregorian(d);if(h?.month===mo&&h.day===dy){found=d;break;}}hijriCache.set(k,found);return found;};
  for(let yr=y-1;yr<=y+1;yr++){
   add("christmas","Joyeux Noël","Que cette fête apporte paix, joie et espérance à vos familles. Toute l’équipe AgriCapital vous souhaite un merveilleux Noël.",at(utcDate(yr,12,21),1),at(utcDate(yr,12,25),1),"christmas",110);
   add("new-year-announcement","Cap sur la nouvelle année","Une nouvelle année se prépare. AgriCapital vous remercie pour votre confiance et vous souhaite de beaux projets, de belles réussites et un avenir prospère.",at(utcDate(yr,12,26),1),at(utcDate(yr,12,31),23,59,true),"new-year",110);
@@ -108,67 +114,64 @@ function getScheduledCampaign(now = new Date()): ActiveCelebration | null {
  return list.filter(e=>ms>=e.startsAt&&ms<=e.endsAt).sort((a,b)=>b.priority-a.priority)[0]??null;
 }
 
+const STORAGE_PREFIX = "agricapital-crm-seasonal-";
 function wasShown(key: string) {
-  try { return window.sessionStorage.getItem(key) === "1"; } catch { return false; }
+  try { return window.localStorage.getItem(key) === "1"; } catch { return false; }
 }
 function markShown(key: string) {
-  try { window.sessionStorage.setItem(key, "1"); } catch { /* Le CRM reste utilisable sans stockage de session. */ }
+  try { window.localStorage.setItem(key, "1"); } catch { /* Le CRM reste utilisable sans stockage. */ }
 }
 
+// Le message ne s'affiche jamais pendant un appel, une réunion, une connexion ou une page publique.
+const QUIET_ROUTES = ["/login", "/reunion", "/rejoindre-reunion", "/visio", "/forgot-password", "/reset-password", "/change-password-required", "/account-request", "/remuneration", "/mes-contrats", "/verify", "/client", "/leads/public", "/document-partage", "/verification-contrat"];
+const isQuietRoute = (path: string) => path === "/" || QUIET_ROUTES.some(r => path === r || path.startsWith(r + "/"));
 
 const SeasonalCelebration = () => {
- const {user,loading}=useAuth();
- const [campaign,setCampaign]=useState<ActiveCelebration|null>(null),[open,setOpen]=useState(false),[launcherVisible,setLauncherVisible]=useState(false);
- const [position,setPosition]=useState<{left:number;top:number}|null>(null);
- const drag=useRef<{id:number;x:number;y:number;left:number;top:number;moved:boolean}|null>(null),suppress=useRef(false);
- useEffect(()=>{
-  if(loading)return;
-  if(!user?.id){setCampaign(null);setOpen(false);setLauncherVisible(false);setPosition(null);return;}
-  let activeKey="";
-  let showTimer: number | undefined;
-  const refresh=()=>{
-   const active=getScheduledCampaign();
-   if(!active){activeKey="";setCampaign(null);setOpen(false);setLauncherVisible(false);return;}
-   const nextKey="agricapital-crm-seasonal-"+active.year+"-"+active.id+"-v3";
-   setCampaign(current=>current?.year===active.year&&current.id===active.id?current:active);
-   setLauncherVisible(true);
-   if(activeKey!==nextKey){
-    activeKey=nextKey;
-    setOpen(false);
-    if(!wasShown(nextKey))showTimer=window.setTimeout(()=>setOpen(true),1500);
-   }
-  };
-  refresh();
-  const interval=window.setInterval(refresh,60000);
-  return()=>{window.clearInterval(interval);if(showTimer!==undefined)window.clearTimeout(showTimer);};
- },[user?.id,loading]);
- useEffect(()=>{
-  if(!open||!campaign)return;
-  const activeKey="agricapital-crm-seasonal-"+campaign.year+"-"+campaign.id+"-v3";
-  const esc=(e:KeyboardEvent)=>{if(e.key==="Escape"){markShown(activeKey);setOpen(false);}};
-  const autoClose=window.setTimeout(()=>{markShown(activeKey);setOpen(false);},15000);
-  window.addEventListener("keydown",esc);
-  return()=>{window.clearTimeout(autoClose);window.removeEventListener("keydown",esc);};
- },[open,campaign?.year,campaign?.id]);
- const key=campaign?"agricapital-crm-seasonal-"+campaign.year+"-"+campaign.id+"-v3":"";
- const close=()=>{if(key)markShown(key);setOpen(false);};
- const down=(e:React.PointerEvent<HTMLButtonElement>)=>{if(e.button!==0&&e.pointerType!=="touch")return;const r=e.currentTarget.getBoundingClientRect();drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};e.currentTarget.setPointerCapture(e.pointerId);};
- const move=(e:React.PointerEvent<HTMLButtonElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>5)d.moved=true;if(!d.moved)return;const r=e.currentTarget.getBoundingClientRect();setPosition({left:Math.max(8,Math.min(innerWidth-r.width-8,d.left+dx)),top:Math.max(8,Math.min(innerHeight-r.height-8,d.top+dy))});};
- const up=(e:React.PointerEvent<HTMLButtonElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;if(d.moved){suppress.current=true;window.setTimeout(()=>{suppress.current=false;},0);}drag.current=null;};
- if(!campaign||!launcherVisible||!user?.id)return null;
- return <>{!open&&<button type="button" className="seasonal-launcher" style={position?{left:position.left,top:position.top,right:"auto",bottom:"auto"}:undefined} onClick={()=>{if(!suppress.current)setOpen(true);}} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label={"Déplacer ou afficher le message : "+campaign.title} title="Faire glisser pour déplacer · Toucher pour ouvrir"><span className="seasonal-launcher-icon"><Gift size={17}/></span><span>{campaign.title}</span><Move size={13} className="seasonal-launcher-move"/><Sparkles size={14} className="seasonal-launcher-sparkle"/></button>}
- {open&&<div className="seasonal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)close();}}><section className="seasonal-card" data-theme={campaign.theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title"><div className="seasonal-timeout" aria-hidden="true"><span/></div><button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={19}/></button><video className="seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true"><source src="/505006117_1797931391123254.mp4" type="video/mp4"/></video><div className="seasonal-video-shade" aria-hidden="true"/><div className="seasonal-decoration" aria-hidden="true">{Array.from({ length: 32 }, (_, index) => index).map(index => {
-  const symbols = ["✿", "✦", "❀", "✧", "✺", "✽", "✹", "❋", "✻", "✼", "✷", "✸", "❈", "❉", "❊"];
-  const style = {
-    "--particle-x": `${(index * 37) % 100}%`,
-    "--particle-y": `${(index * 29) % 100}%`,
-    "--particle-size": `${12 + (index % 5) * 4}px`,
-    "--particle-duration": `${7 + (index % 8)}s`,
-    "--particle-delay": `-${(index * 3) % 17}s`,
-    "--particle-drift": `${((index * 17) % 91) - 45}px`,
-    "--particle-spin": `${index % 2 ? 1 : -1}`,
-  } as React.CSSProperties;
-  return <span key={index} data-path={index % 5} style={style}>{symbols[index % symbols.length]}</span>;
-})}</div><div className="seasonal-brand"><img src="/images/Logo  AgriCapital -360°.png" alt="AgriCapital"/></div><p className="seasonal-kicker">AGRICAPITAL · CÉLÉBRONS ENSEMBLE</p><h2 id="seasonal-title">{campaign.title}</h2><div className="seasonal-rule"/><p className="seasonal-message">{campaign.message}</p><p className="seasonal-signature">Investir la terre. Cultiver l’avenir.</p><button type="button" className="seasonal-continue" onClick={close}>Continuer</button></section></div>}</>;
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  const [campaign, setCampaign] = useState<ActiveCelebration | null>(null);
+  const [open, setOpen] = useState(false);
+  const quiet = isQuietRoute(location.pathname);
+
+  useEffect(() => {
+    if (loading || !user?.id) { setCampaign(null); setOpen(false); return; }
+    // Calcul différé : ne bloque jamais l'affichage de l'écran.
+    const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number);
+    let cancelled = false;
+    const run = () => {
+      if (cancelled) return;
+      const active = getScheduledCampaign();
+      setCampaign(active);
+    };
+    const handle = idle ? idle(run, { timeout: 4000 }) : window.setTimeout(run, 2500);
+    return () => { cancelled = true; if (!idle) window.clearTimeout(handle); };
+  }, [user?.id, loading]);
+
+  const key = campaign ? STORAGE_PREFIX + campaign.year + "-" + campaign.id + "-v4" : "";
+  useEffect(() => {
+    if (!campaign || quiet || !key || wasShown(key)) { setOpen(false); return; }
+    const t = window.setTimeout(() => { if (document.visibilityState === "visible") setOpen(true); }, 4000);
+    return () => window.clearTimeout(t);
+  }, [campaign, quiet, key]);
+
+  // Fermeture automatique après 12 s : jamais bloquant.
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => { if (key) markShown(key); setOpen(false); }, 12000);
+    return () => window.clearTimeout(t);
+  }, [open, key]);
+
+  if (!open || !campaign || quiet) return null;
+  const close = () => { if (key) markShown(key); setOpen(false); };
+  return (
+    <aside className="seasonal-toast" data-theme={campaign.theme} role="status" aria-live="polite">
+      <button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={16} /></button>
+      <img className="seasonal-logo" src="/images/Logo  AgriCapital -360°.png" alt="" loading="lazy" decoding="async" />
+      <div className="seasonal-body">
+        <strong id="seasonal-title">{campaign.title}</strong>
+        <p>{campaign.message}</p>
+      </div>
+    </aside>
+  );
 };
 export default SeasonalCelebration;

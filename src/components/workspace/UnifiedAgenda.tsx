@@ -216,11 +216,13 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   useEffect(() => { void load(); }, [load]);
 
   // Synchroniser les changements effectués par les autres collaborateurs sans recharger la page.
+  const loadRef = useRef(load);
+  loadRef.current = load;
   useEffect(() => {
     let refreshTimer: number | undefined;
     const scheduleRefresh = () => {
       if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => { void load(); }, 250);
+      refreshTimer = window.setTimeout(() => { void loadRef.current(); }, 400);
     };
     const channel = supabase.channel("agricapital-agenda-data")
       .on("postgres_changes", { event: "*", schema: "public", table: "workspace_events" }, scheduleRefresh)
@@ -232,7 +234,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
       void supabase.removeChannel(channel);
     };
-  }, [load]);
+  }, []);
 
   // Expansion des répétitions dans la fenêtre chargée
   const items = useMemo(() => {

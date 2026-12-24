@@ -333,6 +333,17 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     toast.info("Appel refusé.");
   };
 
+  // Les fonctions ci-dessous changent à chaque rendu : on les lit via des refs pour ne JAMAIS
+  // relancer la caméra, le canal et les connexions quand l'écran se met à jour.
+  const handleSignalRef = useRef(handleSignal);
+  const sendSignalRef = useRef(sendSignal);
+  const publishMediaStateRef = useRef(publishMediaState);
+  const selfRef = useRef(self);
+  handleSignalRef.current = handleSignal;
+  sendSignalRef.current = sendSignal;
+  publishMediaStateRef.current = publishMediaState;
+  selfRef.current = self;
+
   useEffect(() => {
     let active = true;
     const start = async () => {
@@ -352,13 +363,13 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
           config: { private: false, broadcast: { self: false }, presence: { key: profileId } },
         });
         channelRef.current = channel;
-        channel.on("broadcast", { event: "signal" }, ({ payload }: any) => { void handleSignal(payload as Signal).catch((error) => console.error("Signal de réunion", error)); });
+        channel.on("broadcast", { event: "signal" }, ({ payload }: any) => { void handleSignalRef.current(payload as Signal).catch((error) => console.error("Signal de réunion", error)); });
         channel.subscribe(async (status: string) => {
           if (status === "SUBSCRIBED" && active) {
             setConnected(true);
-            await channel.track({ profileId, name: self?.name || "Collaborateur", role: self?.role || "participant", joinedAt: new Date().toISOString() });
-            sendSignal("hello", { name: self?.name || "Collaborateur", role: self?.role || "participant", avatarUrl: self?.avatarUrl || null });
-            publishMediaState({ muted: !stream.getAudioTracks().length, cameraOff: !stream.getVideoTracks().length });
+            await channel.track({ profileId, name: selfRef.current?.name || "Collaborateur", role: selfRef.current?.role || "participant", joinedAt: new Date().toISOString() });
+            sendSignalRef.current("hello", { name: selfRef.current?.name || "Collaborateur", role: selfRef.current?.role || "participant", avatarUrl: selfRef.current?.avatarUrl || null });
+            publishMediaStateRef.current({ muted: !stream.getAudioTracks().length, cameraOff: !stream.getVideoTracks().length });
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             toast.error("Impossible de rejoindre la salle privée. Vérifiez votre invitation.");
           }
@@ -371,7 +382,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     void start();
     return () => {
       active = false;
-      channelRef.current?.unsubscribe();
+      if (channelRef.current) void supabase.removeChannel(channelRef.current);
       channelRef.current = null;
       peersRef.current.forEach((pc) => pc.close());
       peersRef.current.clear();
@@ -379,7 +390,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       screenStreamRef.current?.getTracks().forEach((track) => track.stop());
       localStreamRef.current = null; screenStreamRef.current = null;
     };
-  }, [meetingId, profileId, self?.name, self?.role, handleSignal, sendSignal, publishMediaState]);
+  }, [meetingId, profileId]);
 
   const toggleMic = () => {
     if (!localStreamRef.current?.getAudioTracks().length) return toast.info("Aucun micro disponible sur cet appareil.");
