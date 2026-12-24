@@ -1184,7 +1184,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
                  const date = item.sent_at || item.date || item.created_at;
                  return <button type="button" key={databaseItem ? "db-" + item.id : "imap-" + item.uid} onClick={() => openSentHistory(item)} className="flex w-full min-w-0 items-center justify-between gap-3 border-b p-3 text-left hover:bg-muted/50">
                    <span className="min-w-0 flex-1">
-                     <strong className="block truncate text-sm">{String(item.subject || "").trim() || "(Sans objet)"}</strong>
+                     <strong className="line-clamp-2 break-words text-sm leading-snug">{String(item.subject || "").trim() || "(Sans objet)"}</strong>
                      <span className="block truncate text-xs text-muted-foreground">À : {recipients || "—"}</span>
                      <span className="block truncate text-xs text-muted-foreground">{preview || "Aucun aperçu du contenu."}</span>
                      {databaseItem && <span className="mt-1 inline-flex"><Badge variant={item.delivery_status === "bounced" || item.status !== "sent" ? "destructive" : "outline"}>{item.delivery_status === "delivered" ? "Distribué" : item.delivery_status === "bounced" ? "Non distribué" : "Envoyé"}</Badge></span>}

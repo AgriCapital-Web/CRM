@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatStructuredPersonName } from "@/lib/utils";
-import { ArrowLeft, MessageSquare, Search, Loader2, UserRound } from "lucide-react";
+import { ArrowLeft, MessageSquare, Search, Loader2 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import ClientMessagingPanel from "@/components/clients/ClientMessagingPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -40,6 +39,18 @@ const typeLabel = (c?: ClientRow | null) => {
   if (c.proprietaire_id) return "Propriétaire foncier";
   if (c.type_client === "beneficiaire_particulier") return "Bénéficiaire particulier";
   return "Client";
+};
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "?";
+const shortTime = (iso?: string) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+  if (d.toDateString() === yesterday.toDateString()) return "Hier";
+  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
 };
 
 export default function Messagerie() {
@@ -171,81 +182,69 @@ export default function Messagerie() {
   return (
     <ProtectedRoute requiredPermission={"messagerie.view" as any}>
       <MainLayout>
-        <section className="messaging-page flex min-h-0 min-w-0 flex-col space-y-4">
-          <header className="page-header gap-2">
-            <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-2">
-                <MessageSquare className="h-5 w-5 shrink-0 text-primary sm:h-6 sm:w-6" />
-                <h1 className="truncate text-2xl font-semibold sm:text-3xl">Messagerie</h1>
-                {unreadCount > 0 && <Badge className="shrink-0">{unreadCount} non lu(s)</Badge>}
+        <section className="messaging-page flex min-h-0 min-w-0 flex-col">
+          <div className="grid h-[calc(100dvh-7.5rem)] min-h-[420px] min-w-0 grid-cols-1 overflow-hidden rounded-xl border border-[#B7C8BE] bg-card lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
+            <aside className={`messaging-contacts min-h-0 min-w-0 flex-col border-r border-[#B7C8BE] ${mobileConversation ? "hidden lg:flex" : "flex"}`}>
+              <div className="flex items-center gap-2 bg-[#176B45] px-3 py-2.5 text-white">
+                <MessageSquare className="h-5 w-5 shrink-0" />
+                <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Messagerie</h1>
+                {unreadCount > 0 && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-[#176B45]" aria-label={`${unreadCount} messages non lus`}>{unreadCount}</span>}
               </div>
-             
-            </div>
-          </header>
-
-          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(250px,320px)_minmax(0,1fr)] lg:gap-4">
-            <Card className={`messaging-contacts min-w-0 overflow-hidden ${mobileConversation ? "hidden lg:block" : "block"}`}>
-              <CardHeader className="space-y-3 p-3 sm:p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-base">Clients</CardTitle>
-                  <Badge variant="secondary">{clients.length}</Badge>
-                </div>
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nom, téléphone, identifiant…" className="h-10 pl-9" aria-label="Rechercher un client" />
-                </div>
-              </CardHeader>
-              <CardContent className="max-h-[calc(100dvh-255px)] min-h-[260px] overflow-y-auto p-2 pt-0 lg:max-h-[calc(100dvh-230px)]">
+              <div className="relative border-b border-[#B7C8BE] p-2">
+                <Search className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher" className="h-9 rounded-full bg-muted/50 pl-9" aria-label="Rechercher un client" />
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto">
                 {loadingClients && clients.length === 0 ? (
-                  <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des clients…</div>
+                  <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement…</div>
                 ) : orderedClients.length === 0 ? (
                   <div className="p-6 text-center text-sm text-muted-foreground">Aucun client trouvé.</div>
-                ) : (
-                  <div className="space-y-1">
-                    {orderedClients.map((client) => {
-                      const active = selected?.id === client.id;
-                      return (
-                        <button key={client.id} type="button" onClick={() => choose(client)} className={`flex min-h-[52px] w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "bg-primary/10 ring-1 ring-primary/20" : ""}`}>
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><UserRound className="h-4 w-4" /></span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold">{formatStructuredPersonName(client.nom, client.prenoms)}</span>
-                            <span className="block truncate text-xs text-muted-foreground">{client.telephone || typeLabel(client)}</span>
-                          </span>
-                          {(unreadByClient[client.id] || 0) > 0 && <Badge className="shrink-0" aria-label={`${unreadByClient[client.id]} messages non lus`}>{unreadByClient[client.id]}</Badge>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                ) : orderedClients.map((client) => {
+                  const active = selected?.id === client.id;
+                  const name = formatStructuredPersonName(client.nom, client.prenoms);
+                  const last = recentByClient.get(client.id);
+                  const unread = unreadByClient[client.id] || 0;
+                  return (
+                    <button key={client.id} type="button" onClick={() => choose(client)} className={`flex w-full min-w-0 items-center gap-3 border-b border-border/60 px-3 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B45] ${active ? "bg-[#176B45]/10" : ""}`}>
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#176B45]/15 text-sm font-semibold text-[#176B45]">{initials(name)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-sm font-semibold">{name}</span>
+                          <span className={`shrink-0 text-[11px] ${unread ? "font-semibold text-[#176B45]" : "text-muted-foreground"}`}>{shortTime(last?.created_at)}</span>
+                        </span>
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-xs text-muted-foreground">{last ? `${last.auteur_type === "client" ? "" : "Vous : "}${last.message}` : (client.telephone || typeLabel(client))}</span>
+                          {unread > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#176B45] px-1.5 text-[11px] font-bold text-white" aria-label={`${unread} messages non lus`}>{unread}</span>}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
 
-            <Card className={`messaging-conversation flex h-[calc(100dvh-10rem)] min-h-[420px] min-w-0 flex-col overflow-hidden lg:h-[calc(100dvh-8rem)] lg:min-h-[520px] ${mobileConversation ? "flex" : "hidden lg:flex"}`}>
+            <div className={`messaging-conversation min-h-0 min-w-0 flex-col ${mobileConversation ? "flex" : "hidden lg:flex"}`}>
               {selected ? (
                 <>
-                  <CardHeader className="border-b p-3 sm:p-4">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 lg:hidden" onClick={() => setMobileConversation(false)} aria-label="Retour à la liste des clients"><ArrowLeft className="h-4 w-4" /></Button>
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound className="h-4 w-4" /></div>
-                      <div className="min-w-0 flex-1">
-                        <CardTitle className="truncate text-base">{formatStructuredPersonName(selected.nom, selected.prenoms)}</CardTitle>
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">{selected.telephone || "Téléphone non renseigné"} · {typeLabel(selected)}</p>
-                      </div>
+                  <header className="flex min-w-0 items-center gap-2 bg-[#176B45] px-2 py-2 text-white sm:px-3">
+                    <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-white hover:bg-white/15 hover:text-white lg:hidden" onClick={() => { setMobileConversation(false); setParams({}); }} aria-label="Retour"><ArrowLeft className="h-5 w-5" /></Button>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-semibold">{initials(formatStructuredPersonName(selected.nom, selected.prenoms))}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold leading-tight">{formatStructuredPersonName(selected.nom, selected.prenoms)}</p>
+                      <p className="truncate text-[11px] leading-tight text-white/80">{selected.telephone || typeLabel(selected)}</p>
                     </div>
-                  </CardHeader>
-                  <CardContent className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-2 sm:p-4">
+                  </header>
+                  <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f4f7f5] p-2">
                     <ClientMessagingPanel key={selected.id} clientId={selected.id} />
-                  </CardContent>
+                  </div>
                 </>
               ) : (
-                <CardContent className="flex min-h-[360px] flex-1 flex-col items-center justify-center px-5 py-10 text-center">
-                  <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground"><MessageSquare className="h-5 w-5" /></span>
-                  <p className="font-medium">Aucune conversation sélectionnée</p>
-                  
-                  <Button variant="outline" className="mt-4 lg:hidden" onClick={() => setMobileConversation(false)}>Voir les clients</Button>
-                </CardContent>
+                <div className="flex flex-1 flex-col items-center justify-center bg-[#f4f7f5] px-5 py-10 text-center text-muted-foreground">
+                  <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#176B45]/10 text-[#176B45]"><MessageSquare className="h-6 w-6" /></span>
+                  <p className="text-sm font-medium">Sélectionnez une conversation</p>
+                </div>
               )}
-            </Card>
+            </div>
           </div>
         </section>
       </MainLayout>

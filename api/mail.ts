@@ -778,24 +778,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             const currentFolder = listedFolders.find((entry: any) => String(entry.path || "") === folder);
             const specialUse = String(currentFolder?.specialUse || "").replace(/^\\\\+/, "").toLowerCase();
             const isSentFolder = specialUse === "sent" || /sent|sent items|sent messages|éléments envoyés|envoyés/i.test(folder);
-            for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { source: true } : {}) })) {
+            for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { headers: ["subject"] } : {}) })) {
               if (!item) continue;
               let snippet = "";
               let parsedSubject = "";
-              if (isSentFolder && item.source) {
+              if (isSentFolder && (item as any).headers) {
+                // Seul l'en-tête « objet » est téléchargé (décodé correctement) : la liste reste légère
+                // et affiche TOUS les messages envoyés au lieu de télécharger chaque message complet.
                 try {
-                  const parsed = await simpleParser(item.source, MAILPARSER_SAFE_OPTIONS);
-                  parsedSubject = String(parsed.subject || "").trim();
-                  const bodyText = String(parsed.text || parsed.html || "")
-                    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-                    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-                    .replace(/<[^>]+>/g, " ")
-                    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
-                    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-                    .replace(/\s+/g, " ").trim();
-                  snippet = bodyText.slice(0, 220);
+                  const raw = Buffer.from((item as any).headers as Buffer).toString("utf8");
+                  const m = raw.match(/^subject:\s*([\s\S]*?)(?:\r?\n(?![ \t])|$)/im);
+                  if (m) {
+                    const parsedHeaders = await simpleParser(Buffer.from("Subject: " + m[1].replace(/\r?\n[ \t]+/g, " ") + "\r\n\r\n"), MAILPARSER_SAFE_OPTIONS);
+                    parsedSubject = String(parsedHeaders.subject || "").trim();
+                  }
                 } catch (parseError) {
-                  console.warn("[api/mail] aperçu du message envoyé non analysé", String((parseError as any)?.message || parseError).slice(0, 160));
+                  console.warn("[api/mail] objet du message envoyé non décodé", String((parseError as any)?.message || parseError).slice(0, 160));
                 }
               }
               const rawDate = item.internalDate || item.envelope?.date || new Date();

@@ -309,8 +309,8 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
           </div>
         )}
 
-        {canSend && <div className="flex shrink-0 min-w-0 flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end">
-          <Textarea uppercase={false} className="min-w-0 flex-1" value={draft} maxLength={4000} rows={3} placeholder="Répondre au client… (Entrée = envoyer, Maj+Entrée = nouvelle ligne)" onChange={e=>setDraft(e.target.value)} onKeyDown={handleComposerKeyDown} disabled={sending||optimizing}/>
+        {canSend && <div className="flex shrink-0 min-w-0 flex-row items-end gap-2 border-t pt-2">
+          <Textarea uppercase={false} className="min-h-10 max-h-32 min-w-0 flex-1 resize-none rounded-2xl py-2" value={draft} maxLength={4000} rows={1} placeholder="Message" onChange={e=>setDraft(e.target.value)} onKeyDown={handleComposerKeyDown} disabled={sending||optimizing}/>
           <div className="flex shrink-0 gap-2">
             <input ref={inputRef} type="file" className="hidden" accept="image/*,video/*,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e=>{void chooseFile(e.currentTarget.files?.[0]);e.currentTarget.value="";}} />
             <Button type="button" variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => inputRef.current?.click()} disabled={sending || optimizing} title={optimizing ? "Optimisation du fichier…" : "Ajouter un fichier"} aria-label={optimizing ? "Optimisation du fichier en cours" : "Ajouter un fichier"}>{optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>

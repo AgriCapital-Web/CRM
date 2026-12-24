@@ -425,7 +425,7 @@ const Offres = () => {
                 <div>
                   <p className="font-semibold text-green-800">Promotion active: {activePromo.nom}</p>
                   <p className="text-sm text-green-600">
-                    -{activePromo.pourcentage_reduction}% sur {activePromo.cible === "cout_global" ? "le CG" : "le PI"} jusqu'au {format(new Date(activePromo.date_fin), 'dd/MM/yyyy', { locale: fr })}
+                    -{activePromo.pourcentage_reduction}% sur {activePromo.cible === "cout_global" ? "le CG" : "le PI"} et sur les % de commission · jusqu'au {format(new Date(activePromo.date_fin), 'dd/MM/yyyy', { locale: fr })}
                   </p>
                 </div>
               </CardContent>
@@ -450,7 +450,6 @@ const Offres = () => {
                       </div>
                       <div className="min-w-0 flex-1">
                         <h3 className={`truncate font-bold ${family.tone}`}>{family.label}</h3>
-                        <p className="truncate text-xs text-muted-foreground">{family.description}</p>
                       </div>
                       <Badge variant={active ? "default" : "secondary"} className="shrink-0">{active ? "Active" : "Inactive"}</Badge>
                     </div>
@@ -502,7 +501,6 @@ const Offres = () => {
                               </div>;
                             })}
                           </div>}
-                          {effective?.promotion_nom && <p className="mt-2 text-xs font-medium text-green-700">Promotion appliquée : {effective.promotion_nom} — prix actualisés automatiquement.</p>}
                         </div>;
                       })}
                     </div>
@@ -641,7 +639,6 @@ const Offres = () => {
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <Label>Offres concernées</Label>
-                        <p className="text-xs text-muted-foreground">Une promotion ciblée doit être liée aux identifiants réels des offres.</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <Switch
@@ -712,7 +709,7 @@ const Offres = () => {
                     </div>
 
                     <div className="space-y-2 sm:col-span-2">
-                      <Label>Aperçu indicatif sur le tarif de référence (par hectare)</Label>
+                      <Label>Aperçu par hectare</Label>
                       <div className="p-3 rounded border bg-muted/30">
                         {previewOffer ? (
                           <p className="text-sm">
@@ -720,7 +717,7 @@ const Offres = () => {
                             {" "}{formatMontant(previewBaseAmount)} F → <strong>{formatMontant(previewReducedAmount)} F</strong>
                           </p>
                         ) : (
-                          <p className="text-sm text-muted-foreground">Sélectionnez une offre active concernée pour afficher un aperçu fiable.</p>
+                          <p className="text-sm text-muted-foreground">Choisissez une offre.</p>
                         )}
                       </div>
                     </div>
