@@ -15,7 +15,7 @@ type ContractRecord = {
  generated_document_path:string|null; signed_at:string|null; created_at:string;
 };
 const roleLabel:Record<string,string>={signataire:"Client / signataire principal",cotitulaire:"Cotitulaire",mandataire:"Mandataire"};
-const rolesFor=(r:ContractRecord)=>{const reps=Array.isArray(r.contract_data?.representatives_snapshot)?r.contract_data.representatives_snapshot:[];const roles=["signataire"];if(reps.some((x:any)=>/cotitulaire|co_titulaire|co-titulaire/i.test(String(x.type_relation||x.lien_client||""))))roles.push("cotitulaire");if(reps.some((x:any)=>/mandataire/i.test(String(x.type_relation||x.lien_client||"")))||Object.keys(r.contract_data?.mandataire_snapshot||r.contract_data?.mandataire||{}).length>0)roles.push("mandataire");return roles;};
+const rolesFor=(r:ContractRecord)=>{const reps=Array.isArray(r.contract_data?.representatives_snapshot)?r.contract_data.representatives_snapshot:[];const roles=["signataire"];if(reps.some((x:any)=>/cotitulaire|co_titulaire|co-titulaire/i.test(String(x.type_relation||x.lien_client||"")))||r.contract_data?.client_snapshot?.co_titulaire_nom)roles.push("cotitulaire");if(reps.some((x:any)=>/mandataire/i.test(String(x.type_relation||x.lien_client||"")))||Object.keys(r.contract_data?.mandataire_snapshot||r.contract_data?.mandataire||{}).length>0)roles.push("mandataire");return roles;};
 const hasSignature=(r:ContractRecord,role:string)=>role==="signataire"?Boolean(r.signature_path):Boolean(r.metadata?.e_signature?.signature_paths?.[role]);
 export default function ClientContracts(){
  const {user,loading:authLoading}=useAuth();
@@ -30,7 +30,7 @@ export default function ClientContracts(){
   if(!user?.id){setRecords([]);setLoading(false);return;}
   setLoading(true);
   try{
-   const {data,error}=await (supabase as any).from("contract_records").select("id,reference,contract_type,status,client_id,subject_name,contract_data,metadata,signature_path,generated_document_path,signed_at,created_at").not("client_id","is",null).order("created_at",{ascending:false});
+   const {data,error}=await (supabase as any).from("contract_records").select("id,reference,contract_type,status,client_id,subject_name,contract_data,metadata,signature_path,generated_document_path,signed_at,created_at").order("created_at",{ascending:false});
    if(error)throw error;
    const rows=(data||[]) as ContractRecord[];
    const checks=await Promise.all(rows.map(async r=>{const x=await (supabase as any).rpc("crm_is_current_user_contract_client",{p_contract_id:r.id});return x.data===true;}));
