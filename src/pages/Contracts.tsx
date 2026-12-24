@@ -190,7 +190,7 @@ export default function Contracts() {
     return () => { active = false; };
   }, [canManage, canManageFoncier]);
 
-  const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? [(["personne_morale", "famille_informelle"].includes(legalPersonType) ? "acquisition_personne_morale" : "acquisition_personne_physique")] : contractType === "palm_terroir" ? ["palmterroir"] : contractType === "prestataire_commercial" ? ["prestation_commerciale"] : ["prestataire_technicien", "prestataire_mobilisation_fonciere"].includes(contractType) ? [] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
+  const allowedTemplateKeys = contractType === "palm_invest" || contractType === "terra_palm" ? [(["personne_morale", "famille_informelle"].includes(legalPersonType) ? "acquisition_personne_morale" : "acquisition_personne_physique")] : contractType === "palm_terroir" ? ["palmterroir"] : contractType === "prestataire_commercial" ? ["prestation_commerciale"] : contractType === "prestataire_technicien" ? ["prestation_technique"] : contractType === "prestataire_mobilisation_fonciere" ? ["prestation_mobilisation_fonciere"] : contractType === "autre" ? ["attestation_propriete", "procuration"] : ["convention_mise_en_valeur"];
   const availableTemplates = templates.filter(template => allowedTemplateKeys.includes(template.template_key));
   const filtered = useMemo(() => records.filter(record =>
     (statusFilter === "all" || record.status === statusFilter) &&
