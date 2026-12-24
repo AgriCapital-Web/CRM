@@ -28,7 +28,7 @@ if(body.action==="sign"){
  const hasMand=reps.some((x:any)=>/mandataire/i.test(S(x.type_relation||x.lien_client)))||Boolean(Object.keys(O(cd.mandataire_snapshot||cd.mandataire)).length);
  if(role==="cotitulaire"&&!hasCo)return json({error:"Aucun cotitulaire signataire n'est enregistré dans ce dossier."},422);
  if(role==="mandataire"&&!hasMand)return json({error:"Aucun mandataire signataire n'est enregistré dans ce dossier."},422);
- const match=S(body.signature_data_url).match(/^data:image\\/png;base64,([A-Za-z0-9+/=]+)$/);
+ const match=S(body.signature_data_url).match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
  if(!match)return json({error:"Une signature PNG valide est obligatoire."},400);
  const raw=atob(match[1]);if(raw.length<100||raw.length>5*1024*1024)return json({error:"Signature PNG invalide ou trop volumineuse."},400);
  const png=Uint8Array.from(raw,c=>c.charCodeAt(0));if(png[0]!==137||png[1]!==80||png[2]!==78||png[3]!==71)return json({error:"Le fichier transmis n'est pas un PNG valide."},400);
