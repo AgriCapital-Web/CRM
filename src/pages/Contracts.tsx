@@ -371,6 +371,7 @@ export default function Contracts() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       const primary = (data?.documents || []).find((item: any) => item.type !== "Fiche_Procuration");
+      if (data?.pending) { setSignatureDraft(null); toast.info(data.message || "Des signatures complémentaires sont encore attendues."); await load(); return; }
       if (!primary?.path) throw new Error("Le PDF signé n'a pas été retourné.");
       setSelected(current => current ? { ...current, signature_path: "enregistrée", generated_document_path: primary.path } : current);
       setSignatureDraft(null);

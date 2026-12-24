@@ -14,7 +14,7 @@ type ContractRecord = {
  generated_document_path:string|null; signed_at:string|null; created_at:string;
 };
 const roleLabel:Record<string,string>={signataire:"Client / signataire principal",cotitulaire:"Cotitulaire",mandataire:"Mandataire"};
-const rolesFor=(r:ContractRecord)=>{const reps=Array.isArray(r.contract_data?.representatives_snapshot)?r.contract_data.representatives_snapshot:[];const roles=["signataire"];if(reps.some((x:any)=>/cotitulaire|co_titulaire|co-titulaire/i.test(String(x.type_relation||x.lien_client||""))))roles.push("cotitulaire");if(reps.some((x:any)=>/mandataire/i.test(String(x.type_relation||x.lien_client||"")))||r.contract_data?.mandataire_snapshot||r.contract_data?.mandataire)roles.push("mandataire");return roles;};
+const rolesFor=(r:ContractRecord)=>{const reps=Array.isArray(r.contract_data?.representatives_snapshot)?r.contract_data.representatives_snapshot:[];const roles=["signataire"];if(reps.some((x:any)=>/cotitulaire|co_titulaire|co-titulaire/i.test(String(x.type_relation||x.lien_client||""))))roles.push("cotitulaire");if(reps.some((x:any)=>/mandataire/i.test(String(x.type_relation||x.lien_client||"")))||Object.keys(r.contract_data?.mandataire_snapshot||r.contract_data?.mandataire||{}).length>0)roles.push("mandataire");return roles;};
 const hasSignature=(r:ContractRecord,role:string)=>role==="signataire"?Boolean(r.signature_path):Boolean(r.metadata?.e_signature?.signature_paths?.[role]);
 export default function ClientContracts(){
  const {user}=useAuth();
