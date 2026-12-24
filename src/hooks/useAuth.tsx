@@ -46,7 +46,8 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       (supabase as any).from("user_roles").select("role").eq("user_id", userId).limit(1),
       6000, "Le chargement des autorisations prend trop de temps."
     ).then((result) => (result.data || []).map((row: any) => row.role).filter(Boolean).slice(0, 1)).catch(() => []);
-    const [cached, primaryProfile, fetchedRoles] = await Promise.all([cachedPromise, profilePromise, rolesPromise]);
+    const clientPortalPromise = withTimeout<any>((supabase as any).rpc("crm_user_is_client_portal_user"), 6000, "La vérification de l’accès client prend trop de temps.").then((result) => result.data === true).catch(() => false);
+    const [cached, primaryProfile, fetchedRoles, isClientPortal] = await Promise.all([cachedPromise, profilePromise, rolesPromise, clientPortalPromise]);
     let profileData = primaryProfile;
     let roles = fetchedRoles;
     if (!profileData) {
@@ -58,8 +59,9 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
     // Le cache ne remplace jamais une vérification serveur lorsque le réseau est disponible.
     if (!navigator.onLine && !profileData && cached?.profile?.user_id === userId) profileData = cached.profile;
     if (!navigator.onLine && !roles.length && cached?.profile?.user_id === userId) roles = (cached.roles || []).slice(0, 1);
-    const authorized = profileData?.actif === true && roles.length > 0;
-    setProfile(authorized ? profileData : null);
+    const clientPortalAuthorized = isClientPortal && (!profileData || profileData.actif === true);
+    const authorized = clientPortalAuthorized || (profileData?.actif === true && roles.length > 0);
+    setProfile(authorized ? (profileData || { user_id: userId, actif: true, client_portal: true }) : null);
     setUserRoles(authorized ? roles : []);
     return authorized;
   }, []);
@@ -293,14 +295,16 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         await supabase.auth.signOut();
         return { error: { message: "La connexion a été acceptée, mais la vérification du profil ou des autorisations n’a pas abouti. Réessayez dans quelques instants." } };
       }
-      if (activeProfile?.actif !== true || !(activeRoles || []).some((row: any) => Boolean(row.role))) {
+      const portalCheck = await (supabase as any).rpc("crm_user_is_client_portal_user");
+      const clientPortalAuthorized = portalCheck.data === true && (!activeProfile || activeProfile.actif === true);
+      if (!clientPortalAuthorized && (activeProfile?.actif !== true || !(activeRoles || []).some((row: any) => Boolean(row.role)))) {
         await supabase.auth.signOut();
         return { error: { message: "Ce compte n’est pas encore validé et activé par une personne autorisée." } };
       }
 
        // Le cache hors ligne est préparé en arrière-plan : il ne doit jamais retarder
       // la connexion ni maintenir le formulaire bloqué après une authentification réussie.
-      void (async () => {
+      if (activeProfile && (activeRoles || []).length > 0) void (async () => {
         const salt = generateAuthSalt();
         const hashed = await hashPassword(password, salt);
         await cacheAuthCredentials(email, hashed, salt, activeProfile, (activeRoles || []).map((r: any) => r.role).filter(Boolean).slice(0, 1));
