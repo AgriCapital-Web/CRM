@@ -13,7 +13,7 @@ export interface ClientLandAllocation {
 }
 
 const sumSurfaces = (values: Array<number | string | null | undefined>) =>
-  values.reduce((total, value) => {
+  values.reduce<number>((total, value) => {
     const surface = Number(value ?? 0);
     return total + (Number.isFinite(surface) && surface > 0 ? surface : 0);
   }, 0);
