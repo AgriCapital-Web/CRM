@@ -66,6 +66,7 @@ const ProprietaireTerreDetail = lazyPage(() => import("./pages/ProprietaireTerre
 const Parcelles = lazyPage(() => import("./pages/Parcelles"));
 const Documents = lazyPage(() => import("./pages/Documents"));
 const Contracts = lazyPage(() => import("./pages/Contracts"));
+const ClientContracts = lazyPage(() => import("./pages/ClientContracts"));
 const ContractVerification = lazyPage(() => import("./pages/ContractVerification"));
 const DocumentShare = lazyPage(() => import("./pages/DocumentShare"));
 const Leads = lazyPage(() => import("./pages/Leads"));
@@ -144,6 +145,7 @@ const DomainRouter = () => {
       <Route path="/verify/:code" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <LegacyVerificationRedirect />} />
       <Route path="/verification-contrat" element={<ContractVerification />} />
       <Route path="/document-partage" element={<DocumentShare />} />
+      <Route path="/mes-contrats" element={<ProtectedRoute><ClientContracts /></ProtectedRoute>} />
 
       {/* Routes privées : chaque route porte explicitement sa permission métier. */}
       <Route path="/dashboard" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_DASHBOARD}><Dashboard /></ProtectedRoute>} />
