@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const pushHook = readFileSync(new URL("../hooks/usePushNotifications.tsx", import.meta.url), "utf8");
+const readRootFile = (filePath: string) =>
+  readFileSync(new URL("../../" + filePath, import.meta.url), "utf8");
+const pushHook = readRootFile("src/hooks/usePushNotifications.tsx");
 
 describe("cycle des notifications Push", () => {
   it("ne tente pas de créer un abonnement automatiquement au démarrage", () => {
