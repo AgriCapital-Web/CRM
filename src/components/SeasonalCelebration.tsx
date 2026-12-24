@@ -124,19 +124,32 @@ const SeasonalCelebration = () => {
  useEffect(()=>{
   if(loading)return;
   if(!user?.id){setCampaign(null);setOpen(false);setLauncherVisible(false);setPosition(null);return;}
-  const active=getScheduledCampaign();if(!active)return;
-  setCampaign(active);setLauncherVisible(true);
-  const key="agricapital-crm-seasonal-"+active.year+"-"+active.id+"-v3";
-  if(wasShown(key)){setOpen(false);return;}
-  const show=window.setTimeout(()=>setOpen(true),1500);
-  return()=>window.clearTimeout(show);
+  let activeKey="";
+  let showTimer: number | undefined;
+  const refresh=()=>{
+   const active=getScheduledCampaign();
+   if(!active){activeKey="";setCampaign(null);setOpen(false);setLauncherVisible(false);return;}
+   const nextKey="agricapital-crm-seasonal-"+active.year+"-"+active.id+"-v3";
+   setCampaign(current=>current?.year===active.year&&current.id===active.id?current:active);
+   setLauncherVisible(true);
+   if(activeKey!==nextKey){
+    activeKey=nextKey;
+    setOpen(false);
+    if(!wasShown(nextKey))showTimer=window.setTimeout(()=>setOpen(true),1500);
+   }
+  };
+  refresh();
+  const interval=window.setInterval(refresh,60000);
+  return()=>{window.clearInterval(interval);if(showTimer!==undefined)window.clearTimeout(showTimer);};
  },[user?.id,loading]);
  useEffect(()=>{
-  if(!open)return;
-  const key="agricapital-crm-seasonal-"+(campaign?.year??"")+"-"+(campaign?.id??"")+"-v3";
-  const esc=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(campaign)markShown(key);setOpen(false);}};
-  window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc);
- },[open,campaign]);
+  if(!open||!campaign)return;
+  const activeKey="agricapital-crm-seasonal-"+campaign.year+"-"+campaign.id+"-v3";
+  const esc=(e:KeyboardEvent)=>{if(e.key==="Escape"){markShown(activeKey);setOpen(false);}};
+  const autoClose=window.setTimeout(()=>{markShown(activeKey);setOpen(false);},15000);
+  window.addEventListener("keydown",esc);
+  return()=>{window.clearTimeout(autoClose);window.removeEventListener("keydown",esc);};
+ },[open,campaign?.year,campaign?.id]);
  const key=campaign?"agricapital-crm-seasonal-"+campaign.year+"-"+campaign.id+"-v3":"";
  const close=()=>{if(key)markShown(key);setOpen(false);};
  const down=(e:React.PointerEvent<HTMLButtonElement>)=>{if(e.button!==0&&e.pointerType!=="touch")return;const r=e.currentTarget.getBoundingClientRect();drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};e.currentTarget.setPointerCapture(e.pointerId);};
@@ -144,7 +157,7 @@ const SeasonalCelebration = () => {
  const up=(e:React.PointerEvent<HTMLButtonElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;if(d.moved){suppress.current=true;window.setTimeout(()=>{suppress.current=false;},0);}drag.current=null;};
  if(!campaign||!launcherVisible||!user?.id)return null;
  return <>{!open&&<button type="button" className="seasonal-launcher" style={position?{left:position.left,top:position.top,right:"auto",bottom:"auto"}:undefined} onClick={()=>{if(!suppress.current)setOpen(true);}} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label={"Déplacer ou afficher le message : "+campaign.title} title="Faire glisser pour déplacer · Toucher pour ouvrir"><span className="seasonal-launcher-icon"><Gift size={17}/></span><span>{campaign.title}</span><Move size={13} className="seasonal-launcher-move"/><Sparkles size={14} className="seasonal-launcher-sparkle"/></button>}
- {open&&<div className="seasonal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)close();}}><section className="seasonal-card" data-theme={campaign.theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title"><button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={19}/></button><video className="seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true"><source src="/505006117_1797931391123254.mp4" type="video/mp4"/></video><div className="seasonal-video-shade" aria-hidden="true"/><div className="seasonal-decoration" aria-hidden="true">{Array.from({ length: 32 }, (_, index) => index).map(index => {
+ {open&&<div className="seasonal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)close();}}><section className="seasonal-card" data-theme={campaign.theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title"><div className="seasonal-timeout" aria-hidden="true"><span/></div><button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={19}/></button><video className="seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true"><source src="/505006117_1797931391123254.mp4" type="video/mp4"/></video><div className="seasonal-video-shade" aria-hidden="true"/><div className="seasonal-decoration" aria-hidden="true">{Array.from({ length: 32 }, (_, index) => index).map(index => {
   const symbols = ["✿", "✦", "❀", "✧", "✺", "✽", "✹", "❋", "✻", "✼", "✷", "✸", "❈", "❉", "❊"];
   const style = {
     "--particle-x": `${(index * 37) % 100}%`,

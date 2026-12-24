@@ -41,3 +41,7 @@
 @keyframes seasonalRuleShine{0%,100%{transform:scaleX(.78);opacity:.65}50%{transform:scaleX(1.2);opacity:1}}
 @keyframes seasonalButtonShine{0%,65%{left:-55%}100%{left:130%}}
 @media(prefers-reduced-motion:reduce){.seasonal-card::before,.seasonal-card::after,.seasonal-brand img,.seasonal-card h2,.seasonal-rule,.seasonal-continue::after{animation:none!important}.seasonal-decoration span{animation:none!important;display:none!important}}
+
+.seasonal-timeout{position:absolute;z-index:9;inset:0 0 auto;height:4px;overflow:hidden;background:rgba(3,110,53,.12)}
+.seasonal-timeout span{display:block;width:100%;height:100%;transform-origin:left center;background:linear-gradient(90deg,#036E35,#d39b3d);animation:seasonalTimeout 15s linear forwards}
+@keyframes seasonalTimeout{from{transform:scaleX(1)}to{transform:scaleX(0)}}
