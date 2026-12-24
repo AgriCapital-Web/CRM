@@ -21,6 +21,7 @@ describe("versionnement AgriCapital 360", () => {
     expect(packageLock.version).toBe(APP_BUILD_VERSION);
     expect(packageLock.packages[""].version).toBe(APP_BUILD_VERSION);
     expect(manifest.version).toBe(APP_BUILD_VERSION);
+    expect(manifest.id).toBe("/");
     expect(manifestUrl).toMatch(/^\d{8}-v\d+$/);
     expect(manifestUrl?.endsWith("v" + APP_BUILD_VERSION.replaceAll(".", ""))).toBe(true);
     expect(serviceWorker).toContain("/manifest-crm.json?v=" + manifestUrl);
@@ -32,6 +33,7 @@ describe("versionnement AgriCapital 360", () => {
     expect(nextAgriCapitalVersion("2.3.9", "patch")).toBe("2.4.0");
     expect(nextAgriCapitalVersion("3.1.9", "minor")).toBe("3.2.0");
     expect(nextAgriCapitalVersion("3.2.2", "patch")).toBe("3.2.3");
+    expect(nextAgriCapitalVersion("3.2.8", "patch")).toBe("3.2.9");
   });
 
   it("applique le report du segment mineur vers le majeur", () => {

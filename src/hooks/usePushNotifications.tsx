@@ -22,7 +22,6 @@ export const usePushNotifications = () => {
   const [isEnabling, setIsEnabling] = useState(false);
   const [pushConfig, setPushConfig] = useState<{ supported: boolean; public_key: string } | null>(null);
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
-  const autoEnableAttempted = useRef(false);
 
   useEffect(() => {
     // Vérifier si les notifications sont supportées
@@ -41,7 +40,6 @@ export const usePushNotifications = () => {
         if (subscription && Notification.permission === "granted") {
           // A local browser subscription is not enough: its endpoint must also
           // exist and be active on the server. Re-sync it on every CRM launch.
-          autoEnableAttempted.current = true;
           const { error } = await supabase.functions.invoke("push-subscriptions", {
             body: { action: "subscribe", subscription: subscription.toJSON() },
           });
@@ -89,7 +87,7 @@ export const usePushNotifications = () => {
     try {
       const allowed = permission === "granted" || await requestPermission(); if (!allowed) return false;
       let registration = registrationRef.current;
-      if (!registration?.active) throw new Error("Le service worker n'est pas encore actif. Rechargez AC_Teams puis réessayez.");
+      if (!registration?.active) throw new Error("Le service worker n'est pas encore actif. Rechargez AgriCapital 360 puis réessayez.");
       const config = pushConfig;
       const applicationServerKey = decodeVapidKey(String(config.public_key).trim());
       if (applicationServerKey.byteLength !== 65 || new Uint8Array(applicationServerKey)[0] !== 4) {
@@ -116,24 +114,17 @@ export const usePushNotifications = () => {
       if (error) throw error; setPermission("granted"); setPushEnabled(true);
       toast({ title: "Notifications activées", description: "Les alertes peuvent apparaître même lorsque le CRM est fermé, selon les réglages de l'appareil." }); return true;
     } catch (error: any) {
-      console.error("[Push] activation", error);
+      setPushEnabled(false);
       const rawMessage = String(error?.message || "");
-      const description = /push service error|registration failed/i.test(rawMessage)
-        ? "Le service de notifications du navigateur ne répond pas. Vérifiez votre connexion, ouvrez AC_Teams dans Chrome à jour, puis réessayez. Si l’erreur persiste, le service push de l’appareil est temporairement indisponible."
-        : rawMessage || "Impossible d'activer les notifications.";
-      toast({ variant: "destructive", title: "Activation impossible", description });
+      if (/push service error|registration failed|service unavailable/i.test(rawMessage)) {
+        console.warn("[Push] Service Push indisponible sur cet appareil; notifications intégrées conservées.", error);
+      } else {
+        console.warn("[Push] Activation Push non disponible.", error);
+      }
       return false;
     }
     finally { setIsEnabling(false); }
   }, [isSupported, isEnabling, permission, requestPermission, toast, pushConfig]);
-
-  // If the OS permission was already granted, restore the server subscription automatically
-  // after install/relaunch. Browsers still require explicit consent for a first-time permission.
-  useEffect(() => {
-    if (!isSupported || !serviceWorkerReady || !registrationRef.current?.active || permission !== "granted" || !pushConfig?.supported || pushEnabled || isEnabling || autoEnableAttempted.current) return;
-    autoEnableAttempted.current = true;
-    void enablePush();
-  }, [isSupported, serviceWorkerReady, permission, pushConfig, pushEnabled, isEnabling, enablePush]);
 
   const disablePush = useCallback(async () => {
     try { const registration = await navigator.serviceWorker.ready; const subscription = await registration.pushManager.getSubscription(); if (subscription) { await supabase.functions.invoke("push-subscriptions", { body: { action: "unsubscribe", endpoint: subscription.endpoint } }); await subscription.unsubscribe(); } setPushEnabled(false); toast({ title: "Notifications désactivées" }); return true; }

@@ -8,7 +8,7 @@
   "orientation": "any",
   "start_url": "/",
   "scope": "/",
-  "id": "ac-teams",
+  "id": "/",
   "icons": [
     {
       "src": "/icons/icon-crm-square.svg?v=20261224-v328",
@@ -25,5 +25,5 @@
   "dir": "ltr",
   "author": "Inocent KOFFI",
   "publisher": "AgriCapital SARL",
-  "version": "3.2.8"
+  "version": "3.2.9"
 }

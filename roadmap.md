@@ -1,3 +1,10 @@
+# Livraison 3.2.9 — Superficies foncières réelles et notifications Push — 24 décembre 2026
+
+- Source de vérité des hectares affectés : affectations acquisition_lots, attributions bénéficiaires et lots historiques, dans cet ordre. Le restant est max(0, superficie contractuelle active - superficie affectée) ; les valeurs historiques de métadonnées ne pilotent plus l'affichage.
+- Pour AC_C000008, la fiche, l'acquisition et le contrat portent 1 ha ; le lot affecté porte 1 ha et le restant affiché doit être 0 ha.
+- Le Push n'est plus créé automatiquement au chargement ; les abonnements existants sont resynchronisés. Une indisponibilité du service navigateur ne produit plus de toast d'échec répétitif.
+- Identité PWA alignée sur AgriCapital 360 (id: /), version 3.2.9 et cache agricapital-crm-v101.
+
 # Correctif Mail approfondi — Envoyés et synchronisation stable — 23 décembre 2026
 
 - Cause de l'objet absent : l'interface « Envoyés » affichait encore la liste IMAP seule et ignorait l'historique SMTP déjà récupéré depuis `mail_scheduled_messages`. Elle utilise désormais la fusion `visibleSentHistory` et ouvre le détail adapté à la source (historique SMTP ou message IMAP).
@@ -10,7 +17,7 @@
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 - Historique « Envoyés » : fusion de l’historique SMTP conservé en base avec les messages IMAP historiques, filtré par boîte ; l’objet est relu depuis l’en-tête MIME quand l’enveloppe IMAP est incomplète.
 
-**Dernière mise à jour : 23 décembre 2026 — version 3.2.7**  
+**Dernière mise à jour : 24 décembre 2026 — version 3.2.9**  
 **Référence à lire avant tout nouveau travail : ce document et le fichier `AGENTS.md`.**
 
 # Livraison 3.2.7 — Connexion par e-mail et répondeur maîtrisé — 23 décembre 2026

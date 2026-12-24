@@ -1,3 +1,10 @@
+# Superficies foncières et cycle Push — 24 décembre 2026 · 3.2.9
+
+- La page Clients ne lit plus les champs surface_fonciere_allouee_ha et surface_fonciere_restante_ha depuis les anciennes métadonnées. Elle calcule l'affecté à partir des lignes d'affectation réelles, et le restant depuis la superficie contractuelle active.
+- AC_C000008 : contrat/acquisition 1 ha, affectation acquisition_lots 1 ha, plantation réelle 1 ha ; l'ancien champ de métadonnées 10 ha / 9 ha est incohérent et ne doit plus être affiché.
+- L'abonnement Push n'est plus tenté automatiquement au démarrage ; seules les souscriptions locales existantes sont resynchronisées. Les refus du service Push navigateur ne génèrent plus de toast « Activation impossible ».
+- Identité de l'application : AgriCapital 360, sans ancien identifiant PWA ac-teams. Version livrée 3.2.9 ; cache Service Worker v101.
+
 # Messagerie, Envoyés, commissions et Offres — 24 décembre 2026
 
 - Base Supabase (projet App) : migration `20261224201241_commission_comptant_promo_duree` appliquée. `compute_commission_for_paiement` : fixe par hectare (10 000 PalmInvest/TerraPalm, 5 000 Flexible, 15 000 Essentielle) ; comptant = 3 % du montant encaissé ajouté à la commission d'acquisition (PARAM_COMMERCIAL_COMPTANT_TAUX) ; crédit = 2,5 % de chaque mensualité, arrêté après la dernière échéance (durée du contrat, 42 ou 36 mois) ; promotion en cours à la date du contrat = pourcentage de commission réduit du taux de la promotion, fixe inchangé. Aucune commission existante recalculée ; test à blanc sur les 19 paiements : aucune erreur, aucune ligne créée.

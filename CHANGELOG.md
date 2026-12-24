@@ -1,3 +1,12 @@
+## 3.2.9 — 24 décembre 2026 · Cohérence foncière et notifications
+
+- La liste Clients calcule les hectares affectés depuis les affectations d'acquisition réelles, avec repli sur les attributions bénéficiaires puis les lots historiques. Le restant est recalculé depuis la superficie contractuelle active ; les anciennes métadonnées ne sont plus une source numérique.
+- La superficie contractuelle affichée privilégie les acquisitions actives. Une modification de superficie propagée à l'acquisition met automatiquement à jour le calcul de l'affectation et du restant pour tous les dossiers.
+- Le cycle Push ne crée plus automatiquement un abonnement au démarrage. Les abonnements déjà présents sont resynchronisés ; une indisponibilité du service Push navigateur reste silencieuse et ne bloque pas les notifications intégrées.
+- Retrait des références de marque obsolètes « AC_Teams » dans le parcours Push et identité PWA canonique AgriCapital 360 (id: /).
+- Version 3.2.9 synchronisée dans npm, verrou, code applicatif, README, manifeste, URL de manifeste et cache Service Worker v101.
+- Tests de calcul des superficies affectées/restantes et de non-régression du cycle Push ajoutés. Aucune migration de schéma ni suppression de données n'est nécessaire.
+
 ## 3.2.8 — 24 décembre 2026 · Récupération et synchronisation contractuelle
 
 - Parsing des e-mails entrants durci : conversion HTML-to-text désactivée pour les messages non fiables ; texte de secours généré par le sanitiseur local. Les avis amont domutils sont suivis par un contrôle CI avec garde obligatoire.

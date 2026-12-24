@@ -29,6 +29,7 @@ import KanbanPipeline from "@/components/acquisitions/KanbanPipeline";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/hooks/useAuth";
+import { calculateClientLandAllocation } from "@/lib/clientLandAllocation";
 
 const formatHectares = (value: unknown) => {
   const hectares = Number(value || 0);
@@ -38,7 +39,7 @@ const formatHectares = (value: unknown) => {
 // Fonction partagée au niveau du module : évite une référence avant initialisation
 // et privilégie la superficie contractuelle, distincte de la surface plantée.
 const clientSurface = (client: any) => Number(
-  client?.total_hectares ?? client?.metadata?.surface_contractuelle_ha ?? client?.superficie_ha ?? 0
+  client?.total_hectares ?? client?.superficie_ha ?? client?.metadata?.surface_contractuelle_ha ?? 0
 );
 const getRecordPath = (record: any) =>
   String(record?.id_unique || "").startsWith("AC_B")
@@ -143,12 +144,21 @@ const Clients = () => {
             .order("created_at", { ascending: false })
         : Promise.resolve({ data: [], error: null });
 
-      const [plantationBatches, attributionBatches, regionsRes, teamPerfRes, pendingSalesRes, associateBeneficiariesRes] = await Promise.all([
+      const [plantationBatches, attributionBatches, acquisitionBatches, acquisitionLotBatches, legacyLotBatches, regionsRes, teamPerfRes, pendingSalesRes, associateBeneficiariesRes] = await Promise.all([
         Promise.all(clientIdBatches.map((batch) =>
           supabase.from("plantations").select("id,client_id,superficie_ha,superficie_activee,surface_reellement_plantee,role_attribution").in("client_id", batch)
         )),
         Promise.all(clientIdBatches.map((batch) =>
           (supabase as any).from("beneficiaire_attributions").select("id,client_id,plantation_id,surface_attribuee_ha,role_attribution,statut").eq("statut", "active").in("client_id", batch)
+        )),
+        Promise.all(clientIdBatches.map((batch) =>
+          (supabase as any).from("acquisitions").select("id,client_id,superficie_ha,lot_id,statut").in("client_id", batch)
+        )),
+        Promise.all(clientIdBatches.map((batch) =>
+          (supabase as any).from("acquisition_lots").select("id,client_id,acquisition_id,lot_id,surface_ha").in("client_id", batch)
+        )),
+        Promise.all(clientIdBatches.map((batch) =>
+          (supabase as any).from("lots_hectares").select("id,client_id,acquisition_id,surface_ha,surface_attribuee_ha,statut").in("client_id", batch)
         )),
         supabase.from("regions").select("id,nom"),
         (supabase as any).from("v_performance_equipes").select("id,nom,type_equipe,clients,hectares,interventions"),
@@ -165,15 +175,46 @@ const Clients = () => {
       }
       const plantations = plantationBatches.flatMap((result: any) => result.data || []);
       const attributionsData = attributionBatches.flatMap((result: any) => result.data || []);
+      const acquisitionsData = acquisitionBatches.flatMap((result: any) => result.data || []);
+      const acquisitionLotsData = acquisitionLotBatches.flatMap((result: any) => result.data || []);
+      const legacyLotsData = legacyLotBatches.flatMap((result: any) => result.data || []);
+      for (const result of [...acquisitionBatches, ...acquisitionLotBatches, ...legacyLotBatches]) {
+        if (result.error) console.warn("[Clients] Données foncières indisponibles pour une partie des dossiers :", result.error);
+      }
       const regionsMap = new Map((regionsRes.data || []).map((r: any) => [r.id, r]));
 
       const enrichedData = (baseClients || []).map((client: any) => {
         const clientPlantations = plantations.filter((p: any) => p.client_id === client.id);
         const clientAttributions = attributionsData.filter((a: any) => a.client_id === client.id);
+        const clientAcquisitions = acquisitionsData.filter((a: any) => a.client_id === client.id);
+        const activeAcquisitions = clientAcquisitions.filter((a: any) =>
+          !["annulee", "annulé", "cancelled", "rejected", "rejetee"].includes(String(a.statut || "").toLowerCase())
+        );
+        const activeAcquisitionIds = new Set(activeAcquisitions.map((a: any) => a.id));
+        const acquisitionLotRows = acquisitionLotsData.filter((row: any) =>
+          row.client_id === client.id && (!row.acquisition_id || activeAcquisitionIds.has(row.acquisition_id))
+        );
+        const legacyLotRows = legacyLotsData.filter((row: any) =>
+          row.client_id === client.id &&
+          !["annule", "annulee", "annulé", "cancelled", "rejected", "rejetee"].includes(String(row.statut || "").toLowerCase()) &&
+          (!row.acquisition_id || activeAcquisitionIds.has(row.acquisition_id))
+        );
         const surfacePlantee = clientPlantations.reduce(
           (sum: number, p: any) => sum + Number(p.surface_reellement_plantee ?? p.superficie_activee ?? p.superficie_ha ?? 0), 0
         );
-        const surfaceContractuelle = Number(client.total_hectares ?? client.metadata?.surface_contractuelle_ha ?? client.superficie_ha ?? 0);
+        const surfaceContractuelle = activeAcquisitions.length
+          ? activeAcquisitions.reduce((sum: number, acquisition: any) => sum + Number(acquisition.superficie_ha || 0), 0)
+          : Number(client.total_hectares ?? client.superficie_ha ?? client.metadata?.surface_contractuelle_ha ?? 0);
+        const landAllocation = calculateClientLandAllocation({
+          contractSurfaceHa: surfaceContractuelle,
+          acquisitionLotSurfaces: acquisitionLotRows.map((row: any) => row.surface_ha),
+          beneficiaryAttributionSurfaces: clientAttributions.map((row: any) => row.surface_attribuee_ha),
+          legacyLotSurfaces: legacyLotRows.map((row: any) => row.surface_attribuee_ha ?? row.surface_ha),
+          hasLandAllocationSignal: activeAcquisitions.some((acquisition: any) => Boolean(acquisition.lot_id)) ||
+            clientAttributions.length > 0 || legacyLotRows.length > 0 ||
+            client.metadata?.surface_fonciere_allouee_ha != null ||
+            client.metadata?.foncier_a_attribuer_plus_tard === true,
+        });
 
         return {
           ...client,
@@ -184,9 +225,10 @@ const Clients = () => {
           nombre_plantations: clientAttributions.length
             ? new Set(clientAttributions.map((a: any) => a.plantation_id).filter(Boolean)).size || clientAttributions.length
             : clientPlantations.length,
-          // Conserver la surface contractuelle pour Acquisition; afficher séparément la surface réellement plantée.
+          // Les hectares affectés/restants sont calculés depuis les lignes d’affectation réelles.
           total_hectares: surfaceContractuelle,
           surface_plantee_ha: surfacePlantee,
+          land_allocation: landAllocation,
         };
       });
 
@@ -213,7 +255,8 @@ const Clients = () => {
             return {
               ...s,
               nombre_plantations: plantations.length,
-              total_hectares: Number(s.total_hectares ?? s.metadata?.surface_contractuelle_ha ?? s.superficie_ha ?? 0),
+              total_hectares: Number(s.total_hectares ?? s.superficie_ha ?? s.metadata?.surface_contractuelle_ha ?? 0),
+              land_allocation: null,
               surface_plantee_ha: plantations.reduce((sum: number, p: any) => sum + Number(p.surface_reellement_plantee ?? p.superficie_activee ?? p.superficie_ha ?? 0), 0),
             };
           });
@@ -573,9 +616,9 @@ const Clients = () => {
                             <div className="mt-0.5 text-[10px] text-muted-foreground">
                               Planté : {formatHectares(client.surface_plantee_ha)} ha · À planter : {formatHectares(Math.max(0, clientSurface(client) - Number(client.surface_plantee_ha || 0)))} ha
                             </div>
-                            {client.metadata?.surface_fonciere_allouee_ha != null && (
+                            {client.land_allocation?.shouldDisplay && (
                               <div className="text-[10px] text-muted-foreground">
-                                Foncier affecté : {formatHectares(client.metadata.surface_fonciere_allouee_ha)} ha · À affecter : {formatHectares(client.metadata.surface_fonciere_restante_ha ?? 0)} ha
+                                Foncier affecté : {formatHectares(client.land_allocation.allocatedHa)} ha · À affecter : {formatHectares(client.land_allocation.remainingHa)} ha
                               </div>
                             )}
                           </TableCell>
