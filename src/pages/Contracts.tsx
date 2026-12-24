@@ -166,8 +166,8 @@ export default function Contracts() {
     let active = true;
     setClientCanSign(false);
     if (!selected?.client_id || !user?.id) return () => { active = false; };
-    void supabase.from("clients").select("user_id").eq("id", selected.client_id).maybeSingle()
-      .then(({ data, error }) => { if (active && !error) setClientCanSign(data?.user_id === user.id); });
+    void supabase.rpc("crm_is_current_user_contract_client", { p_contract_id: selected.id })
+      .then(({ data, error }) => { if (active && !error) setClientCanSign(data === true); });
     return () => { active = false; };
   }, [selected?.client_id, user?.id]);
   useEffect(() => {
