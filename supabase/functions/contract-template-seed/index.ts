@@ -1,8 +1,8 @@
 // supabase/functions/contract-template-seed/index.ts
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-var cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-contract-seed-secret", "Access-Control-Allow-Methods": "POST, OPTIONS" };
-var json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-var templates = [
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-contract-seed-secret", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const templates = [
   { key: "acquisition_personne_physique", file: "Acquisition_Personne_Physique.pdf", label: "Contrat d\u2019acquisition \u2014 personne physique" },
   { key: "acquisition_personne_morale", file: "Acquisition_Personne_Morale.pdf", label: "Contrat d\u2019acquisition \u2014 personne morale" },
   { key: "palmterroir", file: "Accompagnement_PalmTerroir.pdf", label: "Contrat d\u2019accompagnement PalmTerroir" },
