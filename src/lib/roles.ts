@@ -71,7 +71,7 @@ export const OFFICIAL_ROLES: RoleDefinition[] = [
   { code: ROLES.CHEF_EQUIPE_TECHNIQUE, nom: "Chef d’équipe technique", court: 'CET', description: "Encadrement d'une équipe technique terrain", niveau: 6, niveauLabel: 'Encadrement terrain', couleur: 'bg-secondary text-secondary-foreground' },
   { code: ROLES.TECHNICIEN, nom: 'Technicien', court: 'Tech', description: 'Visites, rapports et interventions techniques terrain', niveau: 7, niveauLabel: 'Opérationnel', couleur: 'bg-muted text-muted-foreground' },
   { code: ROLES.MOBILISATEUR_FONCIER, nom: 'Mobilisateur foncier', court: 'MF', description: 'Prospection foncière et suivi de ses propres propriétaires et leads', niveau: 7, niveauLabel: 'Opérationnel', couleur: 'bg-muted text-muted-foreground' },
-  { code: ROLES.SUPERVISEUR_MOBILISATION_FONCIERE, nom: 'Superviseur de zone foncière', court: 'SZF', description: 'Supervision foncière à l’échelle d’une région', niveau: 4, niveauLabel: 'Encadrement foncier', couleur: 'bg-accent/20 text-accent-foreground' },
+  { code: ROLES.SUPERVISEUR_MOBILISATION_FONCIERE, nom: 'Chef d’équipe mobilisation foncière', court: 'CEMF', description: 'Encadrement des mobilisateurs fonciers à l’échelle d’une région', niveau: 4, niveauLabel: 'Encadrement foncier', couleur: 'bg-accent/20 text-accent-foreground' },
   { code: ROLES.CHEF_EQUIPE_SERVICE_CLIENT, nom: "Chef d'équipe Relation Client et Support", court: 'CERC', description: "Encadrement de l'équipe Relation Client et Support", niveau: 6, niveauLabel: 'Encadrement terrain', couleur: 'bg-secondary text-secondary-foreground' },
   { code: ROLES.COMMERCIAL, nom: 'Commercial', court: 'Comm', description: 'Prospection, leads et clients', niveau: 7, niveauLabel: 'Opérationnel', couleur: 'bg-muted text-muted-foreground' },
   { code: ROLES.SERVICE_CLIENT, nom: 'Relation Client et Support', court: 'RCS', description: 'Relation client, traitement des demandes, tickets et assistance', niveau: 7, niveauLabel: 'Opérationnel', couleur: 'bg-muted text-muted-foreground' },
@@ -180,3 +180,15 @@ export const PERMISSIONS = {
   MANAGE_REMUNERATION: "finance.manage",
   DELETE_DATA: "clients.delete",
 } as const;
+
+
+/** Postes de prestataires : leur demande de compte passe par la signature d'un contrat de prestation. */
+export const SERVICE_PROVIDER_CONTRACTS: Record<string, { type: string; template: string; label: string; model: string }> = {
+  commercial: { type: 'prestataire_commercial', template: 'prestation_commerciale', label: 'Prestation commerciale', model: '/contrats/Prestation_Commerciale.pdf' },
+  chef_equipe_commercial: { type: 'prestataire_commercial', template: 'prestation_commerciale', label: 'Prestation commerciale', model: '/contrats/Prestation_Commerciale.pdf' },
+  technicien: { type: 'prestataire_technicien', template: 'prestation_technique', label: 'Prestation technique', model: '/contrats/Prestation_Technique.pdf' },
+  chef_equipe_technique: { type: 'prestataire_technicien', template: 'prestation_technique', label: 'Prestation technique', model: '/contrats/Prestation_Technique.pdf' },
+  mobilisateur_foncier: { type: 'prestataire_mobilisation_fonciere', template: 'prestation_mobilisation_fonciere', label: 'Prestation de mobilisation foncière', model: '/contrats/Prestation_Mobilisation_Fonciere.pdf' },
+  superviseur_mobilisation_fonciere: { type: 'prestataire_mobilisation_fonciere', template: 'prestation_mobilisation_fonciere', label: 'Prestation de mobilisation foncière', model: '/contrats/Prestation_Mobilisation_Fonciere.pdf' },
+};
+export const isServiceProviderRole = (code?: string | null) => Boolean(code && SERVICE_PROVIDER_CONTRACTS[code]);

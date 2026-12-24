@@ -145,7 +145,8 @@ export default function Contracts() {
       if (templateResult.data?.error) throw new Error(templateResult.data.error);
       let activeTemplates = (templateResult.data?.templates || []) as TemplateRecord[];
       const officialKitKeys = ["acquisition_personne_physique", "acquisition_personne_morale", "palmterroir", "convention_mise_en_valeur", "procuration", "prestation_commerciale", "prestation_technique", "prestation_mobilisation_fonciere"];
-      const officialKitIncomplete = officialKitKeys.some(key => !activeTemplates.some(item => item.template_key === key && item.is_active));
+      const OFFICIAL_KIT_VERSION = "3";
+      const officialKitIncomplete = officialKitKeys.some(key => !activeTemplates.some(item => item.template_key === key && item.is_active && String(item.version) === OFFICIAL_KIT_VERSION));
       if (officialKitIncomplete && canManage) {
         const seedResult = await supabase.functions.invoke("contract-template-seed", { body: { action: "seed" } });
         if (!seedResult.error && !seedResult.data?.error) {

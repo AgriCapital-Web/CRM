@@ -90,21 +90,24 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       (event, nextSession) => {
         if (disposed) return;
         setSession(nextSession);
-        setUser(nextSession?.user ?? null);
+        // Même utilisateur : on garde la même référence pour ne pas relancer les effets des pages.
+        setUser((previous) => (previous && nextSession?.user && previous.id === nextSession.user.id ? previous : (nextSession?.user ?? null)));
 
         if (event === 'SIGNED_OUT') clearOnlineReadCache();
         if (event === 'TOKEN_REFRESHED') return;
 
         if (nextSession?.user) {
-          const shouldHydrate = event === 'INITIAL_SESSION' || event === 'SIGNED_IN' ||
-            event === 'USER_UPDATED' || loadedUserId !== nextSession.user.id;
+          // Au retour sur l'onglet ou l'application, Supabase renvoie SIGNED_IN pour la même
+          // session : aucun écran de chargement, aucun rechargement du profil dans ce cas.
+          const sameUser = loadedUserId === nextSession.user.id;
+          const shouldHydrate = !sameUser || event === 'USER_UPDATED';
           if (shouldHydrate) {
             // Close the race between publishing the authenticated user and
             // starting profile/role hydration. ProtectedRoute must never see
             // user != null with loading === false and an empty profile/roles
             // snapshot, otherwise it can redirect a valid login back to /login.
-            setLoading(true);
-            if (loadedUserId !== nextSession.user.id) {
+            if (!sameUser) {
+              setLoading(true);
               setProfile(null);
               setUserRoles([]);
             }
@@ -112,7 +115,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
             window.setTimeout(() => {
               if (!disposed) void hydrateUser(
                 nextSession.user.id,
-                loadedUserId !== nextSession.user.id,
+                !sameUser,
                 event === 'USER_UPDATED'
               );
             }, 0);

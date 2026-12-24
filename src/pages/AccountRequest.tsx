@@ -14,6 +14,8 @@ import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import RoleGeographyFields from "@/components/common/RoleGeographyFields";
 import SignaturePad from "@/components/common/SignaturePad";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SERVICE_PROVIDER_CONTRACTS, isServiceProviderRole } from "@/lib/roles";
 import { GenderAvatar } from "@/components/common/GenderAvatar";
 
 type AccountRole = { code: string; nom: string; niveau_couverture: string | null; actif: boolean };
@@ -95,6 +97,7 @@ const AccountRequest = () => {
   const identityBackInputRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [applicantSignature, setApplicantSignature] = useState<string | null>(null);
+  const [contractAccepted, setContractAccepted] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -254,7 +257,11 @@ const AccountRequest = () => {
       toast({ variant: "destructive", title: "Dossier d'identité incomplet", description: "La photo de profil, le type de pièce, le recto, le verso et la confirmation des informations sont obligatoires." });
       return;
     }
-    const requiresServiceContract = ["commercial", "technicien", "mobilisateur_foncier"].includes(formData.poste);
+    const requiresServiceContract = isServiceProviderRole(formData.poste);
+    if (requiresServiceContract && !contractAccepted) {
+      toast({ variant: "destructive", title: "Contrat à accepter", description: "Cochez la case « J’ai lu et j’accepte le contrat de prestation » avant de signer." });
+      return;
+    }
     if (requiresServiceContract && !applicantSignature) {
       toast({ variant: "destructive", title: "Signature obligatoire", description: "Signez le contrat de prestation dans la zone prévue avant d’envoyer votre demande." });
       return;
@@ -454,11 +461,12 @@ const AccountRequest = () => {
               <p className="text-xs text-muted-foreground">Le mot de passe et l’accès au CRM seront créés uniquement après validation de votre demande par une personne autorisée.</p>
             </div>
 
-            {["commercial", "technicien", "mobilisateur_foncier"].includes(formData.poste) && (
+            {isServiceProviderRole(formData.poste) && (
               <div className="space-y-3 rounded-xl border-2 border-primary/25 p-4">
-                <div><h3 className="text-sm font-semibold">Contrat de prestation — signature du demandeur *</h3>
-                  <p className="text-xs text-muted-foreground">Lisez le modèle de prestation présenté par AgriCapital, puis apposez votre signature manuscrite ci-dessous. Votre dossier ne sera transmis qu’avec cette signature.</p></div>
-                <SignaturePad onChange={setApplicantSignature} disabled={isSubmitting}/>
+                <h3 className="text-sm font-semibold">Contrat de prestation — {SERVICE_PROVIDER_CONTRACTS[formData.poste].label} *</h3>
+                <Button type="button" variant="outline" size="sm" asChild><a href={SERVICE_PROVIDER_CONTRACTS[formData.poste].model} target="_blank" rel="noopener noreferrer"><FileText className="mr-2 h-4 w-4" />Lire le contrat</a></Button>
+                <label className="flex items-start gap-2 text-sm"><Checkbox checked={contractAccepted} onCheckedChange={(v) => setContractAccepted(v === true)} className="mt-0.5" disabled={isSubmitting} /><span>J’ai lu et j’accepte le contrat de prestation.</span></label>
+                <SignaturePad onChange={setApplicantSignature} disabled={isSubmitting || !contractAccepted}/>
               </div>
             )}
 

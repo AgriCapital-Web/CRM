@@ -75,18 +75,21 @@ serve(async (req) => {
     if (publicRoleError) return json({ error: "Impossible de vérifier le poste choisi dans le catalogue.", step: "validate_role" }, 500);
     if (!publicRole) return json({ error: `Le poste choisi n'est pas disponible pour une demande de compte: ${roleCode}`, step: "validate_role" }, 400);
 
-    // Contrat de prestation : strictement réservé aux trois postes convenus.
-    // Les postes de management/encadrement commercial ne déclenchent pas ce contrat.
-    const prestationContractTypes: Record<string, string> = {
-      commercial: "prestataire_commercial",
-      technicien: "prestataire_technicien",
-      mobilisateur_foncier: "prestataire_mobilisation_fonciere",
+    // Contrat de prestation : les six postes de prestataires (équipes et chefs d'équipe) signent
+    // le modèle qui correspond à leur métier (commercial / technique / mobilisation foncière).
+    const prestationContractTypes: Record<string, { type: string; template: string }> = {
+      commercial: { type: "prestataire_commercial", template: "prestation_commerciale" },
+      chef_equipe_commercial: { type: "prestataire_commercial", template: "prestation_commerciale" },
+      technicien: { type: "prestataire_technicien", template: "prestation_technique" },
+      chef_equipe_technique: { type: "prestataire_technicien", template: "prestation_technique" },
+      mobilisateur_foncier: { type: "prestataire_mobilisation_fonciere", template: "prestation_mobilisation_fonciere" },
+      superviseur_mobilisation_fonciere: { type: "prestataire_mobilisation_fonciere", template: "prestation_mobilisation_fonciere" },
     };
-    const contractType = prestationContractTypes[roleCode] || null;
+    const contractType = prestationContractTypes[roleCode]?.type || null;
     const contractRequired = Boolean(contractType);
     if (contractRequired && !signature_url) return json({ error: "La signature manuscrite du contrat de prestation est obligatoire.", step: "validate_contract_signature" }, 400);
     if (contractRequired && !String(signature_url).startsWith("pending/signature/")) return json({ error: "Signature non issue du circuit de dépôt autorisé.", step: "validate_contract_signature" }, 400);
-    const contractTemplateKey = contractRequired ? "prestation_commerciale" : null;
+    const contractTemplateKey = prestationContractTypes[roleCode]?.template || null;
     if (contractRequired) {
       const { data: activeTemplate, error: templateError } = await admin
         .from("contract_templates")
