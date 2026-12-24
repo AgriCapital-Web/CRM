@@ -1,3 +1,12 @@
+# Messagerie, Envoyés, commissions et Offres — 24 décembre 2026
+
+- Base Supabase (projet App) : migration `20261224201241_commission_comptant_promo_duree` appliquée. `compute_commission_for_paiement` : fixe par hectare (10 000 PalmInvest/TerraPalm, 5 000 Flexible, 15 000 Essentielle) ; comptant = 3 % du montant encaissé ajouté à la commission d'acquisition (PARAM_COMMERCIAL_COMPTANT_TAUX) ; crédit = 2,5 % de chaque mensualité, arrêté après la dernière échéance (durée du contrat, 42 ou 36 mois) ; promotion en cours à la date du contrat = pourcentage de commission réduit du taux de la promotion, fixe inchangé. Aucune commission existante recalculée ; test à blanc sur les 19 paiements : aucune erreur, aucune ligne créée.
+- Messagerie : style conversation (liste avec initiales, dernier message, heure, non-lus ; en-tête vert ; saisie sur une ligne, boutons icônes) ; retour compact sur mobile.
+- Mail « Envoyés » : le serveur ne télécharge plus chaque message complet pour afficher la liste (cause des messages manquants) mais seulement l'objet décodé ; l'objet s'affiche sur 2 lignes au lieu de « … ». L'historique base (`mail_scheduled_messages`) est vide : les envois antérieurs ne sont visibles que via le dossier IMAP.
+- Paramètres → Offres : textes explicatifs retirés ; la bannière de promotion indique qu'elle s'applique aussi aux % de commission.
+- Tableau de bord : sources chargées par lots de 8. La refonte complète reste à faire : il lit 29 tables entières à chaque ouverture ; la bonne solution est une fonction SQL d'agrégation par rôle (`crm_dashboard_kpis` existe déjà, à étendre).
+- Déploiement : Vercel a bloqué les builds (« Deployment rate limited — retry in 24 hours ») après plusieurs livraisons le même jour ; règle AGENTS.md : une seule livraison groupée par jour.
+
 # Performance, popup des fêtes, réunions et agenda — 24 décembre 2026
 
 - État Supabase vérifié (projet App) : modèles de contrat v3 actifs et importés, renommage « Chef d'équipe mobilisation foncière » appliqué, `submit-account-request` (v209) et `generate-contract` déployés par GPT. Aucune action restante sur les contrats côté base.
