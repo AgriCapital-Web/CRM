@@ -145,7 +145,7 @@ const DomainRouter = () => {
       <Route path="/verify/:code" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <LegacyVerificationRedirect />} />
       <Route path="/verification-contrat" element={<ContractVerification />} />
       <Route path="/document-partage" element={<DocumentShare />} />
-      <Route path="/mes-contrats" element={<ProtectedRoute><ClientContracts /></ProtectedRoute>} />
+      <Route path="/mes-contrats" element={<ClientContracts />} />
 
       {/* Routes privées : chaque route porte explicitement sa permission métier. */}
       <Route path="/dashboard" element={<ProtectedRoute requiredPermission={PERMISSIONS.VIEW_DASHBOARD}><Dashboard /></ProtectedRoute>} />
