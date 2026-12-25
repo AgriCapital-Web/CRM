@@ -407,6 +407,20 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
     setCallType(type); setIncomingCallMode(false); setCallAutoAccept(false); setCallPeer(conversationLabel(selectedConversation)); const otherId = (selectedConversation?.participant_profile_ids || []).find((id) => id !== profileId); setCallPeerPhoto(staff.find((person) => person.id === otherId)?.photo_url || null); setCallRoomId(roomToken); setCallOpen(true); await loadMessages(selected);
   };
 
+  // Ajouter une personne à l'appel en cours : même salle, invitation envoyée dans sa conversation directe
+  // (le serveur la fait sonner chez elle comme un appel normal).
+  const inviteToCall = async (targetProfileId: string) => {
+    if (!profileId || !callRoomId || !canSendMessages) throw new Error("Appel indisponible");
+    const { data, error } = await (supabase as any).rpc("internal_create_conversation", { p_conversation_type: "direct", p_title: staff.find(s => s.id === targetProfileId)?.nom_complet || null, p_member_profile_ids: [targetProfileId] });
+    const conv = Array.isArray(data) ? data[0] : data;
+    if (error || !conv?.id) throw error || new Error("Conversation introuvable");
+    const { data: callMessage, error: messageError } = await (supabase as any).from("internal_messages")
+      .insert({ conversation_id: conv.id, sender_profile_id: profileId, body: `Appel AgriCapital ${callType === "video" ? "vidéo" : "audio"} — AGRICAPITAL_CALL_ROOM:${callRoomId} AGRICAPITAL_CALL_TYPE:${callType}` })
+      .select("id").single();
+    if (messageError || !callMessage?.id) throw messageError || new Error("Invitation non envoyée");
+    await supabase.functions.invoke("internal-call-push", { body: { message_id: callMessage.id } });
+  };
+
   const enablePushNotifications = async () => {
     try {
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
@@ -634,7 +648,7 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
             <TabsContent value="rh" className="m-0 min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto p-2 sm:p-4"><WorkspacePeople360 embedded /></TabsContent>
           </Tabs>
         </section>
-        <Dialog open={callOpen} onOpenChange={open => { setCallOpen(open); if (!open) { setCallRoomId(""); setIncomingCallMode(false); } }}><DialogContent fullScreen hideClose className="gap-3 bg-foreground text-background"><DialogHeader className="shrink-0"><DialogTitle>{incomingCallMode ? "Appel de " + (callPeer || "collaborateur") : "Appel vers " + (callPeer || "collaborateur")}</DialogTitle></DialogHeader>{callOpen && callRoomId && profileId && <InternalCallRoom roomId={callRoomId} profileId={profileId} role={incomingCallMode ? "callee" : "caller"} peerName={callPeer} peerPhoto={callPeerPhoto} autoAccept={callAutoAccept} incomingCallInitially={incomingCallMode} callType={callType} onClose={() => { setCallOpen(false); setCallRoomId(""); setIncomingCallMode(false); setCallAutoAccept(false); const next = new URLSearchParams(searchParams); ["call_room_id", "call_type", "caller", "caller_photo", "accepted"].forEach(key => next.delete(key)); setSearchParams(next, { replace: true }); }} />}</DialogContent></Dialog>
+        <Dialog open={callOpen} onOpenChange={open => { setCallOpen(open); if (!open) { setCallRoomId(""); setIncomingCallMode(false); } }}><DialogContent fullScreen hideClose className="gap-3 bg-foreground text-background"><DialogHeader className="shrink-0"><DialogTitle>{incomingCallMode ? "Appel de " + (callPeer || "collaborateur") : "Appel vers " + (callPeer || "collaborateur")}</DialogTitle></DialogHeader>{callOpen && callRoomId && profileId && <InternalCallRoom roomId={callRoomId} profileId={profileId} selfName={String((profile as any)?.nom_complet || "")} selfPhoto={(profile as any)?.photo_url || null} candidates={staff.filter(s => s.id !== profileId).map(s => ({ id: s.id, name: s.nom_complet || "Collaborateur" }))} onInvite={inviteToCall} role={incomingCallMode ? "callee" : "caller"} peerName={callPeer} peerPhoto={callPeerPhoto} autoAccept={callAutoAccept} incomingCallInitially={incomingCallMode} callType={callType} onClose={() => { setCallOpen(false); setCallRoomId(""); setIncomingCallMode(false); setCallAutoAccept(false); const next = new URLSearchParams(searchParams); ["call_room_id", "call_type", "caller", "caller_photo", "accepted", "t"].forEach(key => next.delete(key)); setSearchParams(next, { replace: true }); }} />}</DialogContent></Dialog>
       </MainLayout>
     </ProtectedRoute>
   );

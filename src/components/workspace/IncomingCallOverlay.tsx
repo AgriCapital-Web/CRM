@@ -81,7 +81,8 @@ export default function IncomingCallOverlay() {
         ringAcknowledged = true;
         void channel.send({ type: "broadcast", event: "signal", payload: { from: profile?.id || "callee", to: payload.from, kind: "ring-ack" } });
       }
-      if (payload?.kind === "cancel" || payload?.kind === "reject" || payload?.kind === "hangup") setCall(null);
+      // Seule l'annulation par l'appelant ferme la sonnerie : un participant qui quitte un appel en cours ne doit pas l'effacer.
+      if (payload?.kind === "cancel") setCall(null);
     }).subscribe();
     if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
       try { new Notification("Appel de " + call.callerName, { body: call.callType === "video" ? "Appel vidéo" : "Appel audio", tag: call.roomId, requireInteraction: true } as NotificationOptions); } catch { /* service worker push prend le relais */ }
@@ -97,7 +98,7 @@ export default function IncomingCallOverlay() {
   const initials = call.callerName.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
   const accept = () => {
     const c = call; setCall(null);
-    const params = new URLSearchParams({ module: "messages", call_room_id: c.roomId, call_type: c.callType, caller: c.callerName, accepted: "1" });
+    const params = new URLSearchParams({ module: "messages", call_room_id: c.roomId, call_type: c.callType, caller: c.callerName, accepted: "1", t: String(Date.now()) });
     if (c.conversationId) params.set("conversation", c.conversationId);
     if (c.callerPhoto) params.set("caller_photo", c.callerPhoto);
     navigate("/messages?" + params.toString());

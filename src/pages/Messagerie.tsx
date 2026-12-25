@@ -62,7 +62,7 @@ export default function Messagerie() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadByClient, setUnreadByClient] = useState<Record<string, number>>({});
   const [query, setQuery] = useState("");
-  const [loadingClients, setLoadingClients] = useState(true);
+  const [loadingClients, setLoadingClients] = useState(false);
   const [mobileConversation, setMobileConversation] = useState(Boolean(params.get("client")));
   const clientsRequestId = useRef(0);
 
@@ -90,26 +90,24 @@ export default function Messagerie() {
     if (!unreadError) setUnreadCount(count || 0);
   };
 
-  const loadClients = async (term = "") => {
+  // Recherche côté serveur uniquement : jamais de liste complète (100 000 clients possibles).
+  const SEARCH_LIMIT = 40;
+  const loadClients = async (term: string) => {
     const requestId = ++clientsRequestId.current;
+    const q = term.replace(/[^\p{L}\p{N}\s+\-_.']/gu, "").trim();
+    if (q.length < 2) { setClients([]); setLoadingClients(false); return; }
     setLoadingClients(true);
-    const q = term.replace(/[^\\p{L}\\p{N}\\s+\\-_.']/gu, "").trim();
     try {
-      // À l'ouverture, on ne télécharge qu'une première page. La recherche
-      // reste exécutée côté serveur et ne charge jamais tout le portefeuille.
-      const pageSize = q ? 200 : 100;
-      let request = (supabase as any)
+      const { data, error } = await (supabase as any)
         .from("clients")
         .select("id,nom_complet,nom,prenoms,telephone,type_client,type_client_foncier,proprietaire_id")
+        .or(`nom_complet.ilike.%${q}%,nom.ilike.%${q}%,prenoms.ilike.%${q}%,telephone.ilike.%${q}%,id_unique.ilike.%${q}%`)
         .order("nom_complet", { ascending: true })
-        .order("id", { ascending: true })
-        .range(0, pageSize - 1);
-      if (q) request = request.or(`nom_complet.ilike.%${q}%,telephone.ilike.%${q}%,id_unique.ilike.%${q}%`);
-      const { data, error } = await request;
+        .limit(SEARCH_LIMIT);
       if (error) throw error;
       if (requestId === clientsRequestId.current) setClients((data || []) as ClientRow[]);
     } catch (error) {
-      console.error("Impossible de charger les clients de la messagerie:", error);
+      console.error("Recherche client messagerie:", error);
       if (requestId === clientsRequestId.current) setClients([]);
     } finally {
       if (requestId === clientsRequestId.current) setLoadingClients(false);
@@ -127,7 +125,6 @@ export default function Messagerie() {
 
   useEffect(() => {
     void loadRecent();
-    void loadClients();
     const channel = supabase.channel("crm-messaging-index")
       .on("postgres_changes", { event: "*", schema: "public", table: "portail_messages" }, () => { void loadRecent(); })
       .subscribe();
@@ -145,8 +142,8 @@ export default function Messagerie() {
   }, [params, selected?.id]);
 
   useEffect(() => {
-    if (!query.trim()) return;
-    const timer = window.setTimeout(() => void loadClients(query), 250);
+    if (!query.trim()) { clientsRequestId.current++; setClients([]); setLoadingClients(false); return; }
+    const timer = window.setTimeout(() => void loadClients(query), 300);
     return () => window.clearTimeout(timer);
   }, [query]);
 
@@ -164,16 +161,20 @@ export default function Messagerie() {
     return map;
   }, [recent]);
 
+  // Sans recherche : uniquement les conversations récentes (nombre limité). Avec recherche : résultats serveur.
+  const searching = query.trim().length > 0;
   const orderedClients = useMemo(() => {
-    const clientsCopy = [...clients];
-    clientsCopy.sort((a, b) => {
-      const aDate = recentByClient.get(a.id)?.created_at || "";
-      const bDate = recentByClient.get(b.id)?.created_at || "";
-      return bDate.localeCompare(aDate) || (a.nom_complet || "").localeCompare(b.nom_complet || "", "fr");
-    });
-    return clientsCopy;
-  }, [clients, recentByClient]);
-
+    if (searching) return clients;
+    const seen = new Set<string>();
+    const list: ClientRow[] = [];
+    for (const message of recent) {
+      if (seen.has(message.client_id) || !message.clients) continue;
+      seen.add(message.client_id);
+      list.push(message.clients);
+      if (list.length >= 40) break;
+    }
+    return list;
+  }, [clients, recent, searching]);
 
   if (!can("messagerie.view")) {
     return <ProtectedRoute requiredPermission={"messagerie.view" as any}><MainLayout><Card><CardContent className="p-6 text-center">Accès non autorisé.</CardContent></Card></MainLayout></ProtectedRoute>;
@@ -192,13 +193,13 @@ export default function Messagerie() {
               </div>
               <div className="relative border-b border-[#B7C8BE] p-2">
                 <Search className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher" className="h-9 rounded-full bg-muted/50 pl-9" aria-label="Rechercher un client" />
+                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un client (nom, téléphone)" className="h-9 rounded-full bg-muted/50 pl-9" aria-label="Rechercher un client" />
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
-                {loadingClients && clients.length === 0 ? (
+                {searching && loadingClients && clients.length === 0 ? (
                   <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement…</div>
                 ) : orderedClients.length === 0 ? (
-                  <div className="p-6 text-center text-sm text-muted-foreground">Aucun client trouvé.</div>
+                  <div className="p-6 text-center text-sm text-muted-foreground">{searching ? (query.trim().length < 2 ? "Saisissez au moins 2 caractères." : "Aucun client trouvé.") : "Aucune conversation. Recherchez un client pour écrire."}</div>
                 ) : orderedClients.map((client) => {
                   const active = selected?.id === client.id;
                   const name = formatStructuredPersonName(client.nom, client.prenoms);

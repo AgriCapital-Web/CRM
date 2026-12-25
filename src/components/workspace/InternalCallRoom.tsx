@@ -1,337 +1,553 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Mic, MicOff, Video, VideoOff, PhoneOff, Volume2 } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, PhoneOff, Phone, Volume2, VolumeX, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { playCallUnavailableAlert, startOutgoingCallAlert, stopOutgoingCallAlert } from "@/lib/notificationFeedback";
 
-type Signal = { from: string; to?: string; kind: "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "ring-ack" | "accept" | "reject" | "cancel" | "hangup"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean }; video?: boolean };
+type SignalKind = "hello" | "offer" | "answer" | "ice" | "media-state" | "media" | "ring" | "ring-ack" | "accept" | "reject" | "cancel" | "hangup" | "leave";
+type Signal = {
+  from: string; to?: string; kind: SignalKind;
+  sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit;
+  muted?: boolean; cameraOff?: boolean; state?: { muted?: boolean; cameraOff?: boolean };
+  video?: boolean; name?: string; photo?: string | null;
+};
+export type CallCandidate = { id: string; name: string };
+type Remote = { id: string; name: string; photo: string | null; stream: MediaStream | null; muted: boolean; cameraOff: boolean; connected: boolean };
+type PeerState = { pc: RTCPeerConnection; polite: boolean; makingOffer: boolean; ignoreOffer: boolean; pendingIce: RTCIceCandidateInit[]; disconnectTimer?: number };
 
-export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false, callType = "audio", role, peerName = "", peerPhoto = null, autoAccept = false }: { roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean; callType?: "audio" | "video"; role?: "caller" | "callee"; peerName?: string; peerPhoto?: string | null; autoAccept?: boolean }) {
-  const localVideo = useRef<HTMLVideoElement>(null);
-  const remoteVideo = useRef<HTMLVideoElement>(null);
-  const remoteAudio = useRef<HTMLAudioElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const peers = useRef<Map<string, RTCPeerConnection>>(new Map());
-  const pendingIce = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
-  const channelRef = useRef<any>(null);
-  const [ready, setReady] = useState(false);
-  const iceServersRef = useRef<RTCIceServer[]>([]);
-  const [muted, setMuted] = useState(false);
-  const [cameraOff, setCameraOff] = useState(false);
-  const [status, setStatus] = useState("Connexion à la salle…");
-  const [remoteConnected, setRemoteConnected] = useState(false);
-  const [remoteMuted, setRemoteMuted] = useState(false);
-  const [remoteCameraOff, setRemoteCameraOff] = useState(false);
-  const [incomingCall, setIncomingCall] = useState(incomingCallInitially);
-  const callAcceptedRef = useRef(false);
+/**
+ * Serveurs ICE : STUN public + relais TURN. Sans relais, un appel entre deux réseaux mobiles
+ * ou derrière un pare-feu d'entreprise échoue « une fois sur deux ». Le média reste chiffré
+ * de bout en bout (DTLS-SRTP) : le relais ne voit que des paquets chiffrés.
+ * Configurable : VITE_TURN_URLS (séparées par des virgules), VITE_TURN_USERNAME, VITE_TURN_CREDENTIAL.
+ */
+export function buildIceServers(): RTCIceServer[] {
+  const env = (import.meta as any).env || {};
+  const servers: RTCIceServer[] = [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+  ];
+  const urls = String(env.VITE_TURN_URLS || "").split(",").map((u: string) => u.trim()).filter(Boolean);
+  if (urls.length) servers.push({ urls, username: env.VITE_TURN_USERNAME, credential: env.VITE_TURN_CREDENTIAL });
+  else servers.push({ urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" });
+  return servers;
+}
+
+const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";
+const formatDuration = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
+function RemoteTile({ remote, video, speakerOn, onBlocked }: { remote: Remote; video: boolean; speakerOn: boolean; onBlocked: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const photoUrl = useSignedUrl("photos-profils", remote.photo);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !remote.stream) return;
+    if (el.srcObject !== remote.stream) el.srcObject = remote.stream;
+    void el.play().catch(() => onBlocked());
+  }, [remote.stream, onBlocked]);
+  useEffect(() => { if (ref.current) ref.current.muted = !speakerOn; }, [speakerOn]);
+  const showAvatar = !video || remote.cameraOff || !remote.connected;
+  return (
+    <div className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-900">
+      <video ref={ref} data-call-media autoPlay playsInline className={video ? "absolute inset-0 h-full w-full object-cover" : "hidden"} />
+      {showAvatar && (
+        <div className="relative z-10 flex flex-col items-center gap-2 px-3 text-center">
+          <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#176B45] text-3xl font-semibold text-white ring-4 ring-white/10 sm:h-28 sm:w-28">
+            {photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initialsOf(remote.name)}
+          </div>
+        </div>
+      )}
+      <div className="absolute bottom-2 left-2 z-20 flex max-w-[85%] items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-xs text-white">
+        {remote.muted && <MicOff className="h-3.5 w-3.5 shrink-0 text-red-400" aria-label="Micro coupé" />}
+        <span className="truncate">{remote.name}</span>
+        {!remote.connected && <span className="shrink-0 opacity-70">· connexion…</span>}
+      </div>
+    </div>
+  );
+}
+
+function RoundButton({ label, onClick, tone = "neutral", active = false, children, disabled }: { label: string; onClick: () => void; tone?: "neutral" | "danger" | "success"; active?: boolean; children: ReactNode; disabled?: boolean }) {
+  const palette = tone === "danger" ? "bg-red-600 text-white hover:bg-red-500" : tone === "success" ? "bg-emerald-600 text-white hover:bg-emerald-500" : active ? "bg-white text-slate-900 hover:bg-white/90" : "bg-white/15 text-white hover:bg-white/25";
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label}
+      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50 sm:h-14 sm:w-14 ${palette}`}>
+      {children}
+    </button>
+  );
+}
+
+export default function InternalCallRoom({ roomId, profileId, onClose, incomingCallInitially = false, callType = "audio", role, peerName = "", peerPhoto = null, autoAccept = false, selfName = "", selfPhoto = null, candidates = [], onInvite }: {
+  roomId: string; profileId: string; onClose: () => void; incomingCallInitially?: boolean; callType?: "audio" | "video";
+  role?: "caller" | "callee"; peerName?: string; peerPhoto?: string | null; autoAccept?: boolean;
+  selfName?: string; selfPhoto?: string | null; candidates?: CallCandidate[]; onInvite?: (profileId: string) => Promise<void> | void;
+}) {
   const isGuestCaller = profileId.startsWith("guest-");
   const isCaller = isGuestCaller || role === "caller";
-  const peerLabel = peerName || (isGuestCaller ? "AgriCapital" : "votre correspondant");
-  const peerPhotoUrl = useSignedUrl("photos-profils", peerPhoto);
-  const [outgoingRinging, setOutgoingRinging] = useState(false);
-  const acceptRef = useRef<() => Promise<void>>();
+  const video = callType === "video";
+
+  // Les propriétés qui changent pendant l'appel (nom, photo…) ne doivent JAMAIS relancer la connexion.
+  const live = useRef({ peerName, peerPhoto, selfName, selfPhoto, onClose, autoAccept, callType });
+  live.current = { peerName, peerPhoto, selfName, selfPhoto, onClose, autoAccept, callType };
+
+  const localVideo = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const peers = useRef<Map<string, PeerState>>(new Map());
+  const channelRef = useRef<any>(null);
+  const acceptedRef = useRef(false);
+  const mutedRef = useRef(false);
+  const cameraOffRef = useRef(false);
+  const acceptRef = useRef<() => Promise<void>>(async () => undefined);
+  const leaveRef = useRef<(notify?: boolean) => void>(() => undefined);
+
+  const [ready, setReady] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+  const [status, setStatus] = useState("Connexion…");
+  const [incomingCall, setIncomingCall] = useState(incomingCallInitially && !autoAccept);
+  const [remotes, setRemotes] = useState<Remote[]>([]);
+  const [muted, setMuted] = useState(false);
+  const [cameraOff, setCameraOff] = useState(false);
   const [speakerOn, setSpeakerOn] = useState(true);
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [needsTap, setNeedsTap] = useState(false);
+  const [connectedAt, setConnectedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteSearch, setInviteSearch] = useState("");
+  const [inviting, setInviting] = useState<string | null>(null);
+
+  const remotesRef = useRef<Remote[]>([]);
+  remotesRef.current = remotes;
+
+  const patchRemote = useCallback((id: string, patch: Partial<Remote>) => {
+    setRemotes(list => {
+      const existing = list.find(r => r.id === id);
+      if (!existing) return [...list, { id, name: live.current.peerName || "Participant", photo: live.current.peerPhoto || null, stream: null, muted: false, cameraOff: false, connected: false, ...patch }];
+      return list.map(r => (r.id === id ? { ...r, ...patch } : r));
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!connectedAt) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [connectedAt]);
+
+  useEffect(() => { if (localVideo.current && localStream) localVideo.current.srcObject = localStream; }, [localStream, video, cameraOff]);
 
   useEffect(() => {
     let alive = true;
-    callAcceptedRef.current = false;
+    acceptedRef.current = false;
     let ringTimer: number | undefined;
     let noAnswerTimer: number | undefined;
     let unreachableTimer: number | undefined;
+    let helloTimer: number | undefined;
+    let loneTimer: number | undefined;
     let recipientAcknowledged = false;
-    const stopOutgoing = () => { if (ringTimer) window.clearInterval(ringTimer); if (noAnswerTimer) window.clearTimeout(noAnswerTimer); if (unreachableTimer) window.clearTimeout(unreachableTimer); ringTimer = undefined; noAnswerTimer = undefined; unreachableTimer = undefined; stopOutgoingCallAlert(); setOutgoingRinging(false); };
-    if (incomingCallInitially && !autoAccept) setIncomingCall(true);
-    const send = (payload: Signal) => channelRef.current?.send({ type: "broadcast", event: "signal", payload });
-    const makePeer = (remoteId: string) => {
-      let pc = peers.current.get(remoteId);
-      if (pc) return pc;
-      pc = new RTCPeerConnection({ iceServers: iceServersRef.current, iceCandidatePoolSize: 10 });
-      streamRef.current?.getTracks().forEach(track => pc!.addTrack(track, streamRef.current!));
+    let anyConnected = false;
+    const iceServers = buildIceServers();
+
+    const stopOutgoing = () => {
+      if (ringTimer) window.clearInterval(ringTimer);
+      if (noAnswerTimer) window.clearTimeout(noAnswerTimer);
+      if (unreachableTimer) window.clearTimeout(unreachableTimer);
+      ringTimer = noAnswerTimer = unreachableTimer = undefined;
+      stopOutgoingCallAlert();
+    };
+    const send = (payload: Signal) => { try { void channelRef.current?.send({ type: "broadcast", event: "signal", payload }); } catch { /* canal fermé */ } };
+    const label = () => live.current.peerName || (isGuestCaller ? "AgriCapital" : "votre correspondant");
+    const stopLocal = () => { streamRef.current?.getTracks().forEach(t => t.stop()); streamRef.current = null; };
+    const closeAll = () => {
+      peers.current.forEach(p => { if (p.disconnectTimer) window.clearTimeout(p.disconnectTimer); try { p.pc.close(); } catch { /* déjà fermé */ } });
+      peers.current.clear();
+    };
+    const announceMediaState = (to?: string) => send({ from: profileId, to, kind: "media", state: { muted: mutedRef.current, cameraOff: cameraOffRef.current } });
+    const hello = () => send({ from: profileId, kind: "hello", name: live.current.selfName || undefined, photo: live.current.selfPhoto || null });
+    const stopHello = () => { if (helloTimer) window.clearInterval(helloTimer); helloTimer = undefined; };
+    const startHello = () => {
+      stopHello();
+      let tries = 0;
+      hello();
+      // Rejoue l'annonce tant que personne n'est connecté : un message perdu ne bloque plus l'appel.
+      helloTimer = window.setInterval(() => { tries += 1; if (anyConnected || tries > 14 || !alive) { stopHello(); return; } hello(); }, 2500);
+    };
+    const finishIfAlone = (message: string) => {
+      if (peers.current.size > 0) return;
+      setStatus(message);
+      stopOutgoing(); stopLocal(); closeAll();
+      window.setTimeout(() => { if (alive) live.current.onClose(); }, 1200);
+    };
+    const removePeer = (id: string) => {
+      const p = peers.current.get(id);
+      if (p) { if (p.disconnectTimer) window.clearTimeout(p.disconnectTimer); try { p.pc.close(); } catch { /* ignoré */ } peers.current.delete(id); }
+      setRemotes(list => list.filter(r => r.id !== id));
+    };
+
+    const makePeer = (remoteId: string): PeerState => {
+      const existing = peers.current.get(remoteId);
+      if (existing && existing.pc.connectionState !== "closed" && existing.pc.connectionState !== "failed") return existing;
+      if (existing) { try { existing.pc.close(); } catch { /* ignoré */ } }
+      const pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 4 });
+      const state: PeerState = { pc, polite: profileId > remoteId, makingOffer: false, ignoreOffer: false, pendingIce: [] };
+      peers.current.set(remoteId, state);
+      const stream = streamRef.current;
+      if (stream && stream.getTracks().length) stream.getTracks().forEach(track => pc.addTrack(track, stream));
+      else { pc.addTransceiver("audio", { direction: "recvonly" }); if (live.current.callType === "video") pc.addTransceiver("video", { direction: "recvonly" }); }
       pc.onicecandidate = e => { if (e.candidate) send({ from: profileId, to: remoteId, kind: "ice", candidate: e.candidate.toJSON() }); };
-      pc.ontrack = async e => {
+      pc.onnegotiationneeded = async () => {
+        try {
+          state.makingOffer = true;
+          await pc.setLocalDescription(await pc.createOffer());
+          send({ from: profileId, to: remoteId, kind: "offer", sdp: pc.localDescription! });
+        } catch (error) { console.warn("Négociation d'appel impossible", error); }
+        finally { state.makingOffer = false; }
+      };
+      pc.ontrack = e => {
         const incoming = e.streams?.[0] || new MediaStream([e.track]);
-        // L'audio distant doit être lu par un élément audio dédié, y compris
-        // pendant un appel audio où aucun élément vidéo n'est affiché.
-        if (remoteAudio.current && remoteAudio.current.srcObject !== incoming) {
-          remoteAudio.current.srcObject = incoming;
-          try { await remoteAudio.current.play(); }
-          catch (error) { console.warn("Lecture audio distante bloquée par le navigateur", error); setStatus("Appel connecté. Touchez l’écran pour autoriser le son."); }
-        }
-        if (remoteVideo.current && callType === "video" && remoteVideo.current.srcObject !== incoming) {
-          remoteVideo.current.srcObject = incoming;
-          void remoteVideo.current.play().catch(() => undefined);
-        }
-        setRemoteConnected(true);
-        setStatus("En communication avec " + peerLabel);
+        patchRemote(remoteId, { stream: incoming, connected: true });
       };
       pc.onconnectionstatechange = () => {
-        if (pc?.connectionState === "failed") setStatus("Connexion impossible : vérifiez le réseau et les autorisations du navigateur.");
+        if (pc.connectionState === "connected") {
+          if (state.disconnectTimer) window.clearTimeout(state.disconnectTimer);
+          if (!anyConnected) { anyConnected = true; setConnectedAt(Date.now()); stopHello(); if (loneTimer) window.clearTimeout(loneTimer); }
+          patchRemote(remoteId, { connected: true });
+          setStatus("En communication");
+        } else if (pc.connectionState === "disconnected") {
+          patchRemote(remoteId, { connected: false });
+          setStatus("Connexion instable…");
+          state.disconnectTimer = window.setTimeout(() => { try { pc.restartIce(); } catch { /* ignoré */ } }, 4000);
+        } else if (pc.connectionState === "failed") {
+          patchRemote(remoteId, { connected: false });
+          setStatus("Connexion perdue — nouvelle tentative…");
+          try { pc.restartIce(); } catch { /* ignoré */ }
+        }
       };
-      peers.current.set(remoteId, pc);
-      return pc;
+      return state;
     };
+
+    const flushIce = async (state: PeerState) => {
+      const queued = state.pendingIce.splice(0);
+      for (const candidate of queued) { try { await state.pc.addIceCandidate(candidate); } catch { /* candidat périmé */ } }
+    };
+
     const handleSignal = async (signal: Signal) => {
       if (!alive || !signal?.from || signal.from === profileId || (signal.to && signal.to !== profileId)) return;
       try {
-        if (signal.kind === "ring-ack" && isCaller) {
-          if (!recipientAcknowledged) {
-            recipientAcknowledged = true;
-            if (unreachableTimer) window.clearTimeout(unreachableTimer);
-            unreachableTimer = undefined;
-            startOutgoingCallAlert();
-            setStatus("Ça sonne chez " + peerLabel + "…");
+        switch (signal.kind) {
+          case "ring-ack":
+            if (isCaller && !recipientAcknowledged) {
+              recipientAcknowledged = true;
+              if (unreachableTimer) window.clearTimeout(unreachableTimer);
+              unreachableTimer = undefined;
+              startOutgoingCallAlert();
+              setStatus("Ça sonne chez " + label() + "…");
+            }
+            break;
+          case "ring":
+            if (!isCaller && !acceptedRef.current) {
+              send({ from: profileId, to: signal.from, kind: "ring-ack" });
+              if (!live.current.autoAccept) { setIncomingCall(true); setStatus("Appel entrant de " + label()); }
+            }
+            break;
+          case "accept":
+            if (isCaller) {
+              const first = !acceptedRef.current;
+              acceptedRef.current = true;
+              stopOutgoing();
+              if (first) setStatus("Connexion avec " + label() + "…");
+              if (!streamRef.current) {
+                let s: MediaStream;
+                try { s = await navigator.mediaDevices.getUserMedia({ audio: true, video: live.current.callType === "video" }); }
+                catch { s = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); cameraOffRef.current = true; setCameraOff(true); }
+                if (!alive) { s.getTracks().forEach(t => t.stop()); return; }
+                streamRef.current = s; setLocalStream(s);
+              }
+              startHello();
+            }
+            break;
+          case "hello": {
+            if (!acceptedRef.current) break;
+            patchRemote(signal.from, { ...(signal.name ? { name: signal.name } : {}), ...(signal.photo ? { photo: signal.photo } : {}) });
+            const state = makePeer(signal.from);
+            if (state.pc.signalingState === "have-local-offer" && state.pc.localDescription) send({ from: profileId, to: signal.from, kind: "offer", sdp: state.pc.localDescription });
+            announceMediaState(signal.from);
+            break;
           }
-        } else if (signal.kind === "ring" && !isCaller) {
-          if (callAcceptedRef.current) return;
-          void send({ from: profileId, to: signal.from, kind: "ring-ack" });
-          if (autoAccept) return;
-          setIncomingCall(true);
-          setStatus("Appel entrant de " + peerLabel);
-        } else if ((signal.kind === "cancel" || signal.kind === "hangup") && signal.from !== profileId) {
-          setIncomingCall(false);
-          stopOutgoing();
-          setStatus(peerLabel + " a raccroché.");
-          streamRef.current?.getTracks().forEach(track => track.stop());
-          peers.current.forEach(pc => pc.close());
-          peers.current.clear();
-          window.setTimeout(() => onClose(), 250);
-        } else if (signal.kind === "accept" && isCaller) {
-          if (callAcceptedRef.current) return;
-          callAcceptedRef.current = true;
-          stopOutgoing();
-          setStatus("Connexion avec " + peerLabel + "…");
-          if (!streamRef.current) {
-            let acceptedStream: MediaStream;
-            try { acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === "video" }); }
-            catch { acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); setCameraOff(true); }
-            if (!alive) { acceptedStream.getTracks().forEach(t => t.stop()); return; }
-            streamRef.current = acceptedStream;
-            if (localVideo.current) localVideo.current.srcObject = acceptedStream;
-          }
-          await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "hello" } });
-        } else if (signal.kind === "reject" && isCaller) {
-          stopOutgoing();
-          setStatus("Appel refusé par " + peerLabel + ".");
-          toast.error("Appel refusé par " + peerLabel + ".");
-          try {
-            const Ctx = window.AudioContext || (window as any).webkitAudioContext;
-            const ctx = new Ctx();
-            [0, 1, 2, 3].forEach((index) => {
-              const oscillator = ctx.createOscillator();
-              const gain = ctx.createGain();
-              oscillator.frequency.value = 480; gain.gain.value = 0.08;
-              oscillator.connect(gain); gain.connect(ctx.destination);
-              const startAt = ctx.currentTime + index * 0.55;
-              oscillator.start(startAt); oscillator.stop(startAt + 0.28);
-            });
-            window.setTimeout(() => { void ctx.close(); onClose(); }, 2500);
-          } catch { window.setTimeout(() => onClose(), 2500); }
-        } else if (signal.kind === "media" || signal.kind === "media-state") {
-          setRemoteMuted(Boolean(signal.state?.muted ?? signal.muted));
-          setRemoteCameraOff(Boolean(signal.state?.cameraOff ?? signal.cameraOff));
-        } else if (signal.kind === "hello" && (!isCaller || callAcceptedRef.current)) {
-          if (profileId.localeCompare(signal.from) < 0) {
-            const pc = makePeer(signal.from);
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            send({ from: profileId, to: signal.from, kind: "offer", sdp: offer });
-          }
-        } else if (signal.kind === "offer" && signal.sdp) {
-          const pc = makePeer(signal.from);
-          await pc.setRemoteDescription(signal.sdp);
-          const queued = pendingIce.current.get(signal.from) || [];
-          for (const candidate of queued) await pc.addIceCandidate(candidate);
-          pendingIce.current.delete(signal.from);
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          send({ from: profileId, to: signal.from, kind: "answer", sdp: answer });
-        } else if (signal.kind === "answer" && signal.sdp) {
-          const pc = peers.current.get(signal.from);
-          if (pc && !pc.remoteDescription) {
+          case "offer":
+          case "answer": {
+            if (!acceptedRef.current || !signal.sdp) break;
+            const state = makePeer(signal.from);
+            const pc = state.pc;
+            const collision = signal.kind === "offer" && (state.makingOffer || pc.signalingState !== "stable");
+            state.ignoreOffer = !state.polite && collision;
+            if (state.ignoreOffer) break;
+            if (signal.kind === "answer" && pc.signalingState !== "have-local-offer") break;
             await pc.setRemoteDescription(signal.sdp);
-            const queued = pendingIce.current.get(signal.from) || [];
-            for (const candidate of queued) await pc.addIceCandidate(candidate);
-            pendingIce.current.delete(signal.from);
+            await flushIce(state);
+            if (signal.kind === "offer") {
+              await pc.setLocalDescription(await pc.createAnswer());
+              send({ from: profileId, to: signal.from, kind: "answer", sdp: pc.localDescription! });
+            }
+            break;
           }
-        } else if (signal.kind === "ice" && signal.candidate) {
-          const pc = peers.current.get(signal.from) || makePeer(signal.from);
-          if (pc.remoteDescription) await pc.addIceCandidate(signal.candidate);
-          else pendingIce.current.set(signal.from, [...(pendingIce.current.get(signal.from) || []), signal.candidate]);
+          case "ice": {
+            if (!signal.candidate) break;
+            const state = peers.current.get(signal.from) || (acceptedRef.current ? makePeer(signal.from) : undefined);
+            if (!state) break;
+            if (state.pc.remoteDescription) { try { await state.pc.addIceCandidate(signal.candidate); } catch (error) { if (!state.ignoreOffer) console.warn("ICE ignoré", error); } }
+            else state.pendingIce.push(signal.candidate);
+            break;
+          }
+          case "media":
+          case "media-state":
+            patchRemote(signal.from, { muted: Boolean(signal.state?.muted ?? signal.muted), cameraOff: Boolean(signal.state?.cameraOff ?? signal.cameraOff) });
+            break;
+          case "cancel":
+            if (!acceptedRef.current) { setIncomingCall(false); stopOutgoing(); setStatus(label() + " a annulé l’appel."); stopLocal(); closeAll(); window.setTimeout(() => { if (alive) live.current.onClose(); }, 800); }
+            break;
+          case "leave":
+          case "hangup":
+            if (peers.current.has(signal.from) || remotesHas(signal.from)) {
+              removePeer(signal.from);
+              if (peers.current.size === 0) finishIfAlone("Appel terminé.");
+            }
+            break;
+          case "reject":
+            if (isCaller) {
+              if (!acceptedRef.current) {
+                stopOutgoing();
+                setStatus("Appel refusé par " + label() + ".");
+                toast.error("Appel refusé par " + label() + ".");
+                playCallUnavailableAlert();
+                window.setTimeout(() => { if (alive) live.current.onClose(); }, 2200);
+              } else toast.info("Un participant a refusé de rejoindre l’appel.");
+            }
+            break;
         }
-      } catch (e) { console.error("Internal call signaling failed", e); setStatus("Connexion interrompue. Réessayez l’appel."); }
+      } catch (error) { console.error("Signalisation d'appel en échec", error); setStatus("Connexion interrompue. Touchez « Réessayer »."); setReady(false); }
     };
+    const remotesHas = (id: string) => remotesRef.current.some(r => r.id === id);
+
     const start = async () => {
       setReady(false);
-      setRemoteConnected(false);
       try {
-        // Revenir au fonctionnement WebRTC initial : STUN public pour la
-        // découverte réseau, sans dépendance à un serveur TURN auto-hébergé,
-        // à un DNS dédié ou à des secrets Supabase supplémentaires.
-        // Le média reste chiffré de pair à pair via DTLS-SRTP.
-        setStatus("Initialisation de la connexion audio/vidéo…");
-        iceServersRef.current = [
-          { urls: "stun:stun.l.google.com:19302" },
-          { urls: "stun:stun1.l.google.com:19302" },
-          { urls: "stun:stun2.l.google.com:19302" },
-        ];
+        setStatus("Initialisation…");
         if (isCaller && !isGuestCaller) {
           let stream: MediaStream;
-          try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === "video" }); }
+          try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: live.current.callType === "video" }); }
           catch {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-            setCameraOff(true);
-            setStatus("Appel audio actif — caméra indisponible.");
+            cameraOffRef.current = true; setCameraOff(true);
+            toast.warning("Caméra indisponible : appel audio uniquement.");
           }
           if (!alive) { stream.getTracks().forEach(t => t.stop()); return; }
-          streamRef.current = stream;
-          if (localVideo.current) localVideo.current.srcObject = stream;
+          streamRef.current = stream; setLocalStream(stream);
         }
         const channel = supabase.channel("agricapital-meeting:" + roomId, { config: { broadcast: { self: false } } });
         channelRef.current = channel;
         channel.on("broadcast", { event: "signal" }, ({ payload }: { payload: Signal }) => { void handleSignal(payload); });
-        channel.subscribe(async (state: string) => {
-          if (state === "SUBSCRIBED" && alive) {
+        channel.subscribe((state: string) => {
+          if (!alive) return;
+          if (state === "SUBSCRIBED") {
             setReady(true);
             if (isCaller) {
-              setStatus("Appel de " + peerLabel + "…");
-              setOutgoingRinging(true);
+              setStatus("Appel de " + label() + "…");
               recipientAcknowledged = false;
               startOutgoingCallAlert();
               unreachableTimer = window.setTimeout(() => {
-                if (!callAcceptedRef.current && !recipientAcknowledged) {
-                  stopOutgoingCallAlert();
-                  playCallUnavailableAlert();
-                  setStatus(peerLabel + " semble hors ligne ou injoignable.");
-                }
+                if (!acceptedRef.current && !recipientAcknowledged) { stopOutgoingCallAlert(); playCallUnavailableAlert(); setStatus(label() + " semble hors ligne ou injoignable."); }
               }, 8000);
-              const ring = () => { if (!callAcceptedRef.current) void channel.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "ring" } }); };
+              const ring = () => { if (!acceptedRef.current) send({ from: profileId, kind: "ring" }); };
               ring();
               ringTimer = window.setInterval(ring, 2500);
-              noAnswerTimer = window.setTimeout(() => { if (!callAcceptedRef.current) { stopOutgoing(); setStatus(peerLabel + " ne répond pas."); } }, 45000);
-            } else if (autoAccept) {
-              setStatus("Connexion avec " + peerLabel + "…");
-              void acceptRef.current?.();
-            } else {
-              setStatus("Appel entrant de " + peerLabel);
-            }
+              noAnswerTimer = window.setTimeout(() => { if (!acceptedRef.current) { stopOutgoing(); setStatus(label() + " ne répond pas."); } }, 45000);
+            } else if (live.current.autoAccept) {
+              setStatus("Connexion avec " + label() + "…");
+              void acceptRef.current();
+            } else setStatus("Appel entrant de " + label());
+          } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
+            setReady(false); setStatus("Réseau indisponible. Touchez « Réessayer ».");
           }
         });
       } catch (e) {
         console.error(e);
         const err = e as any;
-        const message = String(err?.message || "").includes("relais TURN")
-          ? "Le relais média interne AgriCapital n’est pas encore configuré. L’appel est suspendu pour éviter tout recours à un serveur externe."
-          : err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError"
-          ? "Autorisation refusée par le navigateur. Vérifiez les autorisations du site puis réessayez."
-          : err?.name === "NotFoundError"
-            ? "Aucun micro compatible n’a été détecté sur cet appareil."
-            : "Les périphériques audio/vidéo sont indisponibles. Réessayez l’appel.";
-        setStatus(message);
-        toast.error(message);
+        const message = err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError"
+          ? "Autorisation du micro refusée. Autorisez-le dans les réglages du navigateur puis réessayez."
+          : err?.name === "NotFoundError" ? "Aucun micro détecté sur cet appareil."
+          : "Micro ou caméra indisponible. Réessayez.";
+        setStatus(message); toast.error(message);
       }
     };
+
+    // Rejoindre : micro, accept puis annonce. Appelée par le bouton « Décrocher » ou automatiquement.
+    acceptRef.current = async () => {
+      if (acceptedRef.current) return;
+      try {
+        let stream: MediaStream;
+        try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: live.current.callType === "video" }); }
+        catch { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); cameraOffRef.current = true; setCameraOff(true); }
+        if (!alive) { stream.getTracks().forEach(t => t.stop()); return; }
+        streamRef.current = stream; setLocalStream(stream);
+        acceptedRef.current = true;
+        setIncomingCall(false);
+        setStatus("Connexion avec " + label() + "…");
+        send({ from: profileId, kind: "accept", video: live.current.callType === "video" });
+        startHello();
+        // Personne d'autre dans la salle (appel déjà terminé) : on le dit au lieu d'attendre sans fin.
+        loneTimer = window.setTimeout(() => { if (!anyConnected && alive) setStatus("Personne d’autre n’est dans l’appel pour le moment."); }, 20000);
+      } catch (error) {
+        console.error("Micro inaccessible", error);
+        toast.error("Impossible d’activer le micro. Vérifiez les autorisations du navigateur.");
+      }
+    };
+
+    leaveRef.current = (notify = true) => {
+      if (notify) send({ from: profileId, kind: acceptedRef.current ? "leave" : (isCaller ? "cancel" : "reject") });
+      stopOutgoing(); stopHello(); stopLocal(); closeAll();
+    };
+
+    const onPageHide = () => leaveRef.current(true);
+    window.addEventListener("pagehide", onPageHide);
     void start();
     return () => {
       alive = false;
-      stopOutgoing();
-      streamRef.current?.getTracks().forEach(t => t.stop());
-      peers.current.forEach(pc => pc.close());
-      peers.current.clear();
-      pendingIce.current.clear();
+      window.removeEventListener("pagehide", onPageHide);
+      stopOutgoing(); stopHello(); if (loneTimer) window.clearTimeout(loneTimer);
+      stopLocal(); closeAll();
       if (channelRef.current) void supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     };
-  }, [roomId, profileId, retryKey, isCaller, isGuestCaller, incomingCallInitially, autoAccept, callType, peerLabel]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId, profileId, retryKey, isCaller, isGuestCaller]);
 
-  const acceptIncoming = async () => {
-    try {
-      let stream: MediaStream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === "video" }); }
-      catch {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        setCameraOff(true);
-      }
-      streamRef.current = stream;
-      if (localVideo.current) localVideo.current.srcObject = stream;
-      callAcceptedRef.current = true;
-      setIncomingCall(false);
-      await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "accept", video: callType === "video" } });
-      await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "hello" } });
-      setStatus("Connexion avec " + peerLabel + "…");
-    } catch (error) {
-      console.error("Impossible d’activer le micro pour l’appel entrant", error);
-      toast.error("Impossible d’activer le micro. Vérifiez les autorisations du navigateur.");
-    }
-  };
-  acceptRef.current = acceptIncoming;
-  const rejectIncoming = async () => {
+  const endCall = useCallback(async () => {
+    leaveRef.current(true);
+    await new Promise(resolve => window.setTimeout(resolve, 120));
+    live.current.onClose();
+  }, []);
+  const decline = useCallback(async () => {
+    try { await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "reject" } }); } catch { /* ignoré */ }
     setIncomingCall(false);
-    await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "reject" } });
-    setStatus("Appel refusé.");
-    onClose();
-  };
-  const endCall = async () => {
-    const kind = callAcceptedRef.current ? "hangup" : "cancel";
-    try { await channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind } }); }
-    finally {
-      streamRef.current?.getTracks().forEach(track => track.stop());
-      peers.current.forEach(pc => pc.close());
-      peers.current.clear();
-      onClose();
-    }
-  };
-  const resumeRemoteAudio = () => {
-    const audio = remoteAudio.current;
-    if (audio?.srcObject) { audio.muted = !speakerOn; void audio.play().catch(error => console.warn("Lecture audio distante impossible", error)); }
-  };
+    live.current.onClose();
+  }, [profileId]);
 
-  const broadcastMediaState = (nextMuted: boolean, nextCameraOff: boolean) => {
-    peers.current.forEach((_pc, remoteId) => channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, to: remoteId, kind: "media", state: { muted: nextMuted, cameraOff: nextCameraOff } } }));
+  const broadcastMedia = (nextMuted: boolean, nextCameraOff: boolean) => {
+    try { void channelRef.current?.send({ type: "broadcast", event: "signal", payload: { from: profileId, kind: "media", state: { muted: nextMuted, cameraOff: nextCameraOff } } }); } catch { /* ignoré */ }
   };
   const toggleAudio = () => {
-    const next = !muted; setMuted(next);
+    const next = !muted; setMuted(next); mutedRef.current = next;
     streamRef.current?.getAudioTracks().forEach(t => { t.enabled = !next; });
-    broadcastMediaState(next, cameraOff);
+    broadcastMedia(next, cameraOff);
   };
   const toggleVideo = async () => {
-    const existing = streamRef.current?.getVideoTracks() || [];
-    if (cameraOff && existing.length === 0) {
+    const tracks = streamRef.current?.getVideoTracks() || [];
+    if (cameraOff && tracks.length === 0) {
       try {
-        const cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        const track = cameraStream.getVideoTracks()[0];
+        const cam = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const track = cam.getVideoTracks()[0];
         if (!streamRef.current) streamRef.current = new MediaStream();
         streamRef.current.addTrack(track);
-        peers.current.forEach(pc => pc.addTrack(track, streamRef.current!));
-        if (localVideo.current) localVideo.current.srcObject = streamRef.current;
-        setCameraOff(false); broadcastMediaState(muted, false);
+        peers.current.forEach(p => p.pc.addTrack(track, streamRef.current!));
+        setLocalStream(new MediaStream(streamRef.current.getTracks()));
+        setCameraOff(false); cameraOffRef.current = false; broadcastMedia(muted, false);
       } catch (error) { console.error(error); toast.error("Caméra indisponible. Vérifiez les autorisations du navigateur."); }
       return;
     }
-    const next = !cameraOff; setCameraOff(next);
-    existing.forEach(t => { t.enabled = !next; });
-    broadcastMediaState(muted, next);
+    const next = !cameraOff; setCameraOff(next); cameraOffRef.current = next;
+    tracks.forEach(t => { t.enabled = !next; });
+    broadcastMedia(muted, next);
   };
-  return <div className={callType === "video" ? "fixed inset-0 z-[120] flex h-[100dvh] w-screen flex-col overflow-hidden bg-black text-white" : "fixed inset-0 z-[120] flex h-[100dvh] w-screen flex-col items-center justify-center overflow-hidden bg-slate-950 px-5 py-8 text-white"} onPointerDown={resumeRemoteAudio} onKeyDown={resumeRemoteAudio}>
-    <audio ref={remoteAudio} autoPlay playsInline />
-    {incomingCall && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4"><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Appel {callType === "video" ? "vidéo" : "audio"} entrant</p><p className="text-lg font-semibold">{peerLabel}</p></div><div className="flex flex-wrap gap-2"><Button type="button" onClick={() => void acceptIncoming()}>Décrocher en {callType === "video" ? "vidéo" : "audio"}</Button><Button type="button" variant="destructive" onClick={() => void rejectIncoming()}>Refuser</Button></div></div>}
-    {callType === "audio" ? <div className="flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 rounded-3xl bg-slate-900/80 p-8 text-center shadow-2xl"><div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-white/10 text-3xl font-semibold">{peerPhotoUrl ? <img src={peerPhotoUrl} alt={peerLabel} className="h-full w-full object-cover" /> : peerLabel.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase() || <Mic className="h-12 w-12" />}</div><p className="text-xl font-semibold">{peerLabel}</p><div className="flex items-center gap-1" aria-label="Appel audio en cours">{[0,1,2,3,4,5,6,7,8].map(n => <span key={n} className="h-3 w-1 animate-pulse rounded-full bg-emerald-400" style={{ animationDelay: `${n * 90}ms` }} />)}</div><p className="text-sm text-white/80">{status}</p></div> : <div className="relative min-h-0 flex-1 w-full overflow-hidden bg-black">
-      <video ref={remoteVideo} autoPlay playsInline muted className="absolute inset-0 h-full w-full object-cover" />
-      {(!remoteConnected || remoteCameraOff) && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-white"><div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-white/10">{peerPhotoUrl ? <img src={peerPhotoUrl} alt={peerLabel} className="h-full w-full object-cover" /> : <Video className="h-7 w-7" />}</div><p className="text-sm font-medium">{peerLabel}</p><p className="text-xs text-white/70">{remoteCameraOff && remoteConnected ? "Caméra désactivée" : status}</p></div>}
-      <div className="absolute right-3 top-3 w-[clamp(5rem,22%,12rem)] overflow-hidden rounded-lg border border-white/30 bg-black shadow-lg">
-        <video ref={localVideo} autoPlay playsInline muted className="aspect-video w-full object-cover" />
-        <p className="px-2 py-1 text-[10px] text-white">Vous{cameraOff ? " · caméra désactivée" : ""}</p>
+  const allowSound = useCallback(() => setNeedsTap(true), []);
+  const unlockSound = () => { setNeedsTap(false); document.querySelectorAll<HTMLVideoElement>("[data-call-media]").forEach(el => void el.play().catch(() => undefined)); };
+
+  const filteredCandidates = useMemo(() => {
+    const q = inviteSearch.trim().toLocaleLowerCase("fr");
+    const joined = new Set(remotes.map(r => r.id));
+    return candidates.filter(c => c.id !== profileId && !joined.has(c.id) && (!q || c.name.toLocaleLowerCase("fr").includes(q))).slice(0, 30);
+  }, [candidates, inviteSearch, profileId, remotes]);
+  const invite = async (id: string) => {
+    if (!onInvite) return;
+    setInviting(id);
+    try { await onInvite(id); toast.success("Invitation envoyée : ça sonne chez la personne."); setInviteOpen(false); setInviteSearch(""); }
+    catch (error) { console.error(error); toast.error("Invitation impossible."); }
+    finally { setInviting(null); }
+  };
+
+  const duration = connectedAt ? Math.max(0, Math.floor((now - connectedAt) / 1000)) : 0;
+  const displayRemotes: Remote[] = remotes.length ? remotes : [];
+  const gridClass = displayRemotes.length <= 1 ? "grid-cols-1" : displayRemotes.length === 2 ? "grid-cols-1 sm:grid-cols-2" : displayRemotes.length <= 4 ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-3";
+  const waitingName = peerName || (isGuestCaller ? "AgriCapital" : "Correspondant");
+  const waitingPhotoUrl = useSignedUrl("photos-profils", peerPhoto);
+
+  return (
+    <div className="fixed inset-0 z-[120] flex h-[100dvh] w-screen flex-col overflow-hidden bg-slate-950 text-white" onClick={needsTap ? unlockSound : undefined}>
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2" role="status">
+        <p className="min-w-0 flex-1 truncate text-sm text-white/80">{status}</p>
+        {connectedAt && <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs tabular-nums">{formatDuration(duration)}</span>}
       </div>
-    </div>}
-    <div className="flex flex-wrap items-center justify-center gap-3 px-4 py-2 text-sm text-white/70" role="status"><span>{status}</span>{remoteConnected && <span className="inline-flex items-center gap-1">{remoteMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}{remoteMuted ? "Micro distant désactivé" : "Micro distant actif"}</span>}{remoteConnected && remoteCameraOff && <span className="inline-flex items-center gap-1"><VideoOff className="h-3.5 w-3.5" />Caméra distante désactivée</span>}</div>
-    <div className="flex flex-wrap justify-center gap-2 bg-slate-950/95 px-4 py-4">
-      <Button type="button" variant="outline" onClick={() => { setSpeakerOn(v => !v); if (remoteAudio.current) remoteAudio.current.muted = speakerOn; }}><Volume2 className="mr-2 h-4 w-4"/>{speakerOn ? "Haut-parleur" : "Son coupé"}</Button>
-      <Button type="button" variant="outline" onClick={toggleAudio}>{muted ? <MicOff className="mr-2 h-4 w-4"/> : <Mic className="mr-2 h-4 w-4"/>}{muted ? "Activer le micro" : "Couper le micro"}</Button>
-      {callType === "video" && <Button type="button" variant="outline" onClick={toggleVideo}>{cameraOff ? <VideoOff className="mr-2 h-4 w-4"/> : <Video className="mr-2 h-4 w-4"/>}{cameraOff ? "Activer la caméra" : "Couper la caméra"}</Button>}
-      {!ready && <Button type="button" variant="outline" onClick={() => setRetryKey(v => v + 1)}>Réessayer</Button>}
-      <Button type="button" variant="destructive" onClick={() => void endCall()}><PhoneOff className="mr-2 h-4 w-4"/>Quitter l’appel</Button>
+
+      {needsTap && <button type="button" onClick={unlockSound} className="mx-4 mb-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-medium text-slate-950">Touchez ici pour activer le son</button>}
+
+      <div className="relative min-h-0 flex-1 px-3 pb-2">
+        {displayRemotes.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+            <div className="flex h-32 w-32 animate-pulse items-center justify-center overflow-hidden rounded-full bg-[#176B45] text-4xl font-semibold text-white ring-4 ring-white/10">
+              {waitingPhotoUrl ? <img src={waitingPhotoUrl} alt="" className="h-full w-full object-cover" /> : initialsOf(waitingName)}
+            </div>
+            <p className="text-xl font-semibold">{waitingName}</p>
+          </div>
+        ) : (
+          <div className={`grid h-full min-h-0 auto-rows-fr gap-2 ${gridClass}`}>
+            {displayRemotes.map(remote => <RemoteTile key={remote.id} remote={{ ...remote, name: remote.name === "Participant" && displayRemotes.length === 1 ? waitingName : remote.name }} video={video} speakerOn={speakerOn} onBlocked={allowSound} />)}
+          </div>
+        )}
+        {video && localStream && (
+          <div className="absolute bottom-4 right-5 w-[clamp(5.5rem,24%,11rem)] overflow-hidden rounded-xl border border-white/30 bg-black shadow-lg">
+            <video ref={localVideo} autoPlay playsInline muted className={`aspect-[3/4] w-full object-cover sm:aspect-video ${cameraOff ? "invisible" : ""}`} />
+            {cameraOff && <div className="absolute inset-0 flex items-center justify-center bg-slate-900"><VideoOff className="h-6 w-6 text-white/70" /></div>}
+          </div>
+        )}
+      </div>
+
+      {inviteOpen && onInvite && (
+        <div className="absolute inset-x-3 bottom-24 z-30 mx-auto max-w-md rounded-2xl border border-white/15 bg-slate-900 p-3 shadow-2xl">
+          <div className="mb-2 flex items-center gap-2">
+            <input value={inviteSearch} onChange={e => setInviteSearch(e.target.value)} placeholder="Ajouter une personne" aria-label="Rechercher une personne à ajouter" className="h-10 min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 text-sm text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/60" />
+            <button type="button" onClick={() => setInviteOpen(false)} aria-label="Fermer" title="Fermer" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><X className="h-4 w-4" /></button>
+          </div>
+          <ul className="max-h-56 space-y-1 overflow-y-auto">
+            {filteredCandidates.length === 0 && <li className="px-2 py-3 text-center text-sm text-white/60">Aucun résultat</li>}
+            {filteredCandidates.map(c => (
+              <li key={c.id}>
+                <button type="button" disabled={inviting === c.id} onClick={() => void invite(c.id)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/10 disabled:opacity-60">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#176B45] text-xs font-semibold">{initialsOf(c.name)}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm">{c.name}</span>
+                  <Phone className="h-4 w-4 shrink-0 text-emerald-400" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex shrink-0 flex-nowrap items-center justify-center gap-3 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {incomingCall ? (
+          <>
+            <RoundButton label="Refuser" tone="danger" onClick={() => void decline()}><PhoneOff className="h-6 w-6" /></RoundButton>
+            <RoundButton label="Décrocher" tone="success" onClick={() => void acceptRef.current()}>{video ? <Video className="h-6 w-6" /> : <Phone className="h-6 w-6" />}</RoundButton>
+          </>
+        ) : (
+          <>
+            <RoundButton label={muted ? "Activer le micro" : "Couper le micro"} active={muted} onClick={toggleAudio}>{muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}</RoundButton>
+            {video && <RoundButton label={cameraOff ? "Activer la caméra" : "Couper la caméra"} active={cameraOff} onClick={() => void toggleVideo()}>{cameraOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}</RoundButton>}
+            <RoundButton label={speakerOn ? "Couper le son" : "Activer le son"} active={!speakerOn} onClick={() => setSpeakerOn(v => !v)}>{speakerOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}</RoundButton>
+            {onInvite && !isGuestCaller && <RoundButton label="Ajouter une personne" active={inviteOpen} onClick={() => setInviteOpen(v => !v)}><UserPlus className="h-5 w-5" /></RoundButton>}
+            {!ready && <RoundButton label="Réessayer" onClick={() => setRetryKey(v => v + 1)}><Phone className="h-5 w-5" /></RoundButton>}
+            <RoundButton label="Raccrocher" tone="danger" onClick={() => void endCall()}><PhoneOff className="h-6 w-6" /></RoundButton>
+          </>
+        )}
+      </div>
     </div>
-  </div>;
+  );
 }

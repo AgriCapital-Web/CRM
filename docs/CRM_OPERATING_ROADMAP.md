@@ -1,3 +1,12 @@
+# Appels internes, réunions, messagerie client, envoyés — 25 décembre 2026
+
+- Appels internes (`InternalCallRoom`) : réécriture WebRTC en négociation parfaite par participant (décroché fiable, caméra activée en cours d'appel transmise), signaux `hello`/`accept` renvoyés jusqu'à connexion, appel de groupe (bouton « ajouter » : sonnerie chez l'invité, il peut quitter seul), état micro visible de l'autre côté, raccrochage propagé, son autoplay débloqué par un toucher. Boutons ronds, icônes seules, sur une seule ligne.
+- Réseau : serveurs STUN + relais TURN. Variables `VITE_TURN_URLS`, `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL` (voir `.env.example`) ; à défaut, relais public Open Relay (le média reste chiffré DTLS-SRTP). À remplacer par un TURN propre en production.
+- Réunions (`InternalMeetingRoom`) : boutons invisibles (blanc sur blanc) corrigés, barre d'icônes sur une ligne, lecture vidéo forcée, mêmes serveurs ICE que les appels.
+- Messagerie client : plus aucune liste complète. Sans recherche : 40 conversations récentes ; avec recherche (2 caractères min.) : requête serveur limitée à 40 résultats (nom, prénoms, téléphone, identifiant). Filtre de saisie corrigé.
+- Mail « Envoyés » : objet réel (en-tête décodé), destinataire affiché (« À : ») à la place de l'expéditeur.
+- Tableau de bord non modifié. Aucune migration pour ce lot. Un seul déploiement.
+
 # Tableau de bord — finances, superficies plantées et classements — 25 décembre 2026 · 3.3.2
 
 - Les tuiles « Encaissé » et « À encaisser » sont retirées des indicateurs de tête et affichées dans le bloc Finances avec le CA prévisionnel et le taux de recouvrement en anneau.

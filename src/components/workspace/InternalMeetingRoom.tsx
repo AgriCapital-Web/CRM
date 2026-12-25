@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { buildIceServers } from "@/components/workspace/InternalCallRoom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { startIncomingCallAlert, stopIncomingCallAlert } from "@/lib/notificationFeedback";
-import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, FileText, Paperclip, Pencil, Trash2, UserPlus } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, FileText, Paperclip, Pencil, Trash2, UserPlus, Power } from "lucide-react";
 
 export type MeetingParticipant = {
   profileId: string;
@@ -17,14 +17,24 @@ export type MeetingParticipant = {
 type MediaState = { muted?: boolean; cameraOff?: boolean; screenSharing?: boolean; handRaised?: boolean };
 type Signal = { kind: string; from: string; to?: string; [key: string]: any };
 
+function MeetingButton({ label, onClick, children, active = false, tone = "neutral" }: { label: string; onClick: () => void; children: ReactNode; active?: boolean; tone?: "neutral" | "green" | "amber" | "red" | "red-outline" }) {
+  const palette = tone === "red" ? "bg-red-600 text-white hover:bg-red-500"
+    : tone === "red-outline" ? "border border-red-400 bg-red-500/10 text-red-300 hover:bg-red-500/25"
+    : tone === "amber" ? "border border-amber-400/60 bg-amber-500/10 text-amber-300 hover:bg-amber-500/25"
+    : active ? (tone === "green" ? "bg-emerald-500 text-white hover:bg-emerald-400" : "bg-white text-slate-900 hover:bg-white/90")
+    : "bg-white/15 text-white hover:bg-white/25";
+  return <button type="button" onClick={onClick} aria-label={label} title={label} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:h-12 sm:w-12 ${palette}`}>{children}</button>;
+}
+
 function VideoTile({ name, stream, local, avatarUrl, state, reaction }: {
   name: string; stream: MediaStream | null; local?: boolean; avatarUrl?: string | null; state?: MediaState; reaction?: string;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const avatarBucket = avatarUrl?.startsWith("pending/") ? "account-request-photos" : "photos-profils";
   const signedAvatar = useSignedUrl(avatarBucket, avatarUrl);
-  useEffect(() => { if (videoRef.current) videoRef.current.srcObject = stream; }, [stream]);
+  useEffect(() => { const el = videoRef.current; if (!el) return; el.srcObject = stream; if (stream) void el.play().catch(() => undefined); }, [stream, cameraOffForPlay]);
   const cameraOff = !state?.screenSharing && (Boolean(state?.cameraOff) || (!local && !stream?.getVideoTracks().length));
+  const cameraOffForPlay = cameraOff;
   return <div className="relative flex min-h-[190px] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-lg sm:min-h-[230px]">
     {stream && <video ref={videoRef} autoPlay playsInline muted={local} className={cameraOff ? "absolute h-px w-px opacity-0" : "h-full min-h-[190px] w-full object-cover sm:min-h-[230px]"} />}
     {cameraOff && <div className="flex flex-col items-center gap-3 p-5 text-center">
@@ -181,11 +191,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const makePeer = useCallback((remoteId: string) => {
     const existing = peersRef.current.get(remoteId);
     if (existing) return existing;
-    const pc = new RTCPeerConnection({ iceServers: [
-      { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" },
-    ], iceCandidatePoolSize: 10 });
+    const pc = new RTCPeerConnection({ iceServers: buildIceServers(), iceCandidatePoolSize: 10 });
     const audioTracks = localStreamRef.current?.getAudioTracks() || [];
     const videoTrack = screenStreamRef.current?.getVideoTracks()[0] || localStreamRef.current?.getVideoTracks()[0];
     const outgoing = new MediaStream([...audioTracks, ...(videoTrack ? [videoTrack] : [])]);
@@ -472,18 +478,21 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   };
 
   return <div className="fixed inset-0 z-[120] flex h-[100dvh] w-screen min-w-0 flex-col overflow-hidden bg-slate-950 text-white">
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+    <header className="flex flex-nowrap items-center justify-between gap-3 border-b border-white/10 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
       <div className="min-w-0"><p className="truncate text-base font-semibold">{title}</p><p className="text-xs text-white/60">{connected ? "Salle connectée" : "Connexion en cours…"} · {visibleParticipants.length} participant(s)</p></div>
-      <div className="flex items-center gap-2"><Badge variant="outline" className="border-white/20 text-white">{canModerate ? "Organisateur / co-hôte" : "Participant"}</Badge><Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => setParticipantsOpen((v) => !v)}><Users className="mr-2 h-4 w-4" />Participants</Button>{isHost && <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => void openInvitePanel()}><UserPlus className="mr-2 h-4 w-4" />Inviter</Button>}</div>
+      <div className="flex shrink-0 items-center gap-2">
+        <MeetingButton label={`Participants (${visibleParticipants.length})`} active={participantsOpen} onClick={() => setParticipantsOpen((v) => !v)}><Users className="h-5 w-5" /></MeetingButton>
+        {isHost && <MeetingButton label="Inviter des collaborateurs" active={invitePanelOpen} onClick={() => void openInvitePanel()}><UserPlus className="h-5 w-5" /></MeetingButton>}
+      </div>
     </header>
-    {incomingCall && <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"><div><p className="font-semibold text-white">Appel entrant d’un invité</p><p className="text-sm text-white/70">Un invité souhaite démarrer un échange audio/vidéo.</p></div><div className="flex gap-2"><Button type="button" onClick={acceptIncomingCall}>Accepter</Button><Button type="button" variant="destructive" onClick={rejectIncomingCall}>Refuser</Button></div></div>}
+    {incomingCall && <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"><div><p className="font-semibold text-white">Appel entrant d’un invité</p><p className="text-sm text-white/70">Un invité souhaite démarrer un échange audio/vidéo.</p></div><div className="flex gap-3"><MeetingButton label="Refuser" tone="red" onClick={rejectIncomingCall}><PhoneOff className="h-5 w-5" /></MeetingButton><MeetingButton label="Accepter" active tone="green" onClick={acceptIncomingCall}><Video className="h-5 w-5" /></MeetingButton></div></div>}
     {ended ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><PhoneOff className="h-12 w-12 text-rose-300" /><h2 className="text-xl font-semibold">La réunion est terminée</h2><Button onClick={onClose}>Fermer</Button></div> : <>
       <div className="relative grid min-h-0 flex-1 grid-cols-1 content-center gap-3 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
         <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localPreviewStream || localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /></div>
         <canvas ref={annotationCanvasRef} className={annotationMode ? "absolute inset-0 z-20 h-full w-full touch-none cursor-crosshair" : "pointer-events-none absolute inset-0 z-20 h-full w-full"} onPointerDown={beginAnnotation} onPointerMove={moveAnnotation} onPointerUp={finishAnnotation} onPointerCancel={finishAnnotation} />
         {remoteParticipants.map((p) => <div key={p.profileId} className="min-w-0 space-y-2">
           <VideoTile name={p.name} stream={remoteStreams[p.profileId] || null} avatarUrl={p.avatarUrl} state={remoteStates[p.profileId]} reaction={reactions[p.profileId]} />
-          {canModerate && p.role !== "guest" && <div className="flex flex-wrap gap-1">{screenRequests[p.profileId] && <Button size="sm" variant="default" className="text-xs" onClick={() => allowScreenShare(p.profileId)}>Autoriser le partage d’écran</Button>}<Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "mute")}><MicOff className="mr-1 h-3 w-3" />Couper micro</Button><Button size="sm" variant="outline" className="border-white/20 text-xs text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "camera_off")}><VideoOff className="mr-1 h-3 w-3" />Couper caméra</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_unmute")}>Autoriser micro</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_camera")}>Autoriser caméra</Button></div>}
+          {canModerate && p.role !== "guest" && <div className="flex flex-wrap gap-1">{screenRequests[p.profileId] && <Button size="sm" variant="default" className="text-xs" onClick={() => allowScreenShare(p.profileId)}>Autoriser le partage d’écran</Button>}<Button size="sm" variant="ghost" className="border border-white/25 bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "mute")}><MicOff className="mr-1 h-3 w-3" />Couper micro</Button><Button size="sm" variant="ghost" className="border border-white/25 bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "camera_off")}><VideoOff className="mr-1 h-3 w-3" />Couper caméra</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_unmute")}>Autoriser micro</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_camera")}>Autoriser caméra</Button></div>}
         </div>)}
       </div>
       {invitePanelOpen && isHost && <div className="max-h-56 overflow-y-auto border-t border-white/10 bg-slate-900 p-3">
@@ -495,24 +504,27 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       <div className="border-t border-white/10 bg-slate-900/80 px-3 py-2">
         <div className="flex flex-wrap items-center justify-center gap-2">
           <input ref={fileInputRef} type="file" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void shareDocument(file); event.currentTarget.value = ""; }} />
-          <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => fileInputRef.current?.click()}><Paperclip className="mr-2 h-4 w-4" />Partager un document</Button>
-          {sharedFiles.map((file) => <Button key={file.id} size="sm" variant="ghost" className="max-w-[220px] text-white/80 hover:bg-white/10" onClick={() => void openSharedFile(file)}><FileText className="mr-2 h-4 w-4 shrink-0" /><span className="truncate">{file.file_name}</span></Button>)}
+                    {sharedFiles.map((file) => <Button key={file.id} size="sm" variant="ghost" className="max-w-[220px] text-white/80 hover:bg-white/10" onClick={() => void openSharedFile(file)}><FileText className="mr-2 h-4 w-4 shrink-0" /><span className="truncate">{file.file_name}</span></Button>)}
         </div>
       </div>
-      <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 bg-slate-900 p-3">
-        <Button size="icon" variant={micMuted ? "destructive" : "secondary"} onClick={toggleMic} title={forceMuted ? "Micro bloqué par l'organisateur" : "Micro"}><>{micMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</></Button>
-        <Button size="icon" variant={cameraOff ? "destructive" : "secondary"} onClick={toggleCamera} title={forceCameraOff ? "Caméra bloquée par l'organisateur" : "Caméra"}>{cameraOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}</Button>
-        <Button size="icon" variant={screenSharing ? "default" : "secondary"} onClick={() => screenSharing ? void stopScreenShare() : void shareScreen()} title={canModerate || screenShareAllowed ? "Partager l’écran" : "Demander le partage d’écran"}><MonitorUp className="h-4 w-4" /></Button>
-        <Button size="icon" variant={handRaised ? "default" : "secondary"} onClick={toggleHand} title="Lever la main"><Hand className="h-4 w-4" /></Button>
-        <Button size="icon" variant={annotationMode ? "default" : "secondary"} onClick={() => setAnnotationMode((v) => !v)} title="Annoter l'écran"><Pencil className="h-4 w-4" /></Button>
-        <Button size="icon" variant="secondary" onClick={clearAnnotations} title="Effacer les annotations"><Trash2 className="h-4 w-4" /></Button>
-        {["👍","👎","❤️","👏","🎉","😮","🙏"].map((emoji) => <Button key={emoji} size="icon" variant="ghost" className="text-lg text-white hover:bg-white/10" onClick={() => react(emoji)} title={`Réagir ${emoji}`}>{emoji}</Button>)}
-        {canModerate && <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => controlParticipant("all", "mute_all")}><MicOff className="mr-1 h-4 w-4" />Couper tous les micros</Button>}
-        {canModerate && <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10" onClick={() => controlParticipant("all", "camera_off_all")}><VideoOff className="mr-1 h-4 w-4" />Couper toutes les caméras</Button>}
-        {isHost && <Button size="sm" variant="destructive" onClick={() => void endForAll()}>Terminer pour tous</Button>}
-        <Button size="icon" variant="destructive" onClick={onClose} title="Quitter la réunion"><PhoneOff className="h-4 w-4" /></Button>
+      <footer className="border-t border-white/10 bg-slate-900 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex w-full max-w-3xl flex-nowrap items-center justify-start gap-2.5 overflow-x-auto pb-1 sm:justify-center">
+          <MeetingButton label={forceMuted ? "Micro bloqué par l'organisateur" : micMuted ? "Activer le micro" : "Couper le micro"} active={micMuted} onClick={toggleMic}>{micMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}</MeetingButton>
+          <MeetingButton label={forceCameraOff ? "Caméra bloquée par l'organisateur" : cameraOff ? "Activer la caméra" : "Couper la caméra"} active={cameraOff} onClick={toggleCamera}>{cameraOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}</MeetingButton>
+          <MeetingButton label={screenSharing ? "Arrêter le partage d’écran" : canModerate || screenShareAllowed ? "Partager l’écran" : "Demander le partage d’écran"} active={screenSharing} tone="green" onClick={() => screenSharing ? void stopScreenShare() : void shareScreen()}><MonitorUp className="h-5 w-5" /></MeetingButton>
+          <MeetingButton label={handRaised ? "Baisser la main" : "Lever la main"} active={handRaised} tone="green" onClick={toggleHand}><Hand className="h-5 w-5" /></MeetingButton>
+          <MeetingButton label="Partager un document" onClick={() => fileInputRef.current?.click()}><Paperclip className="h-5 w-5" /></MeetingButton>
+          <MeetingButton label={annotationMode ? "Arrêter l’annotation" : "Annoter l’écran"} active={annotationMode} tone="green" onClick={() => setAnnotationMode((v) => !v)}><Pencil className="h-5 w-5" /></MeetingButton>
+          <MeetingButton label="Effacer les annotations" onClick={clearAnnotations}><Trash2 className="h-5 w-5" /></MeetingButton>
+          {canModerate && <MeetingButton label="Couper tous les micros" tone="amber" onClick={() => controlParticipant("all", "mute_all")}><MicOff className="h-5 w-5" /></MeetingButton>}
+          {canModerate && <MeetingButton label="Couper toutes les caméras" tone="amber" onClick={() => controlParticipant("all", "camera_off_all")}><VideoOff className="h-5 w-5" /></MeetingButton>}
+          {isHost && <MeetingButton label="Terminer la réunion pour tous" tone="red-outline" onClick={() => void endForAll()}><Power className="h-5 w-5" /></MeetingButton>}
+          <MeetingButton label="Quitter la réunion" tone="red" onClick={onClose}><PhoneOff className="h-5 w-5" /></MeetingButton>
+        </div>
+        <div className="mx-auto mt-1 flex w-full max-w-3xl flex-nowrap items-center justify-start gap-1 overflow-x-auto sm:justify-center" aria-label="Réactions">
+          {["👍","👎","❤️","👏","🎉","😮","🙏"].map((emoji) => <button key={emoji} type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg hover:bg-white/10" onClick={() => react(emoji)} title={`Réagir ${emoji}`} aria-label={`Réagir ${emoji}`}>{emoji}</button>)}
+        </div>
       </footer>
-      <p className="px-3 pb-2 text-center text-[11px] text-white/40">La salle WebRTC intégrée convient aux petites réunions d'équipe. Pour les grandes réunions, un serveur SFU dédié (LiveKit) devra être raccordé.</p>
     </>}
   </div>;
 }
