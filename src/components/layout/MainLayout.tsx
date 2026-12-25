@@ -35,6 +35,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
   const queryClient = useQueryClient();
   const refreshCurrentPage = () => { invalidateOnlineReadCacheForPath(location.pathname); void queryClient.refetchQueries({ type: "active" }); };
   const [open, setOpen] = useState(false);
+  const [connectionTime] = useState(new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
   const [sidebarPinned, setSidebarPinned] = useState(() => {
     try { return window.localStorage.getItem("agricapital-main-sidebar-pinned") === "true"; }
     catch { return false; }
@@ -207,24 +208,30 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
       <aside className={cn("fixed inset-y-0 left-0 z-[60] hidden h-dvh flex-shrink-0 overflow-hidden pointer-events-auto transition-[width] duration-200 md:flex", sidebarPinned ? "w-64" : "w-16")}><SidebarContent compact={!sidebarPinned} /></aside>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <div className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center justify-between border-b bg-background/95 px-3 backdrop-blur md:hidden">
-          <div className="flex items-center gap-2">
-            <SheetTrigger asChild><Button variant="outline" size="icon"><Menu className="h-5 w-5" /></Button></SheetTrigger>
-            <NotificationCenter />
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
-            <NetworkIndicator compact />
-            <AndroidDownloads />
-            {can("tickets.create") && <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => navigate("/support?create=1")} title="Créer un ticket" aria-label="Créer un ticket"><Ticket className="h-4 w-4" /></Button>}
+        <div className="fixed left-0 right-0 top-0 z-40 flex h-[5.25rem] flex-col justify-center gap-1 border-b-2 border-[#176B45] bg-background/95 px-3 py-1 backdrop-blur md:hidden">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <SheetTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8 shrink-0"><Menu className="h-4 w-4" /></Button></SheetTrigger>
+              <NotificationCenter />
+              <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
+              <NetworkIndicator compact />
+              <AndroidDownloads />
+              {can("tickets.create") && <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/support?create=1")} title="Créer un ticket" aria-label="Créer un ticket"><Ticket className="h-4 w-4" /></Button>}
+            </div>
+            <Avatar className="h-7 w-7 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon espace" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-[10px]">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
           </div>
-          <Avatar className="h-8 w-8 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon espace" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-xs">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
+          <div className="min-w-0 pl-0.5 leading-tight">
+            <p className="truncate text-[12px] font-bold text-foreground">Bonjour, <span className="text-[#176B45]">{formatStructuredPersonName(profile?.nom, profile?.prenoms)}</span></p>
+            <p className="truncate text-[10px] text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"} · connecté à {connectionTime}</p>
+          </div>
         </div>
         <SheetContent side="left" className="z-[60] h-[100dvh] max-h-[100dvh] w-72 overflow-hidden p-0 pointer-events-auto"><SidebarContent /></SheetContent>
       </Sheet>
 
       <IncomingCallOverlay />
       <IncomingMeetingInviteOverlay />
-      <main className={cn("min-w-0 flex-1 overflow-x-hidden pt-14 md:pt-0 bg-muted/20", sidebarPinned ? "md:ml-64" : "md:ml-16", immersive && "flex min-h-0 flex-col overflow-hidden")}>
-        <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center gap-3 border-b bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
+      <main className={cn("min-w-0 flex-1 overflow-x-hidden pt-[5.25rem] md:pt-0 bg-muted/20", sidebarPinned ? "md:ml-64" : "md:ml-16", immersive && "flex min-h-0 flex-col overflow-hidden")}>
+        <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center gap-3 border-b-2 border-[#176B45] bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
           <div className="ml-auto flex min-w-0 items-center gap-3">
             <NotificationCenter />
             <Button variant="outline" size="icon" className="h-9 w-9" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
@@ -239,7 +246,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
             <Button variant="outline" size="icon" className="h-9 w-9" onClick={syncNow} disabled={isSyncing || !isOnline} title="Synchroniser">
               <RefreshCw className={cn("h-4 w-4", isSyncing && "animate-spin")} />
             </Button>
-            <div className="text-right leading-tight"><p className="text-sm font-semibold">{formatStructuredPersonName(profile?.nom, profile?.prenoms)}</p><p className="text-xs text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</p></div>
+            <div className="text-right leading-tight"><p className="text-sm font-semibold">Bonjour, {formatStructuredPersonName(profile?.nom, profile?.prenoms)}</p><p className="text-xs text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"} · connecté à {connectionTime}</p></div>
             <Avatar className="h-9 w-9 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
           </div>
         </header>

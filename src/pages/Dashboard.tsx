@@ -5,9 +5,8 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useAuth } from "@/hooks/useAuth";
-import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { calculateMonthlyInstallmentForecast } from "@/lib/monthlyInstallmentForecast";
-import { PERMISSIONS, ROLE_SHORT_LABELS } from "@/lib/roles";
+import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatStructuredPersonName, formatStructuredTablePersonName, formatTablePersonName, matchesAccentInsensitive } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +18,7 @@ import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Users, Sprout, CreditCard, AlertCircle, MapPin, Bell, Award, Plus, UserPlus, UserRoundPlus,
-  FileCheck, RefreshCw, Target, Tractor, LandPlot, CheckCircle2, ChevronRight
+  FileCheck, Search, Target, Tractor, LandPlot, CheckCircle2, ChevronRight
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
@@ -123,7 +122,6 @@ const SNAPSHOT_FRESH_MS = 60_000;
 const Dashboard = () => {
   const { profile, userRoles } = useAuth();
   const { can, capabilities } = usePermissions();
-  const profilePhotoUrl = useSignedUrl("photos-profils", profile?.photo_url);
 
   // Les comptes PDG/DG ne doivent jamais être redirigés vers le tableau de bord client.
   const isExecutive = userRoles.some((role) => role === "pdg" || role === "dg");
@@ -150,7 +148,6 @@ const Dashboard = () => {
   const canViewIndependentServiceProformas = capabilities.independentServiceProformas;
   const canViewIndependentServiceItems = capabilities.independentServiceItems;
 
-  const [connectionTime] = useState(new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
   const cached = dashboardSnapshot && dashboardSnapshot.userId === (profile?.user_id || profile?.id || "") ? dashboardSnapshot : null;
   const [loading, setLoading] = useState(!cached);
 
@@ -1184,7 +1181,6 @@ const Dashboard = () => {
   useRealtime({ table: "independent_service_proformas", onChange: refreshSilently });
 
   const progress = stats.plantingTargetHa > 0 ? Math.min(100, Math.round((stats.plantedHa / stats.plantingTargetHa) * 100)) : 0;
-  const roleLabel = userRoles.map((r) => ROLE_SHORT_LABELS[r] || r).join(" / ");
 
   const currentMonthLabel = new Date().toLocaleDateString("fr-FR", { month: "long" });
   const kpis: any[] = [
@@ -1242,24 +1238,7 @@ const Dashboard = () => {
     <ProtectedRoute>
       <MainLayout>
         <div className="min-w-0 space-y-3 animate-fade-in">
-          <header className="flex min-w-0 items-center gap-3 rounded-xl border border-[#B7C8BE] bg-card px-3 py-2.5">
-            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#B7C8BE] bg-[#176B45]/10">
-              {profilePhotoUrl ? (
-                <img src={profilePhotoUrl} alt={profile?.nom_complet || "Photo profil"} className="h-full w-full object-cover" loading="lazy" decoding="async" />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-sm font-bold text-[#176B45]">
-                  {formatStructuredPersonName(profile?.nom, profile?.prenoms).split(" ").map((n) => n[0]).join("").slice(0, 2) || "AG"}
-                </div>
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-base font-bold leading-tight sm:text-xl">Bonjour, <span className="text-[#176B45]">{formatStructuredPersonName(profile?.nom, profile?.prenoms)}</span></h1>
-              <p className="truncate text-[11px] text-muted-foreground sm:text-xs">{roleLabel || "Utilisateur"} · connecté à {connectionTime}</p>
-            </div>
-            <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" aria-label="Actualiser le tableau de bord" title="Actualiser" onClick={() => void fetchStats(false)} disabled={loading}>
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            </Button>
-          </header>
+
 
           {!isClientOnly && (
             <div className="grid w-full min-w-0 grid-cols-6 items-stretch gap-1.5 sm:gap-2">
@@ -1273,14 +1252,14 @@ const Dashboard = () => {
           )}
 
           {!isClientOnly && summaryTiles.length > 0 && (
-            <section aria-label="Indicateurs clés" className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
+            <section aria-label="Indicateurs clés" className="grid min-w-0 grid-cols-4 gap-1.5 sm:gap-2">
               {summaryTiles.map((tile) => (
-                <Link key={tile.label} to={tile.href} className="group min-w-0 rounded-xl border border-[#B7C8BE] bg-card px-3 py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B45]">
+                <Link key={tile.label} to={tile.href} className="group min-w-0 rounded-xl border border-[#B7C8BE] bg-card px-2 py-2 sm:px-3 sm:py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B45]">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
                     <tile.icon className={`h-3.5 w-3.5 shrink-0 ${tile.alert ? "text-destructive" : "text-[#176B45]"}`} />
-                    <span className="truncate text-[11px] font-medium">{tile.label}</span>
+                    <span className="truncate text-[9px] font-medium sm:text-[11px]">{tile.label}</span>
                   </div>
-                  <p className={`mt-1 truncate text-lg font-extrabold leading-tight tabular-nums ${tile.alert ? "text-destructive" : "text-foreground"}`}>{loading && !cached ? <span className="inline-block h-5 w-16 animate-pulse rounded bg-muted" /> : tile.value}</p>
+                  <p className={`mt-1 truncate text-sm font-extrabold leading-tight tabular-nums sm:text-lg ${tile.alert ? "text-destructive" : "text-foreground"}`}>{loading && !cached ? <span className="inline-block h-5 w-16 animate-pulse rounded bg-muted" /> : tile.value}</p>
                 </Link>
               ))}
             </section>
@@ -1295,7 +1274,7 @@ const Dashboard = () => {
                   <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h3 className="text-sm font-bold">Synthèse financière</h3>
-                      <Link to="/finance" className="text-xs font-semibold text-primary hover:underline">Voir les finances</Link>
+                      <Link to="/finance" aria-label="Voir les finances" title="Voir les finances" className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Search className="h-7 w-7" /><span className="absolute left-[5px] top-[8px] text-[6px] font-extrabold leading-none">Fin</span></Link>
                     </div>
                     <div className="grid min-w-0 grid-cols-2 gap-2 xl:grid-cols-4">
                       {[
