@@ -385,7 +385,7 @@ async function providerStatus() {
 }
 async function sendEmail(contact: Contact, subject: string, content: string, dedupeKey: string, attachments: MediaAttachment[] = []) {
   if (!contact.email) throw new Error("Email absent");
-  if (!["client", "clients"].includes(String(contact.source_type || "").toLowerCase())) {
+  if (!["client", "clients", "beneficiaire_particulier"].includes(String(contact.source_type || "").toLowerCase())) {
     throw new Error("Envoi e-mail réservé aux clients ayant donné leur accord explicite.");
   }
   const clientId = String(contact.source_id || "");
