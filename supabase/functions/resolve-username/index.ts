@@ -50,13 +50,16 @@ Deno.serve(async (req) => {
 
     if (mode === "recovery") {
       if (!error && email) {
-        const siteUrl = "https://app.agricapital.ci";
-        const anon = createClient(
-          Deno.env.get("SUPABASE_URL") ?? "",
-          Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-          { auth: { autoRefreshToken: false, persistSession: false } },
-        );
-        await anon.auth.resetPasswordForEmail(String(email), { redirectTo: `${siteUrl}/reset-password` });
+        const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+        const response = await fetch("https://app.agricapital.ci/api/central-mail", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${serviceKey}` },
+          body: JSON.stringify({ action: "recovery", email: String(email) }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) {
+          console.error("resolve-username: central recovery mail failed", { status: response.status });
+        }
       }
       return json({ sent: true });
     }
