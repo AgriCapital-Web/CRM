@@ -17,10 +17,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Sprout, DollarSign, FileText, Settings, Camera, LandPlot, UserRound, ExternalLink, MessageSquare, Upload, Plus, Download, ArrowRightLeft, ArrowDownLeft } from "lucide-react";
+import { ArrowLeft, Sprout, DollarSign, FileText, Settings, Camera, LandPlot, UserRound, ExternalLink, MessageSquare, Upload, Plus, Download, ArrowRightLeft, ArrowDownLeft, Mail } from "lucide-react";
 import TicketForm from "@/components/forms/TicketForm";
 import ClientForm from "@/components/forms/ClientForm";
 import PaiementForm from "@/components/forms/PaiementForm";
@@ -49,6 +50,9 @@ const ClientDetail = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [client, setClient] = useState<any>(null);
+  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(false);
+  const [emailConsentAt, setEmailConsentAt] = useState<string | null>(null);
+  const [savingEmailConsent, setSavingEmailConsent] = useState(false);
   const canCorrectReturnedClient = Boolean(client?.validation_statut === "modification_demandee" && can("clients.update"));
   const [validationComment,setValidationComment]=useState("");
   const [annexType,setAnnexType]=useState("convention_fonciere");
@@ -239,6 +243,26 @@ const ClientDetail = () => {
     }catch(e:any){toast({variant:"destructive",title:"Rachat impossible",description:e?.message||"Opération non autorisée"});}
   };
 
+  const saveEmailConsent = async (enabled: boolean) => {
+    if (!id || !client) return;
+    if (enabled && !String(client.email || "").trim()) { toast({ variant: "destructive", title: "Adresse e-mail absente", description: "Ajoutez d’abord une adresse e-mail valide au dossier client." }); return; }
+    setSavingEmailConsent(true);
+    try {
+      const now = new Date().toISOString();
+      const { error } = await (supabase as any).from("notification_client_preferences").upsert({
+        client_id: id, canal_finalisation: "whatsapp", canal_rappel: "whatsapp",
+        email_notifications_enabled: enabled, email_consent_at: enabled ? now : null,
+        email_consent_source: enabled ? "demande_explicite_client" : null,
+        updated_at: now, updated_by: user?.id || null,
+      }, { onConflict: "client_id" });
+      if (error) throw error;
+      setEmailNotificationsEnabled(enabled); setEmailConsentAt(enabled ? now : null);
+      void logActivity({ tableName: "notification_client_preferences", recordId: id, action: "UPDATE", details: enabled ? "Accord explicite du client enregistré pour les notifications e-mail." : "Consentement aux notifications e-mail retiré." });
+      toast({ title: enabled ? "Accord e-mail enregistré" : "E-mail désactivé", description: enabled ? "L’envoi e-mail est autorisé pour ce client." : "Les notifications e-mail sont désactivées pour ce client." });
+    } catch (error: any) { toast({ variant: "destructive", title: "Enregistrement impossible", description: getSafeErrorMessage(error) }); }
+    finally { setSavingEmailConsent(false); }
+  };
+
   const fetchData = async () => {
     try {
       // Fetch client
@@ -264,6 +288,9 @@ const ClientDetail = () => {
       clientData.campement = campementInfo;
       clientData.village = villageInfo;
       setClient(clientData);
+      const { data: emailPreference } = await (supabase as any).from("notification_client_preferences").select("email_notifications_enabled,email_consent_at").eq("client_id", id).maybeSingle();
+      setEmailNotificationsEnabled(emailPreference?.email_notifications_enabled === true);
+      setEmailConsentAt(emailPreference?.email_consent_at || null);
 
       // New files use dedicated private buckets. Legacy client files may still
       // live in the old documents bucket or be stored as expired signed URLs.
@@ -928,6 +955,7 @@ const ClientDetail = () => {
                 <MessageSquare className="h-4 w-4 mr-2" />
                 Messagerie
               </TabsTrigger>
+              {can("clients.update") && <TabsTrigger value="email"><Mail className="h-4 w-4 mr-2" />E-mail</TabsTrigger>}
               {client.type_client === "beneficiaire_particulier" && (
                 <TabsTrigger value="dossier">
                   <LandPlot className="h-4 w-4 mr-2" />
@@ -936,6 +964,15 @@ const ClientDetail = () => {
               )}
             </TabsList>
 
+            {can("clients.update") && <TabsContent value="email">
+              <Card><CardHeader><CardTitle className="flex items-center gap-2"><Mail className="h-5 w-5"/>Consentement e-mail du client</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-sm text-muted-foreground">À activer uniquement après une demande ou un accord explicite du client. Les notifications SMS, WhatsApp et dans l’application restent indépendantes.</p>
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"><div><p className="font-medium">Autoriser les notifications par e-mail</p><p className="text-sm text-muted-foreground">{emailNotificationsEnabled ? "Accord enregistré" : "Aucun accord e-mail enregistré"}</p></div><Switch checked={emailNotificationsEnabled} disabled={savingEmailConsent} onCheckedChange={(checked)=>void saveEmailConsent(checked)} aria-label="Consentement aux notifications e-mail"/></div>
+                  <p className="text-xs text-muted-foreground">Adresse : {client?.email || "Aucune adresse"}{emailConsentAt ? " · Accord enregistré le " + new Date(emailConsentAt).toLocaleString("fr-FR") : ""}</p>
+                </CardContent>
+              </Card>
+            </TabsContent>}
             <TabsContent value="plantations">
               <Card>
                 <CardHeader>
