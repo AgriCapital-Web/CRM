@@ -14,7 +14,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  if(!internal){const token=auth.replace(/^Bearer\s+/i,"");if(!token)return res.status(401).json({error:"Authentification requise."});
  const {data,error}=await db.auth.getUser(token);if(error||!data.user)return res.status(401).json({error:"Session invalide."});actor=data.user.id;
  const {data:roles,error:roleError}=await db.from("user_roles").select("role").eq("user_id",actor);
- if(roleError||!(roles||[]).some((r:any)=>["pdg","dg","responsable_si_data"].includes(String(r.role))))return res.status(403).json({error:"Droits administrateur requis."});}
+ if(roleError||!(roles||[]).some((r:any)=>["pdg","dg","admin","super_admin","responsable_si_data"].includes(String(r.role))))return res.status(403).json({error:"Droits administrateur requis."});}
  const body=req.method==="GET"?{}:(req.body||{}),action=String(body.action||req.query.action||"status");
  try{
  if(action==="status"){if(!actor)return res.status(401).json({error:"Authentification requise."});
