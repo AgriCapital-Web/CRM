@@ -287,7 +287,7 @@ const Dashboard = () => {
         districtsRes,
         zoneAssignmentsRes
       ] = await runDashboardTasks([
-        canClients || canTechnical || canPlantations || canCommercialTeamPerformance
+        canClients || canTechnical || canPlantations || canCommercialTeamPerformance || canDashboardExecutiveFinance
           ? () => fetchAllDashboardPages((supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,contrat_debut_at,contrat_fin_at,duree_paiement_mois,echeancier,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant"))
           : () => Promise.resolve({ data: [], count: 0 }),
         canViewIndependentServiceCustomers
@@ -299,13 +299,13 @@ const Dashboard = () => {
         canViewIndependentServiceItems
           ? () => fetchAllDashboardPages((supabase as any).from("independent_service_items").select("proforma_id,hectares"))
           : () => Promise.resolve({ data: [] }),
-        canClients || canPlantations
+        canClients || canPlantations || canDashboardExecutiveFinance
           ? () => fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by,duree_paiement_mois,mensualite_montant,montant_total_contrat,echeancier,formule_code"))
           : () => Promise.resolve({ data: [] }),
         canPlantations || canTechnical || canTechnicalTeamPerformance
           ? () => fetchAllDashboardPages((supabase as any).from("plantations").select("id,id_unique,client_id,parcelle_id,lot_id,role_attribution,acquisition_id,superficie_ha,superficie_activee,surface_reellement_plantee,date_plantation,date_activation,statut_global,created_at,region_id,departement_id,sous_prefecture_id,localite,village_nom,village,alerte_non_paiement,alerte_visite_retard,nombre_plants_prevus,nombre_plants_mis_en_terre,taux_reussite,localisation_gps_lat,localisation_gps_lng,prochaine_visite"))
           : () => Promise.resolve({ data: [] }),
-        canPayments
+        canPayments || canDashboardExecutiveFinance
           ? () => fetchAllDashboardPages((supabase as any).from("paiements").select("id,client_id,plantation_id,montant,montant_paye,statut,date_paiement,date_echeance,type_paiement,mode_paiement,reference,est_paiement_initial,created_at").order("date_paiement", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }))
           : () => Promise.resolve({ data: [] }),
         canLeads
@@ -847,7 +847,13 @@ const Dashboard = () => {
         const doneInterventions = interventions.filter((item: any) =>
           item.date_intervention && ["realisee", "terminee", "effectuee", "validee"].includes(normalizeStatus(item.statut))
         );
-        const rankingMonth = currentMonth;
+        const availableActivityMonths = [...new Set([
+          ...saleEvents.map((item: any) => String(item.created_at || "").slice(0, 7)),
+          ...doneInterventions.map((item: any) => String(item.date_intervention || "").slice(0, 7)),
+        ])].filter((month: string) => /^\d{4}-\d{2}$/.test(month) && month <= currentMonth).sort().reverse();
+        const currentMonthHasActivity = saleEvents.some((item: any) => String(item.created_at || "").slice(0, 7) === currentMonth) ||
+          doneInterventions.some((item: any) => String(item.date_intervention || "").slice(0, 7) === currentMonth);
+        const rankingMonth = currentMonthHasActivity ? currentMonth : (availableActivityMonths[0] || currentMonth);
         const periodLabel = new Date(rankingMonth + "-01T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
         const monthSales = saleEvents.filter((item: any) => String(item.created_at).slice(0, 7) === rankingMonth);
         const monthInterventions = doneInterventions.filter((item: any) => String(item.date_intervention).slice(0, 7) === rankingMonth);
@@ -861,6 +867,8 @@ const Dashboard = () => {
           keys.forEach((key) => (teamsByMember.get(key) || new Set<string>()).forEach((id) => teamIds.add(id)));
           teamIds.forEach((teamId) => {
             const rawType = normalizeGeoName(teamTypeById.get(teamId) || "");
+            if (kind === "sale" && !rawType.includes("commercial")) return;
+            if (kind === "intervention" && !rawType.includes("technique")) return;
             const rawTeamName = String(teamNameById.get(teamId) || "");
             const teamAreaName = rawTeamName.replace(/_[CT]\d+$/i, "").replace(/[_-]+/g, " ").trim();
             const teamTypeLabel = rawType.includes("commercial") ? "équipe commerciale" : rawType.includes("technique") ? "équipe technique" : rawType ? "équipe " + rawType : "équipe";
@@ -1122,7 +1130,7 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [canClients, canLeads, canOwners, canParcelles, canPlantations, canPayments, canFinance, canTechnical, canTickets, canCommissions, canPortfolios, canCommercialTeamPerformance, canTechnicalTeamPerformance]);
+  }, [canClients, canLeads, canOwners, canParcelles, canPlantations, canPayments, canFinance, canTechnical, canTickets, canCommissions, canPortfolios, canCommercialTeamPerformance, canTechnicalTeamPerformance, canDashboardExecutiveFinance]);
 
   useEffect(() => {
     // Données récentes déjà affichées : simple actualisation silencieuse, sans clignotement.
@@ -1181,6 +1189,7 @@ const Dashboard = () => {
       ] : []),
       ...(canPlantations || canTechnical ? [
         {group:"Agriculture",label:"Plantations suivies",value:stats.plantations,href:"/plantations"},
+        {group:"Agriculture",label:"Superficie plantée",value:num(stats.plantedHa)+" ha",href:"/plantations"},
         {group:"Agriculture",label:"Surface contractualisée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
         ...(technicalMetrics.interventionsLate > 0 ? [{group:"Agriculture",label:"Retards terrain",value:technicalMetrics.interventionsLate,href:"/terrain"}] : []),
       ] : []),
@@ -1193,10 +1202,6 @@ const Dashboard = () => {
       ...(stats.clientsPendingValidation > 0 ? [{ label: "À valider", value: stats.clientsPendingValidation, href: "/acquisitions/validation", icon: FileCheck, alert: true }] : []),
     ] : []),
     ...(canLeads ? [{ label: "Leads", value: stats.leads, href: "/leads", icon: Target }, { label: "Prospects", value: stats.prospects, href: "/leads", icon: Target }] : []),
-    ...(canDashboardExecutiveFinance ? [
-      { label: "Encaissé", value: money(stats.collected), href: "/finance", icon: CreditCard },
-      { label: "À encaisser", value: money(stats.dueAmount), href: "/finance", icon: CreditCard },
-    ] : []),
     ...(canPayments && stats.overdueCount > 0 ? [{ label: "Impayés", value: stats.overdueCount, href: "/paiements", icon: AlertCircle, alert: true }] : []),
     ...(canOwners ? [{ label: "Propriétaires", value: stats.proprietaires, href: "/proprietaires-terres", icon: LandPlot }] : []),
     ...(canPlantations || canTechnical ? [
@@ -1205,6 +1210,7 @@ const Dashboard = () => {
       ...(technicalMetrics.interventionsLate > 0 ? [{ label: "Retards terrain", value: technicalMetrics.interventionsLate, href: "/terrain", icon: AlertCircle, alert: true }] : []),
     ] : []),
   ].slice(0, 8);
+  const bestTeam = monthlyHighlights.teams?.[0] || null;
 
   return (
     <ProtectedRoute>
@@ -1224,7 +1230,7 @@ const Dashboard = () => {
           )}
 
           {!isClientOnly && summaryTiles.length > 0 && (
-            <section aria-label="Indicateurs clés" className="grid min-w-0 grid-cols-4 gap-1.5 sm:gap-2">
+            <section aria-label="Indicateurs clés" className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 xl:grid-cols-6">
               {summaryTiles.map((tile) => (
                 <Link key={tile.label} to={tile.href} className="group min-w-0 rounded-xl border border-[#B7C8BE] bg-card px-2 py-2 sm:px-3 sm:py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B45]">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -1247,12 +1253,28 @@ const Dashboard = () => {
                     <h3 className="text-sm font-bold">Finances</h3>
                     <div className="flex items-center gap-2"><span className="text-[11px] text-muted-foreground">Trimestre en cours</span><Link to="/finance" aria-label="Voir les finances" title="Voir les finances" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10"><CreditCard className="h-4 w-4" /></Link></div>
                   </div>
-                  <div className="grid min-w-0 grid-cols-2 gap-2">
-                    <div className="rounded-lg bg-muted/40 px-3 py-2"><p className="text-[11px] font-medium text-muted-foreground">CA prévisionnel</p><p className="mt-1 text-lg font-extrabold tabular-nums">{loading ? "…" : money(stats.forecastRevenue)}</p></div>
-                    <div className="rounded-lg bg-muted/40 px-3 py-2"><p className="text-[11px] font-medium text-muted-foreground">Taux de recouvrement</p><p className="mt-1 text-lg font-extrabold tabular-nums">{loading ? "…" : num(stats.recoveryRate)+" %"}</p></div>
+                  <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="rounded-lg border border-sky-200/70 bg-sky-50/80 px-3 py-2 dark:border-sky-900/50 dark:bg-sky-950/20"><p className="text-[11px] font-medium text-sky-800 dark:text-sky-300">CA prévisionnel</p><p className="mt-1 text-lg font-extrabold tabular-nums text-sky-950 dark:text-sky-100">{loading ? "…" : money(stats.forecastRevenue)}</p></div>
+                    <div className="rounded-lg border border-emerald-200/70 bg-emerald-50/80 px-3 py-2 dark:border-emerald-900/50 dark:bg-emerald-950/20"><p className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">Encaissé</p><p className="mt-1 text-lg font-extrabold tabular-nums text-emerald-950 dark:text-emerald-100">{loading ? "…" : money(stats.collected)}</p></div>
+                    <div className="rounded-lg border border-amber-200/70 bg-amber-50/80 px-3 py-2 dark:border-amber-900/50 dark:bg-amber-950/20"><p className="text-[11px] font-medium text-amber-800 dark:text-amber-300">À encaisser</p><p className="mt-1 text-lg font-extrabold tabular-nums text-amber-950 dark:text-amber-100">{loading ? "…" : money(stats.dueAmount)}</p></div>
+                    <div className={"flex items-center justify-between gap-2 rounded-lg border px-3 py-2 " + (stats.recoveryRate >= 80 ? "border-emerald-200/70 bg-emerald-50/80 dark:border-emerald-900/50 dark:bg-emerald-950/20" : stats.recoveryRate >= 50 ? "border-sky-200/70 bg-sky-50/80 dark:border-sky-900/50 dark:bg-sky-950/20" : stats.recoveryRate >= 25 ? "border-amber-200/70 bg-amber-50/80 dark:border-amber-900/50 dark:bg-amber-950/20" : "border-rose-200/70 bg-rose-50/80 dark:border-rose-900/50 dark:bg-rose-950/20")}>
+                      <div className="min-w-0"><p className="text-[11px] font-medium text-muted-foreground">Taux de recouvrement</p><p className="mt-1 text-xs font-semibold text-muted-foreground">Global</p></div>
+                      <div className="h-[3.75rem] w-[3.75rem] shrink-0 rounded-full p-[5px]" style={{ background: "conic-gradient(" + (stats.recoveryRate >= 80 ? "#059669" : stats.recoveryRate >= 50 ? "#0284c7" : stats.recoveryRate >= 25 ? "#d97706" : "#dc2626") + " " + Math.max(0, Math.min(100, Number(stats.recoveryRate) || 0)) + "%, hsl(var(--muted)) 0)" }} role="img" aria-label={"Taux de recouvrement : " + num(stats.recoveryRate) + " %"}>
+                        <div className="flex h-full w-full items-center justify-center rounded-full bg-background text-sm font-extrabold tabular-nums">{loading ? "…" : num(stats.recoveryRate) + "%"}</div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="mt-3 grid min-w-0 gap-3 border-t border-border/70 pt-3 sm:grid-cols-3">
-                    {monthly.map((month: any) => (<div key={month.mois} className="min-w-0 space-y-1.5"><p className="text-xs font-bold capitalize">{month.mois}</p>{[{label:"Prévu",amount:month.prevision},{label:"Encaissé",amount:month.encaisse},{label:"Écart",amount:month.ecart}].map((item) => (<div key={item.label} className="flex min-w-0 items-center justify-between gap-2 text-[11px]"><span className="text-muted-foreground">{item.label}</span><strong className="shrink-0 tabular-nums">{money(item.amount)}</strong></div>))}</div>))}
+                  <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 border-t border-border/70 pt-3 sm:grid-cols-3">
+                    {monthly.map((month: any) => {
+                      const actualPct = month.prevision > 0 ? (month.encaisse / month.prevision) * 100 : month.encaisse > 0 ? 100 : 0;
+                      const filledPct = Math.max(0, Math.min(100, actualPct));
+                      const collectedColor = actualPct >= 100 ? "bg-emerald-500" : actualPct >= 60 ? "bg-sky-500" : actualPct >= 30 ? "bg-amber-500" : "bg-rose-500";
+                      return <div key={month.mois} className="min-w-0 rounded-lg border border-border/70 bg-muted/20 p-3">
+                        <div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-bold capitalize">{month.mois}</p><span className="text-[10px] font-semibold tabular-nums text-muted-foreground">{Math.round(actualPct)}% encaissé</span></div>
+                        <div className="mb-2 flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={month.mois + " : " + Math.round(actualPct) + "% encaissé"}><div className={"h-full transition-[width] duration-500 " + collectedColor} style={{ width: filledPct + "%" }} /><div className="h-full bg-amber-300 dark:bg-amber-600" style={{ width: (month.prevision > 0 ? Math.max(0, 100 - filledPct) : 0) + "%" }} /></div>
+                        {[{label:"Prévu",amount:month.prevision},{label:"Encaissé",amount:month.encaisse},{label:"Écart",amount:month.ecart}].map((item) => (<div key={item.label} className="flex min-w-0 items-center justify-between gap-2 py-0.5 text-[11px]"><span className="text-muted-foreground">{item.label}</span><strong className="shrink-0 tabular-nums">{money(item.amount)}</strong></div>))}
+                      </div>;
+                    })}
                   </div>
                 </div>
               )}
@@ -1346,22 +1368,23 @@ const Dashboard = () => {
 
               </section>
 
-              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
+              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams?.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
                 <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Classement du mois</h3>
                     <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>
                   </div>
-                  {(monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
-                    <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                  {(monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician || bestTeam) && (
+                    <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                       {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><Award className="h-4 w-4 shrink-0 text-amber-600" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur commercial</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} vente(s)</p></div></div>}
                       {monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-2.5 py-2"><Tractor className="h-4 w-4 shrink-0 text-violet-600" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} mission(s)</p></div></div>}
+                      {bestTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-sky-200/70 bg-sky-50/60 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-sky-700" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-sky-900">Meilleure équipe</p><p className="truncate text-xs font-bold text-slate-900" title={bestTeam.nom}>{bestTeam.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{bestTeam.type === "commercial" ? bestTeam.sales + " vente(s)" : bestTeam.interventions + " mission(s)"}</p></div></div>}
                     </div>
                   )}
                   <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                     {monthlyHighlights.zones.length > 0 && (
                       <div className="min-w-0 rounded-lg border border-emerald-200/70 bg-emerald-50/40 p-3">
-                        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-emerald-900"><MapPin className="h-4 w-4" />Meilleures zones</div>
+                        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-emerald-900"><MapPin className="h-4 w-4" />Zones en tête</div>
                         <div className="space-y-2">
                           {monthlyHighlights.zones.map((item: any, index: number) => {
                             const max = Math.max(1, ...monthlyHighlights.zones.map((row: any) => row.score));

@@ -1,3 +1,13 @@
+## Livraison 3.3.2 — 25 décembre 2026 · Tableau de bord financier et agricole
+
+- Les six cartes métier restent en haut ; les montants encaissés et à encaisser sont retirés de ces cartes et intégrés au bloc Finances.
+- Le bloc Finances rassemble le CA prévisionnel, les encaissements validés, le solde restant à encaisser et un anneau de recouvrement coloré selon le pourcentage. Les trois mois du trimestre affichent des barres de progression encaissé / écart.
+- Foncier & plantations affiche désormais la superficie réellement plantée. Calcul anti-chevauchement : somme des surfaces plantées par parcelle, plafonnée à la surface physique de la parcelle.
+- Vérification Supabase : 14 plantations ; surface brute déclarée 14,5 ha ; une parcelle portait 5 ha cumulés pour 4 ha physiques. Surface plantée nette après plafonnement : 13,5 ha.
+- Classements mensuels rétablis : meilleure équipe, meilleure zone, meilleur commercial et meilleur technicien. Les équipes commerciales ne reçoivent que les ventes et les équipes techniques que les interventions ; repli sur le dernier mois actif si le mois courant est vide.
+- Aucun changement de schéma Supabase requis : surface_reellement_plantee et parcelles.surface_totale_ha sont déjà présents. Aucune donnée métier n’a été modifiée.
+- Version synchronisée : 3.3.2 dans le paquet, verrou npm, code applicatif, manifeste, URL du manifeste, Service Worker, README, changelog et feuille de route. Cache PWA : agricapital-crm-v104 ; URL manifeste : 20261225-v332.
+
 ## Livraison 3.3.1 — E-mail centralisé et consentement client — 25 décembre 2026
 
 - Boîte centrale infos@agricapital.ci indépendante des connexions de messagerie des équipes, avec secret SMTP chiffré.

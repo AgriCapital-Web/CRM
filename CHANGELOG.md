@@ -1,3 +1,12 @@
+## 3.3.2 — 25 décembre 2026 · Tableau de bord financier et agricole
+
+- Les indicateurs « Encaissé » et « À encaisser » sont regroupés dans le bloc Finances ; six cartes métier restent en tête et s’adaptent à l’écran.
+- Finances : CA prévisionnel, encaissé, reste à encaisser et taux de recouvrement présenté dans un anneau coloré selon le niveau atteint.
+- Les trois mois du trimestre retrouvent leurs barres de progression : encaissé en couleur de performance, solde restant en ambre.
+- Foncier & plantations : ajout de la superficie réellement plantée, calculée depuis les surfaces de plantation et plafonnée par la superficie physique de chaque parcelle pour éviter les doubles comptes.
+- Classement mensuel rétabli : meilleure équipe, meilleure zone, meilleur commercial et meilleur technicien ; le dernier mois actif est utilisé lorsque le mois courant est sans activité.
+- Aucun changement de schéma ni écriture de données Supabase requis ; les colonnes et relations nécessaires existent déjà. Cache PWA renouvelé à agricapital-crm-v104.
+
 ## 3.3.1 — 25 décembre 2026 · E-mail centralisé et consentement client
 
 - Expéditeur technique indépendant infos@agricapital.ci, identifiants SMTP chiffrés côté serveur et configuration réservée aux administrateurs.

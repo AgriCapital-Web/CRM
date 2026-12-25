@@ -1,3 +1,15 @@
+# Tableau de bord — finances, superficies plantées et classements — 25 décembre 2026 · 3.3.2
+
+- Les tuiles « Encaissé » et « À encaisser » sont retirées des indicateurs de tête et affichées dans le bloc Finances avec le CA prévisionnel et le taux de recouvrement en anneau.
+- Les cartes métier restantes utilisent une grille responsive de 2 colonnes sur petit mobile, 3 sur tablette et 6 sur grand écran.
+- Les barres de progression du trimestre affichent la part encaissée et l’écart restant ; couleurs selon le niveau atteint, vert lorsque la prévision est dépassée/atteinte.
+- La superficie réellement plantée est affichée dans « Foncier & plantations ». Contrôle de production : 14 lignes de plantations, 14,5 ha bruts ; un chevauchement sur une parcelle (5 ha enregistrés pour 4 ha physiques) ; total net calculé 13,5 ha.
+- Les classements sont visibles à nouveau : meilleure équipe, meilleure zone, meilleur commercial, meilleur technicien. Les activités sont affectées aux équipes de leur type ; le dernier mois actif est retenu lorsque le mois courant ne contient aucune activité.
+- Les calculs financiers restent fondés sur les contrats validés et les paiements validés. Les requêtes clients, acquisitions et paiements sont également chargées pour les comptes ayant finance.view.
+- Migration Supabase : aucune migration DDL requise pour ce lot. Les colonnes plantations.surface_reellement_plantee et parcelles.surface_totale_ha ainsi que les relations nécessaires existent déjà. Aucun enregistrement métier n’a été modifié.
+- Réconciliation historique Supabase : aucun rejeu en bloc ni db push des migrations non classifiées. Le dossier docs/SUPABASE_MIGRATION_RECONCILIATION.md conserve les écarts historiques en attente d’analyse sémantique ; ce lot n’altère pas cet historique.
+- Version 3.3.2 ; cache PWA agricapital-crm-v104 ; manifeste 20261225-v332. Le statut de déploiement est vérifié après le commit final.
+
 # Promotions publiques, sécurité et performance SQL — 25 décembre 2026
 
 - Page publique /remuneration : lit la promotion active (lecture anonyme déjà autorisée) ; les pourcentages de commission (comptant, recouvrement) baissent du taux de la promotion, le fixe par hectare ne change pas ; bandeau « Promotion en cours » ; mise à jour en direct.
