@@ -209,7 +209,8 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
           }
           void load();
         } else if (payload.eventType === "UPDATE" && payload.new?.client_id === clientId) {
-          setMessages(current => current.map(m => m.id === payload.new.id ? { ...m, ...payload.new } : m));
+          if (payload.new?.deleted_at) setMessages(current => current.filter(m => m.id !== payload.new.id));
+          else setMessages(current => current.map(m => m.id === payload.new.id ? { ...m, ...payload.new } : m));
         } else if (payload.eventType === "DELETE" && payload.old?.client_id === clientId) {
           setMessages(current => current.filter(m => m.id !== payload.old.id));
         }
