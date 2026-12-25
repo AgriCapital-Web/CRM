@@ -395,8 +395,8 @@ async function sendEmail(contact: Contact, subject: string, content: string, ded
     const { data, error } = await admin.storage.from(item.bucket || "notification-media").createSignedUrl(item.path, 7 * 24 * 60 * 60);
     if (!error && data?.signedUrl) links.push(`${item.name}: ${data.signedUrl}`);
   }
-  const plain = content.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
-  const text = links.length ? `${plain}\\n\\nPièces jointes :\\n${links.join("\\n")}` : plain;
+  const plain = content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const text = links.length ? `${plain}\n\nPièces jointes :\n${links.join("\n")}` : plain;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const response = await fetch("https://app.agricapital.ci/api/central-mail", {
     method: "POST",
