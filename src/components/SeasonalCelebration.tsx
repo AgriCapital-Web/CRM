@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { X } from "lucide-react";
+import { Gift, Move, Sparkles, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import "./seasonal-celebration.css";
 
@@ -131,47 +131,145 @@ const SeasonalCelebration = () => {
   const location = useLocation();
   const [campaign, setCampaign] = useState<ActiveCelebration | null>(null);
   const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
   const quiet = isQuietRoute(location.pathname);
 
   useEffect(() => {
-    if (loading || !user?.id) { setCampaign(null); setOpen(false); return; }
-    // Calcul différé : ne bloque jamais l'affichage de l'écran.
+    if (loading || !user?.id) {
+      setCampaign(null);
+      setOpen(false);
+      setPosition(null);
+      return;
+    }
     const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number);
     let cancelled = false;
     const run = () => {
-      if (cancelled) return;
-      const active = getScheduledCampaign();
-      setCampaign(active);
+      if (!cancelled) setCampaign(getScheduledCampaign());
     };
     const handle = idle ? idle(run, { timeout: 4000 }) : window.setTimeout(run, 2500);
-    return () => { cancelled = true; if (!idle) window.clearTimeout(handle); };
+    return () => {
+      cancelled = true;
+      if (!idle) window.clearTimeout(handle);
+    };
   }, [user?.id, loading]);
 
   const key = campaign ? STORAGE_PREFIX + campaign.year + "-" + campaign.id + "-v4" : "";
+
   useEffect(() => {
-    if (!campaign || quiet || !key || wasShown(key)) { setOpen(false); return; }
-    const t = window.setTimeout(() => { if (document.visibilityState === "visible") setOpen(true); }, 4000);
-    return () => window.clearTimeout(t);
+    if (!campaign || quiet || !key || wasShown(key)) {
+      setOpen(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState === "visible") setOpen(true);
+    }, 5000);
+    return () => window.clearTimeout(timer);
   }, [campaign, quiet, key]);
 
-  // Fermeture automatique après 12 s : jamais bloquant.
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => { if (key) markShown(key); setOpen(false); }, 12000);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => {
+      if (key) markShown(key);
+      setOpen(false);
+    }, 15000);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (key) markShown(key);
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [open, key]);
 
-  if (!open || !campaign || quiet) return null;
-  const close = () => { if (key) markShown(key); setOpen(false); };
+  const close = () => {
+    if (key) markShown(key);
+    setOpen(false);
+  };
+
+  const onDragStart = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 && event.pointerType !== "touch") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const onDragMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const active = drag.current;
+    if (!active || active.id !== event.pointerId) return;
+    const dx = event.clientX - active.x;
+    const dy = event.clientY - active.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) active.moved = true;
+    if (!active.moved) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    setPosition({
+      left: Math.max(8, Math.min(window.innerWidth - rect.width - 8, active.left + dx)),
+      top: Math.max(8, Math.min(window.innerHeight - rect.height - 8, active.top + dy)),
+    });
+  };
+
+  const onDragEnd = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const active = drag.current;
+    if (!active || active.id !== event.pointerId) return;
+    if (active.moved) {
+      suppressClick.current = true;
+      window.setTimeout(() => { suppressClick.current = false; }, 0);
+    }
+    drag.current = null;
+  };
+
+  if (!campaign || !user?.id || quiet) return null;
+
   return (
-    <aside className="seasonal-toast" data-theme={campaign.theme} role="status" aria-live="polite">
-      <button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={16} /></button>
-      <img className="seasonal-logo" src="/images/Logo  AgriCapital -360°.png" alt="" loading="lazy" decoding="async" />
-      <div className="seasonal-body">
-        <strong id="seasonal-title">{campaign.title}</strong>
-        <p>{campaign.message}</p>
-      </div>
-    </aside>
+    <>
+      {!open && (
+        <button
+          type="button"
+          className="seasonal-launcher"
+          style={position ? { left: position.left, top: position.top, right: "auto", bottom: "auto" } : undefined}
+          onClick={() => { if (!suppressClick.current) setOpen(true); }}
+          onPointerDown={onDragStart}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragEnd}
+          onPointerCancel={onDragEnd}
+          aria-label={"Déplacer ou afficher le message : " + campaign.title}
+          title="Faire glisser pour déplacer · Toucher pour ouvrir"
+        >
+          <span className="seasonal-launcher-icon"><Gift size={17} /></span>
+          <span>{campaign.title}</span>
+          <Move size={13} className="seasonal-launcher-move" />
+          <Sparkles size={14} className="seasonal-launcher-sparkle" />
+        </button>
+      )}
+      {open && (
+        <div className="seasonal-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
+          <section className="seasonal-card" data-theme={campaign.theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title">
+            <button type="button" className="seasonal-close" onClick={close} aria-label="Fermer"><X size={19} /></button>
+            <video className="seasonal-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true">
+              <source src="/505006117_1797931391123254.mp4" type="video/mp4" />
+            </video>
+            <div className="seasonal-video-shade" aria-hidden="true" />
+            <div className="seasonal-decoration" aria-hidden="true">
+              {["✦", "✧", "✦", "✧"].map((symbol, index) => (
+                <span key={index} style={{ "--ornament-index": index } as React.CSSProperties}>{symbol}</span>
+              ))}
+            </div>
+            <div className="seasonal-brand"><img src="/images/Logo  AgriCapital -360°.png" alt="AgriCapital" /></div>
+            <p className="seasonal-kicker">AGRICAPITAL · CÉLÉBRONS ENSEMBLE</p>
+            <h2 id="seasonal-title">{campaign.title}</h2>
+            <div className="seasonal-rule" />
+            <p className="seasonal-message">{campaign.message}</p>
+            <p className="seasonal-signature">Investir la terre. Cultiver l’avenir.</p>
+            <button type="button" className="seasonal-continue" onClick={close}>Continuer</button>
+          </section>
+        </div>
+      )}
+    </>
   );
 };
 export default SeasonalCelebration;
