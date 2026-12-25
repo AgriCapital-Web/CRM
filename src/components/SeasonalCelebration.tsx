@@ -91,7 +91,7 @@ function getScheduledCampaign(now = new Date()): ActiveCelebration | null {
  const day=(d:Date,id:string,title:string,message:string)=>add(id,title,message,at(d,1),at(d,23,59,true),"standard",10);
  const hijri=(yr:number,mo:number,dy:number)=>{const k=yr+"-"+mo+"-"+dy;if(hijriCache.has(k))return hijriCache.get(k)??null;let found:Date|null=null;for(let d=utcDate(yr,1,1);d<=utcDate(yr,12,31);d=addDays(d,1)){const h=islamicDateForGregorian(d);if(h?.month===mo&&h.day===dy){found=d;break;}}hijriCache.set(k,found);return found;};
  for(let yr=y-1;yr<=y+1;yr++){
-  add("christmas","Joyeux Noël","Que cette fête apporte paix, joie et espérance à vos familles. Toute l’équipe AgriCapital vous souhaite un merveilleux Noël.",at(utcDate(yr,12,21),1),at(utcDate(yr,12,25),1),"christmas",110);
+  add("christmas","Joyeux Noël","Que cette fête apporte paix, joie et espérance à vos familles. Toute l’équipe AgriCapital vous souhaite un merveilleux Noël.",at(utcDate(yr,12,21),1),at(utcDate(yr,12,25),23,59,true),"christmas",110);
   add("new-year-announcement","Cap sur la nouvelle année","Une nouvelle année se prépare. AgriCapital vous remercie pour votre confiance et vous souhaite de beaux projets, de belles réussites et un avenir prospère.",at(utcDate(yr,12,26),1),at(utcDate(yr,12,31),23,59,true),"new-year",110);
   add("new-year-wishes","Bonne année","Toute l’équipe AgriCapital vous adresse ses meilleurs vœux de santé, de réussite et de prospérité. Que cette nouvelle année soit porteuse de projets solides et de belles réalisations.",at(utcDate(yr,1,1),1),at(utcDate(yr,1,1),23,59,true),"new-year",115);
   for(const e of fixedCelebrations)if(e.id!=="christmas"&&e.id!=="new-year")day(utcDate(yr,e.month,e.day),e.id,e.title,e.message);
