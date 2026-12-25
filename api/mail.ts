@@ -19,6 +19,7 @@ const MAX_TOTAL_ATTACHMENT_BYTES = 500 * 1024 * 1024;
 const MAX_DIRECT_EMAIL_ATTACHMENT_BYTES = 15 * 1024 * 1024;
 // The HTML-to-text parser chain contains upstream domutils advisories. Keep it disabled for untrusted mail HTML.
 const MAILPARSER_SAFE_OPTIONS = { skipHtmlToText: true, maxHtmlLengthToParse: 8 * 1024 } as const;
+const parseHeaderSource = (item: { source: Buffer }) => simpleParser(item.source, MAILPARSER_SAFE_OPTIONS);
 
 type Mailbox = {
   id: string; owner_user_id: string; email_address: string; display_name: string;
@@ -789,7 +790,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                   const raw = Buffer.from((item as any).headers as Buffer).toString("utf8");
                   const m = raw.match(/^subject:\s*([\s\S]*?)(?:\r?\n(?![ \t])|$)/im);
                   if (m) {
-                    const parsedHeaders = await simpleParser(Buffer.from("Subject: " + m[1].replace(/\r?\n[ \t]+/g, " ") + "\r\n\r\n"), MAILPARSER_SAFE_OPTIONS);
+                    const parsedHeaders = await parseHeaderSource({ source: Buffer.from("Subject: " + m[1].replace(/\r?\n[ \t]+/g, " ") + "\r\n\r\n") });
                     parsedSubject = String(parsedHeaders.subject || "").trim();
                   }
                 } catch (parseError) {
