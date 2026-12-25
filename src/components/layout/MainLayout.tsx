@@ -59,7 +59,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
   const { isOnline, isSyncing, syncNow, pendingCount, pendingFiles, networkQuality } = useOfflineSync();
   const queueCount = pendingCount + pendingFiles;
   const photoUrl = useSignedUrl('photos-profils', profile?.photo_url);
-  const profileFirstName = String(profile?.prenoms || "").trim();
+  const profileFirstName = String(profile?.prenoms || "").trim().split(/\s+/).filter(Boolean).slice(-1)[0] || "";
   const profileLastName = String(profile?.nom || "").trim();
   const profileDisplayName = [profileFirstName, profileLastName].filter(Boolean).join(" ") || formatStructuredPersonName(profile?.nom, profile?.prenoms) || "Utilisateur";
   const profileGivenName = profileFirstName || (profileLastName ? "" : profileDisplayName);
@@ -227,8 +227,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
                 <Avatar className="h-8 w-8 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon espace" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-[10px]">{getInitials(profileDisplayName)}</AvatarFallback></Avatar>
                 <span className="whitespace-nowrap text-[10px] font-semibold text-muted-foreground">Connecté à {connectionTime}</span>
               </div>
-              <p className="mt-1 max-w-[174px] truncate whitespace-nowrap text-right text-[16px] leading-none text-[#036E35]"><span className="font-semibold">{profileGivenName}</span>{profileLastName && <span className="ml-1 font-black uppercase">{profileLastName}</span>}</p>
-              <p className="mt-0.5 max-w-[174px] truncate text-right text-[9px] leading-none text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</p>
+              <p className="mt-1 flex max-w-[min(58vw,230px)] items-baseline justify-end gap-1 whitespace-nowrap text-right text-[12px] leading-none text-[#036E35]"><span className="min-w-0 truncate font-black">{profileGivenName}{profileLastName ? ` ${profileLastName.toLocaleUpperCase("fr-FR")}` : ""}</span><span className="shrink-0 text-[9px] font-medium text-muted-foreground">• {(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</span></p>
             </div>
           </div>
 
@@ -253,8 +252,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
                 <Avatar className="h-8 w-8 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(profileDisplayName)}</AvatarFallback></Avatar>
                 <span className="whitespace-nowrap text-[11px] font-semibold text-muted-foreground">Connecté à {connectionTime}</span>
               </div>
-              <p className="mt-1 max-w-[230px] truncate whitespace-nowrap text-right text-[20px] leading-none text-[#036E35]"><span className="font-semibold">{profileGivenName}</span>{profileLastName && <span className="ml-1 font-black uppercase">{profileLastName}</span>}</p>
-              <p className="mt-0.5 max-w-[230px] truncate text-right text-[10px] leading-none text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</p>
+              <p className="mt-1 flex max-w-[min(30vw,320px)] items-baseline justify-end gap-1 whitespace-nowrap text-right text-[15px] leading-none text-[#036E35]"><span className="min-w-0 truncate font-black">{profileGivenName}{profileLastName ? ` ${profileLastName.toLocaleUpperCase("fr-FR")}` : ""}</span><span className="shrink-0 text-[10px] font-medium text-muted-foreground">• {(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</span></p>
             </div>
           </div>
         </header>
