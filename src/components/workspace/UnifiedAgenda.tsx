@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,7 @@ const monthsInView = (v: ViewMode) => v === "quarter" ? 3 : v === "semester" ? 6
 const periodStartMonth = (d: Date, v: ViewMode) => v === "quarter" ? Math.floor(d.getMonth()/3)*3 : v === "semester" ? Math.floor(d.getMonth()/6)*6 : v === "year" ? 0 : d.getMonth();
 
 export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, onEditMeeting, onMeetingChanged, canManageAll = false }: { profileId?: string; meetings: MeetingItem[]; onScheduleMeeting: (draft?: { title: string; start: string; end: string; description: string }) => void; onEditMeeting?: (meetingId: string) => void; onMeetingChanged?: () => Promise<void> | void; canManageAll?: boolean }) {
+  const navigateTo = useNavigate();
   const [view, setView] = useState<ViewMode>("month");
   const userSelectedView = useRef(false);
   const [cursor, setCursor] = useState(() => new Date());
@@ -473,7 +475,8 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
 
   const TimeGrid = ({ days }: { days: Date[] }) => {
     const now = new Date();
-    return <div ref={gridRef} className="max-h-[70dvh] w-full min-w-0 touch-pan-y overflow-auto overscroll-contain rounded-lg border sm:max-h-[80dvh]">
+    return <div className="w-full min-w-0 overflow-hidden rounded-lg border">
+      <div className="w-full min-w-0 overflow-x-auto">
       <div className="w-full min-w-0" style={{ minWidth: days.length > 1 ? `calc(2.25rem + ${days.length} * 120px)` : "100%" }}>
       <div className="grid border-b bg-muted/40" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(120px,1fr))` }}>
         <div />
@@ -489,7 +492,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           {itemsOn(d).filter(i => i.all_day).map(i => <Chip key={i.id} it={i} compact />)}
         </div>)}
       </div>
-      <div>
+      <div ref={gridRef} className="max-h-[70dvh] w-full min-w-0 touch-pan-y overflow-y-auto overscroll-contain sm:max-h-[80dvh]">
         <div className="relative grid" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(120px,1fr))` }}>
           <div className="sticky left-0 z-10 bg-background">{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ height: hourPx }} className="pr-1 text-right text-[10px] text-muted-foreground">{h ? `${String(h).padStart(2,"0")}:00` : ""}</div>)}</div>
           {days.map(d => {
@@ -514,6 +517,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
             </div>;
           })}
         </div>
+      </div>
       </div>
       </div>
     </div>;
@@ -660,7 +664,18 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
               {!selected.all_day && <span className="tabular-nums">{time(selected.starts_at)}{selected.kind !== "task" && " – " + time(selected.ends_at)}</span>}
             </p>
             {selected.location && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-muted-foreground" />{selected.location}</p>}
-            {selected.join_url && <a className="flex items-center gap-2 text-primary underline" href={selected.join_url} target="_blank" rel="noreferrer"><Video className="h-4 w-4" />Rejoindre la réunion</a>}
+            {selected.join_url && <Button type="button" className="mt-3 h-11 w-full justify-center gap-2 rounded-xl bg-primary px-5 font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:w-auto" onClick={() => {
+              try {
+                const target = new URL(selected.join_url!, window.location.origin);
+                if (target.origin === window.location.origin && target.pathname.startsWith("/reunion/")) {
+                  navigateTo(target.pathname + target.search + target.hash);
+                } else {
+                  window.location.assign(selected.join_url!);
+                }
+              } catch {
+                navigateTo(selected.join_url!.startsWith("/") ? selected.join_url! : "/reunion/" + encodeURIComponent(selected.join_url!));
+              }
+            }}><Video className="h-4 w-4" />Rejoindre la réunion<ChevronRight className="h-4 w-4" /></Button>}
             {selected.description && <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-2">{selected.description}</p>}
             {selected.meetingParticipants && selected.meetingParticipants.length > 0 && <div className="space-y-1"><p className="text-xs font-semibold text-muted-foreground">Participants</p><div className="flex flex-wrap gap-1">{selected.meetingParticipants.map(person => <span key={person.profile_id} className="rounded-full bg-muted px-2 py-1 text-xs">{collaborators.find(item => item.id === person.profile_id)?.nom_complet || "Collaborateur"}{person.participant_role === "moderator" ? " · Co-hôte" : ""}</span>)}</div></div>}
             {selected.meetingAttachments && selected.meetingAttachments.length > 0 && <div className="space-y-1"><p className="text-xs font-semibold text-muted-foreground">Documents</p>{selected.meetingAttachments.map(file => <a key={file.id} href={file.url || "#"} target="_blank" rel="noreferrer" className="block truncate text-xs text-primary underline">{file.file_name}</a>)}</div>}
