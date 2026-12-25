@@ -1,3 +1,12 @@
+# Livraison CRM 3.3.3 — 25 décembre 2026
+
+- Ergonomie Leads/Prospects et Acquisition harmonisée : chaque valeur est affichée immédiatement à côté de son libellé.
+- Actions Nouveau lead, Lien public et Nouveau prospect alignées ; icônes distinctes sur mobile, icône et libellé sur ordinateur.
+- Export CSV regroupé avec les filtres de type Lead/Prospect.
+- Messageries interne et client : menu d’actions au maintien prolongé, copie, édition limitée à 10 minutes, suppression logique et transfert multi-destinataires.
+- Autorisations de modification/suppression validées par fonctions SQL dédiées ; pas d’ouverture générale des privilèges UPDATE de portail_messages.
+- Version : 3.3.3 ; cache PWA agricapital-crm-v105 ; manifeste 20261225-v333.
+
 # Appels internes, réunions, messagerie client, envoyés — 25 décembre 2026
 
 - Appels internes (`InternalCallRoom`) : réécriture WebRTC en négociation parfaite par participant (décroché fiable, caméra activée en cours d'appel transmise), signaux `hello`/`accept` renvoyés jusqu'à connexion, appel de groupe (bouton « ajouter » : sonnerie chez l'invité, il peut quitter seul), état micro visible de l'autre côté, raccrochage propagé, son autoplay débloqué par un toucher. Boutons ronds, icônes seules, sur une seule ligne.

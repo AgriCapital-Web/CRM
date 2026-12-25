@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatStructuredPersonName } from "@/lib/utils";
-import { MessageSquare, Send, Loader2, Headphones, Paperclip, FileText, Image as ImageIcon, Video, X, Download } from "lucide-react";
+import { MessageSquare, Send, Loader2, Headphones, Paperclip, FileText, Image as ImageIcon, Video, X, Download, Copy, Forward, Pencil, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { playIncomingMessageAlert, unlockNotificationFeedback } from "@/lib/notificationFeedback";
 import { getSafeErrorMessage } from "@/lib/safeError";
-import { Trash2 } from "lucide-react";
 
 const BUCKET = "portail-messages";
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -85,8 +87,18 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
   const [sending, setSending] = useState(false);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [optimizing, setOptimizing] = useState(false);
+  const [actionMessage, setActionMessage] = useState<any>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editDraft, setEditDraft] = useState("");
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferRecipients, setTransferRecipients] = useState<any[]>([]);
+  const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
+  const [transferSending, setTransferSending] = useState(false);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { can } = usePermissions();
+  const { user, profile } = useAuth();
   const { toast } = useToast();
   const canSend = can("messagerie.send");
   const canDelete = can("messagerie.delete");
@@ -100,8 +112,9 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
 
     setLoadError(null);
     const { data, error } = await (supabase as any).from("portail_messages")
-      .select("id,client_id,plantation_id,auteur_user_id,auteur_type,auteur_nom,message,lu,recu_at,lu_at,created_at,piece_jointe_url,piece_jointe_nom,piece_jointe_type,piece_jointe_taille,piece_jointe_bucket")
+      .select("id,client_id,plantation_id,auteur_user_id,auteur_type,auteur_nom,message,lu,recu_at,lu_at,created_at,edited_at,deleted_at,piece_jointe_url,piece_jointe_nom,piece_jointe_type,piece_jointe_taille,piece_jointe_bucket")
       .eq("client_id", clientId)
+      .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(200);
 
@@ -260,11 +273,52 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
     } finally { setSending(false); }
   };
 
+  const canEditActionMessage = Boolean(actionMessage && actionMessage.auteur_type === "staff" && actionMessage.auteur_user_id === user?.id && Date.now() - new Date(actionMessage.created_at).getTime() <= 10 * 60 * 1000);
+  const canDeleteActionMessage = Boolean(actionMessage && actionMessage.auteur_type === "staff" && actionMessage.auteur_user_id === user?.id && canDelete);
+  const openActions = (message: any) => { setActionMessage(message); setActionsOpen(true); };
+  const clearPressTimer = () => { if (pressTimer.current) clearTimeout(pressTimer.current); pressTimer.current = null; };
+
+  const saveEdit = async () => {
+    if (!actionMessage || !editDraft.trim()) return;
+    const { error } = await (supabase as any).rpc("edit_portal_staff_message", { p_message_id: actionMessage.id, p_body: editDraft.trim() });
+    if (error) { toast({ variant: "destructive", title: "Modification refusée", description: getSafeErrorMessage(error, "Le délai de modification est dépassé ou l'accès est refusé.") }); return; }
+    const editedAt = new Date().toISOString();
+    setMessages(current => current.map(m => m.id === actionMessage.id ? { ...m, message: editDraft.trim(), edited_at: editedAt } : m));
+    setEditOpen(false); setActionsOpen(false); setActionMessage(null); toast({ title: "Message modifié" });
+  };
+
   const remove = async (id: string) => {
-    if (!window.confirm("Supprimer ce message ?")) return;
-    const { error } = await (supabase as any).from("portail_messages").delete().eq("id", id);
+    const { error } = await (supabase as any).rpc("delete_portal_staff_message", { p_message_id: id });
     if (error) { toast({ variant: "destructive", title: "Suppression impossible", description: getSafeErrorMessage(error, "Suppression refusée.") }); return; }
     setMessages(current => current.filter(m => m.id !== id));
+    setActionsOpen(false); setActionMessage(null); toast({ title: "Message supprimé" });
+  };
+
+  const openTransfer = async () => {
+    setActionsOpen(false); setSelectedRecipients([]);
+    const { data, error } = await (supabase as any).rpc("workspace_list_meeting_collaborators");
+    if (error) { toast({ variant: "destructive", title: "Destinataires indisponibles", description: getSafeErrorMessage(error) }); return; }
+    setTransferRecipients((data || []).filter((person: any) => person.id !== profile?.id));
+    setTransferOpen(true);
+  };
+
+  const sendTransfer = async () => {
+    if (!actionMessage || !profile?.id || !selectedRecipients.length) return;
+    setTransferSending(true);
+    try {
+      const body = "Message transféré depuis le dossier client :\n" + actionMessage.message + (actionMessage.piece_jointe_nom ? "\nPièce jointe : " + actionMessage.piece_jointe_nom : "");
+      for (const recipientId of selectedRecipients) {
+        const recipient = transferRecipients.find(person => person.id === recipientId);
+        const { data: conversationData, error: conversationError } = await (supabase as any).rpc("internal_create_conversation", { p_conversation_type: "direct", p_title: recipient?.nom_complet || null, p_member_profile_ids: [recipientId] });
+        const conversation = Array.isArray(conversationData) ? conversationData[0] : conversationData;
+        if (conversationError || !conversation?.id) throw conversationError || new Error("Conversation de transfert introuvable.");
+        const { error: sendError } = await (supabase as any).rpc("internal_send_message", { p_conversation_id: conversation.id, p_body: body, p_message_type: "text", p_attachments: [] });
+        if (sendError) throw sendError;
+      }
+      setTransferOpen(false); setActionMessage(null); setSelectedRecipients([]);
+      toast({ title: "Message transféré", description: "Le message a été transmis aux destinataires sélectionnés." });
+    } catch (error) { toast({ variant: "destructive", title: "Transfert incomplet", description: getSafeErrorMessage(error, "Certains destinataires n'ont pas reçu le message.") }); }
+    finally { setTransferSending(false); }
   };
 
   const isMobileLike=()=>typeof window!=="undefined"&&(window.matchMedia?.("(pointer: coarse)").matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
@@ -285,8 +339,8 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
             visible.map((m: any) => {
               const mine = m.auteur_type !== "client";
               return <div key={m.id} className={`flex min-w-0 ${mine ? "justify-end" : "justify-start"}`}>
-                <div className={`min-w-0 max-w-[92%] overflow-hidden rounded-2xl px-3 py-2 ${mine ? "bg-primary text-primary-foreground" : "bg-background border"}`}>
-                  <div className="flex flex-wrap items-center gap-2 mb-1"><span className="text-[10px] font-semibold">{mine ? (m.auteur_nom || "AgriCapital") : (m.auteur_nom || "Client")}</span><Badge variant="outline" className="text-[8px] h-4">{mine ? "Équipe" : "Client"}</Badge>{canDelete && <button type="button" aria-label="Supprimer le message" className="ml-auto opacity-60 hover:opacity-100" onClick={() => void remove(m.id)}><Trash2 className="h-3 w-3" /></button>}</div>
+                <div className={`min-w-0 max-w-[92%] overflow-hidden rounded-2xl px-3 py-2 ${mine ? "bg-primary text-primary-foreground" : "bg-background border"}`} onContextMenu={(event) => { event.preventDefault(); openActions(m); }} onTouchStart={() => { clearPressTimer(); pressTimer.current = setTimeout(() => openActions(m), 550); }} onTouchEnd={clearPressTimer} onTouchMove={clearPressTimer} onTouchCancel={clearPressTimer}>
+                  <div className="flex flex-wrap items-center gap-2 mb-1"><span className="text-[10px] font-semibold">{mine ? (m.auteur_nom || "AgriCapital") : (m.auteur_nom || "Client")}</span><Badge variant="outline" className="text-[8px] h-4">{mine ? "Équipe" : "Client"}</Badge></div>
                   <p className="text-sm whitespace-pre-wrap break-words">{m.message}</p>
                   {m.piece_jointe_signed_url && (
                     <a href={m.piece_jointe_signed_url} target="_blank" rel="noreferrer" className="mt-2 flex max-w-full items-center gap-2 rounded-lg bg-black/10 p-2 text-xs underline">
@@ -295,7 +349,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
                       <Download className="h-3.5 w-3.5 shrink-0" />
                     </a>
                   )}
-                  <div className={`mt-1 flex items-center gap-2 text-[9px] ${mine?"text-primary-foreground/60":"text-muted-foreground"}`}><span>{new Date(m.created_at).toLocaleString("fr-FR")}</span>{mine&&<span>{m.lu?"✓✓ Lu":m.recu_at?"✓ Reçu":"✓ Envoyé"}</span>}</div>
+                  <div className={`mt-1 flex items-center gap-2 text-[9px] ${mine?"text-primary-foreground/60":"text-muted-foreground"}`}><span>{new Date(m.created_at).toLocaleString("fr-FR")}</span>{m.edited_at&&<span>Modifié</span>}{mine&&<span>{m.lu?"✓✓ Lu":m.recu_at?"✓ Reçu":"✓ Envoyé"}</span>}</div>
                 </div>
               </div>;
             })}
@@ -318,6 +372,18 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
           </div>
         </div>}
       </CardContent>
+      <Dialog open={actionsOpen} onOpenChange={setActionsOpen}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>Actions sur le message</DialogTitle></DialogHeader><div className="grid grid-cols-2 gap-2">
+        <Button type="button" variant="outline" onClick={() => { if (actionMessage) void navigator.clipboard.writeText(actionMessage.message || ""); setActionsOpen(false); toast({ title: "Message copié" }); }}><Copy className="mr-2 h-4 w-4" />Copier</Button>
+        <Button type="button" variant="outline" onClick={() => void openTransfer()}><Forward className="mr-2 h-4 w-4" />Transférer</Button>
+        {canEditActionMessage && <Button type="button" variant="outline" onClick={() => { setEditDraft(actionMessage.message || ""); setActionsOpen(false); setEditOpen(true); }}><Pencil className="mr-2 h-4 w-4" />Modifier</Button>}
+        {canDeleteActionMessage && <Button type="button" variant="destructive" onClick={() => void remove(actionMessage.id)}><Trash2 className="mr-2 h-4 w-4" />Supprimer</Button>}
+      </div></DialogContent></Dialog>
+      <Dialog open={editOpen} onOpenChange={setEditOpen}><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Modifier le message</DialogTitle></DialogHeader><Textarea value={editDraft} onChange={event => setEditDraft(event.target.value)} maxLength={4000} rows={5} /><DialogFooter><Button type="button" variant="outline" onClick={() => setEditOpen(false)}>Annuler</Button><Button type="button" onClick={() => void saveEdit()} disabled={!editDraft.trim()}>Enregistrer</Button></DialogFooter></DialogContent></Dialog>
+      <Dialog open={transferOpen} onOpenChange={setTransferOpen}><DialogContent className="max-w-md"><DialogHeader className="flex flex-row items-center justify-between gap-2"><DialogTitle>Transférer le message</DialogTitle><Button type="button" size="sm" onClick={() => void sendTransfer()} disabled={transferSending || !selectedRecipients.length}><Send className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Envoyer</span></Button></DialogHeader>
+        <div className="flex items-center justify-between border-b pb-2"><label className="flex items-center gap-2 text-sm"><Checkbox checked={transferRecipients.length>0&&selectedRecipients.length===transferRecipients.length} onCheckedChange={checked=>setSelectedRecipients(checked===true?transferRecipients.map(person=>person.id):[])} />Tout sélectionner</label><span className="text-xs text-muted-foreground">{selectedRecipients.length} sélectionné(s)</span></div>
+        <div className="max-h-64 space-y-1 overflow-y-auto">{transferRecipients.map(person=><label key={person.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-muted"><Checkbox checked={selectedRecipients.includes(person.id)} onCheckedChange={checked=>setSelectedRecipients(current=>checked===true?[...current,person.id]:current.filter(id=>id!==person.id))}/><span className="min-w-0 truncate text-sm">{person.nom_complet}</span></label>)}</div>
+        {transferRecipients.length===0&&<p className="py-4 text-center text-sm text-muted-foreground">Aucun destinataire disponible.</p>}
+      </DialogContent></Dialog>
     </Card>
   );
 }

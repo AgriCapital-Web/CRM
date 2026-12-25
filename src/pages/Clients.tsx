@@ -501,18 +501,18 @@ const Clients = () => {
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <Card className="min-w-0 shadow-sm"><CardContent className="p-3 sm:p-4">
               <CardTitle className="mb-3 text-sm font-semibold">Clients</CardTitle>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Total</p><p className="truncate text-lg font-bold tabular-nums">{stats.total.toLocaleString("fr-FR")}</p></div>
-                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Actifs</p><p className="truncate text-lg font-bold tabular-nums text-emerald-600">{stats.actifs.toLocaleString("fr-FR")}</p></div>
-                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Inactifs</p><p className="truncate text-lg font-bold tabular-nums text-amber-600">{stats.inactifs.toLocaleString("fr-FR")}</p></div>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Total</span><strong className="text-base font-bold tabular-nums">{stats.total.toLocaleString("fr-FR")}</strong></div>
+                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Actifs</span><strong className="text-base font-bold tabular-nums text-emerald-600">{stats.actifs.toLocaleString("fr-FR")}</strong></div>
+                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Inactifs</span><strong className="text-base font-bold tabular-nums text-amber-600">{stats.inactifs.toLocaleString("fr-FR")}</strong></div>
               </div>
             </CardContent></Card>
             <Card className="min-w-0 shadow-sm"><CardContent className="p-3 sm:p-4">
               <CardTitle className="mb-3 text-sm font-semibold">Superficie</CardTitle>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Totale</p><p className="truncate text-lg font-bold tabular-nums">{formatHectares(stats.totalHectares)} <span className="text-xs font-medium">ha</span></p></div>
-                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Plantée</p><p className="truncate text-lg font-bold tabular-nums text-emerald-600">{formatHectares(Math.max(0, stats.totalHectares - stats.superficieNonPlantee))} <span className="text-xs font-medium">ha</span></p></div>
-                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">À planter</p><p className="truncate text-lg font-bold tabular-nums text-amber-600">{formatHectares(stats.superficieNonPlantee)} <span className="text-xs font-medium">ha</span></p></div>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Totale</span><strong className="text-base font-bold tabular-nums">{formatHectares(stats.totalHectares)} ha</strong></div>
+                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Plantée</span><strong className="text-base font-bold tabular-nums text-emerald-600">{formatHectares(Math.max(0, stats.totalHectares - stats.superficieNonPlantee))} ha</strong></div>
+                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">À planter</span><strong className="text-base font-bold tabular-nums text-amber-600">{formatHectares(stats.superficieNonPlantee)} ha</strong></div>
               </div>
             </CardContent></Card>
           </div>

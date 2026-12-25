@@ -7,14 +7,15 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, BellRing, CalendarDays, Check, Clock3, Files, Loader2, Mail, MessageCircle, Paperclip, Phone, Plus, Send, ShieldCheck, Users, Video, X } from "lucide-react";
+import { ArrowLeft, BellRing, CalendarDays, Check, Clock3, Files, Loader2, Mail, MessageCircle, Paperclip, Phone, Plus, Send, ShieldCheck, Users, Video, X, Copy, Forward, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatWelcomeName } from "@/lib/utils";
 import InternalCallRoom from "@/components/workspace/InternalCallRoom";
@@ -103,6 +104,15 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
   const changeTab = (value: string) => { setTab(value); navigate(MODULE_PATHS[value] || "/agenda"); };
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [actionMessage, setActionMessage] = useState<Message | null>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editDraft, setEditDraft] = useState("");
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferRecipients, setTransferRecipients] = useState<string[]>([]);
+  const [selectedTransferRecipients, setSelectedTransferRecipients] = useState<string[]>([]);
+  const [transferSending, setTransferSending] = useState(false);
+  const messagePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [messageAttachments, setMessageAttachments] = useState<Record<string, MessageAttachment[]>>({});
   const [staff, setStaff] = useState<Staff[]>([]);
   const [staffRoles, setStaffRoles] = useState<StaffRole[]>([]);
@@ -393,6 +403,43 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
     } finally { setSending(false); }
   };
 
+  const openMessageActions = (message: Message) => { setActionMessage(message); setActionsOpen(true); };
+  const clearMessagePressTimer = () => { if (messagePressTimer.current) clearTimeout(messagePressTimer.current); messagePressTimer.current = null; };
+  const canEditActionMessage = Boolean(actionMessage && actionMessage.sender_profile_id === profileId && Date.now() - new Date(actionMessage.created_at).getTime() <= 10 * 60 * 1000 && !actionMessage.body.includes("AGRICAPITAL_CALL_ROOM:"));
+  const canDeleteActionMessage = Boolean(actionMessage && actionMessage.sender_profile_id === profileId);
+  const saveInternalEdit = async () => {
+    if (!actionMessage || !editDraft.trim()) return;
+    const { error } = await (supabase as any).rpc("internal_edit_message", { p_message_id: actionMessage.id, p_body: editDraft.trim() });
+    if (error) { toast.error(error.message || "Modification refusée : délai de 10 minutes dépassé."); return; }
+    setMessages(current => current.map(message => message.id === actionMessage.id ? { ...message, body: editDraft.trim(), edited_at: new Date().toISOString() } : message));
+    setEditOpen(false); setActionsOpen(false); setActionMessage(null); toast.success("Message modifié.");
+  };
+  const deleteInternalMessage = async () => {
+    if (!actionMessage) return;
+    const { error } = await (supabase as any).rpc("internal_delete_message", { p_message_id: actionMessage.id });
+    if (error) { toast.error(error.message || "Suppression refusée."); return; }
+    setMessages(current => current.filter(message => message.id !== actionMessage.id));
+    setActionsOpen(false); setActionMessage(null); toast.success("Message supprimé.");
+  };
+  const openInternalTransfer = () => { setActionsOpen(false); setSelectedTransferRecipients([]); setTransferRecipients(staff.filter(person => person.id !== profileId).map(person => person.id)); setTransferOpen(true); };
+  const sendInternalTransfer = async () => {
+    if (!actionMessage || !selectedTransferRecipients.length) return;
+    setTransferSending(true);
+    try {
+      for (const recipientId of selectedTransferRecipients) {
+        const recipient = staff.find(person => person.id === recipientId);
+        const { data: convData, error: convError } = await (supabase as any).rpc("internal_create_conversation", { p_conversation_type: "direct", p_title: recipient?.nom_complet || null, p_member_profile_ids: [recipientId] });
+        const conv = Array.isArray(convData) ? convData[0] : convData;
+        if (convError || !conv?.id) throw convError || new Error("Conversation de transfert introuvable.");
+        const { error: sendError } = await (supabase as any).rpc("internal_send_message", { p_conversation_id: conv.id, p_body: "Message transféré :\n" + actionMessage.body, p_message_type: "text", p_attachments: [] });
+        if (sendError) throw sendError;
+      }
+      setTransferOpen(false); setActionMessage(null); setSelectedTransferRecipients([]); toast.success("Message transféré.");
+      await loadConversations();
+    } catch (error: any) { toast.error(error?.message || "Le transfert n'a pas pu être envoyé à tous les destinataires."); }
+    finally { setTransferSending(false); }
+  };
+
   const startCall = async (type: "audio" | "video") => {
     if (!canSendMessages) { toast.error("Vous ne disposez pas de la permission de lancer un appel interne."); return; }
     if (!profileId || !selected) { toast.error("Ouvrez une conversation avant de lancer un appel."); return; }
@@ -617,14 +664,14 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
                 <section className={`min-h-0 min-w-0 flex-col overflow-hidden bg-background ${selected ? "flex" : "hidden lg:flex"}`}>
                   <CardHeader className="shrink-0 border-b p-2.5 sm:p-3"><div className="flex min-w-0 items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 lg:hidden" onClick={() => setSelected("")} aria-label="Retour aux conversations"><ArrowLeft className="h-4 w-4" /></Button><div className="min-w-0"><CardTitle className="truncate text-sm sm:text-base">{selected ? conversationLabel(selectedConversation) : "Sélectionnez une conversation"}</CardTitle><p className="truncate text-[11px] text-muted-foreground">{selectedConversation?.conversation_type === "group" ? "Groupe" : selectedConversation?.conversation_type === "channel" ? "Canal" : selected ? "Discussion privée" : "Vos échanges internes"}</p></div></div><div className="flex shrink-0 gap-1"><Button variant="outline" size="sm" className="gap-1" onClick={() => void startCall("audio")} disabled={!selected || !canSendMessages}><Phone className="h-4 w-4" /><span className="sr-only">Appel audio</span></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => void startCall("video")} disabled={!selected || !canSendMessages}><Video className="h-4 w-4" /><span className="sr-only">Appel vidéo</span></Button><Button variant="ghost" size="icon" className="h-9 w-9" aria-label={pushEnabled ? "Alertes push activées sur cet appareil" : "Activer les notifications Push"} title={pushEnabled ? "Alertes push activées sur cet appareil" : "Activer les notifications Push"} onClick={() => void enablePushNotifications()}><BellRing className={`h-4 w-4 ${pushEnabled ? "text-emerald-600" : ""}`} /></Button><Button variant="outline" size="sm" className="gap-1" onClick={() => { setSelected(""); changeTab("activities"); }}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">Réunions</span></Button></div></div></CardHeader>
                   <CardContent className="flex min-h-0 flex-1 flex-col overflow-hidden p-2.5 sm:p-3">
-                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 pb-3">{messages.map(m => <div key={m.id} className={`flex ${m.sender_profile_id === profileId ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] min-w-0 rounded-2xl px-3 py-2 ${m.sender_profile_id === profileId ? "bg-primary/15 text-foreground" : "bg-muted"}`}>{m.sender_profile_id !== profileId && <p className="mb-1 text-[11px] font-semibold opacity-80">{formatWelcomeName(staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur")}</p>}<div className="whitespace-pre-wrap break-words text-sm">{(() => { const room = m.body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1]; const type = m.body.match(/AGRICAPITAL_CALL_TYPE:(audio|video)/)?.[1] === "video" ? "video" : "audio"; const mine = m.sender_profile_id === profileId; const sender = formatWelcomeName(staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"); return room ? <button type="button" onClick={() => { if (selected) void startCall(type); }} className="flex w-full items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-left transition-colors hover:bg-primary/10"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">{type === "video" ? <Video className="h-4 w-4" /> : <Phone className="h-4 w-4" />}</span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{mine ? "Appel vers " + sender : "Appel de " + sender}</span><span className="block text-[10px] text-muted-foreground">Toucher pour rappeler · {type === "video" ? "Vidéo" : "Audio"}</span></span><Phone className="h-4 w-4 shrink-0 text-primary" /></button> : m.body.replace(/https:\/\/meet\.jit\.si\/[^\s]+/g, "Ancien lien d’appel externe."); })()}</div>{(messageAttachments[m.id] || []).map(a => <div key={a.id} className="mt-2 min-w-0 max-w-full">
+                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 pb-3">{messages.map(m => <div key={m.id} className={`flex ${m.sender_profile_id === profileId ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] min-w-0 rounded-2xl px-3 py-2 ${m.sender_profile_id === profileId ? "bg-primary/15 text-foreground" : "bg-muted"}`} onContextMenu={(event) => { event.preventDefault(); openMessageActions(m); }} onTouchStart={() => { clearMessagePressTimer(); messagePressTimer.current = setTimeout(() => openMessageActions(m), 550); }} onTouchEnd={clearMessagePressTimer} onTouchMove={clearMessagePressTimer} onTouchCancel={clearMessagePressTimer}>{m.sender_profile_id !== profileId && <p className="mb-1 text-[11px] font-semibold opacity-80">{formatWelcomeName(staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur")}</p>}<div className="whitespace-pre-wrap break-words text-sm">{(() => { const room = m.body.match(/AGRICAPITAL_CALL_ROOM:([a-zA-Z0-9-]+)/)?.[1]; const type = m.body.match(/AGRICAPITAL_CALL_TYPE:(audio|video)/)?.[1] === "video" ? "video" : "audio"; const mine = m.sender_profile_id === profileId; const sender = formatWelcomeName(staff.find(person => person.id === m.sender_profile_id)?.nom_complet || "Collaborateur"); return room ? <button type="button" onClick={() => { if (selected) void startCall(type); }} className="flex w-full items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-left transition-colors hover:bg-primary/10"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">{type === "video" ? <Video className="h-4 w-4" /> : <Phone className="h-4 w-4" />}</span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{mine ? "Appel vers " + sender : "Appel de " + sender}</span><span className="block text-[10px] text-muted-foreground">Toucher pour rappeler · {type === "video" ? "Vidéo" : "Audio"}</span></span><Phone className="h-4 w-4 shrink-0 text-primary" /></button> : m.body.replace(/https:\/\/meet\.jit\.si\/[^\s]+/g, "Ancien lien d’appel externe."); })()}</div>{(messageAttachments[m.id] || []).map(a => <div key={a.id} className="mt-2 min-w-0 max-w-full">
   {!a.url ? <p className="text-xs">{a.file_name}</p> :
     a.mime_type?.startsWith("image/") ? <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.file_name} loading="lazy" className="max-h-48 max-w-full rounded-lg object-contain" /></a> :
     a.mime_type?.startsWith("video/") ? <video src={a.url} controls playsInline className="max-h-56 w-full max-w-sm rounded-lg" /> :
     a.mime_type?.startsWith("audio/") ? <audio src={a.url} controls className="w-full max-w-sm" /> :
     a.mime_type === "application/pdf" ? <iframe src={a.url} title={a.file_name} className="h-56 w-full max-w-lg rounded-lg border bg-white" /> :
     <a href={a.url} target="_blank" rel="noreferrer" download={a.file_name} className="flex items-center gap-2 break-all text-xs underline"><Paperclip className="h-3 w-3 shrink-0" />{a.file_name}</a>}
-</div>)}<div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70"><span>{dateLabel(m.created_at)}</span>{m.sender_profile_id === profileId && <Check className="h-3 w-3" />}</div></div></div>)} {selected && !messages.length && <p className="py-12 text-center text-sm text-muted-foreground">Écrivez le premier message de cette conversation.</p>}{!selected && <div className="flex h-full min-h-56 flex-col items-center justify-center gap-2 px-4 text-center text-muted-foreground"><MessageCircle className="h-8 w-8 opacity-40" /><p className="text-sm font-medium">Aucune conversation sélectionnée</p></div>}<div ref={messageEnd} /></div>
+</div>)}<div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70"><span>{dateLabel(m.created_at)}</span>{m.edited_at && <span className="italic">Modifié</span>}{m.sender_profile_id === profileId && <Check className="h-3 w-3" />}</div></div></div>)} {selected && !messages.length && <p className="py-12 text-center text-sm text-muted-foreground">Écrivez le premier message de cette conversation.</p>}{!selected && <div className="flex h-full min-h-56 flex-col items-center justify-center gap-2 px-4 text-center text-muted-foreground"><MessageCircle className="h-8 w-8 opacity-40" /><p className="text-sm font-medium">Aucune conversation sélectionnée</p></div>}<div ref={messageEnd} /></div>
                     <form className="flex min-w-0 shrink-0 items-end gap-1.5 border-t pt-2.5 sm:gap-2 sm:pt-3" onSubmit={e => { e.preventDefault(); void sendMessage(); }}><label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md border hover:bg-muted" title="Joindre des fichiers"><Paperclip className="h-4 w-4" /><input type="file" multiple className="sr-only" onChange={e => {
                       const selectedFiles = Array.from(e.target.files || []);
                       setMessageFiles(current => {
@@ -649,7 +696,19 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
           </Tabs>
         </section>
         <Dialog open={callOpen} onOpenChange={open => { setCallOpen(open); if (!open) { setCallRoomId(""); setIncomingCallMode(false); } }}><DialogContent fullScreen hideClose className="gap-3 bg-foreground text-background"><DialogHeader className="shrink-0 text-center"><DialogTitle className="text-center">{incomingCallMode ? "Appel de " + (callPeer || "collaborateur") : "Appel vers " + (callPeer || "collaborateur")}</DialogTitle></DialogHeader>{callOpen && callRoomId && profileId && <InternalCallRoom roomId={callRoomId} profileId={profileId} selfName={String((profile as any)?.nom_complet || "")} selfPhoto={(profile as any)?.photo_url || null} candidates={staff.filter(s => s.id !== profileId).map(s => ({ id: s.id, name: s.nom_complet || "Collaborateur" }))} onInvite={inviteToCall} role={incomingCallMode ? "callee" : "caller"} peerName={callPeer} peerPhoto={callPeerPhoto} autoAccept={callAutoAccept} incomingCallInitially={incomingCallMode} callType={callType} onClose={() => { setCallOpen(false); setCallRoomId(""); setIncomingCallMode(false); setCallAutoAccept(false); const next = new URLSearchParams(searchParams); ["call_room_id", "call_type", "caller", "caller_photo", "accepted", "t"].forEach(key => next.delete(key)); setSearchParams(next, { replace: true }); }} />}</DialogContent></Dialog>
-      </MainLayout>
+            <Dialog open={actionsOpen} onOpenChange={setActionsOpen}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>Actions sur le message</DialogTitle></DialogHeader><div className="grid grid-cols-2 gap-2">
+        <Button type="button" variant="outline" onClick={() => { if (actionMessage) void navigator.clipboard.writeText(actionMessage.body); setActionsOpen(false); toast.success("Message copié."); }}><Copy className="mr-2 h-4 w-4" />Copier</Button>
+        <Button type="button" variant="outline" onClick={openInternalTransfer}><Forward className="mr-2 h-4 w-4" />Transférer</Button>
+        {canEditActionMessage && <Button type="button" variant="outline" onClick={() => { setEditDraft(actionMessage?.body || ""); setActionsOpen(false); setEditOpen(true); }}><Pencil className="mr-2 h-4 w-4" />Modifier</Button>}
+        {canDeleteActionMessage && <Button type="button" variant="destructive" onClick={() => void deleteInternalMessage()}><Trash2 className="mr-2 h-4 w-4" />Supprimer</Button>}
+      </div></DialogContent></Dialog>
+      <Dialog open={editOpen} onOpenChange={setEditOpen}><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Modifier le message</DialogTitle></DialogHeader><Textarea value={editDraft} onChange={event => setEditDraft(event.target.value)} maxLength={MAX_INTERNAL_MESSAGE_LENGTH} rows={5}/><DialogFooter><Button type="button" variant="outline" onClick={() => setEditOpen(false)}>Annuler</Button><Button type="button" onClick={() => void saveInternalEdit()} disabled={!editDraft.trim()}>Enregistrer</Button></DialogFooter></DialogContent></Dialog>
+      <Dialog open={transferOpen} onOpenChange={setTransferOpen}><DialogContent className="max-w-md"><DialogHeader className="flex flex-row items-center justify-between gap-2"><DialogTitle>Transférer le message</DialogTitle><Button type="button" size="sm" className="shrink-0" onClick={() => void sendInternalTransfer()} disabled={transferSending || !selectedTransferRecipients.length}><Send className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Envoyer</span></Button></DialogHeader>
+        <div className="flex items-center justify-between border-b pb-2"><label className="flex items-center gap-2 text-sm"><Checkbox checked={transferRecipients.length>0&&selectedTransferRecipients.length===transferRecipients.length} onCheckedChange={checked=>setSelectedTransferRecipients(checked===true?[...transferRecipients]:[])}/>Tout sélectionner</label><span className="text-xs text-muted-foreground">{selectedTransferRecipients.length} sélectionné(s)</span></div>
+        <div className="max-h-64 space-y-1 overflow-y-auto">{transferRecipients.map(id=>{const person=staff.find(item=>item.id===id);return <label key={id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-muted"><Checkbox checked={selectedTransferRecipients.includes(id)} onCheckedChange={checked=>setSelectedTransferRecipients(current=>checked===true?[...current,id]:current.filter(value=>value!==id))}/><span className="min-w-0 truncate text-sm">{person?.nom_complet||id}</span></label>;})}</div>
+        {transferRecipients.length===0&&<p className="py-4 text-center text-sm text-muted-foreground">Aucun destinataire disponible.</p>}
+      </DialogContent></Dialog>
+</MainLayout>
     </ProtectedRoute>
   );
 }

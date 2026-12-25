@@ -1,3 +1,13 @@
+# Livraison 3.3.3 — 25 décembre 2026 · Ergonomie et messagerie
+
+- [x] Leads et Prospects : valeurs en ligne avec les libellés et anneau de conversion.
+- [x] Actions alignées : icônes distinctes sur mobile, icône + libellé sur ordinateur.
+- [x] Export CSV dans le groupe des cases Lead/Prospect, sans section supplémentaire.
+- [x] Acquisition : Clients et Superficie présentés en libellés/valeurs sur une même ligne.
+- [x] Messagerie client et interne : appui prolongé, copier, modifier, supprimer, transférer vers plusieurs destinataires.
+- [x] Modification limitée à 10 minutes et vérifiée côté base ; suppression logique, politiques de lecture/écriture préservées.
+- [ ] Build CI et déploiement de production à confirmer après commit final.
+
 ## Livraison 3.3.2 — 25 décembre 2026 · Tableau de bord financier et agricole
 
 - Les six cartes métier restent en haut ; les montants encaissés et à encaisser sont retirés de ces cartes et intégrés au bloc Finances.

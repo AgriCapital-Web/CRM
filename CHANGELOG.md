@@ -1,3 +1,13 @@
+## 3.3.3 — 25 décembre 2026 · Messagerie et ergonomie CRM
+
+- Leads et prospects : Total, Convertis et Taux affichés sur une ligne avec anneau de conversion.
+- Actions Nouveau lead, Lien public et Nouveau prospect alignées ; icônes distinctes seules sur mobile, icône et libellé sur ordinateur.
+- Export CSV regroupé avec les filtres Lead/Prospect, sans nouvelle section.
+- Acquisition : valeurs Clients et Superficie placées en face de leurs libellés, calculs inchangés.
+- Messageries client et interne : actions au maintien prolongé, copie, transfert multi-destinataires, modification pendant 10 minutes et suppression logique.
+- Sécurité : RPC dédiées vérifiant l’auteur, le périmètre client/conversation et le délai d’édition ; les droits UPDATE globaux de portail_messages restent limités aux accusés de lecture.
+- Version 3.3.3 synchronisée dans npm, verrou, code applicatif, manifeste PWA, URL du manifeste et cache Service Worker v105.
+
 ## 3.3.2 — 25 décembre 2026 · Tableau de bord financier et agricole
 
 - Les indicateurs « Encaissé » et « À encaisser » sont regroupés dans le bloc Finances ; six cartes métier restent en tête et s’adaptent à l’écran.
