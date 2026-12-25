@@ -12,7 +12,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -499,14 +498,24 @@ const Clients = () => {
             <Link to="/acquisitions/prestations-independantes" className="inline-flex h-9 items-center justify-center rounded-md border border-primary/30 bg-primary/5 px-3 text-sm font-medium text-primary hover:bg-primary/10">Prestations indépendantes</Link>
           </div>
 
-          <MetricProgressList className="metric-progress-three-mobile" items={[
-            { label:"Clients", value:stats.total, progress:100 },
-            { label:"Actifs", value:stats.actifs, progress:stats.total ? stats.actifs / stats.total * 100 : 0 },
-            { label:"Inactifs", value:stats.inactifs, progress:stats.total ? stats.inactifs / stats.total * 100 : 0, color:"bg-amber-500" },
-            { label:"Surface", value:formatHectares(stats.totalHectares) + " ha", progress:100, color:"bg-sky-600" },
-            { label:"Avec plantation", value:Math.max(0, stats.total - clientsNotYetPlanted), progress:stats.total ? (stats.total - clientsNotYetPlanted) / stats.total * 100 : 0, color:"bg-emerald-600", variant:"ring" },
-            { label:"Surface à planter", value:formatHectares(stats.superficieNonPlantee) + " ha", progress:stats.totalHectares ? stats.superficieNonPlantee / stats.totalHectares * 100 : 0, variant:"bar" },
-          ]} />
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <Card className="min-w-0 shadow-sm"><CardContent className="p-3 sm:p-4">
+              <CardTitle className="mb-3 text-sm font-semibold">Clients</CardTitle>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Total</p><p className="truncate text-lg font-bold tabular-nums">{stats.total.toLocaleString("fr-FR")}</p></div>
+                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Actifs</p><p className="truncate text-lg font-bold tabular-nums text-emerald-600">{stats.actifs.toLocaleString("fr-FR")}</p></div>
+                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Inactifs</p><p className="truncate text-lg font-bold tabular-nums text-amber-600">{stats.inactifs.toLocaleString("fr-FR")}</p></div>
+              </div>
+            </CardContent></Card>
+            <Card className="min-w-0 shadow-sm"><CardContent className="p-3 sm:p-4">
+              <CardTitle className="mb-3 text-sm font-semibold">Superficie</CardTitle>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Totale</p><p className="truncate text-lg font-bold tabular-nums">{formatHectares(stats.totalHectares)} <span className="text-xs font-medium">ha</span></p></div>
+                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">Plantée</p><p className="truncate text-lg font-bold tabular-nums text-emerald-600">{formatHectares(Math.max(0, stats.totalHectares - stats.superficieNonPlantee))} <span className="text-xs font-medium">ha</span></p></div>
+                <div className="min-w-0"><p className="text-[10px] text-muted-foreground">À planter</p><p className="truncate text-lg font-bold tabular-nums text-amber-600">{formatHectares(stats.superficieNonPlantee)} <span className="text-xs font-medium">ha</span></p></div>
+              </div>
+            </CardContent></Card>
+          </div>
 
 
           {teamPerformance.length > 0 && (

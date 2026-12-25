@@ -166,7 +166,7 @@ const Parcelles = () => {
             
           </div>
 
-          <MetricProgressList className="metric-progress-two-mobile" items={[
+          <MetricProgressList className="metric-progress-three-mobile" items={[
             { label:"Parcelles", value:parcelles.length, progress:100 },
             { label:"Surface", value:totalSurface.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:100, color:"bg-sky-600" },
             { label:"Surface attribuée", mobileLabel:"Attribuée", value:totalAttributed.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:totalSurface ? totalAttributed / totalSurface * 100 : 0, color:"bg-amber-500" },

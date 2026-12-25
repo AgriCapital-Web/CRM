@@ -7,7 +7,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +19,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { Download } from "lucide-react";
 import { offlineInsert, offlineUpdate } from "@/lib/offlineWrite";
 import { findExistingCrmContact } from "@/lib/leadDeduplication";
 import { getCachedItems, STORES } from "@/lib/offlineDb";
@@ -84,6 +84,34 @@ const RESULTATS = [
   { v: "interesse", l: "Intéressé" }, { v: "tres_interesse", l: "Très intéressé" },
   { v: "en_reflexion", l: "En réflexion" }, { v: "non_interesse", l: "Non intéressé" },
 ];
+
+
+const ConversionSummaryCard = ({ title, total, converted, rate, accent }: { title: string; total: number; converted: number; rate: number; accent: string }) => {
+  const safeRate = Math.max(0, Math.min(100, rate));
+  const ringColor = safeRate >= 70 ? "#15803d" : safeRate >= 40 ? "#D6A62E" : "#dc2626";
+  const circumference = 100.53;
+  return (
+    <Card className="min-w-0 border-border/80 shadow-sm">
+      <CardContent className="p-3 sm:p-4">
+        <CardTitle className="mb-3 text-sm font-semibold">{title}</CardTitle>
+        <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+          <div className="min-w-0"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Total</p><p className="truncate text-lg font-bold tabular-nums">{total.toLocaleString("fr-FR")}</p></div>
+          <div className="min-w-0"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Convertis</p><p className={`truncate text-lg font-bold tabular-nums ${accent}`}>{converted.toLocaleString("fr-FR")}</p></div>
+          <div className="flex items-center gap-1.5">
+            <div className="relative h-10 w-10 shrink-0">
+              <svg viewBox="0 0 40 40" className="h-10 w-10 -rotate-90" aria-hidden="true">
+                <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="4" />
+                <circle cx="20" cy="20" r="16" fill="none" stroke={ringColor} strokeWidth="4" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - safeRate / 100)} />
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums">{safeRate}%</span>
+            </div>
+            <span className="text-[10px] font-medium text-muted-foreground">Taux</span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
 
 export default function Leads({ view = "leads" }: { view?: "leads" | "prospects" | "all" }) {
   const { toast } = useToast();
@@ -672,6 +700,33 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
   const tauxConversion = totalLeads + leadsConverted ? Math.round(leadsConverted / (totalLeads + leadsConverted) * 100) : 0;
   const tauxConversionProspects = totalProspects ? Math.round(prospectsConverted / totalProspects * 100) : 0;
 
+
+  const exportFilteredCsv = () => {
+    const headers = ["Identifiant", "Type", "Nom", "Prénoms", "Téléphone", "WhatsApp", "E-mail", "Statut", "Source", "Offre", "Formule", "Superficie souhaitée (ha)"];
+    const rows = filteredLeads.map((row: any) => [
+      row.id_unique,
+      row._record_type === "prospect" || legacyStage(row) === "prospect" ? "Prospect" : "Lead",
+      row.nom,
+      row.prenoms,
+      row.telephone,
+      row.whatsapp,
+      row.email,
+      row.statut,
+      row.source,
+      row.offre_code,
+      row.formule_code,
+      row.superficie_souhaitee_ha,
+    ]);
+    const csv = [headers, ...rows].map((line) => line.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `agricapital-leads-prospects-${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <MainLayout>
       <div className="space-y-6">
@@ -686,17 +741,13 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
           </div>
         </div>
 
-        <MetricProgressList items={[
-          { label:"Leads", value:totalLeads, progress:100 },
-          { label:"Leads convertis", value:leadsConverted, progress:tauxConversion, color:"bg-emerald-600" },
-          { label:"Conv. leads", value:tauxConversion+"%", progress:tauxConversion, color:"bg-sky-600", variant:"ring" },
-          { label:"Prospects", value:totalProspects, progress:totalLeads ? Math.min(100,totalProspects / totalLeads * 100) : 0 },
-          { label:"Conv. prospects", value:tauxConversionProspects+"%", progress:tauxConversionProspects, color:"bg-violet-600", variant:"ring" },
-          { label:"À relancer", value:stats.aRelancer, progress:totalLeads ? Math.min(100,stats.aRelancer / totalLeads * 100) : 0, color:"bg-amber-500", href:"/leads-relances" },
-        ]} />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <ConversionSummaryCard title="Leads" total={totalLeads + leadsConverted} converted={leadsConverted} rate={tauxConversion} accent="text-emerald-600" />
+          <ConversionSummaryCard title="Prospects" total={totalProspects} converted={prospectsConverted} rate={tauxConversionProspects} accent="text-violet-600" />
+        </div>
 
         <Card>
-          <CardHeader><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><CardTitle>Suivi des leads et prospects</CardTitle><div className="flex flex-col gap-2 sm:flex-row sm:items-center"><div className="flex shrink-0 flex-nowrap items-center gap-4 whitespace-nowrap rounded-md border px-3 py-2 text-sm"><label className="flex items-center gap-2 cursor-pointer"><Checkbox checked={showLeads} onCheckedChange={(checked) => setShowLeads(checked === true)} />Lead</label><label className="flex items-center gap-2 cursor-pointer"><Checkbox checked={showProspects} onCheckedChange={(checked) => setShowProspects(checked === true)} />Prospect</label></div><TableSearchInput value={tableSearch} onChange={setTableSearch} placeholder="Rechercher un lead ou prospect…" /></div></div></CardHeader>
+          <CardHeader><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><CardTitle>Suivi des leads et prospects</CardTitle><div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center"><div className="flex shrink-0 flex-nowrap items-center gap-3 whitespace-nowrap rounded-md border px-3 py-2 text-sm"><label className="flex items-center gap-2 cursor-pointer"><Checkbox checked={showLeads} onCheckedChange={(checked) => setShowLeads(checked === true)} />Lead</label><label className="flex items-center gap-2 cursor-pointer"><Checkbox checked={showProspects} onCheckedChange={(checked) => setShowProspects(checked === true)} />Prospect</label></div><TableSearchInput value={tableSearch} onChange={setTableSearch} placeholder="Rechercher un lead ou prospect…" /><Button type="button" size="sm" variant="outline" className="h-9 shrink-0 gap-1.5 px-2.5" onClick={exportFilteredCsv} title="Exporter les résultats filtrés en CSV"><Download className="h-4 w-4" /><span>Exporter CSV</span></Button></div></div></CardHeader>
           <CardContent>
             <Table searchable={false} paginate={false} className="responsive-data-table">
               <TableHeader><TableRow>

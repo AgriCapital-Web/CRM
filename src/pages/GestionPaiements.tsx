@@ -155,8 +155,7 @@ const GestionPaiements = () => {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("v_client_synthese")
-        .select("client_id,compte_actif,montant_total_contrat,total_paye,reste_a_payer")
-        .eq("compte_actif", true);
+        .select("client_id,compte_actif,montant_total_contrat,total_paye,reste_a_payer");
       if (error) throw error;
       return data || [];
     },

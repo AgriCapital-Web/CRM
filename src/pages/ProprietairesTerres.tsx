@@ -649,13 +649,13 @@ const ProprietairesTerres = () => {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold">Conventions foncières</h1>
-              <p className="text-muted-foreground mt-1">{filtered.length} affiché(s) · {proprietaires.length} propriétaire(s)</p>
             </div>
             <div className="flex w-full flex-row items-stretch gap-1.5 sm:w-auto sm:items-center sm:justify-end">
             {isFoncierRole && <div className="flex min-w-0 flex-1 items-stretch gap-1.5 sm:flex-none sm:gap-2"><Button type="button" className="min-w-0 px-1.5 text-[10px] leading-tight sm:px-3 sm:text-sm" onClick={() => setFoncierLeadOpen(true)}><Plus className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" /><span className="truncate">Lead foncier</span></Button><Button type="button" variant="outline" className="min-w-0 px-1.5 text-[10px] leading-tight sm:px-3 sm:text-sm" onClick={() => setMobilizerReferralOpen(true)}><span className="truncate">Recommander</span></Button></div>}
+            <div className="flex min-w-0 flex-1 items-stretch gap-1.5 sm:flex-none">
             <Dialog open={isFormOpen} onOpenChange={(open) => { setIsFormOpen(open); if (!open) { resetForm(); setEditingOwner(null); setOwnerReadOnly(false); } }}>
               {canCreateProprietaire && <DialogTrigger asChild>
-                <Button className="min-w-0 flex-1 px-1.5 text-[10px] leading-tight sm:flex-none sm:px-3 sm:text-sm" onClick={() => { resetForm(); setEditingOwner(null); setOwnerReadOnly(false); setActiveFormTab("identite"); }}><Plus className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" /><span className="truncate">Convention</span></Button>
+                <Button className="h-10 min-h-10 w-full min-w-0 flex-1 justify-center whitespace-nowrap px-2 text-xs sm:min-w-[8rem] sm:px-4 sm:text-sm" onClick={() => { resetForm(); setEditingOwner(null); setOwnerReadOnly(false); setActiveFormTab("identite"); }}><Plus className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" /><span>Convention</span></Button>
               </DialogTrigger>}
               <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
@@ -1038,15 +1038,10 @@ const ProprietairesTerres = () => {
                 </form>
               </DialogContent>
             </Dialog>
-            {canValidateOwners && <Card>
-              <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-                <div>
-                </div>
-                <Button type="button" variant={pendingOnly ? "default" : "outline"} onClick={() => setPendingOnly(value => !value)}>
-                  {pendingOnly ? "Afficher tous les propriétaires" : "Voir les dossiers à valider"}
-                </Button>
-              </CardContent>
-            </Card>}
+            {canValidateOwners && <Button type="button" className="h-10 min-h-10 w-full min-w-0 flex-1 justify-center whitespace-nowrap px-2 text-xs sm:min-w-[8rem] sm:px-4 sm:text-sm" variant={pendingOnly ? "default" : "outline"} onClick={() => setPendingOnly(value => !value)}>
+              {pendingOnly ? "Tous" : "À valider"}
+            </Button>}
+            </div>
             </div>
           </div>
 

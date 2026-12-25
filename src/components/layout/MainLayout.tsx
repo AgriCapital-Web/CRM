@@ -221,8 +221,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
             <Avatar className="h-7 w-7 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon espace" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-[10px]">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
           </div>
           <div className="min-w-0 pl-0.5 leading-tight">
-            <p className="truncate text-[12px] font-bold text-foreground">Bonjour, <span className="text-[#176B45]">{formatStructuredPersonName(profile?.nom, profile?.prenoms)}</span></p>
-            <p className="truncate text-[10px] text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"} · connecté à {connectionTime}</p>
+            <p className="truncate text-[10px] leading-tight text-foreground sm:text-xs"><span className="font-normal">{profile?.prenoms}</span> <span className="font-bold">{profile?.nom || formatStructuredPersonName(profile?.nom, profile?.prenoms)}</span><span className="mx-1.5 font-bold text-[#D6A62E]">|</span><span className="font-medium text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"} · connecté à {connectionTime}</span></p>
           </div>
         </div>
         <SheetContent side="left" className="z-[60] h-[100dvh] max-h-[100dvh] w-72 overflow-hidden p-0 pointer-events-auto"><SidebarContent /></SheetContent>
@@ -246,7 +245,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
             <Button variant="outline" size="icon" className="h-9 w-9" onClick={syncNow} disabled={isSyncing || !isOnline} title="Synchroniser">
               <RefreshCw className={cn("h-4 w-4", isSyncing && "animate-spin")} />
             </Button>
-            <div className="text-right leading-tight"><p className="text-sm font-semibold">Bonjour, {formatStructuredPersonName(profile?.nom, profile?.prenoms)}</p><p className="text-xs text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"} · connecté à {connectionTime}</p></div>
+            <div className="text-right leading-tight"><p className="whitespace-nowrap text-sm"><span className="font-normal">{profile?.prenoms}</span> <span className="font-bold">{profile?.nom || formatStructuredPersonName(profile?.nom, profile?.prenoms)}</span><span className="mx-2 font-bold text-[#D6A62E]">|</span><span className="text-xs font-medium text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"} · connecté à {connectionTime}</span></p></div>
             <Avatar className="h-9 w-9 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
           </div>
         </header>
