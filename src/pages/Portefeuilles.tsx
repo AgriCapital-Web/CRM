@@ -213,7 +213,7 @@ export default function Portefeuilles(){
       <div className="portfolio-page min-w-0 space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h1 className="text-2xl font-bold">Rémunération · Portefeuille et paiements</h1></div>
-          <Button variant="outline" size="sm" onClick={()=>void load()}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
+          <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" onClick={()=>void load()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Actualiser</span></Button>
         </div>
 
         <nav aria-label="Rémunérations" className="flex flex-wrap gap-2 border-b pb-2">
