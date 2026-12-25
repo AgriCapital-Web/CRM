@@ -1,3 +1,11 @@
+# Promotions publiques, sécurité et performance SQL — 25 décembre 2026
+
+- Page publique /remuneration : lit la promotion active (lecture anonyme déjà autorisée) ; les pourcentages de commission (comptant, recouvrement) baissent du taux de la promotion, le fixe par hectare ne change pas ; bandeau « Promotion en cours » ; mise à jour en direct.
+- Supabase : 3 politiques RLS (profiles, workspace_objectives, workspace_reporting_lines) évaluent `auth.uid()` une seule fois par requête (migration appliquée, fichier aligné sur l'historique).
+- Décisions de sécurité : `v_public_remuneration` reste en SECURITY DEFINER volontairement (l'accès anonyme à `offres` est interdit ; la vue n'expose que des valeurs dérivées). Les 3 fonctions publiques ouvertes à anon (formulaire d'intake, recruteurs publics, invitation de réunion externe) sont voulues. Les 152 fonctions ouvertes aux comptes connectés sont appelées par l'application : aucune révocation en bloc sans inventaire des appels `rpc(...)`.
+- À faire dans le tableau de bord Supabase (non réalisable par SQL) : activer « Leaked password protection » (Auth → Sign In / Providers → mots de passe).
+- Reste : fonction SQL d'agrégation du tableau de bord.
+
 # Superficies foncières et cycle Push — 24 décembre 2026 · 3.2.9
 
 - La page Clients ne lit plus les champs surface_fonciere_allouee_ha et surface_fonciere_restante_ha depuis les anciennes métadonnées. Elle calcule l'affecté à partir des lignes d'affectation réelles, et le restant depuis la superficie contractuelle active.

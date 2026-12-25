@@ -195,7 +195,7 @@ function Foncier({ p }: { p: RemunerationParams }) {
 export default function RemunerationPage() {
   const { profile } = useParams<{ profile?: string }>();
   const nav = useNavigate();
-  const { params, loading } = useRemunerationParams();
+  const { params, loading, promotion } = useRemunerationParams();
   const current: Profile | "overview" = PROFILES.some((x) => x.id === profile) ? (profile as Profile) : "overview";
   return (
     <main className="min-h-screen bg-[#f3f7f4] text-slate-800">
@@ -205,6 +205,7 @@ export default function RemunerationPage() {
           <a href="/login" className="rounded-full border border-[#00643C]/20 px-4 py-2 text-xs font-bold text-[#00643C] hover:bg-[#00643C]/5 sm:text-sm">Espace équipe <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></a>
         </div>
       </header>
+      {promotion && <div role="status" className="border-b border-[#B7C8BE] bg-[#176B45]/10 px-4 py-2 text-center text-xs font-semibold text-[#123c27] sm:text-sm">Promotion en cours : {promotion.nom} · pourcentages de commission −{promotion.pourcentage} %{promotion.dateFin ? ` jusqu’au ${promotion.dateFin.split("-").reverse().join("/")}` : ""} · le fixe par hectare ne change pas</div>}
       <div className="mx-auto max-w-7xl min-w-0 space-y-4 px-3 py-4 sm:px-6 sm:py-6">
         <div className="min-w-0"><h1 className="truncate text-lg font-black text-[#123c27] sm:text-2xl">Plan de rémunération AgriCapital</h1><p className="mt-1 text-xs leading-relaxed text-slate-500">Barèmes commerciaux, techniques et fonciers — simulateur indicatif fondé sur les paramètres actifs.</p></div>
         <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Profils">
