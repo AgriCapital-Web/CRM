@@ -1,3 +1,10 @@
+# Livraison 3.3.0 — Tableau de bord et versionnement — 25 décembre 2026
+
+- Les six actions rapides précèdent les indicateurs ; sur mobile, icônes visibles sur une rangée et libellés masqués.
+- Huit cartes KPI au maximum, quatre colonnes par rangée sur écran large. Libellés raccourcis et montants importants condensés en millions avec deux décimales.
+- Version 3.3.0 synchronisée dans package.json, package-lock.json, appVersion, manifeste PWA, index.html, Service Worker, changelog et documentation.
+- Cache PWA renouvelé à agricapital-crm-v102 ; URL du manifeste : 20261225-v330.
+
 # Livraison 3.2.9 — Superficies foncières réelles et notifications Push — 24 décembre 2026
 
 - Source de vérité des hectares affectés : affectations acquisition_lots, attributions bénéficiaires et lots historiques, dans cet ordre. Le restant est max(0, superficie contractuelle active - superficie affectée) ; les valeurs historiques de métadonnées ne pilotent plus l'affichage.

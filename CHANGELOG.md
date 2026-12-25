@@ -1,3 +1,9 @@
+## 3.3.0 — 25 décembre 2026 · Tableau de bord et versionnement
+
+- Actions rapides avant les indicateurs, six accès directs avec icônes distinctes et libellés masqués sur mobile.
+- Huit indicateurs au maximum, quatre colonnes par rangée sur écran large ; libellés raccourcis et montants élevés condensés en millions avec deux décimales.
+- Version synchronisée dans paquet, verrou npm, code applicatif, manifeste PWA, HTML et Service Worker ; cache porté à v102.
+
 ## 3.2.9 — 24 décembre 2026 · Cohérence foncière et notifications
 
 - La liste Clients calcule les hectares affectés depuis les affectations d'acquisition réelles, avec repli sur les attributions bénéficiaires puis les lots historiques. Le restant est recalculé depuis la superficie contractuelle active ; les anciennes métadonnées ne sont plus une source numérique.

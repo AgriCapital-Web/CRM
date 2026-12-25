@@ -18,15 +18,19 @@ import { Progress } from "@/components/ui/progress";
 import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Users, Sprout, CreditCard, AlertCircle, MapPin, Bell, Award, Plus,
+  Users, Sprout, CreditCard, AlertCircle, MapPin, Bell, Award, Plus, UserPlus, UserRoundPlus,
   FileCheck, RefreshCw, Target, Tractor, LandPlot, CheckCircle2, ChevronRight
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
 
-const money = (n: number) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XOF", maximumFractionDigits: 0 }).format(Number(n || 0));
+const money = (n: number) => {
+  const value = Number(n || 0);
+  if (Math.abs(value) >= 1_000_000) return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(value / 1_000_000) + " M";
+  if (Math.abs(value) >= 1_000) return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value / 1_000) + " k";
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value) + " XOF";
+};
 
 const num = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(n || 0));
 const visibleProgress = (value: number) => { const safe = Number(value); return Number.isFinite(safe) && safe > 0 ? Math.max(2.5, Math.min(100, safe)) : 0; };
@@ -1206,11 +1210,11 @@ const Dashboard = () => {
         {group:"Domaine agricole",label:"Plantations suivies",value:stats.plantations,href:"/plantations"},
         {group:"Domaine agricole",label:"Surface contractualisée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
         {group:"Domaine agricole",label:"Objectif de plantation",value:num(stats.plantingTargetHa)+" ha",href:"/plantations"},
-        {group:"Domaine agricole",label:"Surface réellement plantée",mobileLabel:"Surface plantée",value:num(stats.patrimoineTotalHa)+" ha",progress:stats.plantingTargetHa ? stats.patrimoineTotalHa / stats.plantingTargetHa * 100 : 0,variant:"ring",href:"/plantations"},
+        {group:"Domaine agricole",label:"Planté",mobileLabel:"Planté",value:num(stats.patrimoineTotalHa)+" ha",progress:stats.plantingTargetHa ? stats.patrimoineTotalHa / stats.plantingTargetHa * 100 : 0,variant:"ring",href:"/plantations"},
         {group:"Domaine agricole",label:"Surface restant à planter",mobileLabel:"À planter",value:num(stats.remainingHa)+" ha",progress:stats.plantingTargetHa ? stats.remainingHa / stats.plantingTargetHa * 100 : 0,variant:"bar",href:"/plantations"},
         {group:"Avancement des plantations",label:"Plants mis en terre / prévus",mobileLabel:"Plants posés / prévus",value:technicalMetrics.plantsInstalled.toLocaleString("fr-FR")+" / "+technicalMetrics.plantsPlanned.toLocaleString("fr-FR"),progress:technicalMetrics.plantsPlanned ? technicalMetrics.plantsInstalled / technicalMetrics.plantsPlanned * 100 : 0,variant:"segments",href:"/plantations"},
         {group:"Avancement des plantations",label:"Interventions réalisées / total",mobileLabel:"Interventions",value:technicalMetrics.interventionsDone+" / "+technicalMetrics.interventionsTotal,progress:technicalMetrics.interventionsTotal ? technicalMetrics.interventionsDone / technicalMetrics.interventionsTotal * 100 : 0,variant:"ring",href:"/terrain"},
-        {group:"Avancement des plantations",label:"Interventions en retard",value:technicalMetrics.interventionsLate,href:"/terrain"},
+        {group:"Avancement des plantations",label:"Retards terrain",value:technicalMetrics.interventionsLate,href:"/terrain"},
       ] : []),
     ]},
   ];
@@ -1223,16 +1227,16 @@ const Dashboard = () => {
     ...(canLeads ? [{ label: "Leads", value: stats.leads, href: "/leads", icon: Target }, { label: "Prospects", value: stats.prospects, href: "/leads", icon: Target }] : []),
     ...(canDashboardExecutiveFinance ? [
       { label: "Encaissé", value: money(stats.collected), href: "/finance", icon: CreditCard },
-      { label: "Reste à encaisser", value: money(stats.dueAmount), href: "/finance", icon: CreditCard },
+      { label: "À encaisser", value: money(stats.dueAmount), href: "/finance", icon: CreditCard },
     ] : []),
     ...(canPayments && stats.overdueCount > 0 ? [{ label: "Impayés", value: stats.overdueCount, href: "/paiements", icon: AlertCircle, alert: true }] : []),
     ...(canOwners ? [{ label: "Propriétaires", value: stats.proprietaires, href: "/proprietaires-terres", icon: LandPlot }] : []),
     ...(canPlantations || canTechnical ? [
-      { label: "Surface plantée", value: num(stats.patrimoineTotalHa) + " ha", href: "/plantations", icon: Sprout },
+      { label: "Planté", value: num(stats.patrimoineTotalHa) + " ha", href: "/plantations", icon: Sprout },
       { label: "À planter", value: num(stats.remainingHa) + " ha", href: "/plantations", icon: Tractor },
-      ...(technicalMetrics.interventionsLate > 0 ? [{ label: "Interventions en retard", value: technicalMetrics.interventionsLate, href: "/terrain", icon: AlertCircle, alert: true }] : []),
+      ...(technicalMetrics.interventionsLate > 0 ? [{ label: "Retards terrain", value: technicalMetrics.interventionsLate, href: "/terrain", icon: AlertCircle, alert: true }] : []),
     ] : []),
-  ].slice(0, 12);
+  ].slice(0, 8);
 
   return (
     <ProtectedRoute>
@@ -1257,8 +1261,19 @@ const Dashboard = () => {
             </Button>
           </header>
 
+          {!isClientOnly && (
+            <div className="grid w-full min-w-0 grid-cols-6 items-stretch gap-1.5 sm:gap-2">
+              {canCreateAcquisition && <Button asChild className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/nouvelle-acquisition?nouveau=1"><UserPlus className="h-4 w-4 shrink-0" /><span className="hidden sm:inline">Nouveau client</span></Link></Button>}
+              <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/leads?new=1&type=prospect"><UserRoundPlus className="h-4 w-4 shrink-0" /><span className="hidden sm:inline">Nouveau prospect</span></Link></Button>
+              {canLeads && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/leads?new=1"><Target className="h-4 w-4 shrink-0" /><span className="hidden sm:inline">Nouveau lead</span></Link></Button>}
+              {canPayments && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/paiements"><CreditCard className="h-4 w-4 shrink-0" /><span className="hidden sm:inline">Paiement</span></Link></Button>}
+              {canPlantations && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/plantations"><Sprout className="h-4 w-4 shrink-0" /><span className="hidden sm:inline">Plantations</span></Link></Button>}
+              {canValidateDocuments && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/acquisitions/validation"><FileCheck className="h-4 w-4 shrink-0" /><span className="hidden sm:inline">Ventes à valider</span></Link></Button>}
+            </div>
+          )}
+
           {!isClientOnly && summaryTiles.length > 0 && (
-            <section aria-label="Indicateurs clés" className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+            <section aria-label="Indicateurs clés" className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
               {summaryTiles.map((tile) => (
                 <Link key={tile.label} to={tile.href} className="group min-w-0 rounded-xl border border-[#B7C8BE] bg-card px-3 py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B45]">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -1269,17 +1284,6 @@ const Dashboard = () => {
                 </Link>
               ))}
             </section>
-          )}
-
-          {!isClientOnly && (
-            <div className="grid w-full min-w-0 grid-cols-3 items-stretch gap-2 lg:grid-cols-6">
-              {canCreateAcquisition && <Button asChild className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/nouvelle-acquisition?nouveau=1"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau client</span></Link></Button>}
-              <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/leads?new=1&type=prospect"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau prospect</span></Link></Button>
-              {canLeads && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/leads?new=1"><Plus className="h-4 w-4 shrink-0" /><span>Nouveau lead</span></Link></Button>}
-              {canPayments && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/paiements"><CreditCard className="h-4 w-4 shrink-0" /><span>Paiement</span></Link></Button>}
-              {canPlantations && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/plantations"><Sprout className="h-4 w-4 shrink-0" /><span>Plantations</span></Link></Button>}
-              {canValidateDocuments && <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/acquisitions/validation"><FileCheck className="h-4 w-4 shrink-0" /><span>Ventes à valider</span></Link></Button>}
-            </div>
           )}
 
 
