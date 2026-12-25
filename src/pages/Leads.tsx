@@ -718,7 +718,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
       row.superficie_souhaitee_ha,
     ]);
     const csv = [headers, ...rows].map((line) => line.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
-    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
