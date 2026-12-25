@@ -11,7 +11,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  if(!KEY)return res.status(503).json({error:"Service serveur indisponible."});
  const db=admin(),auth=String(req.headers.authorization||""),internal=auth===`Bearer ${KEY}`;
  let actor:string|null=null;
- if(!internal){const token=auth.replace(/^Bearer\\s+/i,"");if(!token)return res.status(401).json({error:"Authentification requise."});
+ if(!internal){const token=auth.replace(/^Bearer\s+/i,"");if(!token)return res.status(401).json({error:"Authentification requise."});
  const {data,error}=await db.auth.getUser(token);if(error||!data.user)return res.status(401).json({error:"Session invalide."});actor=data.user.id;
  const {data:roles,error:roleError}=await db.from("user_roles").select("role").eq("user_id",actor);
  if(roleError||!(roles||[]).some((r:any)=>["pdg","dg","responsable_si_data"].includes(String(r.role))))return res.status(403).json({error:"Droits administrateur requis."});}
@@ -31,7 +31,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  const {error}=await db.from("central_mail_settings").upsert({id:true,email_address:email,display_name:String(body.display_name||"AgriCapital").slice(0,100),smtp_host:host,smtp_port:port,smtp_secure:secure,...encrypted,credential_key_version:1,enabled:true,updated_by:actor,updated_at:new Date().toISOString()},{onConflict:"id"});
  if(error)throw error;return res.status(200).json({saved:true});}
  if(action==="recovery"){if(!internal)return res.status(403).json({error:"Accès interne uniquement."});
- const email=String(body.email||"").trim().toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return res.status(400).json({error:"Adresse invalide."});
+ const email=String(body.email||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return res.status(400).json({error:"Adresse invalide."});
  const {data,error}=await db.auth.admin.generateLink({type:"recovery",email,options:{redirectTo:"https://app.agricapital.ci/reset-password"}});
  if(error||!data?.properties?.action_link)throw error||new Error("Lien de récupération indisponible.");
  const {data:settings}=await db.from("central_mail_settings").select("*").eq("id",true).maybeSingle();if(!settings?.enabled)throw new Error("Envoi centralisé non configuré.");
@@ -48,10 +48,10 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  const {data:recipient,error:clientError}=await db.from("clients").select("email,nom_complet").eq("id",clientId).maybeSingle();
  if(clientError)throw clientError;
  if(!recipient?.email)return res.status(400).json({error:"Adresse e-mail du client absente."});
- const subject=String(body.subject||"Information AgriCapital").replace(/[\\r\\n]+/g," ").slice(0,180);
+ const subject=String(body.subject||"Information AgriCapital").replace(/[\r\n]+/g," ").slice(0,180);
  const content=String(body.content||"").slice(0,12000);
  if(!content.trim())return res.status(400).json({error:"Contenu vide."});
- const safe=content.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\\r?\\n/g,"<br>");
+ const safe=content.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\r?\n/g,"<br>");
  const {data:settings,error:settingsError}=await db.from("central_mail_settings").select("*").eq("id",true).maybeSingle();
  if(settingsError)throw settingsError;
  if(!settings?.enabled)throw new Error("Envoi centralisé non configuré.");
