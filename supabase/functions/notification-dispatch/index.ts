@@ -385,19 +385,28 @@ async function providerStatus() {
 }
 async function sendEmail(contact: Contact, subject: string, content: string, dedupeKey: string, attachments: MediaAttachment[] = []) {
   if (!contact.email) throw new Error("Email absent");
-  const { data: apiKey, error: apiKeyError } = await admin.rpc("senndo_get_secret", { p_name: "senndo_api_key" });
-  const { data: senderId } = await admin.rpc("senndo_get_secret", { p_name: "senndo_email_sender_id" });
-  if (apiKeyError || typeof apiKey !== "string" || !apiKey) throw new Error("Clé API Senndo non configurée");
-  if (typeof senderId !== "string" || !senderId || !senderId.toLowerCase().endsWith("@agricapital.ci")) throw new Error("L’expéditeur e-mail doit être une adresse vérifiée du domaine agricapital.ci dans Senndo.");
+  if (!["client", "clients"].includes(String(contact.source_type || "").toLowerCase())) {
+    throw new Error("Envoi e-mail réservé aux clients ayant donné leur accord explicite.");
+  }
+  const clientId = String(contact.source_id || "");
+  if (!/^[0-9a-f-]{36}$/i.test(clientId)) throw new Error("Identifiant client invalide pour vérifier le consentement e-mail.");
   const links: string[] = [];
   for (const item of attachments) {
     const { data, error } = await admin.storage.from(item.bucket || "notification-media").createSignedUrl(item.path, 7 * 24 * 60 * 60);
     if (!error && data?.signedUrl) links.push(`${item.name}: ${data.signedUrl}`);
   }
-  const plain = content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-  const text = links.length ? `${plain}\n\nPièces jointes :\n${links.join("\n")}` : plain;
-  const result = await sendBrandedEmail({ apiKey, to: contact.email, subject: subject || "Notification AgriCapital", content: text, senderId, idempotencyKey: dedupeKey });
-  return { provider: "senndo", messageId: result.id || null };
+  const plain = content.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+  const text = links.length ? `${plain}\\n\\nPièces jointes :\\n${links.join("\\n")}` : plain;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const response = await fetch("https://app.agricapital.ci/api/central-mail", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${serviceKey}` },
+    body: JSON.stringify({ action: "client-notification", clientId, subject: subject || "Notification AgriCapital", content: text, dedupeKey }),
+    signal: AbortSignal.timeout(25000),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(String(result?.error || "Envoi e-mail central refusé."));
+  return { provider: "smtp-central", messageId: null };
 }
 async function claimGlobalSend(recipient: string, channel: string, content: string, scope?: string) {
   if (!content.trim()) return;
