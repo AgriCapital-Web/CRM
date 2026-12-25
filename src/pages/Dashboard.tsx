@@ -847,15 +847,10 @@ const Dashboard = () => {
         const doneInterventions = interventions.filter((item: any) =>
           item.date_intervention && ["realisee", "terminee", "effectuee", "validee"].includes(normalizeStatus(item.statut))
         );
-        const activityMonths = [...new Set([
-          ...saleEvents.map((item: any) => String(item.created_at).slice(0, 7)),
-          ...doneInterventions.map((item: any) => String(item.date_intervention).slice(0, 7)),
-        ].filter((month: string) => /^\d{4}-\d{2}$/.test(month)))].sort().reverse();
         const rankingMonth = currentMonth;
         const periodLabel = new Date(rankingMonth + "-01T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
         const monthSales = saleEvents.filter((item: any) => String(item.created_at).slice(0, 7) === rankingMonth);
         const monthInterventions = doneInterventions.filter((item: any) => String(item.date_intervention).slice(0, 7) === rankingMonth);
-        setMonthlyActivity({ sales: monthSales.length, hectares: monthSales.reduce((total: number, sale: any) => total + Math.max(0, Number(sale.superficie_ha || 0)), 0), interventions: monthInterventions.length });
 
         const monthlyTeamScores = new Map<string, MonthlyTeamScore>();
         const addTeamActivity = (actorId: string, kind: "sale" | "intervention") => {
