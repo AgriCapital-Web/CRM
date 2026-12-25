@@ -24,18 +24,10 @@ const ForgotPassword = () => {
     try {
       const value = identifier.trim().toLowerCase();
 
-      if (!value.includes("@")) {
-        // L'email de réinitialisation est envoyé côté serveur : l'adresse n'est jamais divulguée.
-        const { error: resolveError } = await supabase.functions.invoke("resolve-username", {
-          body: { username: value, mode: "recovery" },
-        });
-        if (resolveError) throw resolveError;
-      } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(value, {
-          redirectTo: "https://app.agricapital.ci/reset-password",
-        });
-        if (error) throw error;
-      }
+      const { error: resolveError } = await supabase.functions.invoke("resolve-username", {
+        body: { username: value, mode: "recovery" },
+      });
+      if (resolveError) throw resolveError;
 
       setEmailSent(true);
       toast({
