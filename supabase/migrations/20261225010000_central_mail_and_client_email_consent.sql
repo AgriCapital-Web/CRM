@@ -24,9 +24,3 @@ alter table public.central_mail_settings enable row level security;
 revoke all on public.central_mail_settings from anon, authenticated;
 grant all on public.central_mail_settings to service_role;
 comment on table public.central_mail_settings is 'Central SMTP credentials for infos@agricapital.ci; never store in mailbox_connections.';
-drop policy if exists notification_client_preferences_email_consent_manage on public.notification_client_preferences;
-create policy notification_client_preferences_email_consent_manage
-on public.notification_client_preferences
-for all to authenticated
-using (private.crm_is_global_admin((select auth.uid())) or public.crm_user_has_app_permission((select auth.uid()), 'clients.update'))
-with check (private.crm_is_global_admin((select auth.uid())) or public.crm_user_has_app_permission((select auth.uid()), 'clients.update'));
