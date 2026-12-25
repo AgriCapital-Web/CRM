@@ -1,3 +1,10 @@
+## 3.3.1 — 25 décembre 2026 · E-mail centralisé et consentement client
+
+- Expéditeur technique indépendant infos@agricapital.ci, identifiants SMTP chiffrés côté serveur et configuration réservée aux administrateurs.
+- Réinitialisation des mots de passe des équipes routée par l’expéditeur central ; notifications clients e-mail conditionnées à un consentement explicite enregistré.
+- SMS, WhatsApp et notifications dans l’application restent indépendants. Préférences SMS/WhatsApp existantes conservées.
+- Cache PWA renouvelé à agricapital-crm-v103.
+
 ## 3.3.0 — 25 décembre 2026 · Tableau de bord et versionnement
 
 - Actions rapides avant les indicateurs, six accès directs avec icônes distinctes et libellés masqués sur mobile.
