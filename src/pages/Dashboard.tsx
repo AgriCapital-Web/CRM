@@ -1230,7 +1230,7 @@ const Dashboard = () => {
           )}
 
           {!isClientOnly && summaryTiles.length > 0 && (
-            <section aria-label="Indicateurs clés" className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 xl:grid-cols-6">
+            <section aria-label="Indicateurs clés" className="grid w-full min-w-0 grid-cols-3 gap-1.5 sm:gap-2 xl:grid-cols-6">
               {summaryTiles.map((tile) => (
                 <Link key={tile.label} to={tile.href} className="group min-w-0 rounded-xl border border-[#B7C8BE] bg-card px-2 py-2 sm:px-3 sm:py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B45]">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
