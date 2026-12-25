@@ -55,7 +55,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
       children,
       paginate = true,
       searchable = true,
-      exportable = true,
+      exportable = false,
       searchPlaceholder = "Rechercher dans ce tableau…",
       exportFileName = "agricapital-export",
       toolbarTitle,
