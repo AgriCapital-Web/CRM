@@ -1274,7 +1274,7 @@ const Dashboard = () => {
                   <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h3 className="text-sm font-bold">Synthèse financière</h3>
-                      <Link to="/finance" aria-label="Voir les finances" title="Voir les finances" className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Search className="h-7 w-7" /><span className="absolute left-[5px] top-[8px] text-[6px] font-extrabold leading-none">Fin</span></Link>
+                      <Link to="/finance" aria-label="Voir les finances" title="Voir les finances" className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Search className="h-8 w-8" /><span className="absolute left-[3px] top-[9px] w-[22px] text-center text-[4px] font-extrabold leading-none">Finance</span></Link>
                     </div>
                     <div className="grid min-w-0 grid-cols-2 gap-2 xl:grid-cols-4">
                       {[
