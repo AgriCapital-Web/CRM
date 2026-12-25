@@ -249,8 +249,9 @@ const ClientDetail = () => {
     setSavingEmailConsent(true);
     try {
       const now = new Date().toISOString();
+      const { data: currentPreference } = await (supabase as any).from("notification_client_preferences").select("canal_finalisation,canal_rappel").eq("client_id", id).maybeSingle();
       const { error } = await (supabase as any).from("notification_client_preferences").upsert({
-        client_id: id, canal_finalisation: "whatsapp", canal_rappel: "whatsapp",
+        client_id: id, canal_finalisation: currentPreference?.canal_finalisation || "whatsapp", canal_rappel: currentPreference?.canal_rappel || "whatsapp",
         email_notifications_enabled: enabled, email_consent_at: enabled ? now : null,
         email_consent_source: enabled ? "demande_explicite_client" : null,
         updated_at: now, updated_by: user?.id || null,
