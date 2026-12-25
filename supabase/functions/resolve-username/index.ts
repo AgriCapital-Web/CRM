@@ -50,15 +50,21 @@ Deno.serve(async (req) => {
 
     if (mode === "recovery") {
       if (!error && email) {
-        const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-        const response = await fetch("https://app.agricapital.ci/api/central-mail", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${serviceKey}` },
-          body: JSON.stringify({ action: "recovery", email: String(email) }),
-          signal: AbortSignal.timeout(15000),
-        });
-        if (!response.ok) {
-          console.error("resolve-username: central recovery mail failed", { status: response.status });
+        const { data: staffProfile } = await admin.from("profiles").select("user_id")
+          .eq("email", String(email)).not("user_id", "is", null).limit(1).maybeSingle();
+        if (staffProfile?.user_id) {
+          const { data: staffRole } = await admin.from("user_roles").select("id")
+            .eq("user_id", staffProfile.user_id).limit(1).maybeSingle();
+          if (staffRole) {
+            const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+            const response = await fetch("https://app.agricapital.ci/api/central-mail", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${serviceKey}` },
+              body: JSON.stringify({ action: "recovery", email: String(email) }),
+              signal: AbortSignal.timeout(15000),
+            });
+            if (!response.ok) console.error("resolve-username: central recovery mail failed", { status: response.status });
+          }
         }
       }
       return json({ sent: true });
