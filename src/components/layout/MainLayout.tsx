@@ -59,6 +59,10 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
   const { isOnline, isSyncing, syncNow, pendingCount, pendingFiles, networkQuality } = useOfflineSync();
   const queueCount = pendingCount + pendingFiles;
   const photoUrl = useSignedUrl('photos-profils', profile?.photo_url);
+  const profileFirstName = String(profile?.prenoms || "").trim();
+  const profileLastName = String(profile?.nom || "").trim();
+  const profileDisplayName = [profileFirstName, profileLastName].filter(Boolean).join(" ") || formatStructuredPersonName(profile?.nom, profile?.prenoms) || "Utilisateur";
+  const profileGivenName = profileFirstName || (profileLastName ? "" : profileDisplayName);
 
   const menuItems = [
     { icon: LayoutDashboard, label: "Tableau de bord", path: "/dashboard", permission: PERMISSIONS.VIEW_DASHBOARD },
@@ -209,45 +213,49 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
 
       <Sheet open={open} onOpenChange={setOpen}>
         <div className="fixed left-0 right-0 top-0 z-40 flex h-[5.25rem] flex-col justify-center gap-1 border-b-2 border-[#176B45] bg-background/95 px-3 py-1 backdrop-blur md:hidden">
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <SheetTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8 shrink-0"><Menu className="h-4 w-4" /></Button></SheetTrigger>
+          <div className="flex min-w-0 items-start justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-1">
+              <SheetTrigger asChild><Button variant="outline" size="icon" className="h-7 w-7 shrink-0"><Menu className="h-4 w-4" /></Button></SheetTrigger>
               <NotificationCenter />
-              <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
+              <Button variant="outline" size="icon" className="h-7 w-7 shrink-0" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
               <NetworkIndicator compact />
               <AndroidDownloads />
-              {can("tickets.create") && <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/support?create=1")} title="Créer un ticket" aria-label="Créer un ticket"><Ticket className="h-4 w-4" /></Button>}
+              {can("tickets.create") && <Button variant="outline" size="icon" className="h-7 w-7 shrink-0" onClick={() => navigate("/support?create=1")} title="Créer un ticket" aria-label="Créer un ticket"><Ticket className="h-4 w-4" /></Button>}
             </div>
-            <Avatar className="h-7 w-7 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon espace" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-[10px]">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
+            <div className="flex min-w-0 shrink-0 flex-col items-end leading-none">
+              <div className="flex items-center gap-1.5">
+                <Avatar className="h-8 w-8 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon espace" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-[10px]">{getInitials(profileDisplayName)}</AvatarFallback></Avatar>
+                <span className="whitespace-nowrap text-[10px] font-semibold text-muted-foreground">Connecté à {connectionTime}</span>
+              </div>
+              <p className="mt-1 max-w-[174px] truncate whitespace-nowrap text-right text-[16px] leading-none text-[#036E35]"><span className="font-semibold">{profileGivenName}</span>{profileLastName && <span className="ml-1 font-black uppercase">{profileLastName}</span>}</p>
+              <p className="mt-0.5 max-w-[174px] truncate text-right text-[9px] leading-none text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</p>
+            </div>
           </div>
-          <div className="min-w-0 w-full pl-0.5 leading-tight">
-            <p className="truncate text-sm font-extrabold leading-tight text-[#036E35] sm:text-base"><span>{profile?.prenoms}</span> <span>{profile?.nom || formatStructuredPersonName(profile?.nom, profile?.prenoms)}</span></p>
-            <p className="truncate text-[10px] leading-tight text-muted-foreground sm:text-xs"><span className="mr-1 font-bold text-[#D6A62E]">|</span><span className="font-medium">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"} · connecté à {connectionTime}</span></p>
+
           </div>
-        </div>
         <SheetContent side="left" className="z-[60] h-[100dvh] max-h-[100dvh] w-72 overflow-hidden p-0 pointer-events-auto"><SidebarContent /></SheetContent>
       </Sheet>
 
       <IncomingCallOverlay />
       <IncomingMeetingInviteOverlay />
       <main className={cn("min-w-0 flex-1 overflow-x-hidden pt-[5.25rem] md:pt-0 bg-muted/20", sidebarPinned ? "md:ml-64" : "md:ml-16", immersive && "flex min-h-0 flex-col overflow-hidden")}>
-        <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center gap-3 border-b-2 border-[#176B45] bg-background/80 px-3 sm:px-4 backdrop-blur-xl shadow-sm md:flex">
-          <div className="ml-auto flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 hidden h-[4.75rem] shrink-0 items-center gap-2 border-b-2 border-[#176B45] bg-background/80 px-2 sm:px-3 backdrop-blur-xl shadow-sm md:flex">
+          <div className="ml-auto flex min-w-0 items-center gap-2">
             <NotificationCenter />
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
-            <NetworkIndicator />
+            <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
+            <NetworkIndicator compact />
             <AndroidDownloads />
-            {can("tickets.create") && <Button variant="outline" size="sm" className="h-9 gap-2 whitespace-nowrap" onClick={() => navigate("/support?create=1")} title="Créer un ticket"><Ticket className="h-4 w-4" /><span>Créer un ticket</span></Button>}
-            {queueCount > 0 && (
-              <button type="button" onClick={() => navigate("/synchronisation")} title="Voir les opérations et pièces jointes en attente" aria-label={`${queueCount} élément(s) en attente de synchronisation`} className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <Badge variant="outline" className="border-accent text-accent">{queueCount} en attente</Badge>
-              </button>
-            )}
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={syncNow} disabled={isSyncing || !isOnline} title="Synchroniser">
-              <RefreshCw className={cn("h-4 w-4", isSyncing && "animate-spin")} />
-            </Button>
-            <div className="min-w-0 max-w-[340px] text-right leading-tight"><p className="truncate text-base font-extrabold text-[#036E35] xl:text-lg"><span>{profile?.prenoms}</span> <span>{profile?.nom || formatStructuredPersonName(profile?.nom, profile?.prenoms)}</span></p><p className="truncate text-xs font-medium text-muted-foreground"><span className="mr-1 font-bold text-[#D6A62E]">|</span>{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"} · connecté à {connectionTime}</p></div>
-            <Avatar className="h-9 w-9 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(formatStructuredPersonName(profile?.nom, profile?.prenoms))}</AvatarFallback></Avatar>
+            {can("tickets.create") && <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/support?create=1")} title="Créer un ticket" aria-label="Créer un ticket"><Ticket className="h-4 w-4" /></Button>}
+            {queueCount > 0 && <button type="button" onClick={() => navigate("/synchronisation")} title="Voir les opérations et pièces jointes en attente" aria-label={String(queueCount)+" élément(s) en attente de synchronisation"} className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Badge variant="outline" className="border-accent text-accent">{queueCount} en attente</Badge></button>}
+            <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={syncNow} disabled={isSyncing || !isOnline} title="Synchroniser"><RefreshCw className={cn("h-4 w-4", isSyncing && "animate-spin")} /></Button>
+            <div className="flex min-w-0 max-w-[230px] shrink-0 flex-col items-end leading-none">
+              <div className="flex items-center gap-2">
+                <Avatar className="h-8 w-8 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(profileDisplayName)}</AvatarFallback></Avatar>
+                <span className="whitespace-nowrap text-[11px] font-semibold text-muted-foreground">Connecté à {connectionTime}</span>
+              </div>
+              <p className="mt-1 max-w-[230px] truncate whitespace-nowrap text-right text-[20px] leading-none text-[#036E35]"><span className="font-semibold">{profileGivenName}</span>{profileLastName && <span className="ml-1 font-black uppercase">{profileLastName}</span>}</p>
+              <p className="mt-0.5 max-w-[230px] truncate text-right text-[10px] leading-none text-muted-foreground">{(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</p>
+            </div>
           </div>
         </header>
         <div className={cn("min-w-0 w-full max-w-none mx-auto", immersive ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "px-2 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-5")}>{children}</div>

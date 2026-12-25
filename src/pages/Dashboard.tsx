@@ -20,9 +20,6 @@ import {
   Users, Sprout, CreditCard, AlertCircle, MapPin, Bell, Award, Plus, UserPlus, UserRoundPlus,
   FileCheck, Search, Target, Tractor, LandPlot, CheckCircle2, ChevronRight
 } from "lucide-react";
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
-} from "recharts";
 
 const money = (n: number) => {
   const value = Number(n || 0);
@@ -252,7 +249,6 @@ const Dashboard = () => {
   const [regional, setRegional] = useState<any[]>(cached?.data.regional ?? []);
   const [teamPerformance, setTeamPerformance] = useState<any[]>(cached?.data.teamPerformance ?? []);
   const [monthlyHighlights, setMonthlyHighlights] = useState<any>(cached?.data.monthlyHighlights ?? { periodLabel: "", zones: [], teams: [], bestSeller: null, bestTechnician: null });
-  const [monthlyActivity, setMonthlyActivity] = useState(cached?.data.monthlyActivity ?? { sales: 0, hectares: 0, interventions: 0 });
   const fetchStats = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -944,8 +940,7 @@ const Dashboard = () => {
           if (!zoneKey) return;
           const zoneName = departmentNameById.get(departmentId) || regionNameById.get(regionId) || String(districtById.get(districtId)?.nom || locality);
           const row = zoneScores.get(zoneKey) || { id: zoneKey, nom: zoneName, score: 0, sales: 0, interventions: 0 };
-          row.score += 1;
-          if (kind === "sale") row.sales += 1;
+          if (kind === "sale") { row.sales += 1; row.score += 1; }
           else row.interventions += 1;
           zoneScores.set(zoneKey, row);
         };
@@ -962,7 +957,7 @@ const Dashboard = () => {
           addZoneActivity(clientsById.get(String(item.client_id || "")), plantation, parcel, actorId, String(item.date_intervention || ""), "intervention");
         });
 
-        const topZones = [...zoneScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
+        const topZones = [...zoneScores.values()].filter((item) => item.sales > 0).sort((a, b) => b.sales - a.sales || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
         const topTeams = [...monthlyTeamScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
         setMonthlyHighlights({ periodLabel, zones: topZones, teams: topTeams, bestSeller, bestTechnician });
       }
@@ -1143,8 +1138,8 @@ const Dashboard = () => {
   useEffect(() => {
     const owner = profile?.user_id || profile?.id || "";
     if (loading || !owner) return;
-    dashboardSnapshot = { userId: owner, at: Date.now(), data: { stats, recentClients, recentPayments, monthly, offerPerformance, cycle, technicalMetrics, alerts, topClients, regional, teamPerformance, monthlyHighlights, monthlyActivity } };
-  }, [loading, profile?.user_id, profile?.id, stats, recentClients, recentPayments, monthly, offerPerformance, cycle, technicalMetrics, alerts, topClients, regional, teamPerformance, monthlyHighlights, monthlyActivity]);
+    dashboardSnapshot = { userId: owner, at: Date.now(), data: { stats, recentClients, recentPayments, monthly, offerPerformance, cycle, technicalMetrics, alerts, topClients, regional, teamPerformance, monthlyHighlights } };
+  }, [loading, profile?.user_id, profile?.id, stats, recentClients, recentPayments, monthly, offerPerformance, cycle, technicalMetrics, alerts, topClients, regional, teamPerformance, monthlyHighlights]);
   const lastRealtimeRefresh = useRef(0);
   const realtimeRefreshTimer = useRef<number | null>(null);
   const refreshSilently = useCallback(() => {
@@ -1180,37 +1175,19 @@ const Dashboard = () => {
   useRealtime({ table: "independent_service_customers", onChange: refreshSilently });
   useRealtime({ table: "independent_service_proformas", onChange: refreshSilently });
 
-  const progress = stats.plantingTargetHa > 0 ? Math.min(100, Math.round((stats.plantedHa / stats.plantingTargetHa) * 100)) : 0;
 
-  const currentMonthLabel = new Date().toLocaleDateString("fr-FR", { month: "long" });
   const kpis: any[] = [
-    { label:"Développement commercial", icon:Target, href:canLeads ? "/leads" : "/acquisitions", show:canClients || canLeads, metrics:[
-      ...(canLeads ? [
-        {group:"Pipeline",label:"Leads",value:stats.leads,href:"/leads"},
-        {group:"Pipeline",label:"Prospects",value:stats.prospects,href:"/leads"},
-      ] : []),
-      ...(canClients ? [
-        {group:"Pipeline",label:"Clients",value:stats.clients,href:"/acquisitions"},
-      ] : []),
-      ...(canViewIndependentServiceProformas ? [{group:"Prestations",label:"Prestations indépendantes",value:stats.independentAcceptedProformas,href:"/acquisitions/prestations-independantes"}] : []),
-    ]},
-    { label:"Pilotage foncier et agricole", icon:LandPlot, href:"/proprietaires-terres", show:canOwners || canParcelles || canPlantations || canTechnical, metrics:[
-      ...(canOwners ? [{group:"Patrimoine foncier",label:"Propriétaires",value:stats.proprietaires,href:"/proprietaires-terres"}] : []),
+    { label:"Foncier & plantations", icon:LandPlot, href:"/proprietaires-terres", show:canOwners || canParcelles || canPlantations || canTechnical, metrics:[
       ...(canParcelles || canPlantations ? [
-        {group:"Patrimoine foncier",label:"Surface conventionnée",mobileLabel:"Surface conv.",value:num(stats.partnershipTotalHa)+" ha",href:"/proprietaires-terres"},
-        {group:"Patrimoine foncier",label:"Part AgriCapital",value:num(stats.agriCapitalAreaHa)+" ha",progress:stats.partnershipTotalHa ? stats.agriCapitalAreaHa / stats.partnershipTotalHa * 100 : 0,variant:"ring",href:"/proprietaires-terres"},
-        {group:"Patrimoine foncier",label:"Attribuée aux clients",value:num(stats.agriCapitalSoldToClientsHa)+" ha",progress:stats.agriCapitalAreaHa ? stats.agriCapitalSoldToClientsHa / stats.agriCapitalAreaHa * 100 : 0,variant:"bar",href:"/proprietaires-terres"},
-        {group:"Patrimoine foncier",label:"Part AgriCapital restante",mobileLabel:"Part restante",value:num(stats.foncierRemainingHa)+" ha",progress:stats.agriCapitalAreaHa ? stats.foncierRemainingHa / stats.agriCapitalAreaHa * 100 : 0,variant:"segments",href:"/proprietaires-terres"},
+        {group:"Foncier",label:"Surface conventionnée",value:num(stats.partnershipTotalHa)+" ha",href:"/proprietaires-terres"},
+        {group:"Foncier",label:"Part AgriCapital",value:num(stats.agriCapitalAreaHa)+" ha",href:"/proprietaires-terres"},
+        {group:"Foncier",label:"Attribuée aux clients",value:num(stats.agriCapitalSoldToClientsHa)+" ha",href:"/proprietaires-terres"},
+        {group:"Foncier",label:"Disponible",value:num(stats.foncierRemainingHa)+" ha",href:"/proprietaires-terres"},
       ] : []),
       ...(canPlantations || canTechnical ? [
-        {group:"Domaine agricole",label:"Plantations suivies",value:stats.plantations,href:"/plantations"},
-        {group:"Domaine agricole",label:"Surface contractualisée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
-        {group:"Domaine agricole",label:"Objectif de plantation",value:num(stats.plantingTargetHa)+" ha",href:"/plantations"},
-        {group:"Domaine agricole",label:"Planté",mobileLabel:"Planté",value:num(stats.patrimoineTotalHa)+" ha",progress:stats.plantingTargetHa ? stats.patrimoineTotalHa / stats.plantingTargetHa * 100 : 0,variant:"ring",href:"/plantations"},
-        {group:"Domaine agricole",label:"Surface restant à planter",mobileLabel:"À planter",value:num(stats.remainingHa)+" ha",progress:stats.plantingTargetHa ? stats.remainingHa / stats.plantingTargetHa * 100 : 0,variant:"bar",href:"/plantations"},
-        {group:"Avancement des plantations",label:"Plants mis en terre / prévus",mobileLabel:"Plants posés / prévus",value:technicalMetrics.plantsInstalled.toLocaleString("fr-FR")+" / "+technicalMetrics.plantsPlanned.toLocaleString("fr-FR"),progress:technicalMetrics.plantsPlanned ? technicalMetrics.plantsInstalled / technicalMetrics.plantsPlanned * 100 : 0,variant:"segments",href:"/plantations"},
-        {group:"Avancement des plantations",label:"Interventions réalisées / total",mobileLabel:"Interventions",value:technicalMetrics.interventionsDone+" / "+technicalMetrics.interventionsTotal,progress:technicalMetrics.interventionsTotal ? technicalMetrics.interventionsDone / technicalMetrics.interventionsTotal * 100 : 0,variant:"ring",href:"/terrain"},
-        {group:"Avancement des plantations",label:"Retards terrain",value:technicalMetrics.interventionsLate,href:"/terrain"},
+        {group:"Agriculture",label:"Plantations suivies",value:stats.plantations,href:"/plantations"},
+        {group:"Agriculture",label:"Surface contractualisée",value:num(stats.engagedHa)+" ha",href:"/acquisitions"},
+        ...(technicalMetrics.interventionsLate > 0 ? [{group:"Agriculture",label:"Retards terrain",value:technicalMetrics.interventionsLate,href:"/terrain"}] : []),
       ] : []),
     ]},
   ];
@@ -1270,47 +1247,17 @@ const Dashboard = () => {
             <section aria-label="Vue d’ensemble AgriCapital 360" className="space-y-2">
               <div className="flex w-full items-center justify-center text-center"><h2 className="text-base font-bold tracking-tight text-foreground">Vue d’ensemble</h2></div>
               {canDashboardExecutiveFinance && (
-                <div className="space-y-3">
-                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-                    <div className="mb-3 flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold">Synthèse financière</h3>
-                      <Link to="/finance" aria-label="Voir les finances" title="Voir les finances" className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Search className="h-8 w-8" /><span className="absolute left-[3px] top-[9px] w-[22px] text-center text-[4px] font-extrabold leading-none">Finance</span></Link>
-                    </div>
-                    <div className="grid min-w-0 grid-cols-2 gap-2 xl:grid-cols-4">
-                      {[
-                        { label:"CA prévisionnel", value:money(stats.forecastRevenue), tone:"border-slate-200 bg-slate-50", accent:"text-slate-800", note:"Objectif global" },
-                        { label:"Total encaissé", value:money(stats.collected), tone:"border-emerald-200 bg-emerald-50", accent:"text-emerald-800", note:"Montant reçu" },
-                        { label:"Reste à encaisser", value:money(stats.dueAmount), tone:"border-amber-200 bg-amber-50", accent:"text-amber-800", note:"Solde à recouvrer" },
-                        { label:"Taux d'encaissement", value:num(stats.recoveryRate)+" %", tone:"border-sky-200 bg-sky-50", accent:"text-sky-800", note:"Part déjà encaissée" },
-                      ].map(item => (
-                        <div key={item.label} className={"min-w-0 rounded-lg border px-3 py-3 "+item.tone}>
-                          <p className="text-[11px] font-semibold leading-snug text-slate-700">{item.label}</p>
-                          <p className={"mt-1 text-lg font-extrabold leading-tight tabular-nums sm:text-xl "+item.accent}>{loading ? "…" : item.value}</p>
-                          <p className="mt-1 text-[10px] text-slate-500">{item.note}</p>
-                        </div>
-                      ))}
-                    </div>
+                <div className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold">Finances</h3>
+                    <div className="flex items-center gap-2"><span className="text-[11px] text-muted-foreground">Trimestre en cours</span><Link to="/finance" aria-label="Voir les finances" title="Voir les finances" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10"><CreditCard className="h-4 w-4" /></Link></div>
                   </div>
-                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 sm:p-4">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold">Suivi des encaissements mensuels</h3>
-                      <span className="text-[11px] font-semibold text-indigo-700">{currentMonthLabel}</span>
-                    </div>
-                    <div className="grid min-w-0 gap-3 md:grid-cols-3">
-                      {[
-                        { label:"Mensualité prévue", value:stats.monthlyForecast, pct:stats.monthlyForecast > 0 ? 100 : 0, color:"bg-violet-600" },
-                        { label:"Mensualité encaissée", value:stats.monthlyCollected, pct:stats.monthlyForecast > 0 ? stats.monthlyCollected / stats.monthlyForecast * 100 : 0, color:"bg-emerald-600" },
-                        { label:"Taux mensuel", value:num(stats.monthlyCollectionRate)+" %", pct:stats.monthlyCollectionRate, color:"bg-rose-600", formatted:true },
-                      ].map(item => (
-                        <div key={item.label} className="min-w-0 rounded-lg border border-white/80 bg-white/80 p-2.5">
-                          <div className="mb-1 flex items-center justify-between gap-2">
-                            <span className="min-w-0 text-[11px] font-semibold text-slate-700">{item.label}</span>
-                            <strong className="shrink-0 text-xs font-bold tabular-nums text-slate-900">{loading ? "…" : item.formatted ? item.value : money(Number(item.value))}</strong>
-                          </div>
-                          <div className="h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={item.color+" h-full rounded-full transition-all"} style={{width:visibleProgress(Number(item.pct)||0)+"%"}} /></div>
-                        </div>
-                      ))}
-                    </div>
+                  <div className="grid min-w-0 grid-cols-2 gap-2">
+                    <div className="rounded-lg bg-muted/40 px-3 py-2"><p className="text-[11px] font-medium text-muted-foreground">CA prévisionnel</p><p className="mt-1 text-lg font-extrabold tabular-nums">{loading ? "…" : money(stats.forecastRevenue)}</p></div>
+                    <div className="rounded-lg bg-muted/40 px-3 py-2"><p className="text-[11px] font-medium text-muted-foreground">Taux de recouvrement</p><p className="mt-1 text-lg font-extrabold tabular-nums">{loading ? "…" : num(stats.recoveryRate)+" %"}</p></div>
+                  </div>
+                  <div className="mt-3 grid min-w-0 gap-3 border-t border-border/70 pt-3 sm:grid-cols-3">
+                    {monthly.map((month: any) => (<div key={month.mois} className="min-w-0 space-y-1.5"><p className="text-xs font-bold capitalize">{month.mois}</p>{[{label:"Prévu",amount:month.prevision},{label:"Encaissé",amount:month.encaisse},{label:"Écart",amount:month.ecart}].map((item) => (<div key={item.label} className="flex min-w-0 items-center justify-between gap-2 text-[11px]"><span className="text-muted-foreground">{item.label}</span><strong className="shrink-0 tabular-nums">{money(item.amount)}</strong></div>))}</div>))}
                   </div>
                 </div>
               )}
@@ -1320,7 +1267,7 @@ const Dashboard = () => {
 
           {!isClientOnly && (
             <>
-              <section aria-label="Pilotage commercial, foncier et agricole" className="min-w-0 space-y-4">
+              <section aria-label="Pilotage foncier et agricole" className="min-w-0 space-y-4">
                 {kpis.filter((k) => k.show && k.metrics.length > 0).map((k) => (
                   <section key={k.label} className="min-w-0 rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
                     <h2 className="mb-3 text-sm font-bold text-foreground sm:text-base">{k.label}</h2>
@@ -1344,45 +1291,9 @@ const Dashboard = () => {
                 ))}
               </section>
 
-              {canDashboardExecutiveFinance && (
-                <section aria-label="Activité financière" className="min-w-0">
-                                    <div className="min-w-0 rounded-md border border-border bg-card p-2.5 sm:p-3">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold">Activité financière</h3>
-                      <span className="text-[11px] text-muted-foreground">Trimestre en cours</span>
-                    </div>
-                    <div className="grid min-w-0 gap-2 sm:grid-cols-3">
-                      {monthly.map((month: any) => (
-                        <div key={month.mois} className="min-w-0 space-y-1 border-r border-border/60 pr-2 last:border-0">
-                          <p className="text-[11px] font-bold capitalize text-slate-900">{month.mois}</p>
-                          {[
-                            { label:"Prévision", amount:month.prevision, width:month.prevision > 0 ? 100 : 0, color:"bg-emerald-600" },
-                            { label:"Encaissé", amount:month.encaisse, width:month.encaissePct, color:"bg-sky-600" },
-                            { label:"Écart", amount:month.ecart, width:month.ecartPct, color:"bg-amber-500" },
-                          ].map((row) => {
-                            const maxAmount = Math.max(1, Math.abs(Number(month.prevision) || 0), Math.abs(Number(month.encaisse) || 0), Math.abs(Number(month.ecart) || 0));
-                            const recordedWidth = Number(row.width) || 0;
-                            const fallbackWidth = Number(row.amount) !== 0 ? Math.abs(Number(row.amount) || 0) / maxAmount * 100 : 0;
-                            const width = visibleProgress(recordedWidth > 0 ? recordedWidth : fallbackWidth);
-                            return (
-                              <div key={row.label} className="grid min-w-0 grid-cols-[58px_minmax(24px,1fr)_auto] items-center gap-2">
-                                <span className="whitespace-nowrap text-[10px] text-muted-foreground sm:text-[11px]">{row.label}</span>
-                                <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-muted">
-                                  <div className={row.color+" h-full rounded-full"} style={{ width: width + "%" }} />
-                                </div>
-                                <span className="whitespace-nowrap text-[10px] font-medium tabular-nums text-foreground sm:text-[11px]" title={money(row.amount)}>{money(row.amount)}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </section>
-              )}
 
               <section aria-labelledby="dashboard-ops-performance" className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-3 rounded-2xl border border-border bg-muted/20 p-3 shadow-sm sm:p-4">
-                <div className="col-span-full"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Pilotage opérationnel & performance</h2></div>
+                <div className="col-span-full"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Opérations</h2></div>
               {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
                 <section aria-labelledby="dashboard-operations" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
                   <div><h3 id="dashboard-operations" className="text-sm font-bold">Opérations & suivi technique</h3></div>
@@ -1404,7 +1315,7 @@ const Dashboard = () => {
               )}
 
               <section aria-labelledby="dashboard-performance" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
-                <h3 id="dashboard-performance" className="mb-3 text-sm font-bold">Répartition & équipes</h3>
+                <h3 id="dashboard-performance" className="mb-3 text-sm font-bold">Équipes & offres</h3>
 {teamPerformance.length > 0 && (
                 <div className="min-w-0 rounded-xl border border-border bg-card p-2.5 sm:p-3">
                   <h3 className="mb-3 text-sm font-semibold">Équipes</h3>
@@ -1440,22 +1351,22 @@ const Dashboard = () => {
 
               </section>
 
-              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
+              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
                 <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Zones & équipes du mois</h3>
+                    <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Classement du mois</h3>
                     <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>
                   </div>
                   {(monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
                     <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-                      {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><Award className="h-4 w-4 shrink-0 text-amber-600" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur vendeur</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} vente(s)</p></div></div>}
+                      {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><Award className="h-4 w-4 shrink-0 text-amber-600" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur commercial</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} vente(s)</p></div></div>}
                       {monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-2.5 py-2"><Tractor className="h-4 w-4 shrink-0 text-violet-600" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} mission(s)</p></div></div>}
                     </div>
                   )}
                   <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                     {monthlyHighlights.zones.length > 0 && (
                       <div className="min-w-0 rounded-lg border border-emerald-200/70 bg-emerald-50/40 p-3">
-                        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-emerald-900"><MapPin className="h-4 w-4" />Zones en tête</div>
+                        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-emerald-900"><MapPin className="h-4 w-4" />Meilleures zones</div>
                         <div className="space-y-2">
                           {monthlyHighlights.zones.map((item: any, index: number) => {
                             const max = Math.max(1, ...monthlyHighlights.zones.map((row: any) => row.score));
@@ -1472,25 +1383,6 @@ const Dashboard = () => {
                         </div>
                       </div>
                     )}
-                    {monthlyHighlights.teams.length > 0 && (
-                      <div className="min-w-0 rounded-lg border border-sky-200/70 bg-sky-50/40 p-3">
-                        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-sky-900"><Award className="h-4 w-4" />Équipes en tête</div>
-                        <div className="space-y-2">
-                          {monthlyHighlights.teams.map((item: any, index: number) => {
-                            const max = Math.max(1, ...monthlyHighlights.teams.map((row: any) => row.score));
-                            const width = Math.max(2.5, item.score / max * 100);
-                            return <div key={item.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-white/90 px-2.5 py-2">
-                              <span className={index === 0 ? "text-lg" : "text-base"} aria-label={index === 0 ? "Première place" : "Deuxième place"}>{index === 0 ? "🥇" : "🥈"}</span>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center justify-between gap-2"><strong className="truncate text-xs text-slate-900">{item.nom}</strong><span className="shrink-0 text-[10px] font-bold tabular-nums text-sky-800">{item.score}</span></div>
-                                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sky-100"><div className="h-full rounded-full bg-sky-600 transition-[width] duration-700" style={{ width: width + "%" }} /></div>
-                                <p className="mt-1 whitespace-nowrap text-[10px] text-slate-500">{[item.sales ? item.sales+" vente(s)" : "", item.interventions ? item.interventions+" mission(s)" : ""].filter(Boolean).join(" · ")}</p>
-                              </div>
-                            </div>;
-                          })}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </section>
               )}
@@ -1498,7 +1390,7 @@ const Dashboard = () => {
 
               {(canPlantations || canClients || canPayments || canTechnical || canLeads) && (
               <section aria-labelledby="dashboard-activity" className="space-y-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
-                <div><h2 id="dashboard-activity" className="text-lg font-extrabold uppercase tracking-wide">Activités récentes et carte interactive</h2></div>
+                <div><h2 id="dashboard-activity" className="text-lg font-extrabold uppercase tracking-wide">Activité & carte</h2></div>
               {canPlantations && <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-muted" />}><PlantationsMap /></Suspense>}
 
               {((canClients && recentClients.length > 0) || (canPayments && recentPayments.length > 0)) && (
@@ -1554,7 +1446,7 @@ const Dashboard = () => {
 
               {((canPayments || canTechnical || canLeads || canClients) || (canPlantations && regional.length > 0)) && (
               <div className="rounded-xl border border-border bg-muted/20 p-2.5 sm:p-3">
-                <h3 className="mb-2 text-sm font-extrabold uppercase tracking-wide">À traiter et répartition géographique</h3>
+                <h3 className="mb-2 text-sm font-extrabold uppercase tracking-wide">À suivre & zones</h3>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
                 {(canPayments || canTechnical || canLeads || canClients) && (
                   <Card className="lg:col-span-1">
@@ -1571,23 +1463,12 @@ const Dashboard = () => {
 
                 {(canClients || canPlantations) && regional.length > 0 && (
                   <Card className="lg:col-span-1">
-                    <CardHeader><CardTitle className="flex items-center gap-2 text-base"><MapPin className="h-5 w-5 text-primary" />Répartition géographique des plantations</CardTitle></CardHeader>
+                    <CardHeader><CardTitle className="flex items-center gap-2 text-base"><MapPin className="h-5 w-5 text-primary" />Plantations par zone</CardTitle></CardHeader>
                     <CardContent>
                       
                       {regional.length ? regional.map((r) => (
                         <div key={r.name} className="mb-3"><div className="flex justify-between text-xs"><span>{r.name}</span><span>{r.value}</span></div><Progress value={regional[0]?.value ? (r.value / regional[0].value) * 100 : 0} className="mt-1" /></div>
                       )) : <p className="text-sm text-muted-foreground">Aucune plantation dans votre périmètre.</p>}
-                    </CardContent>
-                  </Card>
-                )}
-                {(canClients || canPlantations || canTechnical) && (
-                  <Card className="lg:col-span-1">
-                    <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Target className="h-5 w-5 text-primary" />Dynamique commerciale du mois</CardTitle></CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Ventes enregistrées</span><strong className="text-lg tabular-nums">{monthlyActivity.sales}</strong></div>
-                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Surface vendue</span><strong className="text-lg tabular-nums">{num(monthlyActivity.hectares)} ha</strong></div>
-                      <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Interventions réalisées</span><strong className="text-lg tabular-nums">{monthlyActivity.interventions}</strong></div>
-                      <p className="text-xs text-muted-foreground">Du 1er au dernier jour du mois en cours.</p>
                     </CardContent>
                   </Card>
                 )}

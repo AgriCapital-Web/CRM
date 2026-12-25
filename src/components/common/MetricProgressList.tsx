@@ -50,6 +50,23 @@ function getVariant(item: MetricProgressItem, index: number): NonNullable<Metric
 }
 
 export function MetricProgressList({ items, className = "" }: MetricProgressListProps) {
+  if (className.split(/\s+/).includes("dashboard-metric-list")) {
+    return (
+      <div className="divide-y divide-border/70">
+        {items.map((item, index) => {
+          const content = (
+            <div className="flex min-w-0 items-center justify-between gap-3 py-2">
+              <span className="min-w-0 flex-1 text-xs font-medium text-muted-foreground sm:text-sm">{item.label}</span>
+              <strong className="shrink-0 text-right text-sm font-bold tabular-nums text-foreground sm:text-base">{item.value}</strong>
+            </div>
+          );
+          return item.href
+            ? <Link key={item.label + index} to={item.href} className="block rounded-md px-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{content}</Link>
+            : <div key={item.label + index} className="px-2">{content}</div>;
+        })}
+      </div>
+    );
+  }
   const valueOf = (value: ReactNode) => {
     const parsed = Number(String(value ?? "").replace(/[^0-9,.-]/g, "").replace(",", "."));
     return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
