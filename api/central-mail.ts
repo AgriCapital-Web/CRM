@@ -38,6 +38,28 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  const password=decryptMailPassword(settings).password,tx=nodemailer.createTransport({host:settings.smtp_host,port:settings.smtp_port,secure:settings.smtp_secure,auth:{user:settings.email_address,pass:password},tls:{rejectUnauthorized:true,servername:settings.smtp_host,minVersion:"TLSv1.2"}});
  try{const link=data.properties.action_link;await tx.sendMail({from:{name:settings.display_name,address:settings.email_address},to:email,subject:"Réinitialisation de votre mot de passe AgriCapital",text:"Réinitialisez votre mot de passe : "+link,html:`<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>Réinitialisation du mot de passe</h2><p>Une demande a été effectuée pour votre compte AgriCapital.</p><p><a href="${link}" style="background:#036e35;color:white;padding:12px 18px;text-decoration:none">Réinitialiser mon mot de passe</a></p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p></div>`});}finally{tx.close();}
  return res.status(200).json({sent:true});}
+ if(action==="client-notification"){
+ if(!internal)return res.status(403).json({error:"Accès interne uniquement."});
+ const clientId=String(body.clientId||"");
+ if(!/^[0-9a-f-]{36}$/i.test(clientId))return res.status(400).json({error:"Client invalide."});
+ const {data:preference,error:prefError}=await db.from("notification_client_preferences").select("email_notifications_enabled").eq("client_id",clientId).maybeSingle();
+ if(prefError)throw prefError;
+ if(preference?.email_notifications_enabled!==true)return res.status(403).json({error:"Le client n'a pas activé les notifications par e-mail."});
+ const {data:recipient,error:clientError}=await db.from("clients").select("email,nom_complet").eq("id",clientId).maybeSingle();
+ if(clientError)throw clientError;
+ if(!recipient?.email)return res.status(400).json({error:"Adresse e-mail du client absente."});
+ const subject=String(body.subject||"Information AgriCapital").replace(/[\\r\\n]+/g," ").slice(0,180);
+ const content=String(body.content||"").slice(0,12000);
+ if(!content.trim())return res.status(400).json({error:"Contenu vide."});
+ const safe=content.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\\r?\\n/g,"<br>");
+ const {data:settings,error:settingsError}=await db.from("central_mail_settings").select("*").eq("id",true).maybeSingle();
+ if(settingsError)throw settingsError;
+ if(!settings?.enabled)throw new Error("Envoi centralisé non configuré.");
+ const password=decryptMailPassword(settings).password;
+ const tx=nodemailer.createTransport({host:settings.smtp_host,port:settings.smtp_port,secure:settings.smtp_secure,auth:{user:settings.email_address,pass:password},tls:{rejectUnauthorized:true,servername:settings.smtp_host,minVersion:"TLSv1.2"}});
+ try{await tx.sendMail({from:{name:settings.display_name,address:settings.email_address},to:recipient.email,subject,text:content,html:`<div style="font-family:Arial,sans-serif;line-height:1.6">${safe}</div>`});}finally{tx.close();}
+ return res.status(200).json({sent:true,recipient:recipient.email});
+ }
  return res.status(400).json({error:"Action inconnue."});
  }catch(e:any){console.error("[central-mail]",String(e?.message||e).slice(0,250));return res.status(500).json({error:String(e?.message||"Erreur serveur").slice(0,250)});}
 }
