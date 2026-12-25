@@ -1,3 +1,10 @@
+## Livraison 3.3.1 — E-mail centralisé et consentement client — 25 décembre 2026
+
+- Boîte centrale infos@agricapital.ci indépendante des connexions de messagerie des équipes, avec secret SMTP chiffré.
+- Réinitialisation des mots de passe internes par SMTP central.
+- Notifications e-mail clients refusées par défaut et autorisées uniquement après accord explicite consigné dans le dossier client.
+- SMS, WhatsApp et notifications in-app inchangés.
+
 # Livraison 3.3.0 — Tableau de bord et versionnement — 25 décembre 2026
 
 - Les six actions rapides précèdent les indicateurs ; sur mobile, icônes visibles sur une rangée et libellés masqués.
