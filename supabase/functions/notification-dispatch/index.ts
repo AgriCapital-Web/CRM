@@ -336,7 +336,7 @@ async function getSenndoClient() {
 async function providerStatus() {
   const { data: apiKey } = await admin.rpc("senndo_get_secret", { p_name: "senndo_api_key" });
   const { data: webhookSecret } = await admin.rpc("senndo_get_secret", { p_name: "senndo_webhook_secret" });
-  const { data: emailSenderId } = await admin.rpc("senndo_get_secret", { p_name: "senndo_email_sender_id" });
+  const { data: centralMail } = await admin.from("central_mail_settings").select("enabled,email_address").eq("id", true).maybeSingle();
   let whatsapp: { senderPhone: string } | null = null;
   try { whatsapp = await resolveWhatsAppSenderSession(); } catch { whatsapp = null; }
   let smsReady = false;
@@ -376,11 +376,11 @@ async function providerStatus() {
   }
   return {
     senndo: Boolean(apiKey), webhook: Boolean(webhookSecret), sms: smsReady,
-    email: false, whatsapp_paired: Boolean(whatsapp),
+    email: centralMail?.enabled === true, whatsapp_paired: Boolean(whatsapp),
     voice: false, sender_id: "AgriCapital", sender_id_lifecycle: senderIdLifecycle,
     sender_countries: senderCountries, accountBalance, balanceError,
     whatsapp_business_number: whatsapp?.senderPhone || null,
-    email_sender_id: emailSenderId || null, email_provider: apiKey ? "senndo" : null,
+    email_sender_id: centralMail?.email_address || null, email_provider: centralMail?.enabled ? "smtp-central" : null,
   };
 }
 async function sendEmail(contact: Contact, subject: string, content: string, dedupeKey: string, attachments: MediaAttachment[] = []) {
