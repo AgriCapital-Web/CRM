@@ -32,9 +32,9 @@ function VideoTile({ name, stream, local, avatarUrl, state, reaction }: {
   const videoRef = useRef<HTMLVideoElement>(null);
   const avatarBucket = avatarUrl?.startsWith("pending/") ? "account-request-photos" : "photos-profils";
   const signedAvatar = useSignedUrl(avatarBucket, avatarUrl);
-  useEffect(() => { const el = videoRef.current; if (!el) return; el.srcObject = stream; if (stream) void el.play().catch(() => undefined); }, [stream, cameraOffForPlay]);
   const cameraOff = !state?.screenSharing && (Boolean(state?.cameraOff) || (!local && !stream?.getVideoTracks().length));
   const cameraOffForPlay = cameraOff;
+  useEffect(() => { const el = videoRef.current; if (!el) return; el.srcObject = stream; if (stream) void el.play().catch(() => undefined); }, [stream, cameraOffForPlay]);
   return <div className="relative flex min-h-[190px] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-lg sm:min-h-[230px]">
     {stream && <video ref={videoRef} autoPlay playsInline muted={local} className={cameraOff ? "absolute h-px w-px opacity-0" : "h-full min-h-[190px] w-full object-cover sm:min-h-[230px]"} />}
     {cameraOff && <div className="flex flex-col items-center gap-3 p-5 text-center">
