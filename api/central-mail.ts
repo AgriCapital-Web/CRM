@@ -28,7 +28,11 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  const {data:old,error:readError}=await db.from("central_mail_settings").select("*").eq("id",true).maybeSingle();if(readError)throw readError;
  if(!old&&!password)return res.status(400).json({error:"Mot de passe SMTP requis pour la première configuration."});
  const encrypted=password?encryptMailPassword(password):{password_ciphertext:old.password_ciphertext,password_iv:old.password_iv,password_tag:old.password_tag};
- const {error}=await db.from("central_mail_settings").upsert({id:true,email_address:email,display_name:String(body.display_name||"AgriCapital").slice(0,100),smtp_host:host,smtp_port:port,smtp_secure:secure,...encrypted,credential_key_version:1,enabled:true,updated_by:actor,updated_at:new Date().toISOString()},{onConflict:"id"});
+ const activePassword=password||decryptMailPassword(old).password;
+ const verifier=nodemailer.createTransport({host,port,secure,connectionTimeout:10000,greetingTimeout:10000,auth:{user:email,pass:activePassword},tls:{rejectUnauthorized:true,servername:host,minVersion:"TLSv1.2"}});
+ try{await verifier.verify();}finally{verifier.close();}
+ const now=new Date().toISOString();
+ const {error}=await db.from("central_mail_settings").upsert({id:true,email_address:email,display_name:String(body.display_name||"AgriCapital").slice(0,100),smtp_host:host,smtp_port:port,smtp_secure:secure,...encrypted,credential_key_version:1,enabled:true,last_test_at:now,last_test_status:"verified",updated_by:actor,updated_at:now},{onConflict:"id"});
  if(error)throw error;return res.status(200).json({saved:true});}
  if(action==="recovery"){if(!internal)return res.status(403).json({error:"Accès interne uniquement."});
  const email=String(body.email||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return res.status(400).json({error:"Adresse invalide."});
