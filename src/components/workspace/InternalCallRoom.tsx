@@ -356,7 +356,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
               startOutgoingCallAlert();
               unreachableTimer = window.setTimeout(() => {
                 if (!acceptedRef.current && !recipientAcknowledged) { stopOutgoingCallAlert(); playCallUnavailableAlert(); setStatus(label() + " semble hors ligne ou injoignable."); }
-              }, 8000);
+              }, 16000);
               const ring = () => { if (!acceptedRef.current) send({ from: profileId, kind: "ring" }); };
               ring();
               ringTimer = window.setInterval(ring, 2500);

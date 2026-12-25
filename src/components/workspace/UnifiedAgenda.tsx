@@ -528,14 +528,14 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const start = startOfWeek(first);
     const days = Array.from({ length: 42 }, (_, i) => plusDays(start, i));
     return <div className="overflow-hidden rounded-lg border">
-      <div className="grid grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-1 text-center text-[9px] font-medium uppercase text-muted-foreground sm:py-1.5 sm:text-[11px]">{d}</div>)}</div>
-      <div className="grid min-h-[20rem] grid-cols-7 sm:min-h-[18rem] lg:h-[20rem]" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
+      <div className="grid grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-0.5 text-center text-[8px] font-semibold uppercase leading-none text-muted-foreground sm:py-1 sm:text-[10px]">{d}</div>)}</div>
+      <div className="grid h-[calc(100dvh-17rem)] min-h-[14rem] max-h-[34rem] grid-cols-7" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
         const list = itemsOn(d); const inMonth = d.getMonth() === cursor.getMonth();
         return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
-          className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-0.5 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
+          className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-px hover:bg-muted/30 sm:px-1 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
           <button type="button" data-preserve-label="true" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
-             className={`mb-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[8px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
+             className={`mb-px flex h-3.5 w-3.5 items-center justify-center rounded-full text-[7px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
           <div className="flex min-h-[12px] min-w-0 flex-wrap items-center justify-center gap-1 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
             {list.slice(0, 5).map(item => <span key={item.id} title={`${labelForItem(item)} : ${item.title}`} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}
             {list.length > 5 && <span className="text-[8px] font-semibold leading-none text-muted-foreground">+{list.length - 5}</span>}

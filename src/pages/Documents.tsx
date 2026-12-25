@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,6 +44,7 @@ const Documents = () => {
   const [filter, setFilter] = useState<string>("en_attente");
   const [motifs, setMotifs] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
+  const [preview, setPreview] = useState<{ url: string; title: string } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -83,7 +85,7 @@ const Documents = () => {
     const metadata = (doc as any).metadata && typeof (doc as any).metadata === "object" ? (doc as any).metadata : {};
     const bucket = metadata.storage_bucket || ((doc as any).categorie === "souscription" ? "documents-fonciers" : "documents");
     const url = await resolveStorageUrl(bucket, path) || await resolveStorageUrl("documents", path) || await resolveStorageUrl("documents-fonciers", path) || await resolveStorageUrl("pieces-identite", path);
-    if (url) window.open(url, "_blank", "noopener,noreferrer");
+    if (url) setPreview({ url, title: doc.type_document || "Document" });
     else toast.error("Fichier introuvable ou accès refusé");
   };
 
@@ -99,6 +101,7 @@ const Documents = () => {
   return (
     <ProtectedRoute requiredPermission={"documents.view" as any}>
       <MainLayout>
+        <Dialog open={!!preview} onOpenChange={open => { if (!open) setPreview(null); }}><DialogContent className="flex h-[88dvh] max-h-[88dvh] w-[96vw] max-w-5xl flex-col gap-3"><DialogHeader><DialogTitle className="truncate">{preview?.title || "Aperçu du document"}</DialogTitle></DialogHeader>{preview && <iframe title={preview.title} src={preview.url} className="min-h-0 flex-1 rounded-lg border bg-white" />}</DialogContent></Dialog>
         <div className="w-full max-w-7xl mx-auto min-w-0 space-y-6">
           <div>
             <h1 className="text-3xl font-bold flex items-center gap-2">
