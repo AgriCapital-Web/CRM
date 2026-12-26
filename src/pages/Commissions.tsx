@@ -259,6 +259,7 @@ export default function Commissions() {
               {label:"Payées",value:stats.payees,Icon:CheckCircle,tone:"text-emerald-700 bg-emerald-500/10"},
             ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-1.5 p-2.5 sm:p-3"><div className="flex min-w-0 items-center gap-1.5"><span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></div><p className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{compactCommissionMoney(value)}</p></CardContent></Card>)}
           </div>
+          <p className="text-xs text-muted-foreground">Les commissions d’acquisition sont générées après validation du premier paiement du client. Une vente dont le paiement initial reste en attente n’entre pas encore dans le calcul.</p>
 
           <Card><CardContent className="p-3"><div className="relative max-w-xl"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un commercial, un client ou une offre" className="pl-10" /></div></CardContent></Card>
 
