@@ -323,8 +323,6 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
     finally { setTransferSending(false); }
   };
 
-  const isMobileLike=()=>typeof window!=="undefined"&&(window.matchMedia?.("(pointer: coarse)").matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
-  const handleComposerKeyDown=(event:React.KeyboardEvent<HTMLTextAreaElement>)=>{if(event.key==="Enter"&&!event.shiftKey&&!isMobileLike()){event.preventDefault();void send();}};
   const visible=messages.filter((m)=>!plantationId||!m.plantation_id||m.plantation_id===plantationId);
 
   return (
