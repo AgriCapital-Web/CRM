@@ -1450,8 +1450,8 @@ const Dashboard = () => {
                 
                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
                   {offerPerformance.map((item: any, itemIndex: number) => {
-                    const max = Math.max(1, ...offerPerformance.map((row: any) => Number(row.clients) || 0));
-                    const pct = Math.min(100, (Number(item.clients) || 0) / max * 100);
+                    const max = Math.max(1, ...offerPerformance.map((row: any) => Number(row.hectares) || 0));
+                    const pct = Math.min(100, (Number(item.hectares) || 0) / max * 100);
                     return <div key={item.code || item.name} className="min-w-0 rounded-lg border border-border/70 bg-background p-2.5">
                       <div className="mb-1 flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold">{item.name}</span><strong className="shrink-0 text-sm tabular-nums">{item.clients}</strong></div>
                       <div className="h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${["bg-sky-600","bg-emerald-600","bg-amber-500","bg-violet-600"][itemIndex % 4]}`} style={{ width: visibleProgress(pct) + "%" }} /></div>
