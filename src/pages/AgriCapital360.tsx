@@ -616,7 +616,6 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
     changeTab("activities");
     try { await navigator.clipboard.writeText(joinUrl); toast.success("Lien unique de la réunion copié. Partagez-le avec tous les participants."); } catch { toast.success("Réunion enregistrée. Le lien commun est disponible dans le formulaire et l’agenda."); }
     if (attachmentsFailed) toast.error("Certains documents ou rappels n’ont pas pu être actualisés.");
-    else if (attachmentsFailed) toast.error("La réunion est enregistrée, mais certains documents ou rappels n’ont pas pu être actualisés.");
 
   };
 
