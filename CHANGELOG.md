@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.4.7 — 2026-12-26
+- Réparation du verrouillage npm : correction des métadonnées et intégrités des paquets `consola` et `@csstools/css-calc` qui empêchaient l’installation CI.
+
 ## 3.4.6 — 2026-12-26
 - Administration complète de L’Instant Inspiration dans Paramètres : recherche, filtres, ajout, modification, vérification, activation, désactivation, suppression et programmation.
 - Bibliothèque Supabase enrichie de 200 contenus répartis sur huit catégories ; journal des affichages et sélection équilibrée par catégorie.
