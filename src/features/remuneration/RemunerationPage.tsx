@@ -43,7 +43,7 @@ function Num({ label, value, onChange, unit, max }: { label: string; value: numb
 const tip = { contentStyle: { borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }, formatter: (v: number) => fcfa(v) };
 
 /* ——— vues ——— */
-function Overview({ p }: { p: RemunerationParams }) {
+function Overview({ p, offerPrices }: { p: RemunerationParams; offerPrices: any[] }) {
   const plan = useMemo(() => E.planObjectifs(p), [p]);
   const parHa = (["palminvest", "terrapalm"] as const).map((o) => ({
     offre: o === "palminvest" ? "PalmInvest" : "TerraPalm",
@@ -65,6 +65,18 @@ function Overview({ p }: { p: RemunerationParams }) {
         <Tile label="Comptant" value={pct(p.tauxComptant)} sub="du montant encaissé" />
         <Tile label="Durée" value={`${p.dureeMois.palminvest} / ${p.dureeMois.palmterroir} mois`} sub="PalmInvest · TerraPalm / PalmTerroir" />
       </div>
+      <Card title="Prix à crédit par hectare — catalogue actif">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {offerPrices.map((offer:any) => {
+            const formulas = Array.isArray(offer.formules_prix) ? offer.formules_prix : [];
+            return <div key={offer.id} className="rounded-xl border border-slate-200 p-3">
+              <p className="mb-2 text-xs font-extrabold text-slate-800">{offer.nom}</p>
+              {formulas.length ? <div className="space-y-2">{formulas.map((formula:any,index:number) => <div key={formula.code || index} className="flex items-center justify-between gap-3 text-xs"><span className="min-w-0 truncate text-slate-500">{formula.nom || formula.code || "Formule"}</span><strong className="shrink-0 tabular-nums text-[#00643C]">{Number(formula.montant_total_par_ha || 0)>0?fcfa(Number(formula.montant_total_par_ha)):"À configurer"}</strong></div>)}</div> : <strong className="text-sm tabular-nums text-[#00643C]">{Number(offer.montant_total_par_ha || 0)>0?fcfa(Number(offer.montant_total_par_ha)):"À configurer"}</strong>}
+            </div>;
+          })}
+          {offerPrices.length===0 && <p className="text-xs text-slate-500">Les tarifs seront affichés dès que le catalogue sera disponible.</p>}
+        </div>
+      </Card>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Commission totale par hectare">
           <ResponsiveContainer width="100%" height={260}>
@@ -195,7 +207,7 @@ function Foncier({ p }: { p: RemunerationParams }) {
 export default function RemunerationPage() {
   const { profile } = useParams<{ profile?: string }>();
   const nav = useNavigate();
-  const { params, loading, promotion } = useRemunerationParams();
+  const { params, loading, promotion, offerPrices } = useRemunerationParams();
   const current: Profile | "overview" = PROFILES.some((x) => x.id === profile) ? (profile as Profile) : "overview";
   return (
     <main className="min-h-screen bg-[#f3f7f4] text-slate-800">
@@ -221,7 +233,7 @@ export default function RemunerationPage() {
         </nav>
         {loading ? <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center text-sm text-slate-500">Chargement…</div> : (
           <>
-            {current === "overview" && <Overview p={params} />}
+            {current === "overview" && <Overview p={params} offerPrices={offerPrices} />}
             {current === "commercial" && <Commercial p={params} />}
             {current === "technique" && <Technique p={params} />}
             {current === "foncier" && <Foncier p={params} />}

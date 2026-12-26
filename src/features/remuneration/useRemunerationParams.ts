@@ -14,6 +14,7 @@ async function fetchRows(): Promise<RegleRow[]> {
 }
 
 export interface PromotionActive { nom: string; pourcentage: number; dateFin: string | null }
+export interface PublicOfferPrice { id:string; code:string; nom:string; famille_offre:string|null; montant_total_par_ha:number|null; montant_pi_par_ha:number|null; montant_cash_par_ha:number|null; mensualite_par_ha:number|null; duree_paiement_mois:number|null; formules_prix:any[] }
 
 /** Promotion en cours (lecture publique) : réduit les POURCENTAGES de commission, jamais le fixe par hectare. */
 async function fetchPromotion(): Promise<PromotionActive | null> {
@@ -41,15 +42,23 @@ export function applyPromotion(params: RemunerationParams, promo: PromotionActiv
   };
 }
 
+async function fetchOfferPrices(): Promise<PublicOfferPrice[]> {
+  const { data, error } = await (supabase as any).from("v_public_offre_prix").select("*").order("nom", { ascending: true });
+  if (error) throw error;
+  return (data || []) as PublicOfferPrice[];
+}
+
 export function useRemunerationParams() {
   const [baseParams, setParams] = useState<RemunerationParams>(DEFAULT_PARAMS);
   const [promotion, setPromotion] = useState<PromotionActive | null>(null);
+  const [offerPrices, setOfferPrices] = useState<PublicOfferPrice[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let live = true;
     const load = () => Promise.all([
       fetchRows().then((rows) => live && setParams(rowsToParams(rows))).catch(() => undefined),
       fetchPromotion().then((promo) => live && setPromotion(promo)).catch(() => undefined),
+      fetchOfferPrices().then((offers) => live && setOfferPrices(offers)).catch(() => undefined),
     ]);
     load().finally(() => live && setLoading(false));
     const channel = supabase
@@ -61,5 +70,5 @@ export function useRemunerationParams() {
     return () => { live = false; void supabase.removeChannel(channel); };
   }, []);
   const params = useMemo(() => applyPromotion(baseParams, promotion), [baseParams, promotion]);
-  return { params, loading, promotion };
+  return { params, loading, promotion, offerPrices };
 }

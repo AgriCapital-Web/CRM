@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
