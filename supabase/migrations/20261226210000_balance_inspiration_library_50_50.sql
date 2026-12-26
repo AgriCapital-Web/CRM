@@ -1,3 +1,7 @@
+-- Autoriser le nouveau type de contenu sourcé « reference ».
+alter table public.inspiration_messages drop constraint if exists inspiration_messages_content_kind_check;
+alter table public.inspiration_messages add constraint inspiration_messages_content_kind_check check (content_kind = any (array['editorial','quotation','scripture','reference']::text[]));
+
 -- Rééquilibrage à 600 contenus actifs : 300 messages originaux et 300 références.
 -- Les nouveaux repères sont des synthèses non verbatim, jamais présentées comme citations littérales.
 insert into public.inspiration_messages(category,content,attribution,source_reference,source_url,content_kind,is_verified,is_active) values
