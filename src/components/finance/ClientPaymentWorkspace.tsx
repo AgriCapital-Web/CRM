@@ -117,8 +117,8 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
           .select("id,id_unique,nom_complet,nom,prenoms,telephone,email,type_client,type_client_foncier,proprietaire_id,is_internal,contrat_solde_at,jours_retard,jours_payes,contrat_debut_at,prochaine_echeance,compte_actif,statut,formule_nom,montant_total_contrat,total_hectares,mensualite_montant,paiement_initial_montant,montant_pi_total,duree_paiement_mois")
           .order("created_at", { ascending: false }),
         (supabase as any).from("v_client_synthese")
-          .select("client_id,compte_actif,montant_total_contrat,total_paye,reste_a_payer")
-          .from("acquisitions")
+          .select("client_id,compte_actif,montant_total_contrat,total_paye,reste_a_payer"),
+        (supabase as any).from("acquisitions")
           .select("client_id,formule_nom,offre_nom,superficie_ha,montant_total_contrat,mensualite_montant,montant_pi_total,duree_paiement_mois")
           .order("created_at", { ascending: false }),
       ]);
