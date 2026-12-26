@@ -35,6 +35,7 @@ type ClientFinanceRow = {
   prochaine_echeance?: string | null;
   compte_actif?: boolean | null;
   statut?: string | null;
+  validation_statut?: string | null;
   formule_nom?: string | null;
   montant_total_contrat?: number | null;
   total_hectares?: number | null;
