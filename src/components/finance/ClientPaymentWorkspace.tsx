@@ -105,6 +105,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
     const channel = supabase.channel("crm-payment-client-propagation")
       .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "acquisitions" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "paiements" }, refresh)
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [queryClient]);
@@ -158,7 +159,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
           const isPartner = Boolean(c.proprietaire_id) ||
             ["proprietaire_foncier", "propriétaire_foncier", "partenaire_foncier"].includes(landRole) ||
             ["proprietaire_foncier", "propriétaire_foncier", "partenaire"].includes(clientRole);
-          return (c.type_client !== "beneficiaire_particulier" || c.hasAcquisitions) && !isPartner && !c.is_internal && total > 0;
+          return (c.type_client !== "beneficiaire_particulier" || c.hasAcquisitions) && !isPartner && !c.is_internal && (total > 0 || Number(c.summary?.total_paye || 0) > 0 || c.hasAcquisitions);
         });
     },
     staleTime: 15_000,
@@ -471,20 +472,20 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
               <TableHeader><TableRow><TableHead>Client</TableHead><TableHead>Offre</TableHead><TableHead>Montant du contrat</TableHead><TableHead>Déjà payé</TableHead><TableHead>Reste à payer</TableHead><TableHead>État</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
               <TableBody>
                 {isLoading ? <TableRow><TableCell colSpan={7} className="py-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
-                : visibleClients.length === 0 ? <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Aucun client avec un solde financier restant.</TableCell></TableRow>
+                : visibleClients.length === 0 ? <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Aucun client avec un contrat ou un paiement enregistré.</TableCell></TableRow>
                 : visibleClients.map((client: ClientFinanceRow) => {
                   const total = Number(client.summary?.montant_total_contrat ?? client.montant_total_contrat ?? 0);
                   const paid = Number(client.summary?.total_paye || 0);
                   const remainingClient = Number(client.summary?.reste_a_payer ?? Math.max(0, total - paid));
                   const lateDays = getClientLateDays(client, remainingClient);
                   const lateTone = lateDays <= 0 ? "" : lateDays <= 7 ? "bg-rose-50/70 hover:bg-rose-100/70" : lateDays <= 14 ? "bg-rose-100/70 hover:bg-rose-200/70" : lateDays <= 21 ? "bg-rose-150 hover:bg-rose-200" : "bg-rose-200/70 hover:bg-rose-300/70";
-                  return <TableRow key={client.id} className={lateTone}>
+                  return <TableRow key={client.id} className={lateDays > 0 ? "hover:brightness-[0.98]" : ""} style={lateDays > 0 ? { backgroundColor: `rgba(244, 63, 94, ${lateOpacity})` } : undefined}>
                     <TableCell><div className="font-semibold">{formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}</div><div className="text-xs text-muted-foreground">{client.id_unique || "—"} · {client.telephone || "Téléphone non renseigné"}</div></TableCell>
                     <TableCell>{client.formule_nom || "Contrat client"}</TableCell>
                     <TableCell>{money(total)}</TableCell>
                     <TableCell>{money(paid)}</TableCell>
                     <TableCell className="font-semibold text-amber-700">{money(remainingClient)}</TableCell>
-                    <TableCell>{(() => { const status = String(client.statut || "").toLowerCase(); const isLate = lateDays > 0 || status.includes("retard") || Number(client.jours_retard || 0) > 0; const isAdvance = status.includes("avance") || Number((client as any).jours_avance || 0) > 0; const label = client.contrat_solde_at || remainingClient <= 0 ? "Soldé" : isLate ? "En retard" : isAdvance ? "En avance" : status.includes("actif") ? "Actif" : "À jour"; return <Badge variant={label === "En retard" ? "destructive" : "outline"} className={label === "Soldé" ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700" : label === "En avance" ? "border-blue-600/30 bg-blue-600/10 text-blue-700" : ""}>{label}</Badge>; })()}</TableCell>
+                    <TableCell>{(() => { const status = String(client.statut || "").toLowerCase(); const isLate = lateDays > 0 || status.includes("retard") || Number(client.jours_retard || 0) > 0; const isAdvance = status.includes("avance") || Number((client as any).jours_avance || 0) > 0; const hasUnlinkedPayment = total <= 0 && paid > 0; const label = hasUnlinkedPayment ? "Paiement à rattacher" : client.contrat_solde_at || (remainingClient <= 0 && total > 0) ? "Soldé" : isLate ? "En retard" : isAdvance ? "En avance" : status.includes("actif") ? "Actif" : "À jour"; return <Badge variant={label === "En retard" ? "destructive" : "outline"} className={label === "Soldé" ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700" : label === "En avance" ? "border-blue-600/30 bg-blue-600/10 text-blue-700" : label === "Paiement à rattacher" ? "border-amber-500/40 bg-amber-50 text-amber-800" : ""}>{label}</Badge>; })()}</TableCell>
                     <TableCell><div className="flex items-center justify-end gap-1">
                       {remainingClient > 0 && !client.contrat_solde_at && onTransfer && <Button type="button" size="icon" variant="ghost" aria-label={`Transférer pour ${formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}`} title="Transférer" onClick={() => onTransfer(client)}><ArrowRightLeft className="h-4 w-4 text-blue-600" /></Button>}
                       {remainingClient > 0 && !client.contrat_solde_at && onRefund && <Button type="button" size="icon" variant="ghost" aria-label={`Rembourser ${formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}`} title="Rembourser" onClick={() => onRefund(client)}><ArrowDownLeft className="h-4 w-4 text-red-600" /></Button>}
