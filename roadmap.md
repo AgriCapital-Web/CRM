@@ -1,3 +1,12 @@
+# Livraison 3.3.5 — 26 décembre 2026 · Hyperliens enrichis et fiabilisation
+
+- [x] E-mails : lier une sélection précise sans remplacer le texte affiché par l’adresse cible.
+- [x] Messagerie client et échanges internes de l’espace de travail : composition et modification en texte enrichi, avec rendu HTML assaini.
+- [x] Éditeur e-mail : préserver la sélection lors de l’insertion d’un lien sur ordinateur et sur mobile.
+- [x] Tableau de bord : corriger le type des superficies de plantation exploitées dans les classements mensuels.
+- [x] Version 3.3.5 : paquet npm, verrou npm, code applicatif, README, manifeste PWA, URL de manifeste, Service Worker v108, changelog et feuille de route synchronisés.
+- [ ] Vérifications CI complètes, tests fonctionnels et déploiement de production.
+
 # Livraison 3.3.4 — 26 décembre 2026 · Performance régionale et gouvernance foncière
 
 - [x] Acquisition : indicateur En retard et statistiques Clients/Superficie alignées sur une ligne.

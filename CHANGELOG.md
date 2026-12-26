@@ -1,3 +1,12 @@
+## 3.3.5 — 26 décembre 2026 · Hyperliens enrichis et fiabilisation du tableau de bord
+
+- E-mails : insertion de liens hypertextes sur une sélection précise (mot, numéro, caractère ou groupe de caractères), avec conservation du texte visible et ouverture de la destination au clic.
+- Messagerie client et échanges internes de l’espace de travail : éditeur enrichi pour composer et modifier les messages ; rendu HTML assaini pour préserver les liens cliquables sans exposer l’URL brute.
+- Éditeur e-mail : conservation de la sélection lors de l’insertion d’un lien, y compris sur les interactions tactiles.
+- Tableau de bord : correction du typage des superficies de plantation utilisées dans les classements mensuels des techniciens et des zones.
+- Version 3.3.5 synchronisée dans package.json, package-lock.json, appVersion, README, manifeste PWA, URL du manifeste, Service Worker et feuille de route. Cache PWA renouvelé à agricapital-crm-v108 ; URL manifeste : 20261226-v335.
+- Validation de livraison : à confirmer par les contrôles CI et le déploiement de production.
+
 ## 3.3.4 — 26 décembre 2026 · Performance régionale et gouvernance foncière
 
 - Acquisition : ajout du compteur « En retard » ; Clients et Superficie restent présentés en ligne, avec les valeurs immédiatement en face des libellés.
