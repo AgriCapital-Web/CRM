@@ -641,7 +641,9 @@ const ProprietairesTerres = () => {
     setSavingLitige(true);
     try {
       const documents = await Promise.all(litigeFiles.map(async (file) => {
-        const uploaded = await uploadToStorage("documents-fonciers", file, `parcelles/${selectedParcel.id}/litiges`);
+        const ownerId = String(selectedParcel.proprietaire_id || "");
+        if (!ownerId) throw new Error("La parcelle doit être rattachée à un propriétaire pour joindre des pièces.");
+        const uploaded = await uploadToStorage("documents-fonciers", file, `proprietaires/${ownerId}/parcelles/${selectedParcel.id}/litiges`);
         if (!uploaded?.path) throw new Error(`Échec du dépôt de ${file.name}`);
         return { name: file.name, path: uploaded.path, mimeType: file.type, size: file.size };
       }));
