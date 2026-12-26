@@ -286,7 +286,7 @@ const Dashboard = () => {
         zoneAssignmentsRes
       ] = await runDashboardTasks([
         canClients || canTechnical || canPlantations || canCommercialTeamPerformance || canDashboardExecutiveFinance
-          ? () => fetchAllDashboardPages((supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,contrat_solde_at,contrat_debut_at,contrat_fin_at,duree_paiement_mois,echeancier,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant"))
+          ? () => fetchAllDashboardPages((supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,validation_at,validation_demande_at,contrat_solde_at,contrat_debut_at,contrat_fin_at,duree_paiement_mois,echeancier,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant"))
           : () => Promise.resolve({ data: [], count: 0 }),
         canViewIndependentServiceCustomers
           ? () => fetchAllDashboardPages((supabase as any).from("independent_service_customers").select("id").is("archived_at", null))
@@ -870,17 +870,24 @@ const Dashboard = () => {
         });
         const ignoredStatuses = new Set(["annule", "annulee", "cancelled", "canceled", "refuse", "refusee", "supprime", "supprimee"]);
         const normalizeStatus = (value: unknown) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-        const saleEvents = acquisitions.filter((item: any) =>
-          item.created_at && !ignoredStatuses.has(normalizeStatus(item.statut)) &&
-          !ignoredStatuses.has(normalizeStatus(item.statut_technique))
-        );
+        // Une vente CRM est portée par le dossier client officiel validé.
+        // La date de classement est la date de validation, pas la date de création
+        // d'une ligne d'acquisition secondaire (qui peut être absente ou antérieure).
+        const saleEvents = commercialClients.filter((item: any) => {
+          const status = normalizeStatus(item.statut || item.statut_global);
+          const validationStatus = normalizeStatus(item.validation_statut);
+          const validated = validationStatus === "valide" || Boolean(item.validation_at && ["actif", "active"].includes(status));
+          return validated && !ignoredStatuses.has(status) &&
+            !ignoredStatuses.has(normalizeStatus(item.statut_technique)) &&
+            Boolean(item.validation_at || item.created_at);
+        });
         const doneInterventions = interventions.filter((item: any) =>
           item.date_intervention && ["realisee", "terminee", "effectuee", "validee"].includes(normalizeStatus(item.statut))
         );
         // Le classement suit toujours le mois civil courant, même sans activité : aucun report au mois précédent.
         const rankingMonth = currentMonth;
         const periodLabel = new Date(rankingMonth + "-01T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-        const monthSales = saleEvents.filter((item: any) => String(item.created_at).slice(0, 7) === rankingMonth);
+        const monthSales = saleEvents.filter((item: any) => String(item.validation_at || item.created_at).slice(0, 7) === rankingMonth);
         const monthInterventions = doneInterventions.filter((item: any) => String(item.date_intervention).slice(0, 7) === rankingMonth);
 
         const monthlyTeamScores = new Map<string, MonthlyTeamScore>();
@@ -923,10 +930,10 @@ const Dashboard = () => {
           personAreas[kind].set(key, (personAreas[kind].get(key) || 0) + Math.max(0, hectares));
         };
         monthSales.forEach((item: any) => {
-          const client = clientsById.get(String(item.client_id || ""));
-          const actorId = String(client?.commercial_id || item.created_by || client?.created_by || "");
-          addTeamActivity(actorId, "sale", Number(item.superficie_ha || 0));
-          addPerson(actorId, "sale", Number(item.superficie_ha || 0));
+          const actorId = String(item.commercial_id || item.created_by || "");
+          const hectares = Number(item.total_hectares ?? item.superficie_ha ?? 0);
+          addTeamActivity(actorId, "sale", hectares);
+          addPerson(actorId, "sale", hectares);
         });
         monthInterventions.forEach((item: any) => { const plantation = plantationsById.get(String(item.plantation_id || "")); addTeamActivity(String(item.agent_technique_id || ""), "intervention", Number(plantation?.superficie_ha || 0)); addPerson(String(item.agent_technique_id || ""), "intervention", Number(plantation?.superficie_ha || 0)); });
         const pickBest = (map: Map<string, number>, areas: Map<string, number>) => {
@@ -981,10 +988,10 @@ const Dashboard = () => {
           addToZone(districtId ? "district:" + districtId : "", districtNameById.get(districtId) || "", "District");
         };
         monthSales.forEach((item: any) => {
-          const client = clientsById.get(String(item.client_id || ""));
-          const actorId = String(client?.commercial_id || item.created_by || client?.created_by || "");
+          const actorId = String(item.commercial_id || item.created_by || "");
           const parcel = parcellesById.get(String(item.parcelle_id || ""));
-          addZoneActivity(client, null, parcel, actorId, String(item.created_at || ""), "sale", Number(item.superficie_ha || 0));
+          const hectares = Number(item.total_hectares ?? item.superficie_ha ?? 0);
+          addZoneActivity(item, null, parcel, actorId, String(item.validation_at || item.created_at || ""), "sale", hectares);
         });
         monthInterventions.forEach((item: any) => {
           const actorId = String(item.agent_technique_id || "");
@@ -1443,13 +1450,15 @@ const Dashboard = () => {
                           })}
                         </div>
                       </div>
-                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 px-1 text-[10px] text-muted-foreground">
-                        {group.rows.map((row: any) => <button key={row.id} type="button" className="max-w-full truncate text-left hover:text-foreground" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })}>{row.name}</button>)}
-                      </div>
                       </>
                     )}
                   </div>;
                 })}
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-[10px] text-muted-foreground" aria-label="Légende des régions">
+                  {[...new Map([...regionalRankings.commercial, ...regionalRankings.technical, ...regionalRankings.land].map((row: any) => [normalizeGeoName(row.name), row.name])).values()].map((name: any) => (
+                    <span key={normalizeGeoName(name)} className="whitespace-nowrap">{name}</span>
+                  ))}
+                </div>
               </section>
 
               {canClients && <section aria-label="Performance par offre" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
