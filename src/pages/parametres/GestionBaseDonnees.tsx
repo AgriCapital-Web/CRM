@@ -458,25 +458,23 @@ const GestionBaseDonnees = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {TABLES.map((table) => (
-                  <Card key={table} className="border">
-                    <CardHeader className="py-3">
-                      <CardTitle className="text-sm flex items-center gap-2">
-                        <Table className="h-4 w-4" />
-                        {table}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="py-2">
-                      <div className="flex flex-wrap gap-1">
-                        <Badge variant="outline" className="text-xs">
-                          <Shield className="h-3 w-3 mr-1" />
-                          Accès contrôlé par RLS
-                        </Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-slate-950 px-4 py-3 text-white"><div><p className="text-sm font-bold">Architecture relationnelle · Supabase</p><p className="text-[11px] text-slate-300">Clés étrangères réelles · vue fonctionnelle par domaine</p></div><Badge className="border-0 bg-emerald-500/15 text-emerald-300">{TABLES.length} tables référencées</Badge></div>
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {[
+                    {title:"01 · Référentiels & équipes",tone:"border-sky-200 bg-sky-50",nodes:["profiles","equipes","regions","districts","departements","villages"],links:["profiles.equipe_id → equipes.id","profiles.region_id → regions.id","profiles.district_id → districts.id"]},
+                    {title:"02 · Offres, clients & contrats",tone:"border-emerald-200 bg-emerald-50",nodes:["offres","promotions","clients","acquisitions","client_contracts","acquisition_lots"],links:["clients.offre_id → offres.id","clients.commercial_id → profiles.user_id","acquisitions.client_id → clients.id","acquisitions.offre_id → offres.id","client_contracts.client_id → clients.id","acquisition_lots.acquisition_id → acquisitions.id"]},
+                    {title:"03 · Foncier & plantations",tone:"border-amber-200 bg-amber-50",nodes:["proprietaires_terres","conventions_foncieres","parcelles","lots_hectares","plantations","beneficiaire_attributions"],links:["parcelles.convention_id → conventions_foncieres.id","parcelles.proprietaire_id → proprietaires_terres.id","lots_hectares.parcelle_id → parcelles.id","plantations.lot_id → lots_hectares.id","beneficiaire_attributions.plantation_id → plantations.id","beneficiaire_attributions.client_id → clients.id"]},
+                    {title:"04 · Paiements & commissions",tone:"border-violet-200 bg-violet-50",nodes:["paiements","finance_transactions","commissions","commission_payment_allocations"],links:["commissions.client_id → clients.id","commissions.profile_id → profiles.id","commissions.paiement_id → paiements.id","commission_payment_allocations.commission_id → commissions.id","commission_payment_allocations.transaction_id → finance_transactions.id"]},
+                  ].map((g)=>(
+                    <section key={g.title} className={`min-w-0 overflow-hidden rounded-xl border ${g.tone}`}>
+                      <div className="border-b border-black/5 px-3 py-2.5"><h3 className="text-xs font-extrabold text-slate-800 sm:text-sm">{g.title}</h3></div>
+                      <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">{g.nodes.map(name=><div key={name} className="min-w-0 rounded-lg border border-white bg-white px-2.5 py-2 shadow-sm"><div className="flex items-center gap-1.5"><Table className="h-3.5 w-3.5 shrink-0 text-emerald-700"/><span className="truncate text-[10px] font-bold text-slate-800 sm:text-xs">{name}</span></div><p className="mt-1 text-[9px] text-slate-400">PK · id</p></div>)}</div>
+                      <div className="space-y-1.5 border-t border-black/5 bg-white/70 p-3"><p className="mb-1 text-[9px] font-extrabold uppercase tracking-wider text-slate-500">Liaisons · clés étrangères</p>{g.links.map(link=><div key={link} className="flex min-w-0 items-center gap-2 rounded-md bg-white px-2 py-1.5 text-[9px] text-slate-700 sm:text-[10px]"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600"/><span className="min-w-0 break-all font-medium">{link}</span></div>)}</div>
+                    </section>
+                  ))}
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-3"><div className="flex items-center gap-2"><Shield className="h-4 w-4 text-emerald-700"/><p className="text-xs font-bold text-slate-800">Sécurité & accès</p></div><p className="mt-1 text-[10px] text-slate-500">Les tables métier sont protégées par les politiques RLS. Les droits effectifs dépendent du rôle, des permissions et du périmètre affecté au compte.</p><div className="mt-2 flex flex-wrap gap-1.5">{["app_roles","app_permissions","app_role_permissions","user_roles","admin_audit_logs"].map(t=><Badge key={t} variant="outline" className="text-[9px]">{t}</Badge>)}</div></div>
               </div>
             </CardContent>
           </Card>
