@@ -60,7 +60,6 @@ const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const ForcePasswordChange = lazyPage(() => import("./pages/ForcePasswordChange"));
 const Dashboard = lazyPage(() => import("./pages/Dashboard"), true);
 const Clients = lazyPage(() => import("./pages/Clients"), true);
-const PublicClient = lazyPage(() => import("./pages/PublicClient"));
 const ValidationDossiers = lazyPage(() => import("./pages/ValidationDossiers"));
 const ClientDetail = lazyPage(() => import("./pages/ClientDetail"));
 const Plantations = lazyPage(() => import("./pages/Plantations"));
@@ -100,7 +99,7 @@ const AgriCapitalIntelligence = lazyPage(() => import("./pages/AgriCapitalIntell
 const ExternalMeetingGuest = lazyPage(() => import("./pages/ExternalMeetingGuest"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
 
-const ClientPathRouter = () => { const { id = "" } = useParams(); if (/^\d{8,15}$/.test(id)) return <PublicClient />; return <ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><ClientDetail /></ProtectedRoute>; };
+const ClientPathRouter = () => { const { id = "" } = useParams(); if (/^\d{8,15}$/.test(id)) return <NouvelleAcquisition publicMode />; return <ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><ClientDetail /></ProtectedRoute>; };
 
 const IS_CARD_VERIFICATION_HOST = typeof window !== "undefined" && window.location.hostname.toLowerCase() === "verify.agricapital.ci";
 
@@ -145,7 +144,7 @@ const DomainRouter = () => {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/change-password-required" element={<ProtectedRoute><ForcePasswordChange /></ProtectedRoute>} />
       <Route path="/account-request" element={<AccountRequest />} />
-      <Route path="/client" element={<PublicClient />} />
+      <Route path="/client" element={<NouvelleAcquisition publicMode />} />
 
       {/* Formulaire public prospects */}
       <Route path="/leads/public" element={<PublicLead />} />

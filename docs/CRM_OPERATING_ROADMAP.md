@@ -219,6 +219,14 @@
 
 # AgriCapital CRM — feuille de route opérationnelle et mémoire durable
 
+## 2026-12-26 — Formulaire client unique (/client = /nouvelle-acquisition) et bonus de référencement crédité
+
+- `/client` et `/client/<téléphone commercial>` affichent désormais **le même formulaire** que `/nouvelle-acquisition` (`NouvelleAcquisition publicMode`), sans connexion : mêmes étapes, même parcours selon l'offre et le type de client. Seule différence : le champ « Commercial » est un champ contact ; le rapprochement avec le profil commercial est fait côté base, en silence. `PublicClient.tsx` supprimé.
+- Mode public : pas de téléversement de pièces ni de génération/signature de contrat (l'équipe finalise et envoie le lien de signature). Création via la RPC `submit_public_acquisition` (offre, formule, superficie, type de personne, représentant, client référent), statut `a_valider`.
+- Lecture anonyme (RLS) limitée aux offres actives et à leurs étapes/documents/contrats de formulaire (aucune colonne de commission).
+- Bonus de référencement : à la validation du filleul, un crédit en **monnaie client** du parrain est créé (pourcentage × hectares d'une mensualité) ; il suit le mécanisme existant de monnaie client. Aucune écriture dans les paiements.
+- Non fait / à vérifier : moteur de contrats et e-signature de bout en bout (0 contrat signé en production), champs personne morale (sigle, date de création, habilitation), organigramme, formulaires convention foncière et demande de compte.
+
 ## Phase 2 — formulaires client et demande de compte (en cours, 19 décembre 2026)
 
 - Le formulaire client commun dispose d'un mode création interne dédié ; « Nouveau client » ouvre le formulaire client au lieu de détourner vers une souscription.

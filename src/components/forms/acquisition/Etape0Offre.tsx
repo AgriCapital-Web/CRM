@@ -56,6 +56,7 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
 
   useEffect(() => {
     let mounted = true;
+    if (formData.__public_mode) return;
     if (!formData.lead_id && formData.commercial_id !== undefined) return;
     setLoadingCommercialDefault(true);
     (async () => {
@@ -227,7 +228,7 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
 
   return (
     <div className="space-y-6">
-      {!contractReadOnly && <Card>
+      {!contractReadOnly && !formData.__public_mode && <Card>
         <CardHeader className="pb-3"><CardTitle className="text-base sm:text-lg">Mode d’enregistrement du dossier</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           <Select value={signatureMode} onValueChange={(value) => updateFormData({ contract_signature_mode: value })}>
@@ -262,12 +263,16 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
             <CardTitle className="text-base sm:text-lg">Commercial</CardTitle>
           </CardHeader>
           <CardContent>
+            {formData.__public_mode ? (
+              <Input type="tel" inputMode="tel" value={formData.commercial_contact ?? ""} onChange={(e) => updateFormData({ commercial_contact: e.target.value })} placeholder="Contact du commercial" />
+            ) : (
             <CommercialCombobox
               value={formData.commercial_id || null}
               onChange={(value) => updateFormData({ commercial_id: value })}
               placeholder={loadingCommercialDefault ? "Détermination du commercial" : (formData.lead_id && !formData.commercial_id ? "Choisir le commercial ayant réalisé la vente" : "Rechercher ou sélectionner un commercial")}
               disabled={loadingCommercialDefault || (!!formData.lead_id && !!formData.commercial_id)}
             />
+            )}
           </CardContent>
         </Card>
       )}
