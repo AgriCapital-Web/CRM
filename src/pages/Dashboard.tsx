@@ -1395,53 +1395,6 @@ const Dashboard = () => {
 
           {!isClientOnly && (
             <>
-              <section aria-label="Pilotage foncier et agricole" className="min-w-0 space-y-4">
-                {kpis.filter((k) => k.show && k.metrics.length > 0).map((k) => (
-                  <section key={k.label} className="min-w-0 rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
-                    <h2 className="mb-3 text-sm font-bold text-foreground sm:text-base">{k.label}</h2>
-                    <MetricProgressList
-                      className="dashboard-metric-list"
-                      items={k.metrics.map((metric: any, metricIndex: number) => {
-                        const numeric = Number(String(metric.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0;
-                        const max = Math.max(1, ...k.metrics.map((item: any) => Number(String(item.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0));
-                        const variants = ["number", "segments", "bar", "number"] as const;
-                        return {
-                          label: metric.label,
-                          mobileLabel: metric.mobileLabel,
-                          value: loading ? "…" : metric.value,
-                          progress: metric.progress ?? (numeric / max * 100),
-                          variant: metric.variant ?? variants[metricIndex % variants.length],
-                          href: metric.href || k.href,
-                        };
-                      })}
-                    />
-                  </section>
-                ))}
-              </section>
-
-
-              <section aria-labelledby="dashboard-ops-performance" className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-3 rounded-2xl border border-border bg-muted/20 p-3 shadow-sm sm:p-4">
-                <div className="col-span-full"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Opérations</h2></div>
-              {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
-                <section aria-labelledby="dashboard-operations" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
-                  <div><h3 id="dashboard-operations" className="text-sm font-bold">Opérations & suivi technique</h3></div>
-                <div className="min-w-0">
-                  <Card className="min-w-0">
-                    <CardHeader className="p-3 pb-1"><CardTitle className="flex items-center gap-2 whitespace-nowrap text-sm"><Tractor className="h-4 w-4 shrink-0 text-primary" />Parcours de plantation</CardTitle></CardHeader>
-                    <CardContent className="min-w-0 space-y-1 p-3">
-                      {cycle.map((c) => (
-                        <div key={c.label} title={c.label} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(68px,auto)_minmax(72px,1fr)] items-center gap-2 border-b border-border/60 py-2 last:border-0">
-                          <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{c.label}</span>
-                          <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-foreground">{c.done}/{c.total} · {c.pct}%</span>
-                          <Progress className="h-1.5 min-w-0" value={c.pct} />
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                </div>
-                </section>
-              )}
-
               <section aria-labelledby="dashboard-performance" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
                 <h3 id="dashboard-performance" className="mb-3 text-sm font-bold">Performance par zone</h3>
                 {[
@@ -1514,7 +1467,54 @@ const Dashboard = () => {
                 </DialogContent>
               </Dialog>
 
-              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams?.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
+<section aria-label="Pilotage foncier et agricole" className="min-w-0 space-y-4">
+                {kpis.filter((k) => k.show && k.metrics.length > 0).map((k) => (
+                  <section key={k.label} className="min-w-0 rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
+                    <h2 className="mb-3 text-sm font-bold text-foreground sm:text-base">{k.label}</h2>
+                    <MetricProgressList
+                      className="dashboard-metric-list"
+                      items={k.metrics.map((metric: any, metricIndex: number) => {
+                        const numeric = Number(String(metric.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0;
+                        const max = Math.max(1, ...k.metrics.map((item: any) => Number(String(item.value).replace(/[^0-9,.-]/g, "").replace(",", ".")) || 0));
+                        const variants = ["number", "segments", "bar", "number"] as const;
+                        return {
+                          label: metric.label,
+                          mobileLabel: metric.mobileLabel,
+                          value: loading ? "…" : metric.value,
+                          progress: metric.progress ?? (numeric / max * 100),
+                          variant: metric.variant ?? variants[metricIndex % variants.length],
+                          href: metric.href || k.href,
+                        };
+                      })}
+                    />
+                  </section>
+                ))}
+              </section>
+
+
+              <section aria-labelledby="dashboard-ops-performance" className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-3 rounded-2xl border border-border bg-muted/20 p-3 shadow-sm sm:p-4">
+                <div className="col-span-full"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Opérations</h2></div>
+              {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
+                <section aria-labelledby="dashboard-operations" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
+                  <div><h3 id="dashboard-operations" className="text-sm font-bold">Opérations & suivi technique</h3></div>
+                <div className="min-w-0">
+                  <Card className="min-w-0">
+                    <CardHeader className="p-3 pb-1"><CardTitle className="flex items-center gap-2 whitespace-nowrap text-sm"><Tractor className="h-4 w-4 shrink-0 text-primary" />Parcours de plantation</CardTitle></CardHeader>
+                    <CardContent className="min-w-0 space-y-1 p-3">
+                      {cycle.map((c) => (
+                        <div key={c.label} title={c.label} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(68px,auto)_minmax(72px,1fr)] items-center gap-2 border-b border-border/60 py-2 last:border-0">
+                          <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{c.label}</span>
+                          <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-foreground">{c.done}/{c.total} · {c.pct}%</span>
+                          <Progress className="h-1.5 min-w-0" value={c.pct} />
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                </div>
+                </section>
+              )}
+
+                            {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams?.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
                 <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Classement du mois</h3>
