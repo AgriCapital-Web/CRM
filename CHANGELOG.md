@@ -3,7 +3,7 @@
 ## 3.4.8 — 2026-12-26
 - Rééquilibrage de L’Instant Inspiration : 50 % de messages originaux AgriCapital et 50 % de références documentées.
 - Ajout du type « Repère de lecture » pour distinguer les synthèses sourcées des citations littérales.
-- Correction ciblée du verrou npm `eslint-visitor-keys` : 3.4.3 pour `@eslint-community/eslint-utils`, sans modifier les versions 4.x et 5.x.
+- Correction du verrou npm en épinglant `@eslint-community/eslint-utils` sur 4.9.1 (dépendance valide `eslint-visitor-keys@^3.4.3`) ; les versions 4.x et 5.x utilisées séparément restent inchangées.
 
 ## 3.4.7 — 2026-12-26
 - Réparation du verrouillage npm : correction des métadonnées et intégrités des paquets `consola` et `@csstools/css-calc` qui empêchaient l’installation CI.
