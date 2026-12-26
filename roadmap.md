@@ -1,3 +1,11 @@
+# Livraison 3.3.8 — 26 décembre 2026 · Validation et affichage
+
+- [x] Paiement initial automatiquement validé avec la vente ; commission d’acquisition générée et recalcul du portefeuille.
+- [x] AC_C000013 : 90 700 FCFA validés ; commission de 10 000 FCFA attribuée à Éric Dido.
+- [x] Cartes de validation compactes sur deux colonnes, libellés sur une ligne y compris sur mobile.
+- [x] Popup du Nouvel An pour tous ; aperçu PDG unique v10 ; année en or et contenu des vœux dégagé du logo sans scroll.
+- [x] Version 3.3.8 synchronisée ; manifeste 20261226-v338 ; Service Worker v111.
+
 # Livraison 3.3.7 — 26 décembre 2026 · Ergonomie, messagerie et sauvegarde portable
 
 - [x] Cartes KPI compactes et responsives dans Finance, Paiements, Rémunération, Portefeuilles, Parcelles et Plantations.
