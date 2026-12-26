@@ -1345,6 +1345,7 @@ const Dashboard = () => {
         <div className="min-w-0 space-y-3 animate-fade-in">
 
 
+          {!isClientOnly && <div className="sticky top-[5.25rem] z-20 -mx-2 space-y-2 border-b border-border/70 bg-background/95 px-2 pb-2 pt-1 shadow-sm backdrop-blur-md md:top-[4.75rem] md:-mx-4 md:px-4 lg:-mx-4 lg:px-4">
           {!isClientOnly && (
             <div className="grid w-full min-w-0 grid-cols-6 items-stretch gap-1.5 sm:gap-2">
               {canCreateAcquisition && <Button asChild className="h-auto min-h-11 w-full min-w-0 whitespace-normal px-2 py-2 text-center text-xs sm:text-sm"><Link className="flex min-w-0 w-full items-center justify-center gap-1.5 whitespace-normal break-words text-center leading-tight" to="/nouvelle-acquisition?nouveau=1"><UserPlus className="h-4 w-4 shrink-0" /><span className="hidden sm:inline">Nouveau client</span></Link></Button>}
@@ -1369,7 +1370,7 @@ const Dashboard = () => {
               ))}
             </section>
           )}
-
+          </div>}
 
           {!isClientOnly && (
             <section aria-label="Vue d’ensemble AgriCapital 360" className="space-y-2">
@@ -1415,7 +1416,7 @@ const Dashboard = () => {
           {!isClientOnly && (
             <>
               <section aria-labelledby="dashboard-performance" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
-                <h3 id="dashboard-performance" className="mb-3 text-sm font-bold">Performance par zone</h3>
+                <h3 id="dashboard-performance" className="mb-4 border-b-2 border-[#036E35]/20 pb-2 text-lg font-extrabold tracking-tight text-foreground sm:text-xl">Performance par zone</h3>
                 {[
                   {key:"commercial",title:"Classement commercial",rows:regionalRankings.commercial,metric:"sales",value:(row:any)=>String(row.sales),tone:"bg-sky-600"},
                   {key:"technical",title:"Classement technique",rows:regionalRankings.technical,metric:"score",value:(row:any)=>String(row.score)+"%",tone:"bg-emerald-600"},

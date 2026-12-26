@@ -1,13 +1,17 @@
 # Changelog
 
-## 3.4.3
+## 3.4.4
+- Barre d’actions et indicateurs clés du tableau de bord maintenus visibles pendant le défilement.
+- Titre « Performance par zone » renforcé visuellement.
+
+## 3.4.4
 - Réorganisation responsive du classement mensuel : quatre indicateurs répartis sur la largeur disponible et zones en tête en grille adaptative.
 
-## 3.4.3
+## 3.4.4
 - Codes courts pour les régions et districts et distinction explicite des niveaux administratifs.
 - Info-bulles au survol avec chiffres mensuels et cumuls commercial, technique et foncier.
 
-## 3.4.3 — 2026-12-26
+## 3.4.4 — 2026-12-26
 - Classement mensuel : retour à une disposition horizontale normale ; les cartes occupent toute la largeur disponible et les libellés restent horizontaux jusqu’aux écrans intermédiaires.
 - Graphiques « Performance par zone » réduits à 96 px de hauteur, avec barres proportionnellement raccourcies.
 - Signature de la barre latérale réduite d’un niveau sur ordinateur.
