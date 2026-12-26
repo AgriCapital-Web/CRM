@@ -1,6 +1,10 @@
 # Changelog
 
-## 3.4.1 — 2026-12-26
+## 3.4.2
+- Codes courts pour les régions et districts et distinction explicite des niveaux administratifs.
+- Info-bulles au survol avec chiffres mensuels et cumuls commercial, technique et foncier.
+
+## 3.4.2 — 2026-12-26
 - Classement mensuel : retour à une disposition horizontale normale ; les cartes occupent toute la largeur disponible et les libellés restent horizontaux jusqu’aux écrans intermédiaires.
 - Graphiques « Performance par zone » réduits à 96 px de hauteur, avec barres proportionnellement raccourcies.
 - Signature de la barre latérale réduite d’un niveau sur ordinateur.

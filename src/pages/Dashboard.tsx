@@ -32,6 +32,8 @@ const money = (n: number) => {
 const num = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(n || 0));
 const visibleProgress = (value: number) => { const safe = Number(value); return Number.isFinite(safe) && safe > 0 ? Math.max(2.5, Math.min(100, safe)) : 0; };
 const normalizeGeoName = (value: unknown) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-FR").replace(/[^a-z0-9]+/g, " ").trim();
+const REGION_CODES: Record<string,string> = {"haut-sassandra":"HSA","agneby-tiassa":"AGT","bafing":"BAF","bagoue":"BAG","belier":"BEL","bere":"BER","bounkani":"BOU","cavally":"CAV","folon":"FOL","gbeke":"GBE","gbokle":"GBK","goh":"GOH","gontougo":"GON","grands-ponts":"GPO","guemon":"GUE","hambol":"HAM","iffou":"IFF","indenie-djuablin":"IDJ","kabadougou":"KAB","la-me":"LME","loh-djiboua":"LDJ","marahoue":"MAR","moronou":"MOR","n-zi":"NZI","nawa":"NAW","poro":"POR","san-pedro":"SPD","sud-comoe":"SCO","tchologo":"TCH","tonkpi":"TON","worodougou":"WOR","abidjan":"ABJ","yamoussoukro":"YAM","diaspora":"DIA"};
+const getRegionCode = (name:string) => REGION_CODES[normalizeGeoName(name).replace(/ /g,"-")] || normalizeGeoName(name).split(" ").filter(Boolean).map((part:string)=>part[0]).join("").slice(0,3).toUpperCase();
 type MonthlyGeoRecord = {
   id?: string | null;
   est_actif?: boolean | null;
@@ -320,7 +322,7 @@ const Dashboard = () => {
           ? () => fetchAllDashboardPages((supabase as any).from("proprietaires_terres").select("id,surface_totale_ha,statut,validation_statut"))
           : () => Promise.resolve({ data: [] }),
         canParcelles || canPlantations || canClients || canTechnical || canOwners
-          ? () => fetchAllDashboardPages((supabase as any).from("parcelles").select("id,proprietaire_id,surface_totale_ha,surface_proprietaire_ha,surface_disponible_ha,surface_attribuee_ha,surface_agricapital_ha,plantation_partagee_activee,convention_id,statut,district_id,region_id,departement_id,sous_prefecture_id,village_id,village,archived_at"))
+          ? () => fetchAllDashboardPages((supabase as any).from("parcelles").select("id,proprietaire_id,surface_totale_ha,surface_proprietaire_ha,surface_disponible_ha,surface_attribuee_ha,surface_agricapital_ha,plantation_partagee_activee,convention_id,statut,district_id,region_id,departement_id,sous_prefecture_id,village_id,village,created_at,archived_at"))
           : () => Promise.resolve({ data: [] }),
         canOwners || canParcelles || canPlantations
           ? () => fetchAllDashboardPages((supabase as any).from("conventions_foncieres").select("id,parcelle_id,proprietaire_id,statut,surface_totale_ha,part_proprietaire_ha,part_agricapital_ha"))
@@ -332,7 +334,7 @@ const Dashboard = () => {
           ? () => fetchAllDashboardPages((supabase as any).from("beneficiaire_attributions").select("id,client_id,statut,surface_attribuee_ha"))
           : () => Promise.resolve({ data: [] }),
         canTechnical || canPlantations || canTechnicalTeamPerformance
-          ? () => fetchAllDashboardPages((supabase as any).from("interventions_techniques").select("id,type_intervention,statut,date_intervention,plantation_id,client_id,parcelle_id,agent_technique_id,surface_reellement_plantee_ha"))
+          ? () => fetchAllDashboardPages((supabase as any).from("interventions_techniques").select("id,type_intervention,statut,date_intervention,created_at,plantation_id,client_id,parcelle_id,agent_technique_id,surface_reellement_plantee_ha"))
           : () => Promise.resolve({ data: [] }),
         canTechnical
           ? () => fetchAllDashboardPages((supabase as any).from("rapports_visites_techniques").select("id,plantation_id,client_id,date_visite,statut,prochaine_intervention"))
@@ -1124,91 +1126,58 @@ const Dashboard = () => {
       });
       setRegional([...regionCounts.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 8));
 
-      // Toutes les régions du référentiel sont affichées. Le cadenas signale celles
-      // qui ne sont pas encore activées dans Paramètres (région et district parent).
       const diasporaDistrict = districts.find((district: any) => normalizeGeoName(district.nom) === "diaspora");
       const activeDistrictIds = new Set(districts.filter((district: any) => district.est_actif === true).map((district: any) => String(district.id)));
+      const districtNames = new Set(["abidjan","yamoussoukro"]);
       const activeZones = [
-        ...regions.map((region: any) => ({
-          ...region,
-          isDiaspora: false,
-          isActive: region.est_active === true && activeDistrictIds.has(String(region.district_id || "")),
-        })),
-        ...(diasporaDistrict ? [{
-          id: `diaspora:${diasporaDistrict.id}`,
-          nom: "Diaspora",
-          isDiaspora: true,
-          districtId: diasporaDistrict.id,
-          isActive: diasporaDistrict.est_actif === true,
-        }] : []),
+        ...regions.map((region:any)=>({ ...region, isDiaspora:false, niveau:districtNames.has(normalizeGeoName(region.nom))?"District":"Région", code:getRegionCode(String(region.nom||"")), isActive:region.est_active===true && activeDistrictIds.has(String(region.district_id||"")) })),
+        ...(diasporaDistrict?[{id:`diaspora:${diasporaDistrict.id}`,nom:"Diaspora",isDiaspora:true,niveau:"District",code:"DIA",districtId:diasporaDistrict.id,isActive:diasporaDistrict.est_actif===true}]:[]),
       ];
-      const clientBelongsToZone = (client: any, zone: any) => zone.isDiaspora
-        ? String(client?.district_id || "") === String(zone.districtId)
-        : String(client?.region_id || "") === String(zone.id);
-      const clientsByIdForZones = new Map<string, any>(clients.map((client: any) => [String(client.id), client]));
-      const commercialIdsForZones = new Set(commercialClients.map((client: any) => String(client.id)));
-      const ignoredSaleStates = new Set(["annule", "annulee", "cancelled", "canceled", "refuse", "refusee", "supprime", "supprimee"]);
-      const normalizeZoneStatus = (value: unknown) => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
-      const saleRowsByRegion = new Map<string, { sales: number; hectares: number }>();
-      acquisitions.forEach((acquisition: any) => {
-        if (!commercialIdsForZones.has(String(acquisition.client_id || ""))) return;
-        const status = normalizeZoneStatus(acquisition.statut);
-        const technicalStatus = normalizeZoneStatus(acquisition.statut_technique);
-        if (ignoredSaleStates.has(status) || ignoredSaleStates.has(technicalStatus)) return;
-        const client = clientsByIdForZones.get(String(acquisition.client_id));
-        const zone = activeZones.find((candidate: any) => clientBelongsToZone(client, candidate));
-        if (!zone) return;
-        const row = saleRowsByRegion.get(String(zone.id)) || { sales: 0, hectares: 0 };
-        row.sales += 1;
-        row.hectares += Math.max(0, Number(acquisition.superficie_ha || 0));
-        saleRowsByRegion.set(String(zone.id), row);
+      const clientBelongsToZone = (client:any,zone:any) => zone.isDiaspora ? String(client?.district_id||"")===String(zone.districtId) : String(client?.region_id||"")===String(zone.id);
+      const clientsByIdForZones = new Map<string,any>(clients.map((client:any)=>[String(client.id),client]));
+      const commercialIdsForZones = new Set(commercialClients.map((client:any)=>String(client.id)));
+      const ignoredSaleStates = new Set(["annule","annulee","cancelled","canceled","refuse","refusee","supprime","supprimee"]);
+      const normalizeZoneStatus = (value:unknown)=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+      const currentMonthKey = `${nowForFinance.getFullYear()}-${String(nowForFinance.getMonth()+1).padStart(2,"0")}`;
+      const saleRowsByRegion = new Map<string,{sales:number;monthlySales:number;hectares:number}>();
+      acquisitions.forEach((acquisition:any)=>{
+        if(!commercialIdsForZones.has(String(acquisition.client_id||"")))return;
+        if(ignoredSaleStates.has(normalizeZoneStatus(acquisition.statut))||ignoredSaleStates.has(normalizeZoneStatus(acquisition.statut_technique)))return;
+        const client=clientsByIdForZones.get(String(acquisition.client_id));
+        const zone=activeZones.find((candidate:any)=>clientBelongsToZone(client,candidate));
+        if(!zone)return;
+        const row=saleRowsByRegion.get(String(zone.id))||{sales:0,monthlySales:0,hectares:0};
+        row.sales+=1;
+        if(String(acquisition.created_at||"").slice(0,7)===currentMonthKey)row.monthlySales+=1;
+        row.hectares+=Math.max(0,Number(acquisition.superficie_ha||0));
+        saleRowsByRegion.set(String(zone.id),row);
       });
-      const commercialRanking = activeZones.map((region: any) => {
-        const row = saleRowsByRegion.get(String(region.id)) || { sales: 0, hectares: 0 };
-        return { id: region.id, name: region.nom, isActive: region.isActive, sales: row.sales, hectares: row.hectares };
-      }).sort((a: any, b: any) => b.sales - a.sales || b.hectares - a.hectares || a.name.localeCompare(b.name, "fr"));
-
-      const technicalRanking = activeZones.map((region: any) => {
-        const rows = scopedPlantations.filter((plantation: any) => {
-          if (region.isDiaspora) return clientBelongsToZone(clientsByIdForZones.get(String(plantation.client_id || "")), region);
-          return String(plantation.region_id || "") === String(region.id) ||
-            clientBelongsToZone(clientsByIdForZones.get(String(plantation.client_id || "")), region);
-        });
-        const managedHa = rows.reduce((sum: number, plantation: any) => sum + Math.max(0, Number(plantation.superficie_ha || 0)), 0);
-        const plantedHa = rows.reduce((sum: number, plantation: any) => sum + Math.min(
-          Math.max(0, Number(plantation.superficie_ha || 0)) || Number.POSITIVE_INFINITY,
-          Math.max(0, Number(plantation.surface_reellement_plantee ?? plantation.superficie_activee ?? 0))
-        ), 0);
-        const regionPlantationIds = new Set(rows.map((plantation: any) => String(plantation.id)));
-        const regionInterventions = interventions.filter((item: any) => regionPlantationIds.has(String(item.plantation_id || "")) || clientBelongsToZone(clientsByIdForZones.get(String(item.client_id || "")), region));
-        const completedInterventions = regionInterventions.filter((item: any) => ["realisee", "terminee", "effectuee", "validee"].includes(normalizeZoneStatus(item.statut)));
-        const maintenancePlantationIds = new Set(completedInterventions
-          .filter((item: any) => /entretien|maintenance|nettoyage|desherbage|désherbage/i.test(String(item.type_intervention || "")))
-          .map((item: any) => String(item.plantation_id || "")));
-        const maintainedHa = rows.filter((plantation: any) => maintenancePlantationIds.has(String(plantation.id)))
-          .reduce((sum: number, plantation: any) => sum + Math.max(0, Number(plantation.superficie_ha || 0)), 0);
-        const successRows = rows.filter((plantation: any) => plantation.taux_reussite !== null && plantation.taux_reussite !== undefined && Number.isFinite(Number(plantation.taux_reussite)));
-        const successRate = successRows.length ? successRows.reduce((sum: number, plantation: any) => sum + Math.max(0, Math.min(100, Number(plantation.taux_reussite))), 0) / successRows.length : null;
-        const plantingRate = managedHa > 0 ? Math.min(100, plantedHa / managedHa * 100) : null;
-        const maintenanceRate = managedHa > 0 ? Math.min(100, maintainedHa / managedHa * 100) : null;
-        const interventionRate = regionInterventions.length ? completedInterventions.length / regionInterventions.length * 100 : null;
-        const components = [plantingRate, maintenanceRate, successRate, interventionRate].filter((value): value is number => value !== null);
-        const score = components.length ? Math.round(components.reduce((sum, value) => sum + value, 0) / components.length) : 0;
-        return { id: region.id, name: region.nom, isActive: region.isActive, score, managedHa, plantedHa, maintainedHa, successRate, plantingRate, maintenanceRate, interventionRate, interventions: regionInterventions.length, completedInterventions: completedInterventions.length };
-      }).sort((a: any, b: any) => b.score - a.score || b.managedHa - a.managedHa || a.name.localeCompare(b.name, "fr"));
-
-      const landRanking = activeZones.map((region: any) => {
-        const rows = parcelles.filter((parcel: any) => !parcel.archived_at && (region.isDiaspora
-          ? String(parcel.district_id || "") === String(region.districtId)
-          : String(parcel.region_id || "") === String(region.id)));
-        return {
-          id: region.id, name: region.nom, isActive: region.isActive,
-          mobilizedHa: rows.reduce((sum: number, parcel: any) => sum + Math.max(0, Number(parcel.surface_totale_ha || 0)), 0),
-          parcels: rows.length,
-          ownerHa: rows.reduce((sum: number, parcel: any) => sum + Math.max(0, Number(parcel.surface_proprietaire_ha || 0)), 0),
-          agriCapitalHa: rows.reduce((sum: number, parcel: any) => sum + Math.max(0, Number(parcel.surface_agricapital_ha || 0)), 0),
-        };
-      }).sort((a: any, b: any) => b.mobilizedHa - a.mobilizedHa || b.parcels - a.parcels || a.name.localeCompare(b.name, "fr"));
+      const commercialRanking=activeZones.map((region:any)=>{
+        const row=saleRowsByRegion.get(String(region.id))||{sales:0,monthlySales:0,hectares:0};
+        return {id:region.id,name:region.nom,code:region.code,niveau:region.niveau,isActive:region.isActive,sales:row.sales,monthlySales:row.monthlySales,hectares:row.hectares};
+      }).sort((a:any,b:any)=>b.sales-a.sales||b.hectares-a.hectares||a.name.localeCompare(b.name,"fr"));
+      const technicalRanking=activeZones.map((region:any)=>{
+        const rows=scopedPlantations.filter((plantation:any)=>region.isDiaspora?clientBelongsToZone(clientsByIdForZones.get(String(plantation.client_id||"")),region):String(plantation.region_id||"")===String(region.id)||clientBelongsToZone(clientsByIdForZones.get(String(plantation.client_id||"")),region));
+        const managedHa=rows.reduce((sum:number,plantation:any)=>sum+Math.max(0,Number(plantation.superficie_ha||0)),0);
+        const plantedHa=rows.reduce((sum:number,plantation:any)=>sum+Math.min(Math.max(0,Number(plantation.superficie_ha||0))||Number.POSITIVE_INFINITY,Math.max(0,Number(plantation.surface_reellement_plantee??plantation.superficie_activee??0))),0);
+        const regionPlantationIds=new Set(rows.map((plantation:any)=>String(plantation.id)));
+        const regionInterventions=interventions.filter((item:any)=>regionPlantationIds.has(String(item.plantation_id||""))||clientBelongsToZone(clientsByIdForZones.get(String(item.client_id||"")),region));
+        const completedInterventions=regionInterventions.filter((item:any)=>["realisee","terminee","effectuee","validee"].includes(normalizeZoneStatus(item.statut)));
+        const maintenancePlantationIds=new Set(completedInterventions.filter((item:any)=>/entretien|maintenance|nettoyage|desherbage|désherbage/i.test(String(item.type_intervention||""))).map((item:any)=>String(item.plantation_id||"")));
+        const maintainedHa=rows.filter((plantation:any)=>maintenancePlantationIds.has(String(plantation.id))).reduce((sum:number,plantation:any)=>sum+Math.max(0,Number(plantation.superficie_ha||0)),0);
+        const successRows=rows.filter((plantation:any)=>plantation.taux_reussite!==null&&plantation.taux_reussite!==undefined&&Number.isFinite(Number(plantation.taux_reussite)));
+        const successRate=successRows.length?successRows.reduce((sum:number,plantation:any)=>sum+Math.max(0,Math.min(100,Number(plantation.taux_reussite))),0)/successRows.length:null;
+        const plantingRate=managedHa>0?Math.min(100,plantedHa/managedHa*100):null, maintenanceRate=managedHa>0?Math.min(100,maintainedHa/managedHa*100):null, interventionRate=regionInterventions.length?completedInterventions.length/regionInterventions.length*100:null;
+        const components=[plantingRate,maintenanceRate,successRate,interventionRate].filter((value):value is number=>value!==null);
+        const score=components.length?Math.round(components.reduce((sum,value)=>sum+value,0)/components.length):0;
+        const monthlyInterventions=regionInterventions.filter((item:any)=>String(item.date_intervention||item.created_at||"").slice(0,7)===currentMonthKey).length;
+        return {id:region.id,name:region.nom,code:region.code,niveau:region.niveau,isActive:region.isActive,score,managedHa,plantedHa,maintainedHa,successRate,plantingRate,maintenanceRate,interventionRate,interventions:regionInterventions.length,monthlyInterventions,completedInterventions:completedInterventions.length};
+      }).sort((a:any,b:any)=>b.score-a.score||b.managedHa-a.managedHa||a.name.localeCompare(b.name,"fr"));
+      const landRanking=activeZones.map((region:any)=>{
+        const rows=parcelles.filter((parcel:any)=>!parcel.archived_at&&(region.isDiaspora?String(parcel.district_id||"")===String(region.districtId):String(parcel.region_id||"")===String(region.id)));
+        const monthlyRows=rows.filter((parcel:any)=>String(parcel.created_at||"").slice(0,7)===currentMonthKey);
+        return {id:region.id,name:region.nom,code:region.code,niveau:region.niveau,isActive:region.isActive,mobilizedHa:rows.reduce((sum:number,parcel:any)=>sum+Math.max(0,Number(parcel.surface_totale_ha||0)),0),monthlyMobilizedHa:monthlyRows.reduce((sum:number,parcel:any)=>sum+Math.max(0,Number(parcel.surface_totale_ha||0)),0),parcels:rows.length,monthlyParcels:monthlyRows.length,ownerHa:rows.reduce((sum:number,parcel:any)=>sum+Math.max(0,Number(parcel.surface_proprietaire_ha||0)),0),agriCapitalHa:rows.reduce((sum:number,parcel:any)=>sum+Math.max(0,Number(parcel.surface_agricapital_ha||0)),0)};
+      }).sort((a:any,b:any)=>b.mobilizedHa-a.mobilizedHa||b.parcels-a.parcels||a.name.localeCompare(b.name,"fr"));
       setRegionalRankings({ commercial: commercialRanking, technical: technicalRanking, land: landRanking });
 
       const quarterStartMonth = Math.floor(nowForFinance.getMonth() / 3) * 3;
@@ -1448,39 +1417,31 @@ const Dashboard = () => {
               <section aria-labelledby="dashboard-performance" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
                 <h3 id="dashboard-performance" className="mb-3 text-sm font-bold">Performance par zone</h3>
                 {[
-                  { key: "commercial", title: "Classement commercial", rows: regionalRankings.commercial, metric: "sales", value: (row: any) => String(row.sales), tone: "bg-sky-600" },
-                  { key: "technical", title: "Classement technique", rows: regionalRankings.technical, metric: "score", value: (row: any) => String(row.score) + "%", tone: "bg-emerald-600" },
-                  { key: "land", title: "Mobilisation foncière", rows: regionalRankings.land, metric: "mobilizedHa", value: (row: any) => num(row.mobilizedHa) + " ha", tone: "bg-amber-500" },
-                ].map((group: any) => {
-                  const max = Math.max(1, ...group.rows.map((row: any) => Number(row[group.metric]) || 0));
+                  {key:"commercial",title:"Classement commercial",rows:regionalRankings.commercial,metric:"sales",value:(row:any)=>String(row.sales),tone:"bg-sky-600"},
+                  {key:"technical",title:"Classement technique",rows:regionalRankings.technical,metric:"score",value:(row:any)=>String(row.score)+"%",tone:"bg-emerald-600"},
+                  {key:"land",title:"Mobilisation foncière",rows:regionalRankings.land,metric:"mobilizedHa",value:(row:any)=>num(row.mobilizedHa)+" ha",tone:"bg-amber-500"},
+                ].map((group:any)=>{
+                  const max=Math.max(1,...group.rows.map((row:any)=>Number(row[group.metric])||0));
                   return <div key={group.key} className="mb-5 last:mb-0">
                     <h4 className="mb-2 text-xs font-bold sm:text-sm">{group.title}</h4>
-                    {group.rows.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Aucune donnée disponible.</p> : (
-                      <>
-                      <div className="overflow-x-auto pb-2">
-                        <div className="flex h-24 min-w-max items-end gap-3 border-b border-border px-2 pt-1">
-                          {group.rows.map((row: any) => {
-                            const value = Number(row[group.metric]) || 0;
-                            const height = Math.max(3, value / max * 52);
-                            const label = group.key === "commercial" ? `${row.sales} ${row.sales === 1 ? "vente" : "ventes"} · ${num(row.hectares)} ha` : group.key === "technical" ? `Score ${row.score}% · ${num(row.managedHa)} ha suivis` : `${num(row.mobilizedHa)} ha · ${row.parcels} parcelles`;
-                            return <button key={row.id} type="button" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })} title={label} aria-label={row.name + " : " + label} className="group flex h-full w-[52px] shrink-0 flex-col items-center justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                              <span className="mb-1 flex items-center gap-0.5 text-[10px] font-bold tabular-nums">{!row.isActive && <Lock className="h-2.5 w-2.5 text-muted-foreground" aria-label="Région non activée" />}{group.value(row)}</span>
-                              <div className={`w-8 rounded-t-md ${group.tone} transition-opacity group-hover:opacity-75`} style={{ height: height + "px" }} />
-                            </button>;
-                          })}
-                        </div>
-                      </div>
-                      </>
-                    )}
+                    {group.rows.length===0?<p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Aucune donnée disponible.</p>:<div className="grid grid-cols-4 gap-x-2 gap-y-3 border-b border-border px-1 pb-3 sm:grid-cols-8 xl:grid-cols-11">
+                      {group.rows.map((row:any)=>{
+                        const height=Math.max(3,(Number(row[group.metric])||0)/max*48);
+                        const lines=group.key==="commercial"?[`Ventes du mois : ${row.monthlySales}`,`Ventes totales : ${row.sales}`,`Superficie vendue : ${num(row.hectares)} ha`]:group.key==="technical"?[`Interventions du mois : ${row.monthlyInterventions}`,`Interventions totales : ${row.interventions}`,`Superficie suivie : ${num(row.managedHa)} ha`]:[`Foncier mobilisé ce mois : ${num(row.monthlyMobilizedHa)} ha`,`Foncier total : ${num(row.mobilizedHa)} ha`,`Parcelles du mois : ${row.monthlyParcels}`,`Parcelles totales : ${row.parcels}`];
+                        return <button key={row.id} type="button" onClick={()=>setSelectedZoneDetail({group:group.key,title:group.title,row})} title={`${row.name} (${row.code}) — ${lines.join(" · ")}`} aria-label={`${row.name}, code ${row.code}. ${lines.join(". ")}`} className="group relative flex min-w-0 flex-col items-center justify-end gap-1 rounded-md px-0.5 pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                          <span className="mb-0.5 flex items-center gap-0.5 text-[9px] font-bold tabular-nums sm:text-[10px]">{!row.isActive&&<Lock className="h-2.5 w-2.5 text-muted-foreground" aria-label="Zone non activée"/>}{group.value(row)}</span>
+                          <div className={`w-7 rounded-t-md ${group.tone} transition-opacity group-hover:opacity-75`} style={{height:height+"px"}}/>
+                          <span className="text-[9px] font-semibold tracking-tight text-muted-foreground">{row.code}</span>
+                          <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden w-48 -translate-x-1/2 rounded-lg border border-border bg-popover p-2 text-left text-[10px] leading-relaxed text-popover-foreground opacity-0 shadow-xl group-hover:block group-hover:opacity-100 group-focus-visible:block group-focus-visible:opacity-100 sm:w-56">
+                            <strong className="mb-1 block text-xs">{row.name} · {row.code}</strong>{lines.map((line:string)=><span key={line} className="block">{line}</span>)}{!row.isActive&&<span className="mt-1 block font-semibold text-amber-700">Zone non activée</span>}
+                          </span>
+                        </button>;
+                      })}
+                    </div>}
                   </div>;
                 })}
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-[10px] text-muted-foreground" aria-label="Légende des régions">
-                  {regionalRankings.commercial.map((row: any) => (
-                    <span key={row.id} className="inline-flex items-center gap-1 whitespace-nowrap">
-                      {!row.isActive && <Lock className="h-3 w-3 text-muted-foreground" aria-label="Région non activée" />}
-                      {row.name}
-                    </span>
-                  ))}
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-3 text-[10px] text-muted-foreground" aria-label="Codes des régions et districts">
+                  {regionalRankings.commercial.map((row:any)=><span key={row.id} className="inline-flex items-center gap-1 whitespace-nowrap">{!row.isActive&&<Lock className="h-3 w-3 text-muted-foreground"/>}<strong className="text-foreground">{row.code}</strong><span>{row.name}</span></span>)}
                 </div>
               </section>
 
