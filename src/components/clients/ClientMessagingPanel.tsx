@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { formatStructuredPersonName } from "@/lib/utils";
+import { formatStructuredPersonName, formatUserShortName } from "@/lib/utils";
 import { MessageSquare, Send, Loader2, Headphones, Paperclip, FileText, Image as ImageIcon, Video, X, Download, Copy, Forward, Pencil, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -87,6 +87,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [attachment, setAttachment] = useState<File | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<any>(null);
   const [optimizing, setOptimizing] = useState(false);
   const [actionMessage, setActionMessage] = useState<any>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -246,6 +247,9 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
       const userId = userData.user?.id;
       if (!userId) throw new Error("Session CRM introuvable.");
       const { data: profile } = await (supabase as any).from("profiles").select("nom_complet,nom,prenoms").eq("user_id", userId).maybeSingle();
+      const surname = String(profile?.nom || "").trim().split(/\\s+/).filter(Boolean).pop() || "";
+      const given = String(profile?.prenoms || "").trim().split(/\\s+/).filter(Boolean).pop() || "";
+      const authorName = given && surname ? `${given} ${surname.charAt(0).toLocaleUpperCase("fr-FR")}.` : formatUserShortName(profile?.nom_complet);
 
       let attachmentMeta: Record<string, unknown> = {};
       if (attachment) {
@@ -264,7 +268,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
 
       const { error } = await (supabase as any).from("portail_messages").insert({
         client_id: clientId, plantation_id: plantationId || null, auteur_user_id: userId,
-        auteur_type: "staff", auteur_nom: formatStructuredPersonName(profile?.nom, profile?.prenoms), message: message || "Pièce jointe",
+        auteur_type: "staff", auteur_nom: authorName || formatStructuredPersonName(profile?.nom, profile?.prenoms), message: message || "Pièce jointe",
         lu: false, ...attachmentMeta,
       });
       if (error) throw error;
@@ -340,14 +344,14 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
               const mine = m.auteur_type !== "client";
               return <div key={m.id} className={`flex min-w-0 ${mine ? "justify-end" : "justify-start"}`}>
                 <div className={`min-w-0 max-w-[92%] overflow-hidden rounded-2xl px-3 py-2 ${mine ? "bg-primary text-primary-foreground" : "bg-background border"}`} onContextMenu={(event) => { event.preventDefault(); openActions(m); }} onTouchStart={() => { clearPressTimer(); pressTimer.current = setTimeout(() => openActions(m), 550); }} onTouchEnd={clearPressTimer} onTouchMove={clearPressTimer} onTouchCancel={clearPressTimer}>
-                  <div className="flex flex-wrap items-center gap-2 mb-1"><span className="text-[10px] font-semibold">{mine ? (m.auteur_nom || "AgriCapital") : (m.auteur_nom || "Client")}</span><Badge variant="outline" className="text-[8px] h-4">{mine ? "Équipe" : "Client"}</Badge></div>
-                  <RichMessageContent value={m.message} className="text-sm whitespace-pre-wrap" />
+                  <div className="mb-1 flex flex-wrap items-center gap-2"><span className="text-[10px] font-semibold text-inherit">{mine ? (m.auteur_nom || "Collaborateur") : (m.auteur_nom || "Client")}</span>{!mine && <Badge variant="outline" className="h-4 text-[8px]">Client</Badge>}</div>
+                  <RichMessageContent value={m.message} className="whitespace-pre-wrap text-sm" />
                   {m.piece_jointe_signed_url && (
-                    <a href={m.piece_jointe_signed_url} target="_blank" rel="noreferrer" className="mt-2 flex max-w-full items-center gap-2 rounded-lg bg-black/10 p-2 text-xs underline">
-                      {attachmentIcon(m.piece_jointe_type)}
-                      <span className="min-w-0 flex-1 truncate">{m.piece_jointe_nom}</span>
-                      <Download className="h-3.5 w-3.5 shrink-0" />
-                    </a>
+                    <button type="button" onClick={() => setPreviewAttachment(m)} className="mt-2 flex w-full max-w-full min-w-0 items-center gap-2 rounded-lg bg-black/10 p-2 text-left text-xs underline">
+                      {m.piece_jointe_type?.startsWith("image/") ? <img src={m.piece_jointe_signed_url} alt={m.piece_jointe_nom || "Image partagée"} className="h-16 w-16 shrink-0 rounded-md object-cover" /> : m.piece_jointe_type?.startsWith("video/") ? <video src={m.piece_jointe_signed_url} muted preload="metadata" className="h-16 w-16 shrink-0 rounded-md object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-background/70">{attachmentIcon(m.piece_jointe_type)}</span>}
+                      <span className="min-w-0 flex-1 truncate">{m.piece_jointe_nom || "Fichier partagé"}</span>
+                      <span className="shrink-0 rounded-md bg-background/70 px-2 py-1 text-[10px] font-semibold no-underline">Aperçu</span>
+                    </button>
                   )}
                   <div className={`mt-1 flex items-center gap-2 text-[9px] ${mine?"text-primary-foreground/60":"text-muted-foreground"}`}><span>{new Date(m.created_at).toLocaleString("fr-FR")}</span>{m.edited_at&&<span>Modifié</span>}{mine&&<span>{m.lu?"✓✓ Lu":m.recu_at?"✓ Reçu":"✓ Envoyé"}</span>}</div>
                 </div>
@@ -363,15 +367,27 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
           </div>
         )}
 
-        {canSend && <div className="flex shrink-0 min-w-0 flex-row items-end gap-2 border-t pt-2">
-          <RichTextComposer className="min-w-0 flex-1" value={draft} onChange={setDraft} placeholder="Écrire un message…" disabled={sending||optimizing} />
-          <div className="flex shrink-0 gap-2">
+        {canSend && <div className="w-full shrink-0 border-t pt-2">
+          <RichTextComposer className="w-full min-w-0" value={draft} onChange={setDraft} placeholder="Écrire un message…" disabled={sending||optimizing} />
+          <div className="flex w-full items-center justify-between gap-2 pt-2">
             <input ref={inputRef} type="file" className="hidden" accept="image/*,video/*,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e=>{void chooseFile(e.currentTarget.files?.[0]);e.currentTarget.value="";}} />
-            <Button type="button" variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => inputRef.current?.click()} disabled={sending || optimizing} title={optimizing ? "Optimisation du fichier…" : "Ajouter un fichier"} aria-label={optimizing ? "Optimisation du fichier en cours" : "Ajouter un fichier"}>{optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>
-            <Button type="button" onClick={send} disabled={sending||optimizing||(!draft.trim()&&!attachment)}>{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button>
+            <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0" onClick={() => inputRef.current?.click()} disabled={sending || optimizing} title={optimizing ? "Optimisation du fichier…" : "Ajouter un fichier"} aria-label={optimizing ? "Optimisation du fichier en cours" : "Ajouter un fichier"}>{optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>
+            <Button type="button" size="icon" className="h-9 w-9 shrink-0" onClick={send} disabled={sending||optimizing||(!draft.trim()&&!attachment)} title="Envoyer" aria-label="Envoyer">{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button>
           </div>
         </div>}
       </CardContent>
+      <Dialog open={!!previewAttachment} onOpenChange={open => { if (!open) setPreviewAttachment(null); }}>
+        <DialogContent className="flex h-[96dvh] w-[96vw] max-w-none flex-col overflow-hidden p-3">
+          <DialogHeader><DialogTitle className="truncate">{previewAttachment?.piece_jointe_nom || "Aperçu du fichier"}</DialogTitle></DialogHeader>
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-lg bg-black/5">
+            {previewAttachment?.piece_jointe_type?.startsWith("image/") ? <img src={previewAttachment.piece_jointe_signed_url} alt={previewAttachment.piece_jointe_nom || "Image"} className="max-h-full max-w-full object-contain" /> :
+             previewAttachment?.piece_jointe_type?.startsWith("video/") ? <video src={previewAttachment.piece_jointe_signed_url} controls autoPlay playsInline className="max-h-full max-w-full" /> :
+             previewAttachment?.piece_jointe_type === "application/pdf" ? <iframe title={previewAttachment.piece_jointe_nom || "Document PDF"} src={previewAttachment.piece_jointe_signed_url} className="h-full w-full rounded-md bg-white" /> :
+             <div className="flex flex-col items-center gap-3 p-6 text-center"><FileText className="h-12 w-12 text-muted-foreground" /><p className="text-sm font-medium">{previewAttachment?.piece_jointe_nom || "Document"}</p><p className="text-xs text-muted-foreground">Ce format peut être téléchargé pour être consulté.</p></div>}
+          </div>
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setPreviewAttachment(null)}>Fermer</Button><Button type="button" onClick={() => previewAttachment?.piece_jointe_signed_url && window.open(previewAttachment.piece_jointe_signed_url, "_blank", "noopener,noreferrer")}><Download className="mr-2 h-4 w-4" />Télécharger / ouvrir</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={actionsOpen} onOpenChange={setActionsOpen}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>Actions sur le message</DialogTitle></DialogHeader><div className="grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" onClick={() => { if (actionMessage) void navigator.clipboard.writeText(actionMessage.message || ""); setActionsOpen(false); toast({ title: "Message copié" }); }}><Copy className="mr-2 h-4 w-4" />Copier</Button>
         <Button type="button" variant="outline" onClick={() => void openTransfer()}><Forward className="mr-2 h-4 w-4" />Transférer</Button>
