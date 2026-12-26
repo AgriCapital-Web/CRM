@@ -499,7 +499,7 @@ const Clients = () => {
                 <Link to="/acquisitions/validation" className="min-w-0">
                   <Button variant="outline" className="h-10 min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm">
                     <CheckCircle className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
-                    <span className="sm:hidden">À valider</span><span className="hidden sm:inline">Souscription à valider</span><span className="ml-1 hidden rounded-full bg-muted px-1.5 py-0.5 font-bold tabular-nums text-[#036E35] sm:inline-flex">{stats.salesPendingValidation}</span>
+                    <span className="sm:hidden">À valider</span><span className="hidden sm:inline">Souscription à valider</span><span className="ml-1 hidden rounded-full bg-muted px-1.5 py-0.5 font-bold tabular-nums !text-[#036E35] hover:!text-[#036E35] sm:inline-flex" style={{ color: "#036E35" }}>{stats.salesPendingValidation}</span>
                   </Button>
                 </Link>
               )}

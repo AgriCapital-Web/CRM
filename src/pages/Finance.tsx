@@ -824,8 +824,7 @@ export default function Finance(){
           </CardContent>
         </Card></DialogContent></Dialog>}
         <Card>
-          <CardHeader><CardTitle>Sorties enregistrées</CardTitle></CardHeader>
-          <CardContent><div className="w-full overflow-x-auto"><table className="w-full min-w-[760px] text-sm">
+          <CardContent className="pt-4"><div className="w-full overflow-x-auto"><table className="w-full min-w-[760px] text-sm">
             <thead><tr className="border-b text-left"><th className="px-2 py-1.5">Date</th><th className="px-2 py-1.5">Catégorie / libellé</th><th className="px-2 py-1.5">Bénéficiaire</th><th className="px-2 py-1.5 text-right">Montant sorti</th><th className="px-2 py-1.5">Statut</th><th className="px-2 py-1.5">Justificatif</th>{isPdg&&<th className="px-2 py-1.5 text-right">Actions</th>}</tr></thead>
             <tbody>{filteredOutgoingTransactions.map((t:any)=>{
               const expenseRow=expenses.find((e:any)=>e.transaction_id===t.id||e.finance_expense_payments?.some((p:any)=>p.transaction_id===t.id));
