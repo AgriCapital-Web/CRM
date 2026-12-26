@@ -1,12 +1,3 @@
-# Livraison 3.3.6 — 26 décembre 2026 · Résilience PWA et Nouvel An
-
-- [x] Récupération contrôlée après échec d’un import dynamique, sans effacement des données.
-- [x] Conservation des caches des deux versions précédentes et repli sur les anciens chunks si nécessaire.
-- [x] Expérience Nouvel An 2027 : décompte 2021 à 2027 (3 secondes), feux d’artifice (5 secondes), vœux animés.
-- [x] Aperçu unique réservé au rôle PDG avant le 1er janvier ; affichage général du 1er au 10 janvier.
-- [x] Version 3.3.6 synchronisée ; Service Worker v109 ; manifeste 20261226-v336.
-- [ ] Contrôle Supabase Preview : réconcilier l’historique des migrations avant toute opération, sans rejeu massif ni db push global.
-
 # Livraison 3.3.5 — 26 décembre 2026 · Hyperliens enrichis et fiabilisation
 
 - [x] E-mails : lier une sélection précise sans remplacer le texte affiché par l’adresse cible.
