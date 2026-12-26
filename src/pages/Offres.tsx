@@ -216,10 +216,10 @@ const Offres = () => {
     if (family === "PALMTERROIR") {
       const formulas = (Array.isArray((editOffre as any).formules_configuration) ? (editOffre as any).formules_configuration : []).map((formula: any) => {
         const pi = Math.max(0, Number(formula.montant_pi_par_ha) || 0);
-        const monthly = Math.max(0, Number(formula.mensualite_par_ha) || 0);
         const duration = Math.max(1, Number(formula.duree_paiement_mois ?? (editOffre as any).duree_paiement_mois ?? 36) || 36);
+        const total = Math.max(pi, Number(formula.montant_total_par_ha ?? (pi + Number(formula.mensualite_par_ha || 0) * duration)) || 0);
+        const monthly = Math.max(0, (total - pi) / duration);
         const tranches = buildFormulaTranches(duration, monthly);
-        const total = pi + tranches.reduce((sum, tranche) => sum + tranche.total_periode_par_ha, 0);
         const cash = Math.max(0, Number(formula.montant_cash_par_ha ?? total));
         return {
           ...formula,
@@ -254,10 +254,10 @@ const Offres = () => {
     }
 
     const pi = Math.max(0, Number(editOffre.montant_pi_par_ha) || 0);
-    const monthly = Math.max(0, Number(editOffre.mensualite_par_ha ?? getTranches(editOffre).slice(-1)[0]?.mensualite_par_ha) || 0);
     const duree = Math.max(1, Number(editOffre.duree_paiement_mois) || 42);
+    const total = Math.max(pi, Number(editOffre.montant_total_par_ha ?? (pi + Number(editOffre.mensualite_par_ha ?? getTranches(editOffre).slice(-1)[0]?.mensualite_par_ha) * duree)) || 0);
+    const monthly = Math.max(0, (total - pi) / duree);
     const tranches = buildFormulaTranches(duree, monthly);
-    const total = pi + monthly * duree;
     const cash = Math.max(0, Number(editOffre.montant_cash_par_ha) || 0);
     const formulas = (Array.isArray((editOffre as any).formules_configuration) ? (editOffre as any).formules_configuration : []).map((formula: any) => ({
       ...formula,
@@ -534,6 +534,14 @@ const Offres = () => {
                         <div key={formula.code} className="rounded-xl border p-3 space-y-3">
                           <p className="font-semibold">{formula.nom}</p>
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div><Label>Prix à crédit / ha (F)</Label><Input type="number" min={Number(formula.montant_pi_par_ha || 0)} value={formula.montant_total_par_ha ?? (Number(formula.montant_pi_par_ha || 0) + Number(formula.mensualite_par_ha || 0) * Number(formula.duree_paiement_mois || 36))} onChange={e => {
+                              const total = Math.max(0, Number(e.target.value) || 0);
+                              const duration = Math.max(1, Number(formula.duree_paiement_mois || 36));
+                              const pi = Math.max(0, Number(formula.montant_pi_par_ha || 0));
+                              const monthly = Math.max(0, (total - pi) / duration);
+                              const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_total_par_ha:total,mensualite_par_ha:monthly,tranches_paiement:buildFormulaTranches(duration,monthly)} : item);
+                              setEditOffre({...editOffre,formules_configuration:next} as any);
+                            }} /></div>
                             <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={formula.montant_pi_par_ha ?? ""} onChange={e => {
                               const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_pi_par_ha:Number(e.target.value)} : item);
                               setEditOffre({...editOffre,formules_configuration:next} as any);
@@ -558,7 +566,19 @@ const Offres = () => {
                   ) : (
                     <>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={editOffre.montant_pi_par_ha ?? ""} onChange={e => setEditOffre({...editOffre, montant_pi_par_ha:Number(e.target.value)})} /></div>
+                        <div><Label>Prix à crédit / ha (F)</Label><Input type="number" min={Number(editOffre.montant_pi_par_ha || 0)} value={editOffre.montant_total_par_ha ?? (Number(editOffre.montant_pi_par_ha || 0) + Number(editOffre.mensualite_par_ha || 0) * Number(editOffre.duree_paiement_mois || 42))} onChange={e => {
+                          const total = Math.max(0, Number(e.target.value) || 0);
+                          const pi = Math.max(0, Number(editOffre.montant_pi_par_ha || 0));
+                          const duration = Math.max(1, Number(editOffre.duree_paiement_mois || 42));
+                          const monthly = Math.max(0, (total - pi) / duration);
+                          setEditOffre({...editOffre,montant_total_par_ha:total,mensualite_par_ha:monthly,tranches_paiement:buildFormulaTranches(duration,monthly)} as any);
+                        }} /></div>
+                        <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={editOffre.montant_pi_par_ha ?? ""} onChange={e => {
+                          const pi = Math.max(0, Number(e.target.value) || 0);
+                          const monthly = Math.max(0, Number(editOffre.mensualite_par_ha || 0));
+                          const duration = Math.max(1, Number(editOffre.duree_paiement_mois || 42));
+                          setEditOffre({...editOffre,montant_pi_par_ha:pi,montant_total_par_ha:pi+monthly*duration} as any);
+                        }} /></div>
                         <div><Label>Prix comptant / ha (F)</Label><Input type="number" min="0" value={editOffre.montant_cash_par_ha ?? ""} onChange={e => setEditOffre({...editOffre, montant_cash_par_ha:Number(e.target.value)})} /></div>
                         <div><Label>Mensualité / ha (F)</Label><Input type="number" min="0" value={editOffre.mensualite_par_ha ?? getTranches(editOffre).slice(-1)[0]?.mensualite_par_ha ?? 0} onChange={e => {
                           const monthly = Math.max(0, Number(e.target.value) || 0);
