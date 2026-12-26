@@ -3,6 +3,7 @@
 ## 3.4.8 — 2026-12-26
 - Rééquilibrage de L’Instant Inspiration : 50 % de messages originaux AgriCapital et 50 % de références documentées.
 - Ajout du type « Repère de lecture » pour distinguer les synthèses sourcées des citations littérales.
+- Déclaration directe de `canvg` pour garantir la résolution du moteur SVG de jsPDF même lorsque les dépendances optionnelles sont omises.
 - Correction du verrou npm : `@eslint-community/eslint-utils` 4.9.1 avec `eslint-visitor-keys` 3.4.3, et Tailwind imbriqué corrigé de la fausse version 3.4.49 vers la version publiée 3.4.19. Ajout d'un override ciblé pour `lovable-tagger` afin d'utiliser Tailwind 3.4.19, seule version publiée compatible avec sa branche 3.x ; Tailwind 4 du CRM et ESLint visitor-keys 4/5 restent inchangés.
 
 ## 3.4.7 — 2026-12-26
