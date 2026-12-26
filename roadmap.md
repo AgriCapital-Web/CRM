@@ -1,3 +1,9 @@
+# Livraison 3.5.1 — 26 décembre 2026 · Lien commun de réunion
+
+- Un seul lien court par réunion, visible et copiable dans le formulaire, l’agenda et la salle de réunion ; partage possible par tous les participants.
+- Route publique `/r/:roomId` et fonction Supabase dédiée ; les liens invités historiques restent compatibles.
+- Version synchronisée : 3.5.1 ; manifeste 20261226-v351 ; cache Service Worker agricapital-crm-v125.
+
 # Livraison 3.5.0 — 26 décembre 2026 · Ajustements ciblés du tableau de bord
 
 - Performance par zone : retour aux graphiques horizontaux indépendants, chacun défilant de gauche à droite ; le code régional reste directement sous sa barre. Suppression de la liste récapitulative des codes et noms.
