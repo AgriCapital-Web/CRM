@@ -302,7 +302,7 @@ const SeasonalCelebration = () => {
       const today = getCurrentAbidjanDate();
       const isPdg = userRoles.some((role) => role.trim().toLowerCase() === ROLES.PDG);
       const previewYear = today.year + 1;
-      const previewKey = STORAGE_PREFIX + previewYear + "-new-year-preview-v9";
+      const previewKey = STORAGE_PREFIX + previewYear + "-new-year-preview-v10";
       if (isPdg && today.month === 12 && !wasShown(previewKey)) {
         setCampaign({
           id: "new-year-preview",
@@ -327,7 +327,7 @@ const SeasonalCelebration = () => {
     };
   }, [user?.id, userRoles, loading]);
 
-  const key = campaign ? STORAGE_PREFIX + campaign.year + "-" + campaign.id + (campaign.id === "new-year-preview" ? "-v9" : "-v8") : "";
+  const key = campaign ? STORAGE_PREFIX + campaign.year + "-" + campaign.id + (campaign.id === "new-year-preview" ? "-v10" : "-v9") : "";
   const isNewYearExperience = campaign?.id === "new-year-experience" || campaign?.id === "new-year-preview";
 
   useEffect(() => {
