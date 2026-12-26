@@ -270,21 +270,15 @@ let mailSessionRefreshPromise: Promise<string> | null = null;
 const refreshMailAccessToken = async (): Promise<string> => {
   if (!mailSessionRefreshPromise) {
     mailSessionRefreshPromise = (async () => {
+      // Le client Supabase CRM gère déjà le renouvellement automatique.
+      // Le module Mail ne doit jamais forcer un refresh global sur un simple
+      // HTTP 401 : un échec du refresh token déconnecterait tout le CRM.
       const { data: { session: currentSession }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
-      // Un 401 de l'API Mail ne signifie pas nécessairement que la session CRM a expiré
-      // (il peut s'agir d'un refus propre au service Mail). Ne force pas un renouvellement
-      // si le JWT CRM est encore valide : cela évite de déclencher une déconnexion globale
-      // à cause d'un simple refus de l'API Mail.
-      const expiresAt = Number(currentSession?.expires_at || 0);
-      if (currentSession?.access_token && (!expiresAt || expiresAt > Math.floor(Date.now() / 1000) + 45)) {
-        return currentSession.access_token;
+      if (!currentSession?.access_token) {
+        throw new Error("La session CRM n'est plus disponible. Le module Mail ne forcera pas une déconnexion générale.");
       }
-      const { data: { session: refreshedSession }, error: refreshError } = await supabase.auth.refreshSession();
-      if (refreshError || !refreshedSession?.access_token) {
-        throw new Error("Votre session de connexion a expiré ou n'est plus valide. Reconnectez-vous à AgriCapital 360, puis rouvrez le Mail professionnel.");
-      }
-      return refreshedSession.access_token;
+      return currentSession.access_token;
     })().finally(() => { mailSessionRefreshPromise = null; });
   }
   return mailSessionRefreshPromise;
