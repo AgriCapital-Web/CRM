@@ -1,3 +1,14 @@
+# Livraison CRM 3.3.5 — 26 décembre 2026 · Hyperliens enrichis et fiabilisation
+
+- E-mails : insertion de liens sur une sélection exacte (mot, numéro, caractère ou groupe de caractères), avec texte visible conservé et destination cliquable.
+- Messagerie client et échanges internes de l’espace de travail : éditeur enrichi en composition et modification ; affichage HTML assaini des liens et formats autorisés.
+- Éditeur e-mail : préservation de la sélection lors de l’insertion d’un lien, y compris sur mobile.
+- Tableau de bord : ajout du champ de superficie au type partagé des enregistrements géographiques mensuels ; correction des erreurs TypeScript liées aux hectares de plantation.
+- Versionnement synchronisé : package.json, package-lock.json (version racine et paquet racine), src/lib/appVersion.ts, README.md, public/manifest-crm.json, index.html, public/sw.js (cache v108), CHANGELOG.md, roadmap.md et ce document. Version 3.3.5 ; manifeste 20261226-v335.
+- Vérifications de livraison : TypeScript réussi ; ESLint sans erreur (avertissements existants) ; tests automatisés réussis, dont 5 tests de version ; build Vite réussi.
+- Déploiement production Vercel : READY ; alias https://app.agricapital.ci ; deployment dpl_DJyxJfH3g2jekVXMhozAvATsBWj9 ; commit c3729f07e8debe617f4a9da114a3be5600328bf4.
+- Point indépendant restant : le contrôle Supabase Preview échoue car certaines versions de migrations distantes ne sont pas présentes dans le dossier local. Aucun rejeu en bloc, db push global, changement de schéma ni modification des données métier n’a été effectué. Poursuivre la réconciliation sémantique dans docs/SUPABASE_MIGRATION_RECONCILIATION.md.
+
 # Livraison CRM 3.3.3 — 25 décembre 2026
 
 - Ergonomie Leads/Prospects et Acquisition harmonisée : chaque valeur est affichée immédiatement à côté de son libellé.

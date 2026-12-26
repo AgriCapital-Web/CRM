@@ -5,7 +5,8 @@
 - [x] Éditeur e-mail : préserver la sélection lors de l’insertion d’un lien sur ordinateur et sur mobile.
 - [x] Tableau de bord : corriger le type des superficies de plantation exploitées dans les classements mensuels.
 - [x] Version 3.3.5 : paquet npm, verrou npm, code applicatif, README, manifeste PWA, URL de manifeste, Service Worker v108, changelog et feuille de route synchronisés.
-- [ ] Vérifications CI complètes, tests fonctionnels et déploiement de production.
+- [x] TypeScript, ESLint, tests automatisés, build Vite et déploiement Vercel READY sur https://app.agricapital.ci.
+- [ ] Contrôle Supabase Preview : réconcilier séparément l’historique des migrations distantes et locales avant toute opération de migration ; aucun `db push` global ni rejeu en bloc.
 
 # Livraison 3.3.4 — 26 décembre 2026 · Performance régionale et gouvernance foncière
 

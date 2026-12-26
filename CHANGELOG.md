@@ -5,7 +5,7 @@
 - Éditeur e-mail : conservation de la sélection lors de l’insertion d’un lien, y compris sur les interactions tactiles.
 - Tableau de bord : correction du typage des superficies de plantation utilisées dans les classements mensuels des techniciens et des zones.
 - Version 3.3.5 synchronisée dans package.json, package-lock.json, appVersion, README, manifeste PWA, URL du manifeste, Service Worker et feuille de route. Cache PWA renouvelé à agricapital-crm-v108 ; URL manifeste : 20261226-v335.
-- Validation de livraison : à confirmer par les contrôles CI et le déploiement de production.
+- Validation : TypeScript, ESLint (0 erreur), tests automatisés et build Vite réussis ; déploiement Vercel READY sur app.agricapital.ci (commit c3729f07e8debe617f4a9da114a3be5600328bf4). Le contrôle Supabase Preview reste en échec indépendant car des versions de migrations distantes ne sont pas présentes localement ; aucun rejeu de migrations ni changement de données métier n’a été effectué.
 
 ## 3.3.4 — 26 décembre 2026 · Performance régionale et gouvernance foncière
 
