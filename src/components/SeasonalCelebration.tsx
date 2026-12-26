@@ -162,14 +162,15 @@ const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => voi
     const particles: Particle[] = [];
     const colors = ["#036E35", "#D5B15C", "#FFFFFF", "#9ED9B4", "#F2D58A"];
     let frame = 0;
+    let pixelRatio = 1;
     let lastBurst = 0;
     let running = true;
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
-      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * pixelRatio));
+      canvas.height = Math.max(1, Math.floor(rect.height * pixelRatio));
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     };
     const burst = () => {
       const rect = canvas.getBoundingClientRect();
@@ -186,7 +187,9 @@ const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => voi
     const draw = (time: number) => {
       if (!running) return;
       const rect = canvas.getBoundingClientRect();
-      context.clearRect(0, 0, rect.width, rect.height);
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       if (time - lastBurst > 390) { burst(); lastBurst = time; }
       for (let i = particles.length - 1; i >= 0; i -= 1) {
         const particle = particles[i];
@@ -320,11 +323,13 @@ const SeasonalCelebration = () => {
     const timer = window.setTimeout(() => {
       if (key) markShown(key);
       setOpen(false);
+      if (campaign?.id === "new-year-preview") setCampaign(null);
     }, isNewYearExperience ? 45000 : 15000);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (key) markShown(key);
         setOpen(false);
+        if (campaign?.id === "new-year-preview") setCampaign(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -332,11 +337,12 @@ const SeasonalCelebration = () => {
       window.clearTimeout(timer);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, key, isNewYearExperience]);
+  }, [open, key, isNewYearExperience, campaign?.id]);
 
   const close = () => {
     if (key) markShown(key);
     setOpen(false);
+    if (campaign?.id === "new-year-preview") setCampaign(null);
   };
 
   const onDragStart = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -395,7 +401,7 @@ const SeasonalCelebration = () => {
       )}
       {open && (
         <div className="seasonal-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
-          <section className={isNewYearExperience ? "seasonal-card seasonal-card-new-year" : "seasonal-card"} data-theme={campaign.theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title">
+          <section className={isNewYearExperience ? "seasonal-card seasonal-card-new-year" : "seasonal-card"} data-theme={campaign.theme} role="dialog" aria-modal="true" aria-label={campaign.title}>
             {isNewYearExperience ? (
               <NewYearExperience year={campaign.year} onClose={close} />
             ) : (
