@@ -164,6 +164,11 @@ export const useNotifications = () => {
       const notificationId = event.data?.notificationId || event.data?.data?.notificationId || event.data?.data?.notification_id;
       if (!notificationId) return;
       void (async () => {
+        if (event.data?.data?.source === "workspace_notifications") {
+          const { error } = await (supabase as any).from("workspace_notifications").update({ read_at: new Date().toISOString() }).eq("id", String(notificationId));
+          if (error) console.error("Error marking workspace push as read:", error);
+          return;
+        }
         const { data, error } = await (supabase as any).rpc("mark_notification_read", { p_notification_id: String(notificationId) });
         if (error) { console.error("Error marking push notification as read:", error); return; }
         setNotifications(prev => prev.map(item => item.id === String(notificationId) ? { ...item, read: true } : item));
