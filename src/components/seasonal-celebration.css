@@ -57,3 +57,33 @@
 @keyframes nyTwinkle{0%,100%{opacity:.55;transform:scale(.85) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(45deg)}}
 @media(max-width:560px){.seasonal-card:has(.new-year-experience){width:100%;max-height:calc(100dvh - 16px);border-radius:20px}.new-year-experience{min-height:min(720px,calc(100dvh - 16px));padding:28px 20px 24px}.new-year-brand{top:26px}.new-year-close{top:10px;right:10px;width:34px;height:34px}.new-year-count{gap:20px;padding-top:34px}.new-year-count strong{font-size:clamp(6.5rem,29vw,10rem)}.new-year-arrival{gap:16px;padding-top:44px}.new-year-arrival strong{font-size:clamp(8.5rem,39vw,13rem)}.new-year-wishes{padding-top:52px}.new-year-wishes h2{font-size:clamp(2rem,9vw,3rem)}.new-year-divider{margin:18px 0}.new-year-signature{margin:20px 0}.new-year-wishes small{letter-spacing:.14em}}
 @media(prefers-reduced-motion:reduce){.new-year-experience *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+
+
+/* Nouvelle année — charte AgriCapital stricte : vert institutionnel, or et blanc lisible. */
+.new-year-experience{--ny-green:#036E35;--ny-gold:#D5B15C;background:#036E35!important;color:#fff!important}
+.new-year-experience .new-year-glow{display:none}
+.new-year-experience .new-year-brand img{max-height:56px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.18))}
+.new-year-experience .new-year-count p,
+.new-year-experience .new-year-count span,
+.new-year-experience .new-year-arrival>span,
+.new-year-experience .new-year-arrival i,
+.new-year-experience .new-year-eyebrow,
+.new-year-experience .new-year-wishes h2,
+.new-year-experience .new-year-lead,
+.new-year-experience .new-year-copy,
+.new-year-experience .new-year-signature,
+.new-year-experience .new-year-wishes small{color:#fff!important}
+.new-year-experience .new-year-count p,
+.new-year-experience .new-year-arrival>span,
+.new-year-experience .new-year-eyebrow,
+.new-year-experience .new-year-wishes h2 em,
+.new-year-experience .new-year-signature{color:#F0D58B!important}
+.new-year-experience .new-year-count strong,
+.new-year-experience .new-year-arrival strong{color:#fff!important}
+.new-year-experience .new-year-divider{color:#D5B15C!important}
+.new-year-experience .new-year-divider:before,
+.new-year-experience .new-year-divider:after{background:#D5B15C!important}
+.new-year-experience .new-year-continue{color:#123D26!important;background:#F0D58B!important;border:1px solid #D5B15C!important;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.new-year-experience .new-year-close{color:#fff!important;background:rgba(0,0,0,.16)!important;border-color:rgba(255,255,255,.55)!important}
+.new-year-sound{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:10px 16px;border:1px solid #F0D58B;border-radius:999px;color:#123D26!important;background:#F0D58B!important;font-size:.82rem;font-weight:800}
+.new-year-experience audio{display:none}
