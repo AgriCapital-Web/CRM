@@ -10,6 +10,7 @@ const Schema = z.object({
   documentType: z.string().max(80).optional(),
 });
 
+// eslint-disable-next-line no-control-regex
 const clean = (value: unknown, max = 160) => String(value ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, max);
 
 Deno.serve(async (req) => {
