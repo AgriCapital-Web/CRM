@@ -530,14 +530,7 @@ const Offres = () => {
                         <div key={formula.code} className="rounded-xl border p-3 space-y-3">
                           <p className="font-semibold">{formula.nom}</p>
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div><Label>Prix à crédit / ha (F)</Label><Input type="number" min={Number(formula.montant_pi_par_ha || 0)} value={formula.montant_total_par_ha ?? (Number(formula.montant_pi_par_ha || 0) + Number(formula.mensualite_par_ha || 0) * Number(formula.duree_paiement_mois || 36))} onChange={e => {
-                              const total = Math.max(0, Number(e.target.value) || 0);
-                              const duration = Math.max(1, Number(formula.duree_paiement_mois || 36));
-                              const pi = Math.max(0, Number(formula.montant_pi_par_ha || 0));
-                              const monthly = Math.max(0, (total - pi) / duration);
-                              const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_total_par_ha:total,mensualite_par_ha:monthly,tranches_paiement:buildFormulaTranches(duration,monthly)} : item);
-                              setEditOffre({...editOffre,formules_configuration:next} as any);
-                            }} /></div>
+                            <div className="space-y-1"><Label>Prix à crédit / ha (calcul automatique)</Label><div className="flex h-10 items-center rounded-md border bg-muted/40 px-3 text-sm font-semibold">{formatMontant(Number(formula.montant_pi_par_ha || 0) + Number(formula.mensualite_par_ha || 0) * Number(formula.duree_paiement_mois || 36))} F</div><p className="text-[11px] text-muted-foreground">Paiement initial + mensualité × durée.</p></div>
                             <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={formula.montant_pi_par_ha ?? ""} onChange={e => {
                               const pi=Math.max(0,Number(e.target.value)||0),duration=Math.max(1,Number(formula.duree_paiement_mois||36)),monthly=Math.max(0,Number(formula.mensualite_par_ha||0));
                               const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_pi_par_ha:pi,montant_total_par_ha:pi+monthly*duration} : item);
