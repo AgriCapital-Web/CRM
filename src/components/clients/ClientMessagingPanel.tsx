@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import RichTextComposer from "@/components/ui/RichTextComposer";
+import RichMessageContent from "@/components/ui/RichMessageContent";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -342,7 +343,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
               return <div key={m.id} className={`flex min-w-0 ${mine ? "justify-end" : "justify-start"}`}>
                 <div className={`min-w-0 max-w-[92%] overflow-hidden rounded-2xl px-3 py-2 ${mine ? "bg-primary text-primary-foreground" : "bg-background border"}`} onContextMenu={(event) => { event.preventDefault(); openActions(m); }} onTouchStart={() => { clearPressTimer(); pressTimer.current = setTimeout(() => openActions(m), 550); }} onTouchEnd={clearPressTimer} onTouchMove={clearPressTimer} onTouchCancel={clearPressTimer}>
                   <div className="flex flex-wrap items-center gap-2 mb-1"><span className="text-[10px] font-semibold">{mine ? (m.auteur_nom || "AgriCapital") : (m.auteur_nom || "Client")}</span><Badge variant="outline" className="text-[8px] h-4">{mine ? "Équipe" : "Client"}</Badge></div>
-                  <p className="text-sm whitespace-pre-wrap break-words">{m.message}</p>
+                  <RichMessageContent value={m.message} className="text-sm whitespace-pre-wrap" />
                   {m.piece_jointe_signed_url && (
                     <a href={m.piece_jointe_signed_url} target="_blank" rel="noreferrer" className="mt-2 flex max-w-full items-center gap-2 rounded-lg bg-black/10 p-2 text-xs underline">
                       {attachmentIcon(m.piece_jointe_type)}
@@ -365,7 +366,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
         )}
 
         {canSend && <div className="flex shrink-0 min-w-0 flex-row items-end gap-2 border-t pt-2">
-          <Textarea uppercase={false} className="min-h-10 max-h-32 min-w-0 flex-1 resize-none rounded-2xl py-2" value={draft} maxLength={4000} rows={1} placeholder="Message" onChange={e=>setDraft(e.target.value)} onKeyDown={handleComposerKeyDown} disabled={sending||optimizing}/>
+          <RichTextComposer className="min-w-0 flex-1" value={draft} onChange={setDraft} placeholder="Écrire un message…" disabled={sending||optimizing} />
           <div className="flex shrink-0 gap-2">
             <input ref={inputRef} type="file" className="hidden" accept="image/*,video/*,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e=>{void chooseFile(e.currentTarget.files?.[0]);e.currentTarget.value="";}} />
             <Button type="button" variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => inputRef.current?.click()} disabled={sending || optimizing} title={optimizing ? "Optimisation du fichier…" : "Ajouter un fichier"} aria-label={optimizing ? "Optimisation du fichier en cours" : "Ajouter un fichier"}>{optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>
@@ -379,7 +380,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
         {canEditActionMessage && <Button type="button" variant="outline" onClick={() => { setEditDraft(actionMessage.message || ""); setActionsOpen(false); setEditOpen(true); }}><Pencil className="mr-2 h-4 w-4" />Modifier</Button>}
         {canDeleteActionMessage && <Button type="button" variant="destructive" onClick={() => void remove(actionMessage.id)}><Trash2 className="mr-2 h-4 w-4" />Supprimer</Button>}
       </div></DialogContent></Dialog>
-      <Dialog open={editOpen} onOpenChange={setEditOpen}><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Modifier le message</DialogTitle></DialogHeader><Textarea value={editDraft} onChange={event => setEditDraft(event.target.value)} maxLength={4000} rows={5} /><DialogFooter><Button type="button" variant="outline" onClick={() => setEditOpen(false)}>Annuler</Button><Button type="button" onClick={() => void saveEdit()} disabled={!editDraft.trim()}>Enregistrer</Button></DialogFooter></DialogContent></Dialog>
+      <Dialog open={editOpen} onOpenChange={setEditOpen}><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Modifier le message</DialogTitle></DialogHeader><RichTextComposer value={editDraft} onChange={setEditDraft} placeholder="Modifier le message…" /><DialogFooter><Button type="button" variant="outline" onClick={() => setEditOpen(false)}>Annuler</Button><Button type="button" onClick={() => void saveEdit()} disabled={!editDraft.trim()}>Enregistrer</Button></DialogFooter></DialogContent></Dialog>
       <Dialog open={transferOpen} onOpenChange={setTransferOpen}><DialogContent className="max-w-md"><DialogHeader className="flex flex-row items-center justify-between gap-2"><DialogTitle>Transférer le message</DialogTitle><Button type="button" size="sm" onClick={() => void sendTransfer()} disabled={transferSending || !selectedRecipients.length}><Send className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Envoyer</span></Button></DialogHeader>
         <div className="flex items-center justify-between border-b pb-2"><label className="flex items-center gap-2 text-sm"><Checkbox checked={transferRecipients.length>0&&selectedRecipients.length===transferRecipients.length} onCheckedChange={checked=>setSelectedRecipients(checked===true?transferRecipients.map(person=>person.id):[])} />Tout sélectionner</label><span className="text-xs text-muted-foreground">{selectedRecipients.length} sélectionné(s)</span></div>
         <div className="max-h-64 space-y-1 overflow-y-auto">{transferRecipients.map(person=><label key={person.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-muted"><Checkbox checked={selectedRecipients.includes(person.id)} onCheckedChange={checked=>setSelectedRecipients(current=>checked===true?[...current,person.id]:current.filter(id=>id!==person.id))}/><span className="min-w-0 truncate text-sm">{person.nom_complet}</span></label>)}</div>
