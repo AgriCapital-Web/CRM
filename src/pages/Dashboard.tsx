@@ -34,6 +34,7 @@ const visibleProgress = (value: number) => { const safe = Number(value); return 
 const normalizeGeoName = (value: unknown) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-FR").replace(/[^a-z0-9]+/g, " ").trim();
 type MonthlyGeoRecord = {
   id?: string | null;
+  est_actif?: boolean | null;
   nom?: string | null;
   region_id?: string | null;
   departement_id?: string | null;
