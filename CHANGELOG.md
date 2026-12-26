@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.1 — 2026-12-26
+- Réunions : lien public unique et court `/r/{identifiant}` partagé par tous les participants, visible dans le formulaire, l’agenda et la salle ; copie et partage depuis les écrans concernés.
+- Les adresses e-mail multiples servent à identifier les contacts auxquels transmettre le même lien ; suppression des nouveaux liens individuels. Les anciennes invitations individuelles sont révoquées lors de la mise à jour d’une réunion.
+- Accès invité sécurisé par identifiant de salle aléatoire et fonction Supabase publique limitée aux réunions non terminées/annulées.
+
 ## 3.5.0 — 2026-12-26
 - Performance par zone : restauration du défilement horizontal indépendant pour chaque graphique ; code de chaque région affiché sous sa barre ; suppression de la légende régionale séparée.
 - Classement du mois : sur ordinateur, quatre classements empilés à gauche et quatre zones en tête empilées à droite ; disposition mobile conservée.
