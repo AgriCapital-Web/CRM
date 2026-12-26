@@ -286,7 +286,7 @@ const Dashboard = () => {
         zoneAssignmentsRes
       ] = await runDashboardTasks([
         canClients || canTechnical || canPlantations || canCommercialTeamPerformance || canDashboardExecutiveFinance
-          ? () => fetchAllDashboardPages((supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,validation_at,validation_demande_at,contrat_solde_at,contrat_debut_at,contrat_fin_at,duree_paiement_mois,echeancier,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant"))
+          ? () => fetchAllDashboardPages((supabase as any).from("clients").select("id,id_unique,nom_complet,created_at,updated_at,statut,statut_global,validation_statut,validation_at,validation_demande_at,contrat_solde_at,contrat_debut_at,contrat_fin_at,prochaine_echeance,jours_retard,duree_paiement_mois,echeancier,nombre_plantations,total_hectares,superficie_ha,region_id,departement_id,district_id,sous_prefecture_id,localite,domicile,montant_total_contrat,formule_nom,formule_code,phase_actuelle,compte_actif,numero_ordre_global,commercial_id,created_by,paiement_initial_paye_at,pi_paye_at,type_client,type_client_foncier,parcelle_id,is_internal,famille_offre,mensualite_montant"))
           : () => Promise.resolve({ data: [], count: 0 }),
         canViewIndependentServiceCustomers
           ? () => fetchAllDashboardPages((supabase as any).from("independent_service_customers").select("id").is("archived_at", null))
@@ -654,7 +654,15 @@ const Dashboard = () => {
         clients: commercialClients.length,
         commercialClients: commercialClients.length,
         clientsActive: commercialClients.filter((c:any)=>(["actif","active"].includes(String(c.statut||"").toLowerCase()) || ["actif","active"].includes(String(c.statut_global||"").toLowerCase()))).length,
-        clientsOverdue: commercialClients.filter((c:any)=>( ["en_retard","retard","impaye"].includes(String(c.statut||"").toLowerCase()) || ["en_retard","retard","impaye"].includes(String(c.statut_global||"").toLowerCase()))).length,
+        clientsOverdue: commercialClients.filter((c:any)=>{
+          if (c.contrat_solde_at) return false;
+          const statusLate = ["en_retard","retard","impaye","impayé"].includes(String(c.statut||"").toLowerCase()) || ["en_retard","retard","impaye","impayé"].includes(String(c.statut_global||"").toLowerCase());
+          const storedDays = Number(c.jours_retard || 0);
+          const due = c.prochaine_echeance ? new Date(c.prochaine_echeance) : null;
+          const today = new Date(); today.setHours(0,0,0,0);
+          if (due && !Number.isNaN(due.getTime())) { due.setHours(0,0,0,0); return Math.max(storedDays, Math.floor((today.getTime()-due.getTime())/86400000)) > 0; }
+          return statusLate || storedDays > 0;
+        }).length,
         clientsSuspended: commercialClients.filter((c:any)=>["suspendu","suspendue","suspended"].includes(String(c.statut||c.statut_global||"").toLowerCase())).length,
         clientsPendingValidation: commercialClients.filter((c:any)=>["a_valider","modification_demandee"].includes(String(c.validation_statut||""))).length,
         salesPendingValidation: acquisitionsForValidation.filter((a:any)=>["a_valider","modification_demandee"].includes(String(a.validation_statut||""))).length,

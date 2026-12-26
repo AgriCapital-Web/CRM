@@ -57,6 +57,15 @@ const getOfferDisplayName = (client: any) => {
   return /^essential$/i.test(name) ? "Offre 1.3" : name;
 };
 
+const getClientLateDays = (client: any) => {
+  if (client?.contrat_solde_at) return 0;
+  const stored = Math.max(0, Number(client?.jours_retard || 0));
+  const due = client?.prochaine_echeance ? new Date(client.prochaine_echeance) : null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (due && !Number.isNaN(due.getTime())) { due.setHours(0, 0, 0, 0); const days = Math.floor((today.getTime() - due.getTime()) / 86400000); return Math.min(30, Math.max(stored, days > 0 ? days : 0)); }
+  return Math.min(30, stored || (String(client?.statut || client?.statut_global || "").toLowerCase().includes("retard") ? 1 : 0));
+};
+
 const Clients = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -450,7 +459,7 @@ const Clients = () => {
     total: commercialClients.length,
     actifs: commercialClients.filter(s => ["actif", "active"].includes(String(s.statut_global || s.statut || "").toLowerCase())).length,
     inactifs: commercialClients.filter(s => ["inactif", "inactive", "suspendu", "suspendue", "archive", "archivé"].includes(String(s.statut_global || s.statut || "").toLowerCase())).length,
-    enRetard: commercialClients.filter(s => ["en_retard", "retard", "impaye", "impayé"].includes(String(s.statut || "").toLowerCase()) || ["en_retard", "retard", "impaye", "impayé"].includes(String(s.statut_global || "").toLowerCase()) || Number(s.jours_retard || 0) > 0).length,
+    enRetard: commercialClients.filter(s => ["en_retard", "retard", "impaye", "impayé"].includes(String(s.statut || "").toLowerCase()) || ["en_retard", "retard", "impaye", "impayé"].includes(String(s.statut_global || "").toLowerCase()) || getClientLateDays(s) > 0).length,
     totalHectares: commercialClients.reduce((sum, s) => sum + clientSurface(s), 0),
     superficieNonPlantee,
     plantations: commercialPlantationCount,
@@ -596,7 +605,7 @@ const Clients = () => {
                     ) : (
                       <>
                       {orderedAcquisitionClients.map((client) => (
-                        <TableRow key={client.id} role="button" tabIndex={0} aria-label={`Ouvrir la fiche ${String(client.id_unique || "").startsWith("AC_B") ? "bénéficiaire" : "client"} ${formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}`} onClick={() => navigate(getRecordPath(client))} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(getRecordPath(client)); } }} className="cursor-pointer hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&>td]:px-2 [&>td]:py-1">
+                        <TableRow key={client.id} role="button" tabIndex={0} aria-label={`Ouvrir la fiche ${String(client.id_unique || "").startsWith("AC_B") ? "bénéficiaire" : "client"} ${formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}`} onClick={() => navigate(getRecordPath(client))} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(getRecordPath(client)); } }} className={"cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&>td]:px-2 [&>td]:py-1 " + (getClientLateDays(client) <= 0 ? "hover:bg-muted/60" : getClientLateDays(client) <= 7 ? "bg-rose-50/70 hover:bg-rose-100/70" : getClientLateDays(client) <= 14 ? "bg-rose-100/70 hover:bg-rose-200/70" : getClientLateDays(client) <= 21 ? "bg-rose-150 hover:bg-rose-200" : "bg-rose-200/70 hover:bg-rose-300/70")}>
                           <TableCell className="font-mono text-[11px] font-medium whitespace-nowrap">
                             {client.id_unique}
                           </TableCell>
