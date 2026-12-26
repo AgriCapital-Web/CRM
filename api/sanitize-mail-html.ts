@@ -1,7 +1,7 @@
 const ALLOWED_TAGS = new Set(["a","abbr","b","blockquote","br","caption","div","em","font","h1","h2","h3","hr","i","img","li","ol","p","pre","span","strong","sub","sup","table","tbody","td","th","thead","tr","u","ul"]);
 const VOID_TAGS = new Set(["br","hr","img"]);
-const ALLOWED_ATTRS = new Set(["align","alt","bgcolor","border","cellpadding","cellspacing","colspan","height","href","rowspan","src","style","target","title","valign","width"]);
-const safeUrl = (value: string) => /^(https?:|mailto:|cid:)/i.test(value.trim()) ? value.trim() : "";
+const ALLOWED_ATTRS = new Set(["align","alt","bgcolor","border","cellpadding","cellspacing","colspan","height","href","rel","rowspan","src","style","target","title","valign","width"]);
+const safeHref = (value: string) => /^(https?:\\/\\/|mailto:|tel:|cid:)/i.test(value.trim()) && !/[\\u0000-\\u0020]/.test(value.trim()) ? value.trim() : "";\nconst safeImageUrl = (value: string) => /^(https?:\\/\\/|cid:)/i.test(value.trim()) && !/[\\u0000-\\u0020]/.test(value.trim()) ? value.trim() : "";
 const safeStyle = (value: string) => value.split(";").map(rule => rule.trim()).filter(rule => !!rule && !/(url\s*\(|expression\s*\(|javascript:|vbscript:|behavior\s*:|@import|position\s*:\s*fixed)/i.test(rule)).join("; ");
 export const sanitizeMailHtml = (input: string) => {
   let html = String(input || "").replace(/<!--[\s\S]*?-->/g, "");
@@ -16,7 +16,7 @@ export const sanitizeMailHtml = (input: string) => {
       const name = rawName.toLowerCase();
       let value = rawValue.replace(/^["']|["']$/g, "").trim();
       if (name.startsWith("on") || !ALLOWED_ATTRS.has(name)) return "";
-      if (name === "href" || name === "src") { value = safeUrl(value); if (!value) return ""; }
+      if (name === "href") { value = safeHref(value); if (!value) return ""; }\n      if (name === "src") { value = safeImageUrl(value); if (!value) return ""; }
       if (name === "style") { value = safeStyle(value); if (!value) return ""; }
       attrs.push(name + "=\"" + value.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;") + "\"");
       return "";
