@@ -257,7 +257,7 @@ const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => voi
       {phase === "fireworks" && (
         <div className="new-year-arrival">
           <span>ENSEMBLE, CAP SUR L’AVENIR</span>
-          <strong>{year}</strong>
+          <strong>{String(year).split("").map((digit, index, digits) => <span key={index} className={index === digits.length - 1 ? "new-year-count-digit is-celebrated" : "new-year-count-digit"}>{digit}</span>)}</strong>
           <i>Bonne année !</i>
           {soundBlocked && <button type="button" className="new-year-sound" onClick={playArrivalMusic}><Volume2 size={16} /> Activer la musique</button>}
         </div>
@@ -265,7 +265,7 @@ const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => voi
       {phase === "wishes" && (
         <div className="new-year-wishes">
           <span className="new-year-eyebrow">AGRICAPITAL · NOS VŒUX</span>
-          <h2>Bonne et heureuse année <em>{year}</em></h2>
+          <h2>Bonne et heureuse année <em>{String(year).split("").map((digit, index, digits) => <span key={index} className={index === digits.length - 1 ? "new-year-count-digit is-celebrated" : "new-year-count-digit"}>{digit}</span>)}</em></h2>
           <div className="new-year-divider"><span>✦</span></div>
           <p className="new-year-lead">Une nouvelle année s’ouvre. De nouvelles terres à valoriser, des projets à faire grandir et de belles réussites à construire ensemble.</p>
           <p className="new-year-copy">Merci de faire partie de l’aventure AgriCapital. Que cette année vous apporte santé, sérénité, prospérité et accomplissement, à vous et à ceux qui vous sont chers.</p>
