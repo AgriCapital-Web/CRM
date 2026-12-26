@@ -14,7 +14,10 @@ describe("versionnement AgriCapital 360", () => {
     const packageLock = JSON.parse(readRootFile("package-lock.json"));
     const manifest = JSON.parse(readRootFile("public/manifest-crm.json"));
     const indexHtml = readRootFile("index.html");
-    const serviceWorker = readRootFile("public/sw.js");\n    const readme = readRootFile("README.md");\n    const changelog = readRootFile("CHANGELOG.md");\n    const roadmap = readRootFile("roadmap.md");
+    const serviceWorker = readRootFile("public/sw.js");
+    const readme = readRootFile("README.md");
+    const changelog = readRootFile("CHANGELOG.md");
+    const roadmap = readRootFile("roadmap.md");
     const manifestUrl = indexHtml.match(/manifest-crm\.json\?v=([^"\s]+)/)?.[1];
 
     expect(packageJson.version).toBe(APP_BUILD_VERSION);
@@ -34,7 +37,9 @@ describe("versionnement AgriCapital 360", () => {
     expect(nextAgriCapitalVersion("3.1.9", "minor")).toBe("3.2.0");
     expect(nextAgriCapitalVersion("3.2.2", "patch")).toBe("3.2.3");
     expect(nextAgriCapitalVersion("3.2.8", "patch")).toBe("3.2.9");
-    expect(nextAgriCapitalVersion("3.3.2", "patch")).toBe("3.3.3");\n    expect(nextAgriCapitalVersion("3.3.4", "patch")).toBe("3.3.5");
+    expect(nextAgriCapitalVersion("3.3.2", "patch")).toBe("3.3.3");
+    expect(nextAgriCapitalVersion("3.3.4", "patch")).toBe("3.3.5");
+    expect(nextAgriCapitalVersion("3.3.4", "patch")).toBe("3.3.5");
   });
 
   it("applique le report du segment mineur vers le majeur", () => {
