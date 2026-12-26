@@ -1,4 +1,4 @@
-const CACHE_NAME = "agricapital-crm-v106";
+const CACHE_NAME = "agricapital-crm-v107";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
@@ -144,7 +144,7 @@ self.addEventListener("push", (event) => {
       requireInteraction: isIncomingCall,
       vibrate: isIncomingCall ? [500, 250, 500, 250, 700] : [120, 60, 120],
       silent: false,
-      data: { ...(payload.data || {}), url: payload.url || payload.data?.route || "/" },
+      data: { ...(payload.data || {}), notificationId: payload.notificationId || payload.data?.notificationId || payload.data?.notification_id || payload.id || null, url: payload.url || payload.data?.url || payload.data?.route || "/" },
     });
   })());
 });
@@ -159,15 +159,20 @@ self.addEventListener("notificationclick", (event) => {
       const parsed = new URL(target, self.location.origin);
       if (parsed.origin === self.location.origin) safeTarget = parsed.pathname + parsed.search + parsed.hash;
     } catch { /* Stay on the AgriCapital 360 home route. */ }
+    const notificationData = event.notification.data || {};
+    const message = { type: "OPEN_NOTIFICATION", data: notificationData, notificationId: notificationData.notificationId || notificationData.notification_id || null, target: safeTarget };
     for (const client of windows) {
       if ("focus" in client) {
-        try { await client.navigate(safeTarget); } catch { /* Some browser clients cannot navigate. */ }
+        try { client.postMessage(message); } catch { /* Client indisponible. */ }
+        try { await client.navigate(safeTarget); } catch { /* The app message remains the navigation fallback. */ }
         await client.focus();
-        client.postMessage({ type: "OPEN_NOTIFICATION", data: event.notification.data || {} });
         return;
       }
     }
-    if (self.clients.openWindow) await self.clients.openWindow(safeTarget);
+    if (self.clients.openWindow) {
+      const opened = await self.clients.openWindow(safeTarget);
+      if (opened) { try { opened.postMessage(message); } catch { /* Target URL still opens. */ } }
+    }
   })());
 });
 
