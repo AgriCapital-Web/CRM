@@ -6,6 +6,10 @@ update public.internal_meetings
  where provider_room_id is not null
    and coalesce(join_url, '') not like '%/r/%';
 
+create index if not exists internal_meetings_provider_room_id_idx
+  on public.internal_meetings(provider_room_id)
+  where provider_room_id is not null;
+
 create or replace function public.workspace_redeem_external_meeting_room(p_provider_room_id text)
 returns table(
   meeting_id uuid,
@@ -18,7 +22,7 @@ returns table(
 )
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 begin
   if length(coalesce(p_provider_room_id, '')) < 20
