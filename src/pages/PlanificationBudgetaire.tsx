@@ -170,7 +170,7 @@ export default function PlanificationBudgetaire({ embedded = false }: { embedded
     try {
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
-      const normalize = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+      const normalize = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
       const cellText = (value: any) => value && typeof value === "object" && "text" in value ? String(value.text ?? "") : value && typeof value === "object" && "result" in value ? String(value.result ?? "") : String(value ?? "");
       const readSheet = (sheet: Worksheet) => {
         const headerRow = sheet.getRow(1);
@@ -189,7 +189,7 @@ export default function PlanificationBudgetaire({ embedded = false }: { embedded
         for (const key of keys) { const k = normalize(key); if (row[k] !== undefined && row[k] !== "") return row[k]; }
         return "";
       };
-      const numeric = (value: any) => { const n = Number(String(value ?? "0").replace(/\\s/g, "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+      const numeric = (value: any) => { const n = Number(String(value ?? "0").replace(/\s/g, "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
       const { data: authData } = await supabase.auth.getUser();
       if (!authData.user?.id) throw new Error("Session expirée : reconnecte-toi avant l’import.");
       const creatorId = authData.user.id;

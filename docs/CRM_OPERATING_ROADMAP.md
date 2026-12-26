@@ -7,6 +7,14 @@
 - Autorisations de modification/suppression validées par fonctions SQL dédiées ; pas d’ouverture générale des privilèges UPDATE de portail_messages.
 - Version : 3.3.3 ; cache PWA agricapital-crm-v105 ; manifeste 20261225-v333.
 
+# Formulaire client par type, envoyés, expressions régulières — 26 décembre 2026
+
+- Formulaire client (`ClientForm`, création et modification interne) : ajout du type de client (personne physique, personne morale, famille / groupement informel). Personne morale : dénomination, nature, forme juridique, nombre de membres, représentant légal obligatoire. Famille : nom du groupe, nature, membres, représentant principal. Personne physique : cotitulaire ou mandataire optionnel. Le représentant, cotitulaire ou mandataire (identité, pièces, photo, coordonnées) est enregistré dans `client_cotitulaires_mandataires` ; il est rechargé à la modification. Le formulaire public reste réservé aux personnes physiques (le RPC `submit_public_client_intake` n'accepte que celles-ci).
+- Mail : la copie de chaque message envoyé depuis le CRM est désormais déposée dans le dossier « Envoyés » du serveur (IMAP APPEND, `api/mail-dispatch.ts`) ; auparavant seuls les messages envoyés hors CRM y figuraient. Les messages envoyés avant ce correctif depuis le CRM n'ont pas été conservés (table `mail_scheduled_messages` vide) et ne peuvent pas être reconstitués.
+- Mise en page de la liste des messages : expéditeur/destinataire et date sur une ligne protégée contre l'écrasement (les « … »).
+- Correction d'une série d'expressions régulières écrites avec des barres obliques inversées doublées (`\\s`, `\\.`, `\\p{L}`, `\\u0300`, détection du dossier Envoyés, validation d'adresse, nettoyage de noms de fichiers, `Bearer\\s+`) dans 19 fichiers. Les fonctions Edge concernées (`verify-independent-service-payment`, `analyze-id-document`, `notification-dispatch`, `sync-geography`, `anstat-rgph2021-import`, `senndo-test-send`) doivent être redéployées pour que la correction prenne effet côté Supabase.
+- Non traité dans ce lot : refonte de l'organigramme, inventaire des fonctions SQL SECURITY DEFINER exécutables par `authenticated`, relecture intégrale de la feuille de route.
+
 # Appels internes, réunions, messagerie client, envoyés — 25 décembre 2026
 
 - Appels internes (`InternalCallRoom`) : réécriture WebRTC en négociation parfaite par participant (décroché fiable, caméra activée en cours d'appel transmise), signaux `hello`/`accept` renvoyés jusqu'à connexion, appel de groupe (bouton « ajouter » : sonnerie chez l'invité, il peut quitter seul), état micro visible de l'autre côté, raccrochage propagé, son autoplay débloqué par un toucher. Boutons ronds, icônes seules, sur une seule ligne.

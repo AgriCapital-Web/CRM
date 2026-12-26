@@ -2015,7 +2015,7 @@ serve(async (req) => {
       });
       const destination=channel==="sms"?phoneCandidates(hydratedContact)[0]
         :channel==="whatsapp"?selectedWhatsAppNumber(routedContact):hydratedContact.email;
-      const destinationKey=["sms","whatsapp"].includes(channel)?String(destination||"").replace(/\\D/g,"")
+      const destinationKey=["sms","whatsapp"].includes(channel)?String(destination||"").replace(/\D/g,"")
         :String(destination||"").trim().toLowerCase();
       const deliveryKey="event:"+eventKey+":"+destinationKey+":"+channel;
       const {data:deliveryRow}=await admin.from("notification_deliveries").select("provider_message_id")

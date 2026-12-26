@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     if (!to || to.length > 254) return reply(req, { error: "Destinataire invalide" }, 400);
     if (!text || text.length > 1000) return reply(req, { error: "Le message doit contenir entre 1 et 1000 caractères" }, 400);
     if (channel === "sms") {
-      text = text.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[œŒ]/g, "oe").replace(/[æÆ]/g, "ae").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/[•·]/g, " ").replace(/[^\\x20-\\x7E]/g, "").replace(/\\s+/g, " ").trim();
+      text = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[œŒ]/g, "oe").replace(/[æÆ]/g, "ae").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/[•·]/g, " ").replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
       const extension = new Set(["^", "{", "}", "\\\\", "[", "]", "~", "|", "€"]);
       const septets = Array.from(text).reduce((total, character) => total + (extension.has(character) ? 2 : 1), 0);
       if (!septets || septets > 158) return reply(req, { error: `Le SMS de test doit respecter 158 unités GSM-7 maximum (actuellement ${septets}).` }, 400);

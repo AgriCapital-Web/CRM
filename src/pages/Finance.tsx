@@ -607,7 +607,7 @@ export default function Finance(){
   };
 
   const generatePayroll=async()=>{
-    if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(period)){toast({title:"Période invalide",description:"Choisissez un mois valide.",variant:"destructive"});return;}
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)){toast({title:"Période invalide",description:"Choisissez un mois valide.",variant:"destructive"});return;}
     if(saving)return;
     const [year,month]=period.split("-").map(Number);
     const start=`${period}-01`;

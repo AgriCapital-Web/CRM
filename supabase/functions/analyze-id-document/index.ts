@@ -10,14 +10,14 @@ const Schema = z.object({
   documentType: z.string().max(80).optional(),
 });
 
-const clean = (value: unknown, max = 160) => String(value ?? "").replace(/[\\u0000-\\u001f]/g, "").trim().slice(0, max);
+const clean = (value: unknown, max = 160) => String(value ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, max);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return response({ error: "Méthode non autorisée." }, 405);
 
   try {
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const admin = createClient(
       Deno.env.get("SUPABASE_URL") || "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",

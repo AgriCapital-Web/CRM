@@ -10,23 +10,23 @@ type CR = { titre: string; type_intervention: string; resume: string; actions_re
 type Props = { contexte?: string; compact?: boolean; onApply?: (compteRendu: CR, description: string) => void; };
 
 const cleanText = (value: unknown): string => {
-  const raw = String(value ?? "").replace(/\\r/g, "");
-  const lines = raw.split(/\\n+/).map(line => line.replace(/[ \\t]+/g, " ").trim()).filter(Boolean);
+  const raw = String(value ?? "").replace(/\r/g, "");
+  const lines = raw.split(/\n+/).map(line => line.replace(/[ \t]+/g, " ").trim()).filter(Boolean);
   const seen = new Set<string>();
   const kept = lines.filter(line => {
-    if (/^(?:RAPPORT (?:DE VISITE|D['’]INTERVENTION)|PAR\\s*:|OBSERVATIONS?\\s*:|TRAVAUX RÉALISÉS\\s*:|\\d+\\.\\s+(?:OBJET|CONSTAT|ACTIONS|SUIVI|PRIORITÉ|PRIORITE))/i.test(line)) return false;
-    const key = line.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("fr-FR").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+    if (/^(?:RAPPORT (?:DE VISITE|D['’]INTERVENTION)|PAR\s*:|OBSERVATIONS?\s*:|TRAVAUX RÉALISÉS\s*:|\d+\.\s+(?:OBJET|CONSTAT|ACTIONS|SUIVI|PRIORITÉ|PRIORITE))/i.test(line)) return false;
+    const key = line.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-FR").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
   });
-  return kept.join("\\n").replace(/\\n{3,}/g, "\\n\\n").trim();
+  return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 };
 
 const uniqueText = (values: unknown[]): string[] => {
   const seen = new Set<string>();
   return values.map(cleanText).filter((value) => {
-    const key = value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("fr-FR").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+    const key = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-FR").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -59,7 +59,7 @@ const List = ({ title, items }: { title: string; items: string[] }) => {
   const isNext = /recommand|prochaine étape|prochaines étapes|à suivre|délai/i.test(title);
   return <div><p className={`text-sm font-bold uppercase ${isPriority ? "text-red-600 dark:text-red-400" : isNext ? "text-amber-700 dark:text-amber-400" : ""}`}>{title.toLocaleUpperCase("fr-FR")}</p><ul className="ml-5 list-disc text-sm">{items.map((x, i) => {
     const urgent = /priorité|urgent|immédiat|critique/i.test(x);
-    const next = /prochaine étape|à prévoir|d'ici|dans \\d+ jours|semaine prochaine/i.test(x);
+    const next = /prochaine étape|à prévoir|d'ici|dans \d+ jours|semaine prochaine/i.test(x);
     return <li key={i} className={urgent ? "font-semibold text-red-600 dark:text-red-400" : next && isNext ? "font-semibold text-amber-700 dark:text-amber-400" : ""}>{x}</li>;
   })}</ul></div>;
 };
@@ -197,7 +197,7 @@ export default function CompteRenduIA({ contexte, compact = false, onApply }: Pr
     } catch (e: any) {
       // Never discard the dictated text. Provide a usable structured draft when AI auth/network is unavailable.
       const source = description.trim();
-      const sentences = source.split(/(?<=[.!?])\\s+|\\n+/).map((x) => x.trim()).filter(Boolean);
+      const sentences = source.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
       const fallback: CR = {
         titre: contexte?.toLowerCase().includes("intervention") ? "Compte rendu d’intervention" : "Compte rendu de visite technique",
         type_intervention: contexte || "",

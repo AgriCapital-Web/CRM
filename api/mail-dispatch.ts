@@ -336,6 +336,39 @@ const processAutomaticReplies = async (client: any, secret: string) => {
 
 
 
+
+/**
+ * Copie le message envoyé dans le dossier « Envoyés » du serveur (IMAP APPEND), comme le font
+ * les clients de messagerie classiques. Sans cela, un message envoyé depuis le CRM n'apparaît
+ * jamais dans « Envoyés ». Opération au mieux : un échec ne remet pas en cause l'envoi.
+ */
+async function saveCopyInSentFolder(item: any, password: string, payload: any) {
+  let imap: ImapFlow | null = null;
+  try {
+    const built: any = await nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" } as any).sendMail(payload);
+    const raw: Buffer = built.message;
+    const hosts = Array.from(new Set([item.imap_host, "mail.agricapital.ci", process.env.MAIL_CONNECT_HOST || "91.204.209.51"].filter(Boolean)));
+    for (const host of hosts) {
+      const candidate = new ImapFlow({
+        host, port: Number(item.imap_port || 993), secure: true,
+        auth: { user: item.email_address, pass: password }, logger: false,
+        connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000,
+        tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci", minVersion: "TLSv1.2" },
+      });
+      try { await candidate.connect(); imap = candidate; break; } catch { try { candidate.close(); } catch { /* hôte suivant */ } }
+    }
+    if (!imap) return;
+    const folders = await imap.list();
+    const sent = folders.find((f: any) => String(f.specialUse || "").toLowerCase().endsWith("sent"))
+      || folders.find((f: any) => /(^|[./])(sent|sent items|sent mail|éléments envoyés|envoyés)$/i.test(String(f.path || "")));
+    if (sent?.path) await imap.append(sent.path, raw, ["\\Seen"], new Date());
+  } catch (error: any) {
+    console.warn("[api/mail-dispatch] copie dans Envoyés impossible", String(error?.message || error).slice(0, 200));
+  } finally {
+    try { await imap?.logout(); } catch { try { imap?.close(); } catch { /* fin */ } }
+  }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
@@ -385,6 +418,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           // Une pièce jointe reste un fichier joint au message. Aucun lien temporaire n'est substitué.
           await sendWithTimeout({ ...baseMessage, attachments });
         } finally { transport.close(); }
+        await saveCopyInSentFolder(item, password, { ...baseMessage, attachments });
         const { error: finishError } = await client
           .rpc("mail_finish_scheduled_message", { p_secret: secret, p_message_id: item.id, p_status: "sent", p_error: null })
           .abortSignal(AbortSignal.timeout(7_000));

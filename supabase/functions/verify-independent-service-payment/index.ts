@@ -18,7 +18,7 @@ serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const privateKey = Deno.env.get("KKIAPAY_PRIVATE_KEY");
     if (!url || !serviceKey || !privateKey) return json({ success: false, error: "Service de paiement indisponible" }, 503);
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return json({ success: false, error: "Authentification requise" }, 401);
     const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: authData, error: authError } = await admin.auth.getUser(token);

@@ -35,7 +35,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  const {error}=await db.from("central_mail_settings").upsert({id:true,email_address:email,display_name:String(body.display_name||"AgriCapital").slice(0,100),smtp_host:host,smtp_port:port,smtp_secure:secure,...encrypted,credential_key_version:1,enabled:true,last_test_at:now,last_test_status:"verified",updated_by:actor,updated_at:now},{onConflict:"id"});
  if(error)throw error;return res.status(200).json({saved:true});}
  if(action==="recovery"){if(!internal)return res.status(403).json({error:"Accès interne uniquement."});
- const email=String(body.email||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return res.status(400).json({error:"Adresse invalide."});
+ const email=String(body.email||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"Adresse invalide."});
  const {data,error}=await db.auth.admin.generateLink({type:"recovery",email,options:{redirectTo:"https://app.agricapital.ci/reset-password"}});
  if(error||!data?.properties?.action_link)throw error||new Error("Lien de récupération indisponible.");
  const {data:settings}=await db.from("central_mail_settings").select("*").eq("id",true).maybeSingle();if(!settings?.enabled)throw new Error("Envoi centralisé non configuré.");

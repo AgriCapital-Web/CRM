@@ -3,7 +3,7 @@ const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE
 async function all(path:string,method="GET",body?:Record<string,string>){let url="https://api-public.anstat.ci/api/v1/"+path; const out:any[]=[];for(let i=0;i<100;i++){const r=await fetch(url,{method,headers:{"accept":"application/json","content-type":"application/x-www-form-urlencoded"},body:method==="POST"?new URLSearchParams(body||{}):undefined});if(!r.ok)throw Error(path+" "+r.status);const j=await r.json();out.push(...(j.results||[]));if(!j.result_info?.next)break;url=j.result_info.next;}return out;}
 Deno.serve(async(req)=>{
 if(req.method!=="POST") return new Response("Method Not Allowed",{status:405});
-const bearer=(req.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+const bearer=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();
 if(!bearer) return new Response("Unauthorized",{status:401});
 const {data:{user},error:authError}=await supabase.auth.getUser(bearer);
 if(authError||!user) return new Response("Unauthorized",{status:401});

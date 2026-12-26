@@ -261,7 +261,7 @@ const Profil = () => {
                   <p className="text-sm text-muted-foreground">{profile.email || user?.email || "—"}</p>
                   {canShareClientRegistration && (() => {
                     const commercialNumber = String(profile.telephone || [profile.telephone_indicatif, profile.telephone_local].filter(Boolean).join("")).replace(/[^0-9]/g, "");
-                    if (!/^\\d{8,15}$/.test(commercialNumber)) return null;
+                    if (!/^\d{8,15}$/.test(commercialNumber)) return null;
                     const clientLink = "https://app.agricapital.ci/client/" + commercialNumber;
                     return <Button type="button" size="sm" variant="outline" className="mt-2" onClick={async () => {
                       try { await navigator.clipboard.writeText(clientLink); toast({ title: "Lien client copié", description: "Vous pouvez maintenant le partager avec vos clients." }); }

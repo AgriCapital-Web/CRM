@@ -146,7 +146,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
   });
 
   const visibleClients = useMemo(() => {
-    const terms = search.trim().split(/\\s+/).filter(Boolean);
+    const terms = search.trim().split(/\s+/).filter(Boolean);
     if (!terms.length) return clients;
     return clients.filter((client: ClientFinanceRow) => {
       const searchableText = [

@@ -24,10 +24,10 @@ type FilePayload = { filename: string; contentType: string; size: number; storag
 type DirectoryContact = { id: string; nom_complet: string; prenoms?: string | null; nom?: string | null; email: string | null; poste?: string | null };
 const profileMailPosition = (person: any) => String(person?.poste || person?.fonction || person?.role_label || person?.role || "");
 const profileMailPhone = (person: any) => String(person?.telephone || person?.telephone_local || "");
-const isValidAddress = (value: string) => /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(String(value || "").trim());
+const isValidAddress = (value: string) => /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(String(value || "").trim());
 const senderDisplayName = (raw: string) => {
   const value = String(raw || "").trim();
-  const match = value.match(/^\\s*"?([^"<]+?)"?\\s*<[^<>]+>\\s*$/);
+  const match = value.match(/^\s*"?([^"<]+?)"?\s*<[^<>]+>\s*$/);
   return (match?.[1] || value).trim() || "Expéditeur inconnu";
 };
 const attachmentKey = (file: File) => [file.name, file.size, file.lastModified].join(":");
@@ -47,8 +47,8 @@ const SignaturePreview = ({ name, position, phone }: { name: string; position: s
 );
 
 const extractEmailAddresses = (raw: string) => {
-  const normalized = String(raw || "").replace(/[\\u200B-\\u200D\\uFEFF]/g, "");
-  const matches = normalized.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || [];
+  const normalized = String(raw || "").replace(/[\u200B-\u200D\uFEFF]/g, "");
+  const matches = normalized.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
   return Array.from(new Set(matches.map(value => value.trim().toLocaleLowerCase("fr-FR"))));
 };
 const addressOnly = (raw: string) => {
@@ -238,7 +238,7 @@ const uploadFilesToStorage = async (files: File[], mailboxId: string, existingAt
   try {
     for (const originalFile of files) {
       const file = await optimizeMailFileLosslessly(originalFile);
-      const safeName = file.name.replace(/[^\\p{L}\\p{N}._-]+/gu, "-").slice(0, 120) || "piece-jointe";
+      const safeName = file.name.replace(/[^\p{L}\p{N}._-]+/gu, "-").slice(0, 120) || "piece-jointe";
       const storagePath = `${user.id}/${mailboxId}/${crypto.randomUUID()}-${safeName}`;
       const { error } = await supabase.storage.from("mail-attachments").upload(storagePath, file, {
         contentType: file.type || "application/octet-stream", upsert: false,
@@ -428,7 +428,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     signatureMailboxInitializedRef.current = selectedMailbox.id;
     setSignatureName(String(selectedMailbox.signature_name || (currentProfile as any)?.mail_signature_name || profileMailName(currentProfile || {})));
     const storedPosition = String(selectedMailbox.signature_position || (currentProfile as any)?.mail_signature_position || profileMailPosition(currentProfile));
-    const normalizedName = String(selectedMailbox.signature_name || profileMailName(currentProfile || {})).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
+    const normalizedName = String(selectedMailbox.signature_name || profileMailName(currentProfile || {})).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     setSignaturePosition(normalizedName === "INOCENT KOFFI" ? "Gérant" : storedPosition);
     setSignaturePhone(String(selectedMailbox.signature_phone || (currentProfile as any)?.mail_signature_phone || profileMailPhone(currentProfile)));
     setSignatureEmail(String(selectedMailbox.signature_email || (currentProfile as any)?.mail_signature_email || selectedMailbox.email_address || (currentProfile as any)?.email_professionnel || (currentProfile as any)?.email || ""));
@@ -881,7 +881,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     return () => window.clearTimeout(timer);
   }, [selectedMailbox?.id, autoReplyEnabled, autoReplySubject, autoReplyBody, api]);
 
-  const folderSpecialUse = (entry: any) => String(entry.specialUse || "").replace(/^\\\\+/, "").toLowerCase();
+  const folderSpecialUse = (entry: any) => String(entry.specialUse || "").replace(/^\\+/, "").toLowerCase();
   const folderPath = (entry: any) => String(entry.path || entry.name || "").toLowerCase();
   const sentFolder = folders.find(entry => folderSpecialUse(entry) === "sent")
     || folders.find(entry => /(^|[./])(sent|sent items|sent mail|éléments envoyés|envoyés)$/i.test(folderPath(entry)));
@@ -1095,7 +1095,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     } catch (error: any) { toast.error(error.message); }
   };
   const folderLabel = (item: any) => {
-    const special = String(item.specialUse || "").replace(/^\\\\+/, "").toLowerCase();
+    const special = String(item.specialUse || "").replace(/^\\+/, "").toLowerCase();
     const path = String(item.path || item.name || "").toLowerCase();
     if (special === "inbox" || path === "inbox") return "Boîte";
     if (special === "sent" || /(^|[./])(sent|sent items|sent mail)$/.test(path)) return "Envoyés";
@@ -1193,7 +1193,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
                  </button>;
                })}{!visibleSentHistory.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : "Aucun message envoyé trouvé."}</p>}</div>
                : tab === "failed" ? <div className="divide-y">{serverFailureMessages.filter(item => [item.from, item.subject, item.snippet].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button type="button" key={item.uid} onClick={() => void openMessage(item)} className="flex w-full min-w-0 items-center justify-between gap-3 p-3 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{item.from || "Serveur de messagerie"} · {item.snippet}</span></span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(item.date)}</span></button>)}{!serverFailureMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement des rapports du serveur…" : "Aucun rapport d’échec reçu dans la boîte du serveur."}</p>}</div>
-              : <div className="divide-y">{inboxError && <p role="alert" className="p-3 text-sm text-destructive">{inboxError}</p>}{visibleMessages.map((m) => <div key={m.uid} className={`flex min-w-0 items-center gap-1 border-b px-2 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><button type="button" onClick={() => void openMessage(m)} className="min-w-0 flex-1 p-2 text-left transition-colors hover:bg-muted/50"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{/sent|envoy/i.test(folder) ? `À : ${m.to ? senderDisplayName(m.to) : "—"}` : senderDisplayName(m.from)}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p title={m.subject || "(Sans objet)"} className="flex min-w-0 items-center gap-2 whitespace-normal break-words text-sm font-semibold leading-snug">{m.subject || "(Sans objet)"}{m.directionForwarded && <Badge variant="outline" className="shrink-0 border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">Transfert</Badge>}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button><div className="flex shrink-0 items-center gap-0.5"><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} aria-label={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => void toggleMessagePin(m)}><Star className={`h-4 w-4 ${(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button>{canManageFolders && <><Select onValueChange={destination => void moveMessageFromList(m, destination)}><SelectTrigger aria-label="Déplacer le message" title="Déplacer vers" className="h-8 w-8 shrink-0 px-1"><MoveRight className="h-4 w-4" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Supprimer" aria-label="Supprimer" onClick={() => void deleteMessageFromList(m)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></>}</div></div>)}{!visibleMessages.length && <p className={`p-5 text-sm ${inboxError ? "text-destructive" : "text-muted-foreground"}`}>{inboxError || (loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie.")}</p>}</div>}
+              : <div className="divide-y">{inboxError && <p role="alert" className="p-3 text-sm text-destructive">{inboxError}</p>}{visibleMessages.map((m) => <div key={m.uid} className={`flex min-w-0 items-center gap-1 border-b px-2 ${selectedUid === m.uid ? "bg-primary/5" : ""}`}><button type="button" onClick={() => void openMessage(m)} className="min-w-0 flex-1 p-2 text-left transition-colors hover:bg-muted/50"><div className="flex min-w-0 items-baseline gap-2"><span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold">{/sent|envoy/i.test(folder) ? `À : ${m.to ? senderDisplayName(m.to) : "—"}` : senderDisplayName(m.from)}</span><span className="shrink-0 whitespace-nowrap text-[10px] text-muted-foreground">{formatDate(m.date)}</span></div><p title={m.subject || "(Sans objet)"} className="flex min-w-0 items-center gap-2 whitespace-normal break-words text-sm font-semibold leading-snug">{m.subject || "(Sans objet)"}{m.directionForwarded && <Badge variant="outline" className="shrink-0 border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">Transfert</Badge>}</p><p className="truncate text-xs text-muted-foreground">{m.snippet}</p></button><div className="flex shrink-0 items-center gap-0.5"><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} aria-label={(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => void toggleMessagePin(m)}><Star className={`h-4 w-4 ${(m.flags || []).some(flag => String(flag).toLowerCase().endsWith("flagged")) ? "fill-current text-amber-500" : "text-muted-foreground"}`} /></Button>{canManageFolders && <><Select onValueChange={destination => void moveMessageFromList(m, destination)}><SelectTrigger aria-label="Déplacer le message" title="Déplacer vers" className="h-8 w-8 shrink-0 px-1"><MoveRight className="h-4 w-4" /></SelectTrigger><SelectContent>{folders.filter(item => item.path !== folder).map(item => <SelectItem key={item.path} value={item.path}>{folderLabel(item)}</SelectItem>)}</SelectContent></Select><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Supprimer" aria-label="Supprimer" onClick={() => void deleteMessageFromList(m)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></>}</div></div>)}{!visibleMessages.length && <p className={`p-5 text-sm ${inboxError ? "text-destructive" : "text-muted-foreground"}`}>{inboxError || (loading ? "Chargement…" : mailCategory === "primary" ? "Aucun message principal dans ce dossier." : "Aucun message dans cette catégorie.")}</p>}</div>}
           </CardContent>
         </Card>}
 
@@ -1337,7 +1337,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               const node = range.startContainer;
               if (range.collapsed && node.nodeType === Node.TEXT_NODE) {
                 const before = (node.textContent || "").slice(0, range.startOffset);
-                if (/^\\s*[-*]$/.test(before)) {
+                if (/^\s*[-*]$/.test(before)) {
                   e.preventDefault();
                   range.setStart(node, range.startOffset - 1);
                   range.deleteContents();

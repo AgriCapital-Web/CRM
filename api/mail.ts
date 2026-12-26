@@ -777,7 +777,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (messageCount > 0) {
             const listedFolders = await imap.list({ listOnly: true });
             const currentFolder = listedFolders.find((entry: any) => String(entry.path || "") === folder);
-            const specialUse = String(currentFolder?.specialUse || "").replace(/^\\\\+/, "").toLowerCase();
+            const specialUse = String(currentFolder?.specialUse || "").replace(/^\\+/, "").toLowerCase();
             const isSentFolder = specialUse === "sent" || /sent|sent items|sent messages|éléments envoyés|envoyés/i.test(folder);
             for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { headers: ["subject"] } : {}) })) {
               if (!item) continue;
@@ -870,7 +870,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const parsedAttachments = [];
           for (const attachment of parsed.attachments || []) {
             if (attachment.contentDisposition === "inline" && attachment.contentId) continue;
-            const filename = String(attachment.filename || "piece-jointe").replace(/[\\r\n]/g, "").slice(0, 180);
+            const filename = String(attachment.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180);
             const content = attachment.content;
             let downloadUrl: string | null = null;
             if (content?.length && content.length <= MAX_ATTACHMENT_BYTES) {

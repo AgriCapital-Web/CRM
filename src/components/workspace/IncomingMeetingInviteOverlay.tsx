@@ -76,7 +76,7 @@ export default function IncomingMeetingInviteOverlay() {
   };
 
   if (!invite) return null;
-  const initials = invite.inviterName.split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const initials = invite.inviterName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   return <div role="alertdialog" aria-label="Invitation à une réunion" className="fixed inset-0 z-[110] flex flex-col items-center justify-between bg-foreground/95 px-6 py-16 text-background">
     <div className="flex flex-col items-center gap-4 text-center">
       <p className="text-sm uppercase tracking-widest opacity-70">Invitation à une réunion en cours</p>

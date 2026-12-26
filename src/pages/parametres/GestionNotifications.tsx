@@ -121,7 +121,7 @@ const restructureSms = (value: string) => {
   let truncated = false;
   for (const token of tokens) {
     if (token === marker) { output += token; continue; }
-    if (/^\\s+$/.test(token)) {
+    if (/^\s+$/.test(token)) {
       if (output && !output.endsWith(" ")) {
         if (count + 1 > 157) { truncated = true; break; }
         output += " ";
@@ -693,7 +693,7 @@ const GestionNotifications = () => {
                     ["Échéance", "{{date_echeance}}"],
                     ["N° contrat", "{{numero_contrat}}"],
                     ["Téléphone", "{{telephone}}"],
-                  ].map(([label, token]) => <Button key={token} type="button" size="sm" variant="outline" onClick={() => setCampaign(current => ({ ...current, contenu: current.contenu + (current.contenu && !/\\s$/.test(current.contenu) ? " " : "") + token }))}>{label}</Button>)}
+                  ].map(([label, token]) => <Button key={token} type="button" size="sm" variant="outline" onClick={() => setCampaign(current => ({ ...current, contenu: current.contenu + (current.contenu && !/\s$/.test(current.contenu) ? " " : "") + token }))}>{label}</Button>)}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">{["sms", "auto", "email_sms"].includes(campaign.canal) && <><span className={campaign.canal !== "auto" && smsBodyLength(campaign.contenu) > 158 ? "font-semibold text-destructive" : ""}>{smsBodyLength(campaign.contenu)}/158 unités GSM-7 SMS (Côte d’Ivoire)</span><Button type="button" size="sm" variant="outline" onClick={() => void restructureCampaignSms()} disabled={restructuringSms}>{restructuringSms ? <><RefreshCw className="mr-2 h-3 w-3 animate-spin"/>Reformulation interne…</> : <><RefreshCw className="mr-2 h-3 w-3"/>Restructurer</>}</Button></>}{["whatsapp", "auto"].includes(campaign.canal) && <span className={whatsappCount > 250 ? "font-semibold text-destructive" : ""}>{whatsappCount}/250 caractères WhatsApp (international)</span>}</div></Field><MediaPicker target="campaign" items={campaignMedia}/>
               {preview && <Preview count={preview.count} sample={preview.sample} />}

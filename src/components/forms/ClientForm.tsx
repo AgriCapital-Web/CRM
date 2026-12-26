@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { offlineUpdate, offlineUpsert } from "@/lib/offlineWrite";
@@ -22,6 +22,7 @@ import { getSafeErrorMessage } from "@/lib/safeError";
 import GeographieCascade from "@/components/common/GeographieCascade";
 import CommercialCombobox from "@/components/common/CommercialCombobox";
 import { useSystemReferences } from "@/hooks/useSystemReferences";
+import { EtapeRepresentantDynamique } from "@/components/forms/acquisition/EtapeRepresentantDynamique";
 
 interface ClientFormProps { client?: any; onSuccess: () => void; onCancel: () => void; createMode?: boolean; readOnly?: boolean; lockCommercialAssignment?: boolean; publicMode?: boolean; initialCommercialPhone?: string; }
 
@@ -34,7 +35,8 @@ const CLIENT_COLUMNS = new Set([
   "district_id","region_id","departement_id","sous_prefecture_id","village_id","commercial_id","type_compte","banque_operateur",
   "numero_compte","nom_titulaire_compte","photo_profil_url","fichier_piece_url","fichier_piece_recto_url",
   "fichier_piece_verso_url","localite","nationalite","type_client","telephone_indicatif","telephone_local",
-  "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","has_referrer","referrer_client_id","referrer_name_snapshot","referrer_phone_snapshot","referrer_identifier_snapshot","updated_by"
+  "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","has_referrer","referrer_client_id","referrer_name_snapshot","referrer_phone_snapshot","referrer_identifier_snapshot","updated_by",
+  "type_personne","denomination_sociale","nature_organisation_code","forme_juridique_code","nombre_membres","responsable_legal_nom","responsable_legal_prenoms","responsable_legal_telephone"
 ]);
 
 const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly = false, lockCommercialAssignment = false, publicMode = false, initialCommercialPhone = "" }: ClientFormProps) => {
@@ -72,9 +74,106 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
   const [contractPreview, setContractPreview] = useState("");
   const [storedContractPreview, setStoredContractPreview] = useState("");
   const [contractDocument, setContractDocument] = useState<any>(null);
-  const { byCategory: refs } = useSystemReferences(["civilite","statut_marital"]);
+  const { byCategory: refs } = useSystemReferences(["civilite","statut_marital","type_personne","nature_organisation"]);
 
   const setField = (key: string, value: any) => setForm((x: any) => ({ ...x, [key]: value }));
+  const updateRep = useCallback((data: any) => setForm((x: any) => ({ ...x, ...data })), []);
+  const [representativeId, setRepresentativeId] = useState<string | null>(null);
+  const typePersonne: string = form.type_personne || "personne_physique";
+  const isOrganisation = typePersonne === "personne_morale";
+  const isFamily = typePersonne === "famille_informelle";
+  const isPhysical = !isOrganisation && !isFamily;
+  const representativeRequired = isOrganisation || isFamily;
+  const hasRepresentative = representativeRequired || Boolean(form.has_representant);
+
+  // Charge le représentant / cotitulaire / mandataire déjà enregistré.
+  useEffect(() => {
+    if (!client?.id || createMode || publicMode) return;
+    let cancelled = false;
+    void (async () => {
+      const { data } = await (supabase as any).from("client_cotitulaires_mandataires").select("*").eq("client_id", client.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (cancelled || !data) return;
+      setRepresentativeId(data.id);
+      setForm((x: any) => ({
+        ...x, has_representant: true, has_cotitulaire: true,
+        representant_type: data.type_relation || x.representant_type, representant_lien: data.lien_client || "", representant_civilite: data.civilite || "",
+        representant_nom: data.nom || "", representant_prenoms: data.prenoms || "", representant_date_naissance: data.date_naissance || "",
+        representant_lieu_naissance: data.lieu_naissance || "", representant_nationalite: data.nationalite || "",
+        representant_type_piece: data.type_piece || "", representant_numero_piece: data.numero_piece || "", representant_date_delivrance: data.date_delivrance_piece || "",
+        representant_telephone: data.telephone || "", representant_telephone_indicatif: data.telephone_indicatif || "", representant_telephone_local: data.telephone_local || "",
+        representant_whatsapp: data.whatsapp || "", representant_whatsapp_indicatif: data.whatsapp_indicatif || "", representant_whatsapp_local: data.whatsapp_local || "",
+        representant_email: data.email || "", representant_adresse: data.adresse || "",
+      }));
+    })();
+    return () => { cancelled = true; };
+  }, [client?.id, createMode, publicMode]);
+
+  // Valide les informations propres au type de client (organisation, famille, représentant).
+  const typeValidationMessage = (): string | null => {
+    if (isOrganisation && !String(form.denomination_sociale || "").trim()) return "La dénomination sociale est obligatoire pour une personne morale.";
+    if (isOrganisation && !form.nature_organisation_code) return "La nature de l’organisation est obligatoire.";
+    if (isFamily && !String(form.denomination_sociale || "").trim()) return "Le nom du groupe ou de la famille est obligatoire.";
+    if (isPhysical && (!String(form.nom || "").trim() || !String(form.prenoms || "").trim())) return "Le nom et le prénom sont obligatoires.";
+    if (hasRepresentative) {
+      if (!String(form.representant_nom || "").trim() || !String(form.representant_prenoms || "").trim()) return "Le nom et les prénoms du représentant, cotitulaire ou mandataire sont obligatoires.";
+      if (!form.representant_type) return "Choisissez la qualité du représentant, cotitulaire ou mandataire.";
+      if (!String(form.representant_telephone || "").trim()) return "Le téléphone du représentant, cotitulaire ou mandataire est obligatoire.";
+    }
+    return null;
+  };
+
+  // Enregistre le représentant, le cotitulaire ou le mandataire et ses pièces.
+  const saveRepresentative = async (clientId: string): Promise<string[]> => {
+    const problems: string[] = [];
+    if (!hasRepresentative || !user) return problems;
+    const id = representativeId || crypto.randomUUID();
+    const { data: row, error } = await (supabase as any).from("client_cotitulaires_mandataires").upsert({
+      id, client_id: clientId,
+      type_relation: form.representant_type || (isOrganisation ? "representant_legal" : isFamily ? "representant_principal" : "cotitulaire"),
+      lien_client: form.representant_lien || null, civilite: form.representant_civilite || null,
+      nom: String(form.representant_nom || "").trim(), prenoms: String(form.representant_prenoms || "").trim(),
+      date_naissance: form.representant_date_naissance || null, lieu_naissance: form.representant_lieu_naissance || null, nationalite: form.representant_nationalite || null,
+      type_piece: form.representant_type_piece || null, numero_piece: form.representant_numero_piece || null, date_delivrance_piece: form.representant_date_delivrance || null,
+      telephone_indicatif: form.representant_telephone_indicatif || null, telephone_local: form.representant_telephone_local || null, telephone: form.representant_telephone || null,
+      whatsapp_indicatif: form.representant_whatsapp_indicatif || null, whatsapp_local: form.representant_whatsapp_local || null, whatsapp: form.representant_whatsapp || null,
+      email: form.representant_email || null, adresse: form.representant_adresse || null, actif: true, created_by: user.id, updated_by: user.id,
+    }, { onConflict: "id" }).select("id").single();
+    if (error || !row) throw error || new Error("Représentant non enregistré.");
+    setRepresentativeId(row.id);
+    const media: Record<string, string> = {};
+    for (const [field, column, bucket] of [
+      ["representant_photo_profil", "photo_profil_url", "photos-profils"],
+      ["representant_piece_recto", "piece_recto_url", "pieces-identite"],
+      ["representant_piece_verso", "piece_verso_url", "pieces-identite"],
+    ] as const) {
+      const file = form[field + "_file"];
+      if (!(file instanceof File)) continue;
+      try {
+        const up = await uploadFile(bucket, file, `${user.id}/clients/${clientId}/representant`, "representant-" + field, { table: "client_cotitulaires_mandataires", record_id: row.id, column, field });
+        if (!up?.path) throw new Error("upload");
+        media[column] = up.path;
+      } catch { problems.push(field); }
+    }
+    if (Object.keys(media).length) {
+      const { error: mediaError } = await (supabase as any).from("client_cotitulaires_mandataires").update({ ...media, updated_by: user.id }).eq("id", row.id);
+      if (mediaError) problems.push("rattachement des pièces du représentant");
+    }
+    return problems;
+  };
+
+  // Les champs d'identité dépendent du type : une organisation porte sa dénomination, pas un nom de personne.
+  const applyTypeIdentity = (payload: Record<string, any>) => {
+    payload.type_personne = typePersonne;
+    if (isPhysical) return;
+    const name = String(form.denomination_sociale || "").trim().toLocaleUpperCase("fr-FR");
+    payload.denomination_sociale = name;
+    payload.nom = name;
+    payload.prenoms = null;
+    payload.nom_complet = name;
+    payload.responsable_legal_nom = String(form.representant_nom || form.responsable_legal_nom || "").trim() || null;
+    payload.responsable_legal_prenoms = String(form.representant_prenoms || form.responsable_legal_prenoms || "").trim() || null;
+    payload.responsable_legal_telephone = String(form.representant_telephone || form.responsable_legal_telephone || "").trim() || null;
+  };
 
   // Conserver un nouveau dossier tant qu'il est incomplet, mais vider
   // intégralement le formulaire après une création confirmée.
@@ -323,10 +422,12 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         toast({ variant: "destructive", title: "Accès refusé", description: "Votre compte ne dispose pas de la permission de création de clients." });
         return;
       }
-      if (!String(form.nom || "").trim() || !String(form.prenoms || "").trim() || !String(form.telephone || "").trim()) {
-        toast({ variant: "destructive", title: "Informations incomplètes", description: "Le nom, le prénom et le téléphone sont obligatoires." });
+      if (!String(form.telephone || "").trim()) {
+        toast({ variant: "destructive", title: "Informations incomplètes", description: "Le téléphone est obligatoire." });
         return;
       }
+      const typeProblem = typeValidationMessage();
+      if (typeProblem) { toast({ variant: "destructive", title: "Informations incomplètes", description: typeProblem }); return; }
       setLoading(true);
       try {
         const newClientId = crypto.randomUUID();
@@ -350,6 +451,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
           referrer_identifier_snapshot: hasReferrer ? (referrerIdentifier.trim() || null) : null,
           whatsapp: form.telephone_principal_whatsapp ? form.telephone : form.telephone_secondaire_whatsapp ? (form.telephone_secondaire || null) : null,
         });
+        applyTypeIdentity(payload);
         const { data: created, error: createError } = await (supabase as any).from("clients").insert(payload).select("id,id_unique").single();
         if (createError) throw createError;
 
@@ -372,6 +474,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
           const { error: mediaError } = await (supabase as any).from("clients").update({ ...uploaded, updated_by: user.id }).eq("id", newClientId);
           if (mediaError) uploadErrors.push("rattachement des pièces");
         }
+        try { uploadErrors.push(...await saveRepresentative(newClientId)); } catch { uploadErrors.push("représentant"); }
         if (contractFile) {
           try {
             const contractId = crypto.randomUUID();
@@ -405,6 +508,8 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
       return;
     }
     if (!user || !client?.id) return;
+    const editTypeProblem = typeValidationMessage();
+    if (editTypeProblem) { toast({ variant: "destructive", title: "Informations incomplètes", description: editTypeProblem }); return; }
     const previousSurface = Math.max(Number(client?.superficie_ha ?? client?.total_hectares ?? originalSurface), 0);
     const surfaceChanged = !isBeneficiary && Boolean(offer) && hectares > 0 && Math.abs(hectares - previousSurface) > 0.0001;
     const contractChanged = surfaceChanged || formulaChanged;
@@ -493,6 +598,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
       clientPayload.fichier_piece_verso_url = fichier_piece_verso_url;
       clientPayload.nom = String(form.nom || "").trim();
       clientPayload.nom_complet = [clientPayload.nom, form.prenoms].filter(Boolean).join(" ").trim();
+      applyTypeIdentity(clientPayload);
       if (!isBeneficiary && offer && hectares > 0) {
         clientPayload.formule_code = currentFormulaCode || null;
         clientPayload.formule_nom = selectedFormula?.nom || form.formule_nom || null;
@@ -537,6 +643,8 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
 
       const { error, offline: clientOffline } = await offlineUpdate("clients", client.id, clientPayload);
       if (error) throw error;
+      const representativeProblems = await saveRepresentative(client.id);
+      if (representativeProblems.length) toast({ variant: "destructive", title: "Représentant : pièces à compléter", description: representativeProblems.join(", ") });
       filesQueued ||= clientOffline;
 
       toast({
@@ -604,7 +712,40 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         </div>
       </div>
 
+      {!publicMode && !isBeneficiary && (
       <Card className="overflow-hidden">
+        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Type de client</CardTitle></CardHeader>
+        <CardContent className="px-4 pb-3 pt-0">
+          <Select value={typePersonne} onValueChange={v=>setForm((x:any)=>({...x,type_personne:v,...(v==="personne_physique"?{}:{has_representant:true,has_cotitulaire:true,representant_type:v==="personne_morale"?"representant_legal":"representant_principal"})}))}>
+            <SelectTrigger className="h-8"><SelectValue placeholder="Type de client"/></SelectTrigger>
+            <SelectContent>{(refs("type_personne") as any[]).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent>
+          </Select>
+        </CardContent>
+      </Card>)}
+      {isOrganisation && (
+      <Card className="overflow-hidden">
+        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité de l’organisation</CardTitle></CardHeader>
+        <CardContent className="space-y-2 px-4 pb-3 pt-0">
+          <div className="min-w-0"><Label className="text-xs">Dénomination sociale *</Label><Input className="h-8" value={form.denomination_sociale||""} onChange={e=>{const v=e.target.value.trimStart();setForm((x:any)=>({...x,denomination_sociale:v,nom:v.toLocaleUpperCase("fr-FR"),nom_complet:v.toLocaleUpperCase("fr-FR")}));}} placeholder="Nom officiel"/></div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="min-w-0"><Label className="text-xs">Nature *</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
+            <div className="min-w-0"><Label className="text-xs">Forme juridique</Label><Input className="h-8" value={form.forme_juridique_code||""} onChange={e=>setField("forme_juridique_code",e.target.value)} placeholder="SARL, SA, GIE…"/></div>
+            <div className="min-w-0"><Label className="text-xs">Nombre de membres</Label><Input className="h-8" type="number" min="1" value={form.nombre_membres??""} onChange={e=>setField("nombre_membres",e.target.value?Number(e.target.value):null)}/></div>
+          </div>
+        </CardContent>
+      </Card>)}
+      {isFamily && (
+      <Card className="overflow-hidden">
+        <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Famille ou groupement informel</CardTitle></CardHeader>
+        <CardContent className="space-y-2 px-4 pb-3 pt-0">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="min-w-0 sm:col-span-2"><Label className="text-xs">Nom du groupe ou de la famille *</Label><Input className="h-8" value={form.denomination_sociale||""} onChange={e=>{const v=e.target.value.trimStart();setForm((x:any)=>({...x,denomination_sociale:v,nom:v.toLocaleUpperCase("fr-FR"),nom_complet:v.toLocaleUpperCase("fr-FR")}));}}/></div>
+            <div className="min-w-0"><Label className="text-xs">Nombre de membres</Label><Input className="h-8" type="number" min="2" value={form.nombre_membres??""} onChange={e=>setField("nombre_membres",e.target.value?Number(e.target.value):null)}/></div>
+          </div>
+          <div className="min-w-0"><Label className="text-xs">Nature du groupement</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).filter((r:any)=>["communaute","autre"].includes(r.code)).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
+        </CardContent>
+      </Card>)}
+      {isPhysical && <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
           <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-[minmax(76px,.65fr)_minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -619,7 +760,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
             <div className="min-w-0"><CountryNationalitySelect value={form.nationalite} onChange={v=>setField("nationalite",v)} compact /></div>
           </div>
         </CardContent>
-      </Card>
+      </Card>}
 
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Coordonnées et résidence</CardTitle></CardHeader>
@@ -651,14 +792,17 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden">
+      {isPhysical && <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Pièce d’identité</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-1 gap-2 px-4 pb-3 pt-0 sm:grid-cols-2 lg:grid-cols-3">
           <div className="min-w-0"><Label className="text-xs">Type de pièce</Label><PieceTypeSelect compact value={form.type_piece||""} onChange={v=>setField("type_piece",v)}/></div>
           <div className="min-w-0"><Label className="text-xs">Numéro de pièce</Label><Input className="h-8" value={form.numero_piece || ""} onChange={e=>setField("numero_piece",e.target.value)}/></div>
           <div className="min-w-0"><Label className="text-xs">Date de délivrance</Label><Input className="h-8" type="date" value={form.date_delivrance_piece || ""} onChange={e=>setField("date_delivrance_piece",e.target.value)}/></div>
         </CardContent>
-      </Card>
+      </Card>}
+      {!publicMode && !isBeneficiary && (
+        <div className="space-y-3"><EtapeRepresentantDynamique formData={form} updateFormData={updateRep}/></div>
+      )}
 
       {!publicMode && (<Card className="overflow-hidden"><CardHeader className="px-4 py-2"><CardTitle className="text-sm">Client référent</CardTitle></CardHeader><CardContent className="space-y-3 px-4 pb-3 pt-0">
 <label className="flex items-center gap-2 text-sm"><Checkbox checked={hasReferrer} onCheckedChange={v=>setHasReferrer(v===true)}/> Client recommandé par un client AgriCapital</label>

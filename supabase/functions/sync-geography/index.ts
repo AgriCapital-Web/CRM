@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-const title=(s)=>String(s||"").toLocaleLowerCase("fr-FR").replace(/(^|[\\s-])([a-zà-ÿ])/g,(_,a,b)=>a+b.toLocaleUpperCase("fr-FR"));
+const title=(s)=>String(s||"").toLocaleLowerCase("fr-FR").replace(/(^|[\s-])([a-zà-ÿ])/g,(_,a,b)=>a+b.toLocaleUpperCase("fr-FR"));
 const fetchForm=async(url,params)=>{const body=new URLSearchParams(params);const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});if(!res.ok)throw new Error("ANStat "+res.status+" "+url);return await res.json();};
 const allPages=async(url,params)=>{const out=[];for(let page=1;page<=50;page++){const json=await fetchForm(url,{...params,page:String(page),pagination:"oui"});const rows=json.results||[];out.push(...rows);if(!json.result_info?.next||rows.length===0)break;}return out;};
 Deno.serve(async(req)=>{

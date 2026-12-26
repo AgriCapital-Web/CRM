@@ -68,7 +68,7 @@ const ROLE_PARENT: Record<string, string | null> = {
 };
 
 const ROLE_ORDER = Object.keys(ROLE_ABBREVIATIONS);
-const normalizeRoleCode = (value: unknown) => String(value || "").trim().toLowerCase().replace(/\\s+/g, "_");
+const normalizeRoleCode = (value: unknown) => String(value || "").trim().toLowerCase().replace(/\s+/g, "_");
 const roleAbbreviation = (code: string) => ROLE_ABBREVIATIONS[code] || code.split("_").map(part => part[0] || "").join("").toUpperCase().slice(0, 5);
 
 function OrganizationCard({ code, member }: { code: string; member: Row }) {
