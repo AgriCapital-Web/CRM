@@ -78,12 +78,12 @@ function clean(value: string, limit: number): string {
 }
 
 function attr(tag: string, name: string): string {
-  const match = new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i").exec(tag);
+  const match = new RegExp("\b" + name + "\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))", "i").exec(tag);
   return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
 }
 
 function meta(html: string, key: string): string {
-  const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+  const tags = html.match(/<meta\b[^>]*>/gi) || [];
   const tag = tags.find(item => attr(item, "property").toLowerCase() === key.toLowerCase()
     || attr(item, "name").toLowerCase() === key.toLowerCase());
   return tag ? attr(tag, "content") : "";
@@ -106,7 +106,7 @@ async function fetchHtml(start: URL): Promise<{ html: string; url: URL }> {
     }
     if (!response.ok) throw new Error("Page indisponible.");
     const type = response.headers.get("content-type") || "";
-    if (!/text\\/html|application\\/xhtml\\+xml/i.test(type)) throw new Error("La page ne contient pas de HTML.");
+    if (!/text\/html|application\/xhtml\+xml/i.test(type)) throw new Error("La page ne contient pas de HTML.");
     return { html: await readLimited(response), url: current };
   }
   throw new Error("Trop de redirections.");
@@ -121,7 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try { target = new URL(raw); } catch { return res.status(400).json({ error: "URL invalide." }); }
   try {
     const { html, url } = await fetchHtml(target);
-    const titleTag = /<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i.exec(html)?.[1] || "";
+    const titleTag = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || "";
     const title = clean(meta(html, "og:title") || meta(html, "twitter:title") || titleTag || url.hostname, 240);
     const description = clean(meta(html, "og:description") || meta(html, "description") || meta(html, "twitter:description"), 500);
     const imageRaw = meta(html, "og:image") || meta(html, "twitter:image") || meta(html, "twitter:image:src");
