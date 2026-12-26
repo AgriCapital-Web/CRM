@@ -29,7 +29,6 @@ describe("versionnement AgriCapital 360", () => {
     expect(manifestUrl?.endsWith("v" + APP_BUILD_VERSION.replaceAll(".", ""))).toBe(true);
     expect(serviceWorker).toContain("/manifest-crm.json?v=" + manifestUrl);
     expect(serviceWorker).toMatch(/const CACHE_NAME = "agricapital-crm-v\d+"/);
-    expect(serviceWorker.match(/const CACHE_NAME = "agricapital-crm-v(\\d+)"/)?.[1]).toMatch(/^\\d+$/);
     expect(readme).toContain("**Version de l’application :** " + APP_BUILD_VERSION);
     expect(changelog).toMatch(new RegExp("^## " + APP_BUILD_VERSION.replaceAll(".", "\\.") + " —", "m"));
     expect(roadmap).toMatch(new RegExp("^# Livraison " + APP_BUILD_VERSION.replaceAll(".", "\\.") + " —", "m"));
