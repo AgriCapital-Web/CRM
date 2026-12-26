@@ -17,7 +17,6 @@ import {
   Clock, 
   HardDrive, 
   Table, 
-  Shield,
   RefreshCw,
   CheckCircle,
 } from "lucide-react";

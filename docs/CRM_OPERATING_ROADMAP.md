@@ -1818,3 +1818,13 @@ Le besoin ne porte pas sur les champs AcroForm. Les formulaires CRM sont la sour
 - Contrôle de schéma : `contract_records` contient déjà `contract_data`, `identity_portrait_path`, `identity_front_path`, `identity_back_path`, `signature_path`, `signed_at`, `generated_document_path`, `validated_document_path` et les métadonnées nécessaires au rattachement documentaire. `contract_approvals` et le partage documentaire existent déjà.
 - Reste impérativement à faire avant livraison : installer les 8 PDF vierges et Kalam-Regular.ttf dans Storage ; intégrer et déployer `generate-contract` avec lecture RLS via `asUser`, contrôle de permission de génération, contrôle des chemins et verrouillage des contrats signés ; raccorder le parcours CRM/portail (aperçu, acceptation, signature par le client/mandataire/cotitulaire, attente des signatures requises, rattachement du PDF) ; ajouter les champs de formulaire manquants ; tests des 8 modèles et vérification de build.
 - État de livraison : migration DB appliquée ; code applicatif et déploiement non livrés à cette étape. Aucun déploiement Vercel ni déploiement Edge intermédiaire n'a été lancé. Version applicative conservée à 3.2.7.
+
+
+# Cartographie relationnelle de la base — 26 décembre 2026
+
+- Paramètres → Base de données → Schéma : remplacement du schéma illustratif statique par une cartographie interactive issue des catalogues PostgreSQL réels.
+- Métadonnées exposées par `public.get_database_schema()` : tables, vues, colonnes, types, nullabilité, PK, FK et règles de suppression/mise à jour. Fonction limitée aux utilisateurs authentifiés ; aucune donnée métier ni secret retourné.
+- Interface : regroupement fonctionnel, recherche table/colonne, filtre par domaine, zoom, sélection d'une table, détail des colonnes et navigation entre relations, export SVG et actualisation.
+- Palette AgriCapital : vert #036E35, accent doré et couleurs distinctes par domaine. Mise en page adaptée aux écrans mobiles et aux grands écrans.
+- Migration : `20261226210000_database_schema_introspection.sql`. Aucun changement des données métier.
+- Vérifications de build et déploiement à effectuer avant livraison finale.
