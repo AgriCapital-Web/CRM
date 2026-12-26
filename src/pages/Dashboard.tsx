@@ -992,7 +992,9 @@ const Dashboard = () => {
           addZoneActivity(clientsById.get(String(item.client_id || "")), plantation, parcel, actorId, String(item.date_intervention || ""), "intervention", Number(plantation?.superficie_ha || 0));
         });
 
-        const topZones = [...zoneScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.niveau.localeCompare(b.niveau, "fr") || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
+        const rankedRegions = [...zoneScores.values()].filter((item) => item.niveau === "Région" && item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr"));
+        const rankedDistricts = [...zoneScores.values()].filter((item) => item.niveau === "District" && item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr"));
+        const topZones = [rankedRegions[0], rankedDistricts[0]].filter(Boolean);
         const topTeams = [...monthlyTeamScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr"));
         setMonthlyHighlights({ periodLabel, zones: topZones, teams: topTeams, bestSeller, bestTechnician });
       }
