@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Gift, Move, Sparkles, X } from "lucide-react";
+import { Gift, Move, Sparkles, X, Volume2 } from "lucide-react";
+import newYearMusic from "@/assets/AgriCapital - Investir la terre..mp3";
+import brandLogo from "@/assets/logo-agricapital-v2.png";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLES } from "@/lib/roles";
 import "./seasonal-celebration.css";
@@ -131,24 +133,41 @@ type NewYearPhase = "counting" | "fireworks" | "wishes";
 
 const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => void }) => {
   const [phase, setPhase] = useState<NewYearPhase>("counting");
-  const [displayYear, setDisplayYear] = useState(year - 6);
+  const decadeStart = Math.floor((year - 1) / 10) * 10 + 1;
+  const [displayYear, setDisplayYear] = useState(decadeStart);
+  const [soundBlocked, setSoundBlocked] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const playArrivalMusic = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    audio.volume = 0.72;
+    void audio.play().then(() => setSoundBlocked(false)).catch(() => setSoundBlocked(true));
+  };
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (phase !== "counting") return;
+    if (decadeStart === year) {
+      setDisplayYear(year);
+      setPhase("fireworks");
+      return;
+    }
     let step = 0;
+    const totalSteps = year - decadeStart;
     const interval = window.setInterval(() => {
       step += 1;
-      setDisplayYear(Math.min(year, year - 6 + step));
-      if (step >= 6) window.clearInterval(interval);
-    }, 430);
+      setDisplayYear(Math.min(year, decadeStart + step));
+      if (step >= totalSteps) window.clearInterval(interval);
+    }, 3000 / totalSteps);
     const finish = window.setTimeout(() => {
       window.clearInterval(interval);
       setDisplayYear(year);
       setPhase("fireworks");
+      playArrivalMusic();
     }, 3000);
     return () => { window.clearInterval(interval); window.clearTimeout(finish); };
-  }, [phase, year]);
+  }, [phase, year, decadeStart]);
 
   useEffect(() => {
     if (phase !== "fireworks") return;
@@ -222,10 +241,11 @@ const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => voi
 
   return (
     <div className={"new-year-experience phase-" + phase}>
+      <audio ref={audioRef} src={newYearMusic} preload="auto" />
       <div className="new-year-glow" aria-hidden="true" />
       {phase === "fireworks" && <canvas ref={canvasRef} className="new-year-fireworks" aria-hidden="true" /> }
       <button type="button" className="new-year-close" onClick={onClose} aria-label="Fermer la célébration"><X size={19} /></button>
-      <div className="new-year-brand"><img src="/images/Logo  AgriCapital -360°.png" alt="AgriCapital" /></div>
+      <div className="new-year-brand"><img src={brandLogo} alt="AgriCapital" /></div>
       {phase === "counting" && (
         <div className="new-year-count">
           <p>UNE NOUVELLE PAGE S’ÉCRIT</p>
@@ -238,6 +258,7 @@ const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => voi
           <span>ENSEMBLE, CAP SUR L’AVENIR</span>
           <strong>{year}</strong>
           <i>Bonne année !</i>
+          {soundBlocked && <button type="button" className="new-year-sound" onClick={playArrivalMusic}><Volume2 size={16} /> Activer la musique</button>}
         </div>
       )}
       {phase === "wishes" && (
@@ -249,6 +270,7 @@ const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => voi
           <p className="new-year-copy">Merci de faire partie de l’aventure AgriCapital. Que cette année vous apporte santé, sérénité, prospérité et accomplissement, à vous et à ceux qui vous sont chers.</p>
           <p className="new-year-signature">AgriCapital vous souhaite une année fertile en réussites.</p>
           <button type="button" className="new-year-continue" onClick={onClose}>Entrer dans la nouvelle année <span>→</span></button>
+          {soundBlocked && <button type="button" className="new-year-sound" onClick={playArrivalMusic}><Volume2 size={16} /> Activer la musique</button>}
           <small>INVESTIR LA TERRE. CULTIVER L’AVENIR.</small>
         </div>
       )}
@@ -279,7 +301,7 @@ const SeasonalCelebration = () => {
       const today = getCurrentAbidjanDate();
       const isPdg = userRoles.some((role) => role.trim().toLowerCase() === ROLES.PDG);
       const previewYear = today.year + 1;
-      const previewKey = STORAGE_PREFIX + previewYear + "-new-year-preview-v5";
+      const previewKey = STORAGE_PREFIX + previewYear + "-new-year-preview-v6";
       if (isPdg && today.month === 12 && !wasShown(previewKey)) {
         setCampaign({
           id: "new-year-preview",
@@ -304,7 +326,7 @@ const SeasonalCelebration = () => {
     };
   }, [user?.id, userRoles, loading]);
 
-  const key = campaign ? STORAGE_PREFIX + campaign.year + "-" + campaign.id + "-v5" : "";
+  const key = campaign ? STORAGE_PREFIX + campaign.year + "-" + campaign.id + "-v6" : "";
   const isNewYearExperience = campaign?.id === "new-year-experience" || campaign?.id === "new-year-preview";
 
   useEffect(() => {
