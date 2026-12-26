@@ -62,8 +62,11 @@
 /* Nouvelle année — charte AgriCapital stricte : vert institutionnel, or et blanc lisible. */
 .new-year-experience{--ny-green:#036E35;--ny-gold:#D5B15C;background:#036E35!important;color:#fff!important}
 .new-year-experience .new-year-glow{display:none}
-.new-year-experience .new-year-brand{top:clamp(18px,4vh,34px);width:max-content;max-width:calc(100% - 88px);padding:9px 18px;border:1px solid rgba(213,177,92,.55);border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.2)}
-.new-year-experience .new-year-brand img{display:block;width:auto;height:clamp(58px,9vw,72px);max-height:72px;max-width:min(66vw,250px);object-fit:contain;filter:none}
+.new-year-experience .new-year-brand{top:6px;width:max-content;max-width:calc(100% - 88px);padding:6px 14px;border:1px solid rgba(213,177,92,.55);border-radius:14px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.2)}
+.new-year-experience .new-year-brand img{display:block;width:auto;height:clamp(50px,7vw,60px);max-height:60px;max-width:min(66vw,230px);object-fit:contain;filter:none}
+.new-year-experience .new-year-count{padding-top:104px!important}
+.new-year-experience .new-year-arrival{padding-top:104px!important}
+.new-year-experience .new-year-wishes{padding-top:112px!important}
 .new-year-experience .new-year-count p,
 .new-year-experience .new-year-count span,
 .new-year-experience .new-year-arrival>span,
