@@ -508,7 +508,9 @@ const GestionBaseDonnees = () => {
               <Button type="button" variant="outline" onClick={() => void createLocalAutoBackup()} disabled={!autoBackupEnabled} className="w-full sm:w-auto">
                 <HardDrive className="h-4 w-4 mr-2" />
                 Créer une copie maintenant
-              </Button>\n\n              <div className="p-4 border rounded-lg">
+              </Button>
+
+              <div className="p-4 border rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
                   <Clock className="h-5 w-5 text-muted-foreground" />
                   <p className="font-medium">Historique des sauvegardes</p>
