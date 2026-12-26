@@ -1,3 +1,8 @@
+# Livraison 3.4.0 — 26 décembre 2026 · Performance par zone, client référent et bonus de référencement
+
+- Performance par zone : toutes les régions du référentiel.
+- Client référent à l'étape 1 et bonus de référencement paramétrable (Offres > Bonus référencement).
+
 # Livraison 3.3.9 — 26 décembre 2026 · Corrections clients, finances et expérience Nouvel An
 
 - [x] Compte à rebours : années précédentes en blanc, seul le dernier chiffre de l’année célébrée en or ; logos abaissés et textes aérés.
