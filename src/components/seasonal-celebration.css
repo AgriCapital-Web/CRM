@@ -21,7 +21,7 @@
 @media(prefers-reduced-motion:reduce){.seasonal-overlay,.seasonal-card,.seasonal-decoration span,.seasonal-launcher{animation:none!important;transition:none!important}.seasonal-decoration{display:none}}
 
 /* Nouvel An : scène cinématique, palette AgriCapital et adaptation mobile. */
-.seasonal-card:has(.new-year-experience){width:min(100%,760px);max-height:min(820px,calc(100dvh - 24px));padding:0;border:1px solid rgba(213,177,92,.5);border-radius:28px;background:#061b12;color:#fff;overflow:hidden}
+.seasonal-card-new-year{width:min(100%,760px);max-height:min(820px,calc(100dvh - 24px));padding:0;border:1px solid rgba(213,177,92,.5);border-radius:28px;background:#061b12;color:#fff;overflow:hidden}
 .new-year-experience{--ny-green:#036E35;--ny-gold:#d5b15c;position:relative;isolation:isolate;display:flex;min-height:min(690px,calc(100dvh - 24px));width:100%;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:clamp(28px,6vw,58px) clamp(20px,5vw,54px);color:#fff;text-align:center;background:radial-gradient(ellipse at 50% 45%,rgba(3,110,53,.42),transparent 58%),linear-gradient(145deg,#04150e 0%,#082719 55%,#03110b 100%)}
 .new-year-glow{position:absolute;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(213,177,92,.18),transparent 40%);animation:nyGlow 5s ease-in-out infinite alternate}
 .new-year-brand{position:absolute;top:clamp(22px,5vh,42px);left:50%;z-index:5;transform:translateX(-50%);display:flex;justify-content:center;width:100%}

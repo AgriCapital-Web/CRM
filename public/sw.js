@@ -1,9 +1,9 @@
-const CACHE_NAME = "agricapital-crm-v108";
+const CACHE_NAME = "agricapital-crm-v109";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
 const HTTP_QUEUE_STORE = "http_mutations";
-const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261226-v335", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261219-v320", "/apple-touch-icon.png?v=20261219-v320"];
+const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261226-v336", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261219-v320", "/apple-touch-icon.png?v=20261219-v320"];
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", (event) => {
@@ -106,10 +106,14 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const current = await caches.open(CACHE_NAME);
     const shell = await current.match("/index.html") || await current.match("/");
-    // Défense supplémentaire : ne jamais purger les anciens caches sans shell valide.
+    // Garder les deux générations précédentes : des onglets déjà ouverts
+    // peuvent encore demander un chunk Vite de leur ancien HTML après activation.
     if (shell) {
-      const keys = await caches.keys();
-      await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)));
+      const keys = (await caches.keys())
+        .filter((key) => key.startsWith(CACHE_PREFIX))
+        .sort((a, b) => Number(b.match(/v(\d+)$/)?.[1] || 0) - Number(a.match(/v(\d+)$/)?.[1] || 0));
+      const keep = new Set([CACHE_NAME, ...keys.filter((key) => key !== CACHE_NAME).slice(0, 2)]);
+      await Promise.all(keys.filter((key) => !keep.has(key)).map((key) => caches.delete(key)));
     }
     await self.clients.claim();
   })());
@@ -432,6 +436,16 @@ self.addEventListener("fetch", (event) => {
       // Un ancien chunk ne doit jamais prendre le pas sur le graphe de modules
       // publié avec le HTML courant. Le cache ne sert qu'en mode hors connexion.
       if (isScript) {
+        const findPreviousChunk = async () => {
+          const names = (await caches.keys())
+            .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+            .sort((a, b) => Number(b.match(/v(\d+)$/)?.[1] || 0) - Number(a.match(/v(\d+)$/)?.[1] || 0));
+          for (const name of names) {
+            const previous = await (await caches.open(name)).match(request);
+            if (previous) return previous;
+          }
+          return null;
+        };
         try {
           const response = await fetch(request, { cache: "no-store" });
           const contentType = response.headers.get("content-type") || "";
@@ -440,10 +454,16 @@ self.addEventListener("fetch", (event) => {
             await cache.put(request, response.clone());
             return response;
           }
-          if (cached && !response.ok) return cached;
+          if (response.status === 404) {
+            const previous = await findPreviousChunk();
+            if (previous) return previous;
+          }
+          if (cached && response.status >= 500) return cached;
           return response;
         } catch {
           if (cached) return cached;
+          const previous = await findPreviousChunk();
+          if (previous) return previous;
           throw new Error("Module JavaScript indisponible: " + url.pathname);
         }
       }

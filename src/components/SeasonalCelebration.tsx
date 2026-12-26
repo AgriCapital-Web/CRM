@@ -276,7 +276,7 @@ const SeasonalCelebration = () => {
       const today = getCurrentAbidjanDate();
       const isPdg = userRoles.some((role) => role.trim().toLowerCase() === ROLES.PDG);
       const previewYear = today.year + 1;
-      const previewKey = STORAGE_PREFIX + previewYear + "-new-year-preview-v1";
+      const previewKey = STORAGE_PREFIX + previewYear + "-new-year-preview-v5";
       if (isPdg && today.month === 12 && !wasShown(previewKey)) {
         setCampaign({
           id: "new-year-preview",
@@ -302,6 +302,7 @@ const SeasonalCelebration = () => {
   }, [user?.id, userRoles, loading]);
 
   const key = campaign ? STORAGE_PREFIX + campaign.year + "-" + campaign.id + "-v5" : "";
+  const isNewYearExperience = campaign?.id === "new-year-experience" || campaign?.id === "new-year-preview";
 
   useEffect(() => {
     if (!campaign || quiet || !key || wasShown(key)) {
@@ -319,7 +320,7 @@ const SeasonalCelebration = () => {
     const timer = window.setTimeout(() => {
       if (key) markShown(key);
       setOpen(false);
-    }, campaign.id.startsWith("new-year-") ? 45000 : 15000);
+    }, isNewYearExperience ? 45000 : 15000);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (key) markShown(key);
@@ -331,7 +332,7 @@ const SeasonalCelebration = () => {
       window.clearTimeout(timer);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, key]);
+  }, [open, key, isNewYearExperience]);
 
   const close = () => {
     if (key) markShown(key);
@@ -394,8 +395,8 @@ const SeasonalCelebration = () => {
       )}
       {open && (
         <div className="seasonal-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
-          <section className="seasonal-card" data-theme={campaign.theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title">
-            {campaign.id.startsWith("new-year-") ? (
+          <section className={isNewYearExperience ? "seasonal-card seasonal-card-new-year" : "seasonal-card"} data-theme={campaign.theme} role="dialog" aria-modal="true" aria-labelledby="seasonal-title">
+            {isNewYearExperience ? (
               <NewYearExperience year={campaign.year} onClose={close} />
             ) : (
               <>

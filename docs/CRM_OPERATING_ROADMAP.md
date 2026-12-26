@@ -1,3 +1,12 @@
+# Livraison CRM 3.3.6 — 26 décembre 2026 · Résilience PWA et Nouvel An
+
+- Défaut corrigé : l’activation du service worker supprimait les caches précédents alors que des onglets pouvaient encore référencer des chunks Vite de l’ancienne version.
+- Résilience : conservation de trois générations de caches au total ; recherche d’un ancien module JavaScript dans les caches conservés ; récupération de l’application sur le shell réseau après un échec d’import dynamique, avec une seule tentative automatique par version.
+- Nouvel An : séquence plein écran responsive, décompte animé des six années précédentes jusqu’à la nouvelle année, transition de mise en scène, feux d’artifice pendant cinq secondes et vœux de la Direction d’AgriCapital.
+- Accès à l’aperçu : rôle applicatif exact « pdg », une seule fois par année et par navigateur, avant le 1er janvier ; affichage de la campagne à tous les utilisateurs authentifiés du 1er au 10 janvier inclus.
+- Versionnage : package.json, package-lock.json, src/lib/appVersion.ts, README, public/manifest-crm.json, index.html, public/sw.js (cache v109), CHANGELOG, roadmap et présent document. Version 3.3.6 ; manifeste 20261226-v336.
+- Données : aucune migration ni modification de données métier ; caches applicatifs uniquement, IndexedDB et files offline conservés.
+
 # Livraison CRM 3.3.5 — 26 décembre 2026 · Hyperliens enrichis et fiabilisation
 
 - E-mails : insertion de liens sur une sélection exacte (mot, numéro, caractère ou groupe de caractères), avec texte visible conservé et destination cliquable.
