@@ -47,7 +47,7 @@ export default function GestionInspiration() {
   setRows((messages.data||[]) as Message[]);
   if(!history.error) setHistoryCount(history.count||0);
   const recentHistory=await (supabase as any).from("inspiration_display_history").select("id,displayed_at,message_id").order("displayed_at",{ascending:false}).limit(12);
-  if(!recentHistory.error&&recentHistory.data?.length){const ids=recentHistory.data.map((item:any)=>item.message_id);const details=await (supabase as any).from("inspiration_messages").select("id,content,category").in("id",ids);const map=new Map((details.data||[]).map((item:any)=>[item.id,item]));setHistoryRows(recentHistory.data.map((item:any)=>({...item,...(map.get(item.message_id)||{content:"Contenu supprimé",category:"—"})})));}else setHistoryRows([]);
+  if(!recentHistory.error&&recentHistory.data?.length){const ids=recentHistory.data.map((item:any)=>item.message_id);const details=await (supabase as any).from("inspiration_messages").select("id,content,category").in("id",ids);const map=new Map<string,{content:string;category:string}>((details.data||[]).map((item:any)=>[String(item.id),{content:String(item.content),category:String(item.category)}]));setHistoryRows(recentHistory.data.map((item:any)=>{const detail=map.get(String(item.message_id));return {...item,content:detail?.content??"Contenu supprimé",category:detail?.category??"—"};}));}else setHistoryRows([]);
   setLoading(false);
  },[]);
  useEffect(()=>{void load();},[load]);
