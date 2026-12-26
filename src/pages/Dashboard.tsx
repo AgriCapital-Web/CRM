@@ -1164,6 +1164,7 @@ const Dashboard = () => {
         const successRate = successRows.length ? successRows.reduce((sum: number, plantation: any) => sum + Math.max(0, Math.min(100, Number(plantation.taux_reussite))), 0) / successRows.length : null;
         const plantingRate = managedHa > 0 ? Math.min(100, plantedHa / managedHa * 100) : null;
         const maintenanceRate = managedHa > 0 ? Math.min(100, maintainedHa / managedHa * 100) : null;
+        const interventionRate = regionInterventions.length ? completedInterventions.length / regionInterventions.length * 100 : null;
         const components = [plantingRate, maintenanceRate, successRate, interventionRate].filter((value): value is number => value !== null);
         const score = components.length ? Math.round(components.reduce((sum, value) => sum + value, 0) / components.length) : 0;
         return { id: region.id, name: region.nom, score, managedHa, plantedHa, maintainedHa, successRate, plantingRate, maintenanceRate, interventionRate, interventions: regionInterventions.length, completedInterventions: completedInterventions.length };
