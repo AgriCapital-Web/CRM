@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
-import { Bell, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, RefreshCw, Trash2, UserX, Video, CheckCircle2 } from "lucide-react";
+import { Bell, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, RefreshCw, Trash2, UserX, Video, CheckCircle2, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 type MeetingItem = { id: string; title: string; description: string | null; agenda: string | null; starts_at: string; ends_at: string; status: string; provider: string; join_url: string | null; created_by_profile_id?: string; participants?: { profile_id: string; participant_role: string | null }[]; attachments?: { id: string; file_name: string; url?: string | null }[] };
@@ -666,18 +666,13 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
               {!selected.all_day && <span className="tabular-nums">{time(selected.starts_at)}{selected.kind !== "task" && " – " + time(selected.ends_at)}</span>}
             </p>
             {selected.location && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-muted-foreground" />{selected.location}</p>}
-            {selected.join_url && <Button type="button" className="mt-3 h-11 w-full justify-center gap-2 rounded-xl bg-primary px-5 font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:w-auto" onClick={() => {
+            {selected.join_url && <div className="mt-3 flex flex-wrap gap-2"><Button type="button" className="h-10 flex-1 justify-center gap-2 rounded-xl px-4 font-semibold sm:flex-none" onClick={() => {
               try {
                 const target = new URL(selected.join_url!, window.location.origin);
-                if (target.origin === window.location.origin && target.pathname.startsWith("/reunion/")) {
-                  navigateTo(target.pathname + target.search + target.hash);
-                } else {
-                  window.location.assign(selected.join_url!);
-                }
-              } catch {
-                navigateTo(selected.join_url!.startsWith("/") ? selected.join_url! : "/reunion/" + encodeURIComponent(selected.join_url!));
-              }
-            }}><Video className="h-4 w-4" />Rejoindre la réunion<ChevronRight className="h-4 w-4" /></Button>}
+                if (target.origin === window.location.origin && (target.pathname.startsWith("/reunion/") || target.pathname.startsWith("/r/"))) navigateTo(target.pathname + target.search + target.hash);
+                else window.location.assign(selected.join_url!);
+              } catch { navigateTo(selected.join_url!.startsWith("/") ? selected.join_url! : "/r/" + encodeURIComponent(selected.join_url!)); }
+            }}><Video className="h-4 w-4" />Rejoindre</Button><Button type="button" variant="outline" className="h-10 gap-2" onClick={() => void navigator.clipboard.writeText(selected.join_url!).then(() => toast.success("Lien commun copié."), () => toast.error("Copie impossible."))}><Copy className="h-4 w-4"/>Copier le lien</Button></div>}
             {selected.description && <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-2">{selected.description}</p>}
             {selected.meetingParticipants && selected.meetingParticipants.length > 0 && <div className="space-y-1"><p className="text-xs font-semibold text-muted-foreground">Participants</p><div className="flex flex-wrap gap-1">{selected.meetingParticipants.map(person => <span key={person.profile_id} className="rounded-full bg-muted px-2 py-1 text-xs">{collaborators.find(item => item.id === person.profile_id)?.nom_complet || "Collaborateur"}{person.participant_role === "moderator" ? " · Co-hôte" : ""}</span>)}</div></div>}
             {selected.meetingAttachments && selected.meetingAttachments.length > 0 && <div className="space-y-1"><p className="text-xs font-semibold text-muted-foreground">Documents</p>{selected.meetingAttachments.map(file => <a key={file.id} href={file.url || "#"} target="_blank" rel="noreferrer" className="block truncate text-xs text-primary underline">{file.file_name}</a>)}</div>}
