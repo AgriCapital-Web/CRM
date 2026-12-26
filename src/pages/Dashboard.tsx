@@ -1513,7 +1513,7 @@ const Dashboard = () => {
                 </DialogContent>
               </Dialog>
 
-              (monthlyHighlights.zones.length > 0 || monthlyHighlights.teams?.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
+              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams?.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
                 <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Classement du mois</h3>
