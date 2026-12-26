@@ -5,7 +5,6 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { PERMISSIONS } from "@/lib/roles";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
-import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -166,11 +165,13 @@ const Parcelles = () => {
             
           </div>
 
-          <MetricProgressList className="metric-progress-three-mobile" items={[
-            { label:"Parcelles", value:parcelles.length, progress:100 },
-            { label:"Surface", value:totalSurface.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:100, color:"bg-sky-600" },
-            { label:"Surface attribuée", mobileLabel:"Attribuée", value:totalAttributed.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:totalSurface ? totalAttributed / totalSurface * 100 : 0, color:"bg-amber-500" },
-          ]} />
+          <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" aria-label="Indicateurs des parcelles">
+            {[
+              {label:"Parcelles",value:String(parcelles.length),Icon:Layers},
+              {label:"Surface",value:totalSurface.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:MapPin},
+              {label:"Attribuée",value:totalAttributed.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:Sprout},
+            ].map(({label,value,Icon})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 items-center justify-between gap-1.5 p-2.5 sm:p-3"><span className="flex min-w-0 items-center gap-1.5"><Icon className="h-4 w-4 shrink-0 text-primary"/><span className="truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-xs tabular-nums sm:text-sm">{value}</strong></CardContent></Card>)}
+          </div>
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
