@@ -1,3 +1,11 @@
+## 3.3.8 — 26 décembre 2026 · Validation des ventes et affichage
+
+- Validation automatique du paiement initial lorsqu’une vente est validée, y compris pour les dossiers déjà validés ; commission d’acquisition calculée et portefeuille recalculé par les déclencheurs existants.
+- Dossier AC_C000013 : paiement initial de 90 700 FCFA validé ; commission PalmInvest de 10 000 FCFA attribuée à Éric Dido.
+- Cartes « Ventes à valider » et « Conventions à valider » compactes, côte à côte et avec libellés sur une seule ligne sur mobile.
+- Popup officiel du Nouvel An versionné v9 pour tous les utilisateurs ; aperçu unique PDG v10. Année affichée en or AgriCapital et textes des vœux abaissés sous le logo, espaces resserrés sans défilement.
+- Migration SQL 20261226115211 enregistrée dans le dépôt ; version 3.3.8 synchronisée dans les métadonnées, le manifeste PWA et le Service Worker v111.
+
 ## 3.3.7 — 26 décembre 2026 · Ergonomie, messagerie et sauvegarde portable
 
 - Refonte compacte des indicateurs Finance, Paiements, Rémunération, Portefeuilles, Parcelles et Plantations ; navigation Rémunération sur une seule ligne.
