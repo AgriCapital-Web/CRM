@@ -217,15 +217,14 @@ const Offres = () => {
       const formulas = (Array.isArray((editOffre as any).formules_configuration) ? (editOffre as any).formules_configuration : []).map((formula: any) => {
         const pi = Math.max(0, Number(formula.montant_pi_par_ha) || 0);
         const duration = Math.max(1, Number(formula.duree_paiement_mois ?? (editOffre as any).duree_paiement_mois ?? 36) || 36);
-        const total = Math.max(pi, Number(formula.montant_total_par_ha ?? (pi + Number(formula.mensualite_par_ha || 0) * duration)) || 0);
-        const monthly = Math.max(0, (total - pi) / duration);
+        const monthly = Math.max(0, Number(formula.mensualite_par_ha || 0));
+        const total = pi + monthly * duration;
         const tranches = buildFormulaTranches(duration, monthly);
-        const cash = Math.max(0, Number(formula.montant_cash_par_ha ?? total));
+        const formulaWithoutCash = Object.fromEntries(Object.entries(formula).filter(([key]) => key !== "montant_cash_par_ha"));
         return {
-          ...formula,
+          ...formulaWithoutCash,
           utilise_tarif_commun: false,
           montant_pi_par_ha: pi,
-          montant_cash_par_ha: cash,
           mensualite_par_ha: monthly,
           montant_total_par_ha: total,
           duree_paiement_mois: duration,
@@ -242,7 +241,7 @@ const Offres = () => {
         updates: {
           nom: editOffre.nom,
           montant_pi_par_ha: essentielle.montant_pi_par_ha,
-          montant_cash_par_ha: essentielle.montant_cash_par_ha,
+          montant_cash_par_ha: null,
           mensualite_par_ha: essentielle.mensualite_par_ha,
           montant_total_par_ha: essentielle.montant_total_par_ha,
           duree_paiement_mois: essentielle.duree_paiement_mois,
@@ -483,17 +482,14 @@ const Offres = () => {
                               const formulaDuration = Number(formula.duree_paiement_mois || duration || 0);
                               const formulaInitialBase = Math.max(0, Number(formula.montant_pi_par_ha || 0));
                               const formulaMonthlyBase = Math.max(0, Number(formula.mensualite_par_ha || 0));
-                              const formulaTotalBase = Math.max(0, Number(formula.montant_total_par_ha ?? (formulaInitialBase + formulaMonthlyBase * formulaDuration)));
-                              const formulaCashBase = Math.max(0, Number(formula.montant_cash_par_ha ?? formulaTotalBase));
+                              const formulaTotalBase = formulaInitialBase + formulaMonthlyBase * formulaDuration;
                               const formulaTotal = Number(formulaPrice?.montant_total_effectif ?? formulaTotalBase);
-                              const formulaCash = Number(formulaPrice?.cash_effectif ?? formulaCashBase);
                               const formulaMonthly = Number(formulaPrice?.mensualite_effective ?? formulaMonthlyBase);
                               const formulaDiscount = Number(formulaPrice?.reduction_montant || 0);
                               return <div key={formula.code || formula.nom} className="rounded-md border bg-background p-2">
                                 <p className="mb-1 text-xs font-semibold">{formula.nom || formula.code}</p>
                                 <div className="grid grid-cols-2 gap-1 text-xs">
                                   <span className="text-muted-foreground">Total / ha</span><b>{formulaDiscount > 0 && <span className="mr-1 text-muted-foreground line-through">{formatMontant(formulaTotalBase)} F</span>}{formatMontant(formulaTotal)} F</b>
-                                  <span className="text-muted-foreground">Prix comptant / ha</span><b>{formulaCash < formulaCashBase && <span className="mr-1 text-muted-foreground line-through">{formatMontant(formulaCashBase)} F</span>}{formatMontant(formulaCash)} F</b>
                                   <span className="text-muted-foreground">Mensualités</span><b>{formulaDuration} mois</b>
                                   <span className="text-muted-foreground">Par mensualité / ha</span><b>{formulaMonthly < formulaMonthlyBase && <span className="mr-1 text-muted-foreground line-through">{formatMontant(formulaMonthlyBase)} F</span>}{formatMontant(formulaMonthly)} F</b>
                                 </div>
@@ -545,10 +541,6 @@ const Offres = () => {
                             <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={formula.montant_pi_par_ha ?? ""} onChange={e => {
                               const pi=Math.max(0,Number(e.target.value)||0),duration=Math.max(1,Number(formula.duree_paiement_mois||36)),monthly=Math.max(0,Number(formula.mensualite_par_ha||0));
                               const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_pi_par_ha:pi,montant_total_par_ha:pi+monthly*duration} : item);
-                              setEditOffre({...editOffre,formules_configuration:next} as any);
-                            }} /></div>
-                            <div><Label>Prix comptant / ha (F)</Label><Input type="number" min="0" value={formula.montant_cash_par_ha ?? ""} onChange={e => {
-                              const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_cash_par_ha:Number(e.target.value)} : item);
                               setEditOffre({...editOffre,formules_configuration:next} as any);
                             }} /></div>
                             <div><Label>Mensualité / ha (F)</Label><Input type="number" min="0" value={formula.mensualite_par_ha ?? ""} onChange={e => {
