@@ -56,14 +56,8 @@ type MonthlyProfileLocation = {
   id?: string | null;
   user_id?: string | null;
 };
-type MonthlyZoneScore = {
-  id: string;
-  nom: string;
-  score: number;
-  sales: number;
-  interventions: number;
-};
-type MonthlyTeamScore = MonthlyZoneScore & { type: string };
+type MonthlyZoneScore = { id: string; nom: string; niveau: "Région" | "District"; score: number; sales: number; salesHa: number; interventions: number; interventionsHa: number; };
+type MonthlyTeamScore = { id: string; nom: string; type: string; score: number; sales: number; salesHa: number; interventions: number; interventionsHa: number };
 
 // AgriCapital est un compte interne, jamais un client commercial, même si un ancien enregistrement est mal catégorisé.
 const isAgriCapitalInternal = (client: any) => /agricapital/i.test(String(client?.nom_complet || client?.nom || "").trim());
@@ -785,7 +779,7 @@ const Dashboard = () => {
         row.clients += 1;
         row.hectares += Math.max(0, Number(acquisition.superficie_ha || 0));
       });
-      setOfferPerformance([...officialOffers.values()].sort((a, b) => b.clients - a.clients || a.ordre - b.ordre));
+      setOfferPerformance([...officialOffers.values()].sort((a, b) => b.hectares - a.hectares || b.clients - a.clients || a.ordre - b.ordre));
 
       if (canCommercialTeamPerformance || canTechnicalTeamPerformance) {
         const profileByUser = new Map(directory.map((p: any) => [p.user_id, p]));
@@ -882,19 +876,14 @@ const Dashboard = () => {
         const doneInterventions = interventions.filter((item: any) =>
           item.date_intervention && ["realisee", "terminee", "effectuee", "validee"].includes(normalizeStatus(item.statut))
         );
-        const availableActivityMonths = [...new Set([
-          ...saleEvents.map((item: any) => String(item.created_at || "").slice(0, 7)),
-          ...doneInterventions.map((item: any) => String(item.date_intervention || "").slice(0, 7)),
-        ])].filter((month: string) => /^\d{4}-\d{2}$/.test(month) && month <= currentMonth).sort().reverse();
-        const currentMonthHasActivity = saleEvents.some((item: any) => String(item.created_at || "").slice(0, 7) === currentMonth) ||
-          doneInterventions.some((item: any) => String(item.date_intervention || "").slice(0, 7) === currentMonth);
-        const rankingMonth = currentMonthHasActivity ? currentMonth : (availableActivityMonths[0] || currentMonth);
+        // Le classement suit toujours le mois civil courant, même sans activité : aucun report au mois précédent.
+        const rankingMonth = currentMonth;
         const periodLabel = new Date(rankingMonth + "-01T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
         const monthSales = saleEvents.filter((item: any) => String(item.created_at).slice(0, 7) === rankingMonth);
         const monthInterventions = doneInterventions.filter((item: any) => String(item.date_intervention).slice(0, 7) === rankingMonth);
 
         const monthlyTeamScores = new Map<string, MonthlyTeamScore>();
-        const addTeamActivity = (actorId: string, kind: "sale" | "intervention") => {
+        const addTeamActivity = (actorId: string, kind: "sale" | "intervention", hectares = 0) => {
           if (!actorId) return;
           const profile = profileByUser.get(actorId) || profileById.get(actorId);
           const keys = new Set([actorId, String((profile as any)?.id || ""), String((profile as any)?.user_id || "")].filter(Boolean));
@@ -913,11 +902,13 @@ const Dashboard = () => {
               type: rawType || "equipe",
               score: 0,
               sales: 0,
+              salesHa: 0,
               interventions: 0,
+              interventionsHa: 0,
             };
             row.score += 1;
-            if (kind === "sale") row.sales += 1;
-            else row.interventions += 1;
+            if (kind === "sale") { row.sales += 1; row.salesHa += Math.max(0, hectares); }
+            else { row.interventions += 1; row.interventionsHa += Math.max(0, hectares); }
             monthlyTeamScores.set(teamId, row);
           });
         };
@@ -931,10 +922,10 @@ const Dashboard = () => {
         monthSales.forEach((item: any) => {
           const client = clientsById.get(String(item.client_id || ""));
           const actorId = String(client?.commercial_id || item.created_by || client?.created_by || "");
-          addTeamActivity(actorId, "sale");
+          addTeamActivity(actorId, "sale", Number(item.superficie_ha || 0));
           addPerson(actorId, "sale");
         });
-        monthInterventions.forEach((item: any) => { addTeamActivity(String(item.agent_technique_id || ""), "intervention"); addPerson(String(item.agent_technique_id || ""), "intervention"); });
+        monthInterventions.forEach((item: any) => { const plantation = plantationsById.get(String(item.plantation_id || "")); addTeamActivity(String(item.agent_technique_id || ""), "intervention", Number(plantation?.superficie_ha || 0)); addPerson(String(item.agent_technique_id || ""), "intervention"); });
         const pickBest = (map: Map<string, number>) => {
           const ranked = [...map.entries()].map(([id, score]) => {
             const profile: any = profileById.get(id) || profileByUser.get(id);
@@ -950,7 +941,8 @@ const Dashboard = () => {
         const departmentIdByName = new Map<string, string>(departements.map((item: any) => [normalizeGeoName(item.nom), String(item.id)] as [string, string]));
         const regionIdByName = new Map<string, string>(regions.map((item: any) => [normalizeGeoName(item.nom), String(item.id)] as [string, string]));
         const zoneScores = new Map<string, MonthlyZoneScore>();
-        const addZoneActivity = (client: MonthlyGeoRecord | null | undefined, plantation: MonthlyGeoRecord | null | undefined, parcel: MonthlyGeoRecord | null | undefined, actorId: string, activityDate: string, kind: "sale" | "intervention") => {
+        const districtNameById = new Map<string, string>(districts.map((item: MonthlyGeoRecord) => [String(item.id), String(item.nom || "")] as [string, string]));
+        const addZoneActivity = (client: MonthlyGeoRecord | null | undefined, plantation: MonthlyGeoRecord | null | undefined, parcel: MonthlyGeoRecord | null | undefined, actorId: string, activityDate: string, kind: "sale" | "intervention", hectares = 0) => {
           const clientSubPrefecture = sousPrefectureById.get(String(client?.sous_prefecture_id || ""));
           const plantationSubPrefecture = sousPrefectureById.get(String(plantation?.sous_prefecture_id || ""));
           const parcelSubPrefecture = sousPrefectureById.get(String(parcel?.sous_prefecture_id || ""));
@@ -974,29 +966,32 @@ const Dashboard = () => {
           const departmentId = rawDepartmentId || departmentIdByName.get(localityKey) || "";
           const regionId = rawRegionId || String(departmentById.get(departmentId)?.region_id || regionIdByName.get(localityKey) || "");
           const districtId = rawDistrictId;
-          const zoneKey = departmentId ? "department:" + departmentId : regionId ? "region:" + regionId : districtId ? "district:" + districtId : localityKey ? "locality:" + localityKey : "";
-          if (!zoneKey) return;
-          const zoneName = departmentNameById.get(departmentId) || regionNameById.get(regionId) || String(districtById.get(districtId)?.nom || locality);
-          const row = zoneScores.get(zoneKey) || { id: zoneKey, nom: zoneName, score: 0, sales: 0, interventions: 0 };
-          if (kind === "sale") { row.sales += 1; row.score += 1; }
-          else row.interventions += 1;
-          zoneScores.set(zoneKey, row);
+          const addToZone = (zoneKey: string, zoneName: string, niveau: "Région" | "District") => {
+            if (!zoneKey || !zoneName) return;
+            const row = zoneScores.get(zoneKey) || { id: zoneKey, nom: zoneName, niveau, score: 0, sales: 0, salesHa: 0, interventions: 0, interventionsHa: 0 };
+            if (kind === "sale") { row.sales += 1; row.salesHa += Math.max(0, hectares); }
+            else { row.interventions += 1; row.interventionsHa += Math.max(0, hectares); }
+            row.score += 1;
+            zoneScores.set(zoneKey, row);
+          };
+          addToZone(regionId ? "region:" + regionId : "", regionNameById.get(regionId) || "", "Région");
+          addToZone(districtId ? "district:" + districtId : "", districtNameById.get(districtId) || "", "District");
         };
         monthSales.forEach((item: any) => {
           const client = clientsById.get(String(item.client_id || ""));
           const actorId = String(client?.commercial_id || item.created_by || client?.created_by || "");
           const parcel = parcellesById.get(String(item.parcelle_id || ""));
-          addZoneActivity(client, null, parcel, actorId, String(item.created_at || ""), "sale");
+          addZoneActivity(client, null, parcel, actorId, String(item.created_at || ""), "sale", Number(item.superficie_ha || 0));
         });
         monthInterventions.forEach((item: any) => {
           const actorId = String(item.agent_technique_id || "");
           const plantation = plantationsById.get(String(item.plantation_id || ""));
           const parcel = parcellesById.get(String(item.parcelle_id || plantation?.parcelle_id || ""));
-          addZoneActivity(clientsById.get(String(item.client_id || "")), plantation, parcel, actorId, String(item.date_intervention || ""), "intervention");
+          addZoneActivity(clientsById.get(String(item.client_id || "")), plantation, parcel, actorId, String(item.date_intervention || ""), "intervention", Number(plantation?.superficie_ha || 0));
         });
 
-        const topZones = [...zoneScores.values()].filter((item) => item.sales > 0).sort((a, b) => b.sales - a.sales || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
-        const topTeams = [...monthlyTeamScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
+        const topZones = [...zoneScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.niveau.localeCompare(b.niveau, "fr") || a.nom.localeCompare(b.nom, "fr")).slice(0, 2);
+        const topTeams = [...monthlyTeamScores.values()].filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr"));
         setMonthlyHighlights({ periodLabel, zones: topZones, teams: topTeams, bestSeller, bestTechnician });
       }
 
@@ -1321,7 +1316,8 @@ const Dashboard = () => {
       ...(technicalMetrics.interventionsLate > 0 ? [{ label: "Retards terrain", value: technicalMetrics.interventionsLate, href: "/terrain", icon: AlertCircle, alert: true }] : []),
     ] : []),
   ].slice(0, 8);
-  const bestTeam = monthlyHighlights.teams?.[0] || null;
+  const bestCommercialTeam = monthlyHighlights.teams?.find((team: any) => String(team.type).includes("commercial")) || null;
+  const bestTechnicalTeam = monthlyHighlights.teams?.find((team: any) => String(team.type).includes("technique")) || null;
 
   return (
     <ProtectedRoute>
@@ -1362,20 +1358,22 @@ const Dashboard = () => {
                 <div className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold">Finances</h3>
-                    <div className="flex items-center gap-2"><span className="text-[11px] text-muted-foreground">Trimestre en cours</span><Link to="/finance" aria-label="Voir les finances" title="Voir les finances" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10"><CreditCard className="h-4 w-4" /></Link></div>
+                    <div className="flex items-center gap-2"><Link to="/finance" aria-label="Voir les finances" title="Voir les finances" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10"><CreditCard className="h-4 w-4" /></Link></div>
                   </div>
                   <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
                     <div className="rounded-lg border border-sky-200/70 bg-sky-50/80 px-3 py-2 dark:border-sky-900/50 dark:bg-sky-950/20"><p className="text-[11px] font-medium text-sky-800 dark:text-sky-300">CA prévisionnel</p><p className="mt-1 text-lg font-extrabold tabular-nums text-sky-950 dark:text-sky-100">{loading ? "…" : money(stats.forecastRevenue)}</p></div>
                     <div className="rounded-lg border border-emerald-200/70 bg-emerald-50/80 px-3 py-2 dark:border-emerald-900/50 dark:bg-emerald-950/20"><p className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">Encaissé</p><p className="mt-1 text-lg font-extrabold tabular-nums text-emerald-950 dark:text-emerald-100">{loading ? "…" : money(stats.collected)}</p></div>
                     <div className="rounded-lg border border-amber-200/70 bg-amber-50/80 px-3 py-2 dark:border-amber-900/50 dark:bg-amber-950/20"><p className="text-[11px] font-medium text-amber-800 dark:text-amber-300">À encaisser</p><p className="mt-1 text-lg font-extrabold tabular-nums text-amber-950 dark:text-amber-100">{loading ? "…" : money(stats.dueAmount)}</p></div>
                     <div className={"flex items-center justify-between gap-2 rounded-lg border px-3 py-2 " + (stats.recoveryRate >= 80 ? "border-emerald-200/70 bg-emerald-50/80 dark:border-emerald-900/50 dark:bg-emerald-950/20" : stats.recoveryRate >= 50 ? "border-sky-200/70 bg-sky-50/80 dark:border-sky-900/50 dark:bg-sky-950/20" : stats.recoveryRate >= 25 ? "border-amber-200/70 bg-amber-50/80 dark:border-amber-900/50 dark:bg-amber-950/20" : "border-rose-200/70 bg-rose-50/80 dark:border-rose-900/50 dark:bg-rose-950/20")}>
-                      <div className="min-w-0 flex-1 text-center"><p className="whitespace-nowrap text-[11px] font-semibold leading-tight text-muted-foreground">Recouvrement global</p></div>
+                      <div className="min-w-0 flex-1 text-center"><p className="whitespace-nowrap text-[11px] font-semibold leading-tight text-muted-foreground">Taux</p></div>
                       <div className="h-[3.75rem] w-[3.75rem] shrink-0 rounded-full p-[5px]" style={{ background: "conic-gradient(" + (stats.recoveryRate >= 80 ? "#059669" : stats.recoveryRate >= 50 ? "#0284c7" : stats.recoveryRate >= 25 ? "#d97706" : "#dc2626") + " " + Math.max(0, Math.min(100, Number(stats.recoveryRate) || 0)) + "%, hsl(var(--muted)) 0)" }} role="img" aria-label={"Taux de recouvrement : " + num(stats.recoveryRate) + " %"}>
                         <div className="flex h-full w-full items-center justify-center rounded-full bg-background text-sm font-extrabold tabular-nums">{loading ? "…" : num(stats.recoveryRate) + "%"}</div>
                       </div>
                     </div>
                   </div>
-                  <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 border-t border-border/70 pt-3 sm:grid-cols-3">
+                  <div className="mt-3 border-t border-border/70 pt-3">
+                    <p className="mb-2 text-[11px] font-semibold text-muted-foreground">Trimestre en cours</p>
+                    <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
                     {monthly.map((month: any) => {
                       const actualPct = month.prevision > 0 ? (month.encaisse / month.prevision) * 100 : month.encaisse > 0 ? 100 : 0;
                       const filledPct = Math.max(0, Math.min(100, actualPct));
@@ -1386,6 +1384,7 @@ const Dashboard = () => {
                         {[{label:"Prévisionnel",amount:month.prevision},{label:"Encaissé",amount:month.encaisse},{label:"Écart",amount:month.ecart}].map((item) => (<div key={item.label} className="flex min-w-0 items-center justify-between gap-2 py-0.5 text-[11px]"><span className="text-muted-foreground">{item.label}</span><strong className="shrink-0 tabular-nums">{money(item.amount)}</strong></div>))}
                       </div>;
                     })}
+                    </div>
                   </div>
                 </div>
               )}
@@ -1398,31 +1397,27 @@ const Dashboard = () => {
               <section aria-labelledby="dashboard-performance" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
                 <h3 id="dashboard-performance" className="mb-3 text-sm font-bold">Performance par zone</h3>
                 {[
-                  { key: "commercial", title: "Classement commercial", subtitle: "Ventes enregistrées", rows: regionalRankings.commercial, metric: "sales", suffix: "vente(s)", color: "sky" },
-                  { key: "technical", title: "Classement technique", subtitle: "Score qualité et interventions", rows: regionalRankings.technical, metric: "score", suffix: "%", color: "emerald" },
-                  { key: "land", title: "Mobilisation foncière", subtitle: "Superficies mobilisées", rows: regionalRankings.land, metric: "mobilizedHa", suffix: "ha", color: "amber" },
+                  { key: "commercial", title: "Classement commercial", rows: regionalRankings.commercial, metric: "sales", value: (row: any) => String(row.sales), tone: "bg-sky-600" },
+                  { key: "technical", title: "Classement technique", rows: regionalRankings.technical, metric: "score", value: (row: any) => String(row.score) + "%", tone: "bg-emerald-600" },
+                  { key: "land", title: "Mobilisation foncière", rows: regionalRankings.land, metric: "mobilizedHa", value: (row: any) => num(row.mobilizedHa) + " ha", tone: "bg-amber-500" },
                 ].map((group: any) => {
                   const max = Math.max(1, ...group.rows.map((row: any) => Number(row[group.metric]) || 0));
-                  return <div key={group.key} className="mb-4 last:mb-0">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <div className="min-w-0"><h4 className="text-xs font-bold sm:text-sm">{group.title}</h4><p className="text-[10px] text-muted-foreground">{group.subtitle}</p></div>
-                      <span className="shrink-0 text-[10px] text-muted-foreground">{group.rows.length} zone(s) active(s)</span>
-                    </div>
-                    {group.rows.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Aucune zone activée dans les paramètres.</p> : (
-                      <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2 touch-pan-x">
-                        {group.rows.map((row: any, index: number) => {
-                          const value = Number(row[group.metric]) || 0;
-                          const pct = Math.min(100, value / max * 100);
-                          const tone = pct >= 80 ? "bg-emerald-500" : pct >= 55 ? "bg-sky-500" : pct >= 30 ? "bg-amber-500" : "bg-rose-500";
-                          const label = group.key === "commercial" ? `${row.sales} vente(s) · ${num(row.hectares)} ha` : group.key === "technical" ? `Score ${row.score}% · ${num(row.managedHa)} ha suivis` : `${num(row.mobilizedHa)} ha · ${row.parcels} parcelle(s)`;
-                          return <button key={row.id} type="button" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })} title={label} className="w-[148px] min-w-[148px] snap-start rounded-lg border border-border bg-background p-2 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:w-[176px] sm:min-w-[176px]">
-                            <div className="mb-1 flex items-center justify-between gap-2"><span className="text-[10px] font-bold text-muted-foreground">#{index + 1}</span><span className="text-[10px] text-muted-foreground">{pct.toFixed(0)}%</span></div>
-                            <p className="truncate text-xs font-semibold" title={row.name}>{row.name}</p>
-                            <p className="mt-1 text-sm font-extrabold tabular-nums">{group.key === "commercial" ? row.sales : group.key === "technical" ? row.score + "%" : num(row.mobilizedHa) + " ha"}</p>
-                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${tone}`} style={{ width: pct + "%" }} /></div>
-                            <p className="mt-1 truncate text-[9px] text-muted-foreground">{label}</p>
-                          </button>;
-                        })}
+                  return <div key={group.key} className="mb-5 last:mb-0">
+                    <h4 className="mb-2 text-xs font-bold sm:text-sm">{group.title}</h4>
+                    {group.rows.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Aucune donnée disponible.</p> : (
+                      <div className="overflow-x-auto pb-2">
+                        <div className="flex h-44 min-w-max items-end gap-3 border-b border-border px-2 pt-2">
+                          {group.rows.map((row: any) => {
+                            const value = Number(row[group.metric]) || 0;
+                            const height = Math.max(4, value / max * 112);
+                            const label = group.key === "commercial" ? `${row.sales} ${row.sales === 1 ? "vente" : "ventes"} · ${num(row.hectares)} ha` : group.key === "technical" ? `Score ${row.score}% · ${num(row.managedHa)} ha suivis` : `${num(row.mobilizedHa)} ha · ${row.parcels} parcelles`;
+                            return <button key={row.id} type="button" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })} title={label} aria-label={row.name + " : " + label} className="group flex h-full w-[76px] shrink-0 flex-col items-center justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                              <span className="mb-1 text-[10px] font-bold tabular-nums">{group.value(row)}</span>
+                              <div className={`w-8 rounded-t-md ${group.tone} transition-opacity group-hover:opacity-75`} style={{ height: height + "px" }} />
+                              <span className="mt-1 origin-top-right -rotate-[28deg] whitespace-nowrap text-[10px] text-muted-foreground">{row.name}</span>
+                            </button>;
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>;
@@ -1431,7 +1426,7 @@ const Dashboard = () => {
 
               {canClients && <section aria-label="Performance par offre" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
                 <h3 className="mb-2 text-sm font-bold">Offres</h3>
-                <p className="mb-3 text-[10px] text-muted-foreground">Ventes par offre officielle, indépendamment des formules. Les offres personnalisées sont rattachées à leur catégorie commerciale.</p>
+                
                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
                   {offerPerformance.map((item: any, itemIndex: number) => {
                     const max = Math.max(1, ...offerPerformance.map((row: any) => Number(row.clients) || 0));
@@ -1522,28 +1517,27 @@ const Dashboard = () => {
                   </div>
                   {(monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician || bestTeam) && (
                     <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                      {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><Award className="h-4 w-4 shrink-0 text-amber-600" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur commercial</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} vente(s)</p></div></div>}
-                      {monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-2.5 py-2"><Tractor className="h-4 w-4 shrink-0 text-violet-600" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} mission(s)</p></div></div>}
-                      {bestTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-sky-200/70 bg-sky-50/60 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-sky-700" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-sky-900">Meilleure équipe</p><p className="truncate text-xs font-bold text-slate-900" title={bestTeam.nom}>{bestTeam.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{bestTeam.type === "commercial" ? bestTeam.sales + " vente(s)" : bestTeam.interventions + " mission(s)"}</p></div></div>}
+                      {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Première place">🥇</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur commercial</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} {monthlyHighlights.bestSeller.score === 1 ? "vente" : "ventes"}</p></div></div>}
+                      {monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Deuxième place">🥈</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} {monthlyHighlights.bestTechnician.score === 1 ? "intervention" : "interventions"}</p></div></div>}
+                      {bestCommercialTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-sky-200/70 bg-sky-50/60 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-sky-700" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-sky-900">Meilleure équipe</p><p className="truncate text-xs font-bold text-slate-900" title={bestCommercialTeam.nom}>{bestCommercialTeam.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{bestCommercialTeam.sales} {bestCommercialTeam.sales === 1 ? "vente" : "ventes"} ({num(bestCommercialTeam.salesHa)} ha)</p></div></div>}
+                      {bestTechnicalTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/60 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-violet-700" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleure équipe</p><p className="truncate text-xs font-bold text-slate-900" title={bestTechnicalTeam.nom}>{bestTechnicalTeam.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{bestTechnicalTeam.interventions} {bestTechnicalTeam.interventions === 1 ? "intervention" : "interventions"} ({num(bestTechnicalTeam.interventionsHa)} ha)</p></div></div>}
                     </div>
                   )}
-                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid min-w-0 grid-cols-1 gap-3">
                     {monthlyHighlights.zones.length > 0 && (
                       <div className="min-w-0 rounded-lg border border-emerald-200/70 bg-emerald-50/40 p-3">
                         <div className="mb-2 flex items-center gap-2 text-xs font-bold text-emerald-900"><MapPin className="h-4 w-4" />Zones en tête</div>
                         <div className="space-y-2">
-                          {monthlyHighlights.zones.map((item: any, index: number) => {
-                            const max = Math.max(1, ...monthlyHighlights.zones.map((row: any) => row.score));
-                            const width = Math.max(2.5, item.score / max * 100);
-                            return <div key={item.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-white/90 px-2.5 py-2">
-                              <span className={index === 0 ? "text-lg" : "text-base"} aria-label={index === 0 ? "Première place" : "Deuxième place"}>{index === 0 ? "🥇" : "🥈"}</span>
+                          {monthlyHighlights.zones.map((item: any, index: number) => (
+                            <div key={item.id} className="flex min-w-0 items-start gap-2 rounded-lg bg-white/90 px-2.5 py-2">
+                              <span className="text-lg" aria-label={index === 0 ? "Première place" : "Deuxième place"}>{index === 0 ? "🥇" : "🥈"}</span>
                               <div className="min-w-0 flex-1">
-                                <div className="flex items-center justify-between gap-2"><strong className="truncate text-xs text-slate-900">{item.nom}</strong><span className="shrink-0 text-[10px] font-bold tabular-nums text-emerald-800">{item.score}</span></div>
-                                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-emerald-100"><div className="h-full rounded-full bg-emerald-600 transition-[width] duration-700" style={{ width: width + "%" }} /></div>
-                                <p className="mt-1 whitespace-nowrap text-[10px] text-slate-500">{item.sales} vente(s) · {item.interventions} mission(s)</p>
+                                <p className="text-[9px] font-semibold uppercase tracking-wide text-emerald-700">{item.niveau}</p>
+                                <strong className="block truncate text-xs text-slate-900">{item.nom}</strong>
+                                <p className="mt-1 text-[10px] text-slate-500">{item.sales} {item.sales === 1 ? "vente" : "ventes"} ({num(item.salesHa)} ha) · {item.interventions} {item.interventions === 1 ? "intervention" : "interventions"} ({num(item.interventionsHa)} ha)</p>
                               </div>
-                            </div>;
-                          })}
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}
