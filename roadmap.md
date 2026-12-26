@@ -1,3 +1,10 @@
+# Livraison 3.5.0 — 26 décembre 2026 · Ajustements ciblés du tableau de bord
+
+- Performance par zone : retour aux graphiques horizontaux indépendants, chacun défilant de gauche à droite ; le code régional reste directement sous sa barre. Suppression de la liste récapitulative des codes et noms.
+- Classement du mois : deux colonnes sur ordinateur, avec les quatre classements en pile à gauche et les quatre zones en tête en pile à droite. Présentation mobile inchangée.
+- Données, calculs, classements, permissions et schéma Supabase inchangés ; aucune migration requise.
+- Version synchronisée : 3.5.0 ; manifeste 20261226-v350 ; cache Service Worker agricapital-crm-v124.
+
 # Livraison 3.4.9 — 26 décembre 2026 · Ergonomie CRM, acquisitions, finances et réunions
 
 - Lignes clients en retard renforcées visuellement ; clients suspendus exclus du calcul des retards.

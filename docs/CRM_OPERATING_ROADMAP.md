@@ -1,3 +1,10 @@
+# Livraison 3.5.0 — 26 décembre 2026 · Ajustements ciblés du tableau de bord
+
+- Performance par zone : retour aux graphiques horizontaux indépendants, chacun défilant de gauche à droite ; le code régional reste directement sous sa barre. Suppression de la liste récapitulative des codes et noms.
+- Classement du mois : deux colonnes sur ordinateur, avec les quatre classements en pile à gauche et les quatre zones en tête en pile à droite. Présentation mobile inchangée.
+- Données, calculs, classements, permissions et schéma Supabase inchangés ; aucune migration requise.
+- Version synchronisée : 3.5.0 ; manifeste 20261226-v350 ; cache Service Worker agricapital-crm-v124.
+
 # Client référent et bonus de référencement — 26 décembre 2026
 
 - Étape 1 du dossier (`Etape0Offre`), entre « Mode d'enregistrement » et « Commercial » : case « Client référent » ; cochée, elle ouvre Nom, Prénoms, N° ID client (aucune mention « facultatif »). Enregistré dans `clients` (`has_referrer`, `referrer_name_snapshot`, `referrer_identifier_snapshot`), à la création et à la modification.

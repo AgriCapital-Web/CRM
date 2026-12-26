@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.0 — 2026-12-26
+- Performance par zone : restauration du défilement horizontal indépendant pour chaque graphique ; code de chaque région affiché sous sa barre ; suppression de la légende régionale séparée.
+- Classement du mois : sur ordinateur, quatre classements empilés à gauche et quatre zones en tête empilées à droite ; disposition mobile conservée.
+- Aucun changement des calculs, des données métier ou du schéma Supabase.
+
 ## 3.4.9 — 2026-12-26
 - Retard d’acquisition plus visible ; les clients suspendus sont exclus du calcul automatique du retard.
 - En-têtes et premières actions des pages maintenus visibles au défilement ; indicateurs compacts et alignés.
