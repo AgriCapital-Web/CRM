@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatStructuredPersonName, formatSenderShortName } from "@/lib/utils";
-import { MessageSquare, Send, Loader2, Headphones, Paperclip, FileText, Image as ImageIcon, Video, X, Download, Copy, Forward, Pencil, Trash2 } from "lucide-react";
+import { MessageSquare, Send, Loader2, Headphones, Paperclip, FileText, Image as ImageIcon, Video, X, Download, Copy, Forward, Pencil, Trash2, Play } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -362,6 +362,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
                   <div className="mb-1 flex flex-wrap items-center gap-2"><span className="text-[10px] font-semibold text-inherit">{m.auteur_nom || (m.auteur_type === "client" ? "Client" : "Collaborateur")}</span></div>
                   <RichMessageContent value={m.message} className="whitespace-pre-wrap text-sm" />
                   {m.piece_jointe_signed_url && (
+                    m.piece_jointe_type?.startsWith("audio/") ? <div className="mt-2 flex min-w-0 items-center gap-2 rounded-lg bg-black/10 p-2"><audio src={m.piece_jointe_signed_url} controls className="min-w-0 flex-1" /><Button type="button" size="icon" variant="ghost" onClick={() => setPreviewAttachment(m)} aria-label="Aperçu audio"><Play className="h-4 w-4" /></Button></div> :
                     <button type="button" onClick={() => setPreviewAttachment(m)} className="mt-2 flex w-full max-w-full min-w-0 items-center gap-2 rounded-lg bg-black/10 p-2 text-left text-xs underline">
                       {m.piece_jointe_type?.startsWith("image/") ? <img src={m.piece_jointe_signed_url} alt={m.piece_jointe_nom || "Image partagée"} className="h-16 w-16 shrink-0 rounded-md object-cover" /> : m.piece_jointe_type?.startsWith("video/") ? <video src={m.piece_jointe_signed_url} muted preload="metadata" className="h-16 w-16 shrink-0 rounded-md object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-background/70">{attachmentIcon(m.piece_jointe_type)}</span>}
                       <span className="min-w-0 flex-1 truncate">{m.piece_jointe_nom || "Fichier partagé"}</span>
