@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Bold, Italic, Underline, Link2, List, ListOrdered } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -15,6 +15,7 @@ export default function RichTextComposer({ value, onChange, placeholder = "Écri
   const savedRange = useRef<Range | null>(null);
   const initialized = useRef(false);
 
+  useEffect(() => { if (editor.current && editor.current.innerHTML !== (value || "")) editor.current.innerHTML = value || ""; }, [value]);
   const sync = () => { if (editor.current) onChange(editor.current.innerHTML); };
   const remember = () => {
     const selection = window.getSelection();
