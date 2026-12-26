@@ -19,6 +19,7 @@ import {
   Table, 
   RefreshCw,
   CheckCircle,
+  Shield,
 } from "lucide-react";
 
 // Tables publiques exportables. Les tables contenant des secrets, codes d’accès, OTP, jetons de session ou abonnements push sont exclues.
