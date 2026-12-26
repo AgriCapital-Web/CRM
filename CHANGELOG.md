@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.5 — 2026-12-26
+- Ajout de « L’Instant Inspiration » dans l’en-tête, avec défilement continu, rotation toutes les cinq minutes et bibliothèque Supabase.
+- Mise à jour des caches PWA et de la version applicative.
+
 ## 3.4.4
 - Barre d’actions et indicateurs clés du tableau de bord maintenus visibles pendant le défilement.
 - Titre « Performance par zone » renforcé visuellement.
