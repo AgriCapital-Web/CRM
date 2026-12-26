@@ -601,14 +601,17 @@ const ProprietairesTerres = () => {
   const surfaceConventionnee = activeConventions.reduce((sum, c) => sum + Math.max(0, Number(c.surface_totale_ha || 0)), 0);
   const partAgriCapital = activeConventions.reduce((sum, c) => sum + Math.max(0, Number(c.part_agricapital_ha || 0)), 0);
   const ownerById = new Map(proprietaires.map((owner: any) => [String(owner.id), owner]));
+  const conventionByParcelId = new Map(conventions.map((convention: any) => [String(convention.parcelle_id), convention]));
+  const conventionParcelIds = new Set(conventions.map((convention: any) => String(convention.parcelle_id || "")).filter(Boolean));
   const filteredParcelles = parcelles.filter((parcel: any) =>
+    conventionParcelIds.has(String(parcel.id)) &&
     (showArchived ? Boolean(parcel.archived_at) : !parcel.archived_at) &&
     (!pendingOnly || ownerById.get(String(parcel.proprietaire_id))?.validation_statut === "a_valider") &&
     [parcel.id_unique, parcel.nom, parcel.village, parcel.notes, displayOwnerName(ownerById.get(String(parcel.proprietaire_id)) || {})]
       .some((value) => String(value || "").toLowerCase().includes(searchTerm.toLowerCase()))
   );
   const openLitigationParcelIds = new Set(litiges.filter((item: any) => item.statut === "ouvert").map((item: any) => String(item.parcelle_id)));
-  const parcelCount = parcelles.filter((parcel: any) => !parcel.archived_at).length;
+  const parcelCount = new Set(activeConventions.map((convention: any) => String(convention.parcelle_id || "")).filter(Boolean)).size;
   const ownerPossessionHa = activeConventions.reduce((sum, convention) => sum + Math.max(0, Number(convention.part_proprietaire_ha || 0)), 0);
   const litigationParcelCount = openLitigationParcelIds.size;
 
@@ -648,7 +651,7 @@ const ProprietairesTerres = () => {
         return { name: file.name, path: uploaded.path, mimeType: file.type, size: file.size };
       }));
       const { error } = await (supabase as any).from("foncier_parcelle_litiges").insert({
-        parcelle_id: selectedParcel.id, convention_id: selectedParcel.convention_id || null,
+        parcelle_id: selectedParcel.id, convention_id: conventionByParcelId.get(String(selectedParcel.id))?.id || selectedParcel.convention_id || null,
         motif: litigeMotif.trim(), description: litigeDescription.trim() || null, documents, created_by: user?.id,
       });
       if (error) throw error;
