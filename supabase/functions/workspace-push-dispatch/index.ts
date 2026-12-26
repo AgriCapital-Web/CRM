@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
             title: row.title || "AgriCapital 360",
             body: row.body || "Vous avez une nouvelle notification.",
             url: row.target_path || "/dashboard",
-            data: { route: row.target_path || "/dashboard", entityType: row.entity_type, entityId: row.entity_id },
+            data: { source: "workspace_notifications", notificationId: row.id, route: row.target_path || "/dashboard", entityType: row.entity_type, entityId: row.entity_id },
           }), { TTL: 86400, urgency: "high" });
           sentForRow++;
         } catch (pushError) {
