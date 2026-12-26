@@ -1,3 +1,14 @@
+# Livraison 3.3.9 — 26 décembre 2026 · Corrections clients, finances et expérience Nouvel An
+
+- [x] Compte à rebours : années précédentes en blanc, seul le dernier chiffre de l’année célébrée en or ; logos abaissés et textes aérés.
+- [x] Leads et Prospects : recherche sous le titre sur ordinateur, champ compact et export CSV à droite.
+- [x] Finances : cartes indicateurs sur une seule rangée desktop ; classement mensuel à gauche et zones en tête à droite.
+- [x] Retards : calcul depuis les échéances et soldes, coloration progressive sur 30 jours et recalcul quotidien par pg_cron.
+- [x] Paiements : Djaha KOUAME et Gnaore réintégrés selon leurs données financières ; paiements sans acquisition signalés « Paiement à rattacher ».
+- [x] Messagerie client en blanc sur en-tête vert ; session CRM préservée lors d’un refus du service Mail.
+- [x] PalmTerroir : prix comptant supprimé ; total à crédit calculé automatiquement ; données de prix comptant supprimées des formules PalmTerroir.
+- [x] Version 3.3.9 synchronisée ; manifeste 20261226-v339 ; Service Worker v113.
+
 # Livraison 3.3.8 — 26 décembre 2026 · Validation et affichage
 
 - [x] Paiement initial automatiquement validé avec la vente ; commission d’acquisition générée et recalcul du portefeuille.

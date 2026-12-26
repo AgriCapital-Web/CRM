@@ -1,6 +1,14 @@
 # Changelog
 
-## [3.3.9] - 2026-12-26
+## 3.3.9 — 26 décembre 2026 · Corrections clients, finances et expérience Nouvel An
+
+- Compte à rebours du Nouvel An : chiffres des années antérieures en blanc ; seul le dernier chiffre de l’année célébrée en or. Logo abaissé et textes des vœux aérés.
+- Leads et prospects : recherche replacée sous le titre sur ordinateur, champ compact et export CSV aligné à droite.
+- Finances : indicateurs alignés sur une seule rangée desktop ; classement mensuel organisé avec les classements à gauche et les zones en tête à droite.
+- Clients : calcul réel des retards à partir des échéances et soldes, coloration progressive des lignes et recalcul quotidien en base.
+- Paiements : clients validés visibles même sans compte portail actif ; paiements non rattachés signalés explicitement et actualisation temps réel.
+- Messagerie client : en-tête vert et libellé blanc. Mail : un refus d’accès du service Mail ne force plus le renouvellement global de la session CRM.
+- PalmTerroir : aucun prix comptant ; prix à crédit calculé par paiement initial + mensualité × durée. Les colonnes tarifaires génériques partagées restent conservées pour les autres offres.
 - Rémunération : commission de signature PalmInvest/TerraPalm unifiée ; textes explicatifs redondants supprimés des rubriques Commercial, Technique et Foncier ; tarifs, mensualités et durées restent gérés dans Paramètres → Offres.
 - Interface Rémunération resserrée et adaptée aux écrans mobiles et desktop.
 - Schéma Supabase présenté par domaines métier avec relations et clés étrangères vérifiées.
