@@ -27,12 +27,12 @@ jobs:
           test -n "$SUPABASE_DB_URL" || { echo "::error::Secret SUPABASE_DB_URL manquant."; exit 1; }
           test -n "$BACKUP_SMTP_PASSWORD" || { echo "::error::Secret BACKUP_SMTP_PASSWORD manquant."; exit 1; }
 
-      - name: Installer les outils PostgreSQL
+      - name: Installer ZIP
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client zip
+          sudo apt-get install -y zip
 
-      - name: Exporter le schéma et toutes les données
+      - name: Exporter le schéma et toutes les données (PostgreSQL 17)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -42,21 +42,18 @@ jobs:
           mkdir -p "$ROOT"/{postgres,public-csv,public-json,metadata}
           printf '%s\n' "Sauvegarde AgriCapital" "Date UTC: $STAMP" "Projet Supabase CRM" > "$ROOT/metadata/README.txt"
 
-          # Archive PostgreSQL native, SQL complet, schéma seul et données seules.
-          pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --format=custom --file="$ROOT/postgres/database.dump"
-          pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --format=plain | gzip -9 > "$ROOT/postgres/database-full.sql.gz"
-          pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --schema-only | gzip -9 > "$ROOT/postgres/schema.sql.gz"
-          pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --data-only | gzip -9 > "$ROOT/postgres/data.sql.gz"
+          docker run --rm --network host \
+            -e SUPABASE_DB_URL \
+            -v "$PWD/$ROOT:/backup" \
+            -v "$PWD/.github/scripts/backup-postgres.sh:/backup-postgres.sh:ro" \
+            postgres:17 bash /backup-postgres.sh
 
-          # Formats tabulaires/JSON pour les outils tiers, table par table.
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename" > "$ROOT/metadata/public_tables.txt"
-          while IFS= read -r table; do
-            [ -n "$table" ] || continue
-            psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -c "\\copy (SELECT * FROM public.\"$table\") TO STDOUT WITH (FORMAT csv, HEADER true)" > "$ROOT/public-csv/$table.csv"
-            psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -c "\\copy (SELECT COALESCE(json_agg(to_jsonb(t)), '[]'::json) FROM public.\"$table\" AS t) TO STDOUT" > "$ROOT/public-json/$table.json"
-          done < "$ROOT/metadata/public_tables.txt"
+          printf '%s\n' \
+            "Archive PostgreSQL native : pg_restore --no-owner --no-acl database.dump" \
+            "Restauration SQL : décompresser database-full.sql.gz puis exécuter avec psql." \
+            "Les exports CSV/JSON couvrent les tables du schéma public." \
+            >> "$ROOT/metadata/README.txt"
 
-          printf '%s\n' "Restauration PostgreSQL : pg_restore --no-owner --no-acl database.dump" "Restauration SQL : décompresser database-full.sql.gz puis exécuter avec psql." "Les exports CSV/JSON couvrent les tables du schéma public." >> "$ROOT/metadata/README.txt"
           zip -9 -r "$ROOT.zip" "$ROOT"
           echo "BACKUP_ARCHIVE=$ROOT.zip" >> "$GITHUB_ENV"
           echo "BACKUP_STAMP=$STAMP" >> "$GITHUB_ENV"
@@ -95,14 +92,13 @@ jobs:
               message["From"] = formataddr(("Inocent KOFFI · AgriCapital", sender))
               message["To"] = recipient
               message["Subject"] = f"Sauvegarde complète AgriCapital CRM · {stamp} · {index}/{len(parts)}"
-              instructions = "Archive PostgreSQL complète avec schéma, données, dump natif, SQL compressé et exports CSV/JSON."
+              instructions = "Archive PostgreSQL complète : schéma, données, dump natif, SQL compressé et exports CSV/JSON."
               if len(parts) > 1:
                   instructions += f"\nPartie {index}/{len(parts)}. Réunir les pièces jointes dans l’ordre avec : cat agricapital_backup_*.part-* > agricapital_backup.zip"
               message.set_content(instructions)
               filename = archive.name if len(parts) == 1 else f"{archive.stem}.part-{index:03d}-of-{len(parts):03d}"
               message.add_attachment(part, maintype="application", subtype="zip" if len(parts) == 1 else "octet-stream", filename=filename)
-              context = ssl.create_default_context()
-              with smtplib.SMTP_SSL("mail.agricapital.ci", 465, context=context, timeout=45) as smtp:
+              with smtplib.SMTP_SSL("mail.agricapital.ci", 465, context=ssl.create_default_context(), timeout=45) as smtp:
                   smtp.login(sender, password)
                   smtp.send_message(message)
           PY
