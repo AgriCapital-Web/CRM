@@ -91,13 +91,22 @@ export function SyncQueueContent() {
         </div>
       </div>
 
-      <MetricProgressList items={[
-        { label: "Fichiers en file", value: fileStats.total, color: "bg-emerald-600" },
-        { label: "Prêts à envoyer", value: fileStats.pending, color: "bg-green-700" },
-        { label: "En attente de reprise", value: fileStats.waiting, color: "bg-amber-600" },
-        { label: "Échecs fichiers", value: fileStats.error, color: "bg-rose-600" },
-        { label: "Écritures réseau", value: httpStats.total, color: "bg-teal-600" },
-      ]} />
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">
+        {[
+          { label: "Fichiers en file", value: fileStats.total, tone: "text-emerald-700 dark:text-emerald-400", surface: "border-emerald-200/70 dark:border-emerald-900/60" },
+          { label: "Prêts à envoyer", value: fileStats.pending, tone: "text-green-700 dark:text-green-400", surface: "border-green-200/70 dark:border-green-900/60" },
+          { label: "En attente de reprise", value: fileStats.waiting, tone: "text-amber-700 dark:text-amber-400", surface: "border-amber-200/70 dark:border-amber-900/60" },
+          { label: "Échecs fichiers", value: fileStats.error, tone: "text-rose-700 dark:text-rose-400", surface: "border-rose-200/70 dark:border-rose-900/60" },
+          { label: "Écritures réseau", value: httpStats.total, tone: "text-teal-700 dark:text-teal-400", surface: "border-teal-200/70 dark:border-teal-900/60" },
+        ].map((metric) => (
+          <Card key={metric.label} className={`min-w-0 border shadow-sm ${metric.surface}`}>
+            <CardContent className="flex min-h-[76px] flex-col justify-center gap-1.5 px-2.5 py-2.5 sm:min-h-[88px] sm:px-3.5 sm:py-3">
+              <div className={`text-xl font-bold leading-none tabular-nums sm:text-2xl ${metric.tone}`}>{metric.value}</div>
+              <div className="truncate whitespace-nowrap text-[10px] font-medium leading-tight text-muted-foreground sm:text-xs" title={metric.label}>{metric.label}</div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
       <div className="max-w-xl"><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher une requête, une opération ou un fichier…" /></div>
 

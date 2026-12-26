@@ -721,15 +721,16 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setTo(reply && mode !== "forward" ? reply.from : "");
     setCc(reply && mode === "all" ? [reply.to, reply.cc].filter(Boolean).join(", ").split(/[;,]/).map((v: string) => v.trim()).filter(v => v && !v.toLowerCase().includes(ownAddress || "\u0000")).join(", ") : "");
     setBcc("");
-    const prefix = mode === "forward" ? "TR" : "Re";
-    setSubject(reply ? (/^(re|tr|fwd):/i.test(reply.subject) ? reply.subject : `${prefix}: ${reply.subject}`) : "");
+    const originalSubject = reply ? String(reply.subject || "").trim() : "";
     const signature = generatedSignature;
-    const originalSubject = reply ? String(reply.subject || "").replace(/^(re|tr|fwd):\s*/i, "") : "";
-    const replySubject = autoReplySubject.replace(/\{objet\}/gi, originalSubject).trim();
-    setSubject(reply ? (mode === "forward" ? (String(reply.subject || "").match(/^(tr|fwd):/i) ? reply.subject : "TR: " + reply.subject) : (replySubject || ("Re: " + originalSubject))) : "");
+    const replySubject = mode === "forward"
+      ? (/^(tr|fwd):/i.test(originalSubject) ? originalSubject : `TR: ${originalSubject}`)
+      : (/^re:/i.test(originalSubject) ? originalSubject : `Re: ${originalSubject}`);
+    setSubject(reply ? replySubject : "");
     const quote = reply && mode === "forward" ? `<blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#64748b"><p>Le ${formatDate(reply.date)}, ${escapeHtml(reply.from)} a écrit :</p>${reply.html || `<pre>${escapeHtml(reply.text || "")}</pre>`}</blockquote>` : "";
-    const replyIntro = reply && mode !== "forward" ? '<div>' + escapeHtml(autoReplyBody).replace(/\r?\n/g, "<br>") + '</div><p>&nbsp;</p>' : '<p>&nbsp;</p>';
-    loadEditorContent(replyIntro + signature + (quote ? `<p>&nbsp;</p>${quote}` : ""));
+    // Le répondeur automatique est indépendant de la rédaction manuelle :
+    // aucune de ses valeurs ne doit préremplir un nouveau message ou une réponse.
+    loadEditorContent(signature + (quote ? `<p>&nbsp;</p>${quote}` : ""));
     setAttachments([]); setStoredAttachments([]); setSendAt(""); setComposeMinimized(false); setComposeOpen(true);
   };
   const shareMessage = async () => {
