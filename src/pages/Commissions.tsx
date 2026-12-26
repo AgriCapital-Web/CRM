@@ -11,7 +11,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -20,6 +19,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 
 const money = (n: any) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XOF", maximumFractionDigits: 0 }).format(Number(n || 0));
+const compactCommissionMoney=(value:any)=>{const amount=Number(value||0),abs=Math.abs(amount),fmt=(n:number)=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2}).format(n);return abs>=1_000_000?`${fmt(amount/1_000_000)} M`:abs>=1_000?`${fmt(amount/1_000)} K`:`${fmt(amount)} XOF`;};
 const typeLabel = (t: string) => t === "acquisition" ? "Vente commerciale" : t === "recouvrement_mensuel" ? "Recouvrement mensuel" : t === "bonus_palier" ? "Bonus mensuel" : t === "technique" ? "Commission technique" : t === "mobilisation_fonciere" ? "Mobilisation foncière" : t || "—";
 const statusLabel = (s: string) => s === "calculee" || s === "en_attente" ? "À valider" : s === "validee" ? "À payer" : s === "payee" ? "Payée" : s === "annule" ? "Annulée" : s || "—";
 const statusVariant = (s: string) => s === "payee" ? "default" : s === "validee" ? "secondary" : s === "calculee" ? "outline" : "destructive";
@@ -243,21 +243,23 @@ export default function Commissions() {
       <MainLayout>
         <div className="commission-page min-w-0 space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div><h1 className="text-2xl font-bold">Rémunération · Calcul et validation</h1></div>
+            <div><h1 className="text-xl font-bold sm:text-2xl">Rémunération</h1></div>
             <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" onClick={() => void load()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Actualiser</span></Button>
           </div>
 
-          <nav aria-label="Rémunérations" className="flex flex-wrap gap-2 border-b pb-2">
-            <span aria-current="page" className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Calcul et validation</span>
-            {(can("portefeuilles.view") || can("portefeuilles.manage_payouts")) && <Link to="/portefeuilles" className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Portefeuille et versements</Link>}
+          <nav aria-label="Rémunérations" className="flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto border-b pb-2">
+            <span aria-current="page" className="shrink-0 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground">Calcul et validation</span>
+            {(can("portefeuilles.view") || can("portefeuilles.manage_payouts")) && <Link to="/portefeuilles" className="shrink-0 rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">Portefeuille et paiements</Link>}
           </nav>
 
-          <MetricProgressList items={[
-            { label:"Total", value:money(stats.total), progress:100 },
-            { label:"À valider", value:money(stats.aValider), progress:stats.total ? stats.aValider / stats.total * 100 : 0, color:"bg-amber-500" },
-            { label:"À payer", value:money(stats.aPayer), progress:stats.total ? stats.aPayer / stats.total * 100 : 0, color:"bg-sky-600" },
-            { label:"Payées", value:money(stats.payees), progress:stats.total ? stats.payees / stats.total * 100 : 0, color:"bg-emerald-600" },
-          ]} />
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label="Synthèse des rémunérations">
+            {[
+              {label:"Total",value:stats.total,Icon:DollarSign,tone:"text-primary bg-primary/10"},
+              {label:"À valider",value:stats.aValider,Icon:Clock3,tone:"text-amber-700 bg-amber-500/10"},
+              {label:"À payer",value:stats.aPayer,Icon:TrendingUp,tone:"text-sky-700 bg-sky-500/10"},
+              {label:"Payées",value:stats.payees,Icon:CheckCircle,tone:"text-emerald-700 bg-emerald-500/10"},
+            ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-2 p-3"><div className="flex items-center gap-2"><span className={"grid h-8 w-8 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-4 w-4"/></span><span className="truncate text-xs font-semibold text-muted-foreground">{label}</span></div><p className="truncate text-base font-extrabold tabular-nums sm:text-lg">{compactCommissionMoney(value)}</p></CardContent></Card>)}
+          </div>
 
           <Card><CardContent className="p-3"><div className="relative max-w-xl"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un commercial, un client ou une offre" className="pl-10" /></div></CardContent></Card>
 

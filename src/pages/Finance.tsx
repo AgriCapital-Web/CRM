@@ -31,6 +31,7 @@ import PersonalBudget from "@/components/finance/PersonalBudget";
 import { FINANCE_EXPENSE_CATEGORIES, FINANCE_EXPENSE_CATEGORY_GROUPS } from "@/lib/finance-categories";
 
 const money=(n:any)=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(Number(n||0));
+const compactMoney=(value:any)=>{const amount=Number(value||0),abs=Math.abs(amount),fmt=(n:number)=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2}).format(n);return abs>=1_000_000?`${fmt(amount/1_000_000)} M`:abs>=1_000?`${fmt(amount/1_000)} K`:`${fmt(amount)} XOF`;};
 
 const uploadProofFiles=async(files:File[],folder:string)=>{
   if(files.length>25)throw new Error("Maximum 25 justificatifs par opération.");
@@ -688,15 +689,16 @@ export default function Finance(){
       <div className="min-w-0"><h1 className="whitespace-nowrap text-lg font-bold leading-tight sm:text-2xl">{canView?"Finance & Comptabilité":canAccountingQueue?"Traitement comptable":"Gestion de la paie"}</h1></div>
       <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" onClick={()=>void load()} disabled={loading} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2"/> <span className="hidden sm:inline">Actualiser</span></Button>
     </div>
-    {canView && <MetricProgressList items={[
-      { label:"Entrées validées", value:money(totals.income), progress:100 },
-      { label:"Sorties validées", value:money(totals.out), progress:totals.income ? totals.out / totals.income * 100 : 0, color:"bg-amber-500" },
-      { label:"Solde financier", value:money(totals.balance), progress:totals.income ? Math.max(0,totals.balance) / totals.income * 100 : 0, color:"bg-emerald-600" },
-      { label:"Devis émis · prévisionnel", value:money(independentForecast), progress:100, color:"bg-slate-600" },
-      { label:"Prestations acceptées", value:money(independentPipeline), progress:independentForecast ? independentPipeline / independentForecast * 100 : 0, color:"bg-sky-600" },
-      { label:"Encaissé · prestations", value:money(independentCollected), progress:independentPipeline ? independentCollected / independentPipeline * 100 : 0, color:"bg-emerald-600" },
-      { label:"Reste à encaisser", value:money(independentOutstanding), progress:independentPipeline ? independentOutstanding / independentPipeline * 100 : 0, color:"bg-amber-500" },
-    ]} />}
+    {canView && <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" aria-label="Synthèse financière">
+      {[
+        {label:"Entrées",value:totals.income,Icon:ArrowDownLeft,tone:"text-emerald-700 bg-emerald-500/10"},
+        {label:"Sorties",value:totals.out,Icon:ArrowUpRight,tone:"text-amber-700 bg-amber-500/10"},
+        {label:"Solde",value:totals.balance,Icon:Wallet,tone:"text-primary bg-primary/10"},
+        {label:"Devis émis",value:independentForecast,Icon:FileText,tone:"text-slate-700 bg-slate-500/10"},
+        {label:"Prest. acceptées",value:independentPipeline,Icon:CheckCircle2,tone:"text-sky-700 bg-sky-500/10"},
+        {label:"Prest. encaissé",value:independentCollected,Icon:Banknote,tone:"text-emerald-700 bg-emerald-500/10"},
+      ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 overflow-hidden rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-2 p-2.5 sm:p-3"><div className="flex min-w-0 items-center gap-1.5"><span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-4 w-4"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></div><p className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{compactMoney(value)}</p></CardContent></Card>)}
+    </div>}
     <Tabs key={activeInitialTab} defaultValue={activeInitialTab}>
       <TabsList className={canView?"flex h-auto w-full min-w-0 items-stretch gap-1 rounded-xl bg-muted/70 p-1":canPayroll&&canAccountingQueue?"flex h-auto w-full min-w-0 items-stretch gap-1 rounded-xl bg-muted/70 p-1":"grid h-auto w-full min-w-0 grid-cols-1 gap-1.5 rounded-xl bg-muted/70 p-1.5"}>
         {canView && <TabsTrigger value="journal" title="Journal financier" aria-label="Journal financier" className="min-w-0 flex-1 flex-col rounded-lg border border-transparent px-0 py-2 text-center text-xs font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:px-2 sm:py-3 sm:text-sm"><Wallet className="mb-0 h-4 w-4 shrink-0 sm:mb-1" /><span className="hidden sm:inline">Journal financier</span></TabsTrigger>}

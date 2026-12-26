@@ -65,6 +65,8 @@ interface Paiement {
   plantations?: { id_unique: string; nom_plantation: string };
 }
 
+const compactPaymentMoney=(value:any)=>{const amount=Number(value||0),abs=Math.abs(amount),fmt=(n:number)=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2}).format(n);return abs>=1_000_000?`${fmt(amount/1_000_000)} M`:abs>=1_000?`${fmt(amount/1_000)} K`:`${fmt(amount)} XOF`;};
+
 const fetchAllPaymentRows = async (query: any, pageSize = 1000) => {
   const rows: any[] = [];
   for (let offset = 0; ; offset += pageSize) {
@@ -467,12 +469,14 @@ const GestionPaiements = () => {
 
           {canFinancialOverview && (
           <>
-          <MetricProgressList items={[
-            { label:"Chiffre d'affaires prévisionnel", value:formatMontant(stats.caPrevisionnel), progress:100 },
-            { label:"Montant encaissé", value:formatMontant(stats.montantTotal), progress:stats.caPrevisionnel ? stats.montantTotal / stats.caPrevisionnel * 100 : 0, color:"bg-emerald-600" },
-            { label:"Montant restant à encaisser", value:formatMontant(stats.montantRestant), progress:stats.caPrevisionnel ? stats.montantRestant / stats.caPrevisionnel * 100 : 0, color:"bg-amber-500" },
-            ...(canViewClientMoney ? [{ label:"Monnaie client", value:formatMontant(stats.monnaieDisponible), progress:stats.montantTotal ? stats.monnaieDisponible / stats.montantTotal * 100 : 0, color:"bg-sky-600" }] : []),
-          ]} />
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label="Indicateurs des paiements">
+            {[
+              {label:"Contrats",value:stats.caPrevisionnel,Icon:CreditCard,tone:"text-primary bg-primary/10"},
+              {label:"Encaissé",value:stats.montantTotal,Icon:CheckCircle,tone:"text-emerald-700 bg-emerald-500/10"},
+              {label:"À encaisser",value:stats.montantRestant,Icon:TrendingUp,tone:"text-amber-700 bg-amber-500/10"},
+              ...(canViewClientMoney?[{label:"Monnaie client",value:stats.monnaieDisponible,Icon:Coins,tone:"text-sky-700 bg-sky-500/10"}]:[]),
+            ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-2 p-3"><div className="flex items-center gap-2"><span className={"grid h-8 w-8 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-4 w-4"/></span><span className="truncate text-xs font-semibold text-muted-foreground">{label}</span></div><p className="truncate text-base font-extrabold tabular-nums sm:text-lg">{compactPaymentMoney(value)}</p></CardContent></Card>)}
+          </div>
           </>
           )}
 

@@ -13,12 +13,11 @@ import { useRealtime } from "@/hooks/useRealtime";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, MapPin, MoreVertical, Archive, Ban, Trash2, RotateCcw, Eye, ArrowLeft, ArrowRightLeft, Sprout, TrendingUp } from "lucide-react";
+import { Search, MapPin, MoreVertical, Archive, Ban, Trash2, RotateCcw, Eye, ArrowLeft, ArrowRightLeft, Sprout, TrendingUp, Ruler, CheckCircle2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Badge } from "@/components/ui/badge";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { formatRecipientName, formatTableRecipientName } from "@/lib/utils";
@@ -255,12 +254,14 @@ const Plantations = () => {
             </CardContent>
           </Card>}
 
-          <MetricProgressList className="metric-progress-two-mobile" items={[
-            { label:"Plantations", value:nombreTotal, progress:100 },
-            { label:"Surface", value:superficieTotale.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:100, color:"bg-sky-600" },
-            { label:"Plantée", value:superficiePlantee.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress:superficieTotale ? superficiePlantee / superficieTotale * 100 : 0 },
-            { label:"Production", value:nombreEnProduction, progress:nombreTotal ? nombreEnProduction / nombreTotal * 100 : 0, color:"bg-emerald-600" },
-          ]} />
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label="Indicateurs des plantations">
+            {[
+              {label:"Plantations",value:String(nombreTotal),Icon:Sprout},
+              {label:"Surface",value:superficieTotale.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:Ruler},
+              {label:"Plantée",value:superficiePlantee.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:MapPin},
+              {label:"En production",value:String(nombreEnProduction),Icon:CheckCircle2},
+            ].map(({label,value,Icon})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-1.5 p-3"><span className="flex min-w-0 items-center gap-1.5"><Icon className="h-4 w-4 shrink-0 text-primary"/><span className="truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{value}</strong></CardContent></Card>)}
+          </div>
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
