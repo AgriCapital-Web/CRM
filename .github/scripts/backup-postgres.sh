@@ -9,6 +9,8 @@ pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --format=custom --file=/backup/po
 pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --format=plain | gzip -9 > /backup/postgres/database-full.sql.gz
 pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --schema-only | gzip -9 > /backup/postgres/schema.sql.gz
 pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --data-only | gzip -9 > /backup/postgres/data.sql.gz
+pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --schema=public --schema-only | gzip -9 > /backup/postgres/public-schema.sql.gz
+pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --schema=public --data-only | gzip -9 > /backup/postgres/public-data.sql.gz
 
 psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename" > /backup/metadata/public_tables.txt
 
