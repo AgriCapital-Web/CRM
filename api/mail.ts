@@ -249,17 +249,13 @@ const profilePhotoPath = (value: string) => {
 const resolveSignaturePhoto = async (client: any, userId: string, html: string): Promise<{ html: string; attachments: AttachmentInput[] }> => {
   let resolvedHtml = html;
   const attachments: AttachmentInput[] = [];
-  const logoMarkup = /<img\b(?=[^>]*\balt=["']Logo AgriCapital["'])[^>]*>/i;
-  if (logoMarkup.test(resolvedHtml) && !/src=["']cid:agricapital-logo["']/i.test(resolvedHtml)) {
-    try {
-      const logo = await readFile(resolvePath(process.cwd(), "public/apple-touch-icon.png"));
-      if (logo.length && logo.length <= 5 * 1024 * 1024) {
-        resolvedHtml = resolvedHtml.replace(logoMarkup, tag => tag.replace(/\bsrc=(["'])[^"']*\1/i, 'src="cid:agricapital-logo"'));
-        attachments.push({ filename: "agricapital-logo.png", contentType: "image/png", contentBase64: logo.toString("base64"), size: logo.length, cid: "agricapital-logo" });
-      }
-    } catch (error) {
-      console.warn("[mail] Logo inline indisponible, conservation de l'URL publique.", error);
-    }
+  // Le logo de marque reste une image distante dans le HTML de signature.
+  // Il ne doit jamais être ajouté à la liste MIME des pièces jointes.
+  const logoMarkup = /<img\\b(?=[^>]*\\balt=["']Logo AgriCapital["'])[^>]*>/i;
+  if (logoMarkup.test(resolvedHtml)) {
+    resolvedHtml = resolvedHtml.replace(logoMarkup, tag =>
+      tag.replace(/\\bsrc=(["'])[^"']*\\1/i, 'src="https://app.agricapital.ci/apple-touch-icon.png"')
+    );
   }
 
   const photoMarkup = /<img\b[^>]*\bsrc=["']cid:agricapital-profile-photo["'][^>]*>/i;
