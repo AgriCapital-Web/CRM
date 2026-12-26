@@ -17,7 +17,8 @@ export const sanitizeMailHtml = (input: string) => {
       const name = rawName.toLowerCase();
       let value = rawValue.replace(/^["']|["']$/g, "").trim();
       if (name.startsWith("on") || !ALLOWED_ATTRS.has(name)) return "";
-      if (name === "href") { value = safeHref(value); if (!value) return ""; }\n      if (name === "src") { value = safeImageUrl(value); if (!value) return ""; }
+      if (name === "href") { value = safeHref(value); if (!value) return ""; }
+      if (name === "src") { value = safeImageUrl(value); if (!value) return ""; }
       if (name === "style") { value = safeStyle(value); if (!value) return ""; }
       attrs.push(name + "=\"" + value.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;") + "\"");
       return "";
