@@ -9,7 +9,6 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { PERMISSIONS } from "@/lib/roles";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +43,7 @@ async function fetchAllRows<T=any>(makeQuery:()=>any,pageSize=1000):Promise<T[]>
 }
 
 const money=(n:any)=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(Number(n||0));
+const compactWalletMoney=(value:any)=>{const amount=Number(value||0),abs=Math.abs(amount),fmt=(n:number)=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2}).format(n);return abs>=1_000_000?`${fmt(amount/1_000_000)} M`:abs>=1_000?`${fmt(amount/1_000)} K`:`${fmt(amount)} XOF`;};
 const searchKey=(value:any)=>String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("fr");
 
 export default function Portefeuilles(){
@@ -212,23 +212,25 @@ export default function Portefeuilles(){
     <MainLayout>
       <div className="portfolio-page min-w-0 space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h1 className="text-2xl font-bold">Rémunération · Portefeuille et paiements</h1></div>
+          <div><h1 className="text-xl font-bold sm:text-2xl">Portefeuille et paiements</h1></div>
           <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" onClick={()=>void load()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Actualiser</span></Button>
         </div>
 
-        <nav aria-label="Rémunérations" className="flex flex-wrap gap-2 border-b pb-2">
-          {(can("commissions.view") || can("commissions.manage_payouts")) && <Link to="/commissions" className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Calcul et validation</Link>}
-          <span aria-current="page" className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Portefeuille et versements</span>
+        <nav aria-label="Rémunérations" className="flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto border-b pb-2">
+          {(can("commissions.view") || can("commissions.manage_payouts")) && <Link to="/commissions" className="shrink-0 rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">Calcul et validation</Link>}
+          <span aria-current="page" className="shrink-0 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground">Portefeuille et paiements</span>
         </nav>
 
         <div className="max-w-xl"><TableSearchInput value={search} onChange={setSearch} placeholder="Rechercher un collaborateur, un versement ou une commission…" /></div>
 
-        <MetricProgressList items={[
-          { label:"Solde total disponible", value:money(stats.solde), progress:100 },
-          { label:"Total des commissions", value:money(stats.gagne), progress:stats.gagne ? stats.solde / stats.gagne * 100 : 0, color:"bg-sky-600" },
-          { label:"Total versé", value:money(stats.verse), progress:stats.gagne ? stats.verse / stats.gagne * 100 : 0, color:"bg-emerald-600" },
-          { label:"Versements à traiter", value:money(stats.pending), progress:stats.gagne ? stats.pending / stats.gagne * 100 : 0, color:"bg-amber-500" },
-         ]} />
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label="Indicateurs des portefeuilles">
+           {[
+             {label:"Disponible",value:stats.solde,Icon:Wallet,tone:"text-primary bg-primary/10"},
+             {label:"Commissions",value:stats.gagne,Icon:TrendingUp,tone:"text-sky-700 bg-sky-500/10"},
+             {label:"Versé",value:stats.verse,Icon:CircleDollarSign,tone:"text-emerald-700 bg-emerald-500/10"},
+             {label:"À traiter",value:stats.pending,Icon:CalendarClock,tone:"text-amber-700 bg-amber-500/10"},
+           ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-2 p-3"><div className="flex items-center gap-2"><span className={"grid h-8 w-8 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-4 w-4"/></span><span className="truncate text-xs font-semibold text-muted-foreground">{label}</span></div><p className="truncate text-base font-extrabold tabular-nums sm:text-lg">{compactWalletMoney(value)}</p></CardContent></Card>)}
+         </div>
 
         <Card>
           <CardContent className="grid min-w-0 grid-cols-2 items-end gap-x-2 gap-y-2 p-3 sm:grid-cols-[minmax(125px,150px)_minmax(125px,150px)_auto] sm:gap-2 sm:p-3">
