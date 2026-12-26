@@ -16,7 +16,8 @@ Le serveur SMTP et le port sont définis à `mail.agricapital.ci:465`. Le destin
 Le ZIP contient :
 - `database.dump` : archive PostgreSQL native, restaurable avec `pg_restore`.
 - `database-full.sql.gz` : export SQL complet compressé.
-- `schema.sql.gz` et `data.sql.gz` : schéma et données séparés.
+- `schema.sql.gz` et `data.sql.gz` : schéma et données de l’ensemble de la base séparés.
+- `public-schema.sql.gz` et `public-data.sql.gz` : export séparé du schéma public pour faciliter une reprise PostgreSQL hors Supabase.
 - `public-csv/` et `public-json/` : exports génériques table par table du schéma public.
 - `metadata/` : liste des tables, version de pg_dump et instructions.
 
