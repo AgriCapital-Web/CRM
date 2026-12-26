@@ -375,6 +375,7 @@ const GestionBaseDonnees = () => {
             </CardHeader>
             <CardContent className="space-y-6">
               <p className="text-sm text-muted-foreground">Les {EXCLUDED_SECURITY_TABLES.length} tables de sécurité contenant des clés API, codes d’accès, OTP, jetons de session ou abonnements push sont volontairement exclues de l’export.</p>
+              <p className="text-sm text-muted-foreground">Les formats JSON, CSV et SQL exportent aussi les lignes de données de chaque table sélectionnée. Le SQL contient des instructions INSERT ; pour recréer intégralement le schéma, les index, contraintes et toutes les tables Supabase, utilisez la sauvegarde PostgreSQL complète hebdomadaire.</p>
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <Label>Tables à exporter</Label>
@@ -491,6 +492,7 @@ const GestionBaseDonnees = () => {
             </CardHeader>
             <CardContent className="space-y-6">
               <p className="text-sm text-muted-foreground">Cette copie est conservée uniquement dans le navigateur de cet appareil. Elle couvre un ensemble limité de tables et les lignes accessibles à votre compte ; elle ne remplace pas une sauvegarde complète de la base Supabase.</p>
+              <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">Une sauvegarde PostgreSQL complète est planifiée chaque dimanche à 06 h 00 vers naankoffprod@gmail.com, depuis inocent.koffi@agricapital.ci. L’activation automatique nécessite les secrets GitHub Actions SUPABASE_DB_URL et BACKUP_SMTP_PASSWORD, configurés une seule fois dans le dépôt.</p>
               <div className="flex items-center justify-between p-4 border rounded-lg">
                 <div className="flex items-center gap-4">
                   <HardDrive className="h-8 w-8 text-muted-foreground" />
@@ -510,7 +512,7 @@ const GestionBaseDonnees = () => {
                 Créer une copie maintenant
               </Button>
 
-              <div className="p-4 border rounded-lg">
+              <div className="mt-4 p-4 border rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
                   <Clock className="h-5 w-5 text-muted-foreground" />
                   <p className="font-medium">Historique des sauvegardes</p>
