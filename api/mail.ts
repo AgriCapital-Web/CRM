@@ -251,10 +251,10 @@ const resolveSignaturePhoto = async (client: any, userId: string, html: string):
   const attachments: AttachmentInput[] = [];
   // Le logo de marque reste une image distante dans le HTML de signature.
   // Il ne doit jamais être ajouté à la liste MIME des pièces jointes.
-  const logoMarkup = /<img\\b(?=[^>]*\\balt=["']Logo AgriCapital["'])[^>]*>/i;
+  const logoMarkup = /<img\b(?=[^>]*\balt=["']Logo AgriCapital["'])[^>]*>/i;
   if (logoMarkup.test(resolvedHtml)) {
     resolvedHtml = resolvedHtml.replace(logoMarkup, tag =>
-      tag.replace(/\\bsrc=(["'])[^"']*\\1/i, 'src="https://app.agricapital.ci/apple-touch-icon.png"')
+      tag.replace(/\bsrc=(["'])[^"']*\1/i, 'src="https://app.agricapital.ci/apple-touch-icon.png"')
     );
   }
 
