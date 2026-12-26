@@ -1,3 +1,10 @@
+# Livraison 3.4.8 — 26 décembre 2026 · Bibliothèque Inspiration 50/50 et fiabilisation des dépendances
+
+- Bibliothèque active équilibrée : 300 messages originaux AgriCapital et 300 contenus de référence documentés.
+- 262 repères de lecture non verbatim ajoutés autour de 22 personnalités et traditions documentées ; 10 citations et 28 passages bibliques référencés.
+- Administration de « L’Instant Inspiration » étendue au type « Repère de lecture ».
+- Verrou npm corrigé : versions publiées et overrides ciblés pour les dépendances tierces.
+
 # Livraison 3.4.1 — 26 décembre 2026 · Ajustements de l’interface du tableau de bord
 
 - [x] Classement du mois : cartes pleine largeur, libellés horizontaux, colonnes côte à côte uniquement sur les grands écrans.
