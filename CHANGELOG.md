@@ -1,3 +1,11 @@
+## 3.3.7 — 26 décembre 2026 · Ergonomie, messagerie et sauvegarde portable
+
+- Refonte compacte des indicateurs Finance, Paiements, Rémunération, Portefeuilles, Parcelles et Plantations ; navigation Rémunération sur une seule ligne.
+- Messagerie client et interne : noms courts des expéditeurs, aperçu plein écran et téléchargement des pièces jointes, composition compacte et aperçu des liens enrichi par les métadonnées Open Graph/Twitter.
+- Paramètres de l’expéditeur central déplacés dans Notifications → Paramètres ; aperçu des vœux du Nouvel An PDG renouvelé en v9 et logo dégagé pour tous les utilisateurs.
+- Workflow de sauvegarde PostgreSQL hebdomadaire ajouté (schéma, données, dump natif, SQL, CSV et JSON). Activation après configuration des secrets GitHub Actions.
+- Version 3.3.7 synchronisée dans package.json, package-lock.json, appVersion, README, manifeste PWA et Service Worker v110. Manifeste : 20261226-v337.
+
 ## 3.3.6 — 26 décembre 2026 · Résilience PWA et célébration du Nouvel An
 
 - Chargement des pages différées : récupération automatique et unique après un échec de module dynamique, avec mise à jour contrôlée du service worker et rechargement du shell courant ; les données métier et IndexedDB ne sont pas effacées.
