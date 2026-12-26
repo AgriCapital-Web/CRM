@@ -211,25 +211,24 @@ export default function Portefeuilles(){
   return <ProtectedRoute requiredPermission={PERMISSIONS.VIEW_PORTEFEUILLES}>
     <MainLayout>
       <div className="portfolio-page min-w-0 space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h1 className="text-xl font-bold sm:text-2xl">Portefeuille et paiements</h1></div>
-          <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" onClick={()=>void load()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Actualiser</span></Button>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <h1 className="shrink-0 text-sm font-bold sm:text-xl">Rémunération</h1>
+          <nav aria-label="Rémunérations" className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto">
+            {(can("commissions.view") || can("commissions.manage_payouts")) && <Link to="/commissions" className="shrink-0 whitespace-nowrap rounded-md px-1.5 py-1 text-[9px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground sm:px-2 sm:text-xs">Calcul et validation</Link>}
+            <span aria-current="page" className="shrink-0 whitespace-nowrap rounded-md bg-primary px-1.5 py-1 text-[9px] font-semibold text-primary-foreground sm:px-2 sm:text-xs">Portefeuille et paiements</span>
+          </nav>
+          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 sm:w-auto sm:px-3" onClick={()=>void load()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Actualiser</span></Button>
         </div>
-
-        <nav aria-label="Rémunérations" className="flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto border-b pb-2">
-          {(can("commissions.view") || can("commissions.manage_payouts")) && <Link to="/commissions" className="shrink-0 rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">Calcul et validation</Link>}
-          <span aria-current="page" className="shrink-0 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground">Portefeuille et paiements</span>
-        </nav>
 
         <div className="max-w-xl"><TableSearchInput value={search} onChange={setSearch} placeholder="Rechercher un collaborateur, un versement ou une commission…" /></div>
 
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label="Indicateurs des portefeuilles">
+        <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" aria-label="Indicateurs des portefeuilles">
            {[
              {label:"Disponible",value:stats.solde,Icon:Wallet,tone:"text-primary bg-primary/10"},
              {label:"Commissions",value:stats.gagne,Icon:TrendingUp,tone:"text-sky-700 bg-sky-500/10"},
              {label:"Versé",value:stats.verse,Icon:CircleDollarSign,tone:"text-emerald-700 bg-emerald-500/10"},
              {label:"À traiter",value:stats.pending,Icon:CalendarClock,tone:"text-amber-700 bg-amber-500/10"},
-           ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-2 p-3"><div className="flex items-center gap-2"><span className={"grid h-8 w-8 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-4 w-4"/></span><span className="truncate text-xs font-semibold text-muted-foreground">{label}</span></div><p className="truncate text-base font-extrabold tabular-nums sm:text-lg">{compactWalletMoney(value)}</p></CardContent></Card>)}
+           ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-1.5 p-2.5 sm:p-3"><div className="flex min-w-0 items-center gap-1.5"><span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></div><p className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{compactWalletMoney(value)}</p></CardContent></Card>)}
          </div>
 
         <Card>
