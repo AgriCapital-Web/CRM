@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Mail, Inbox, Send, Paperclip, RefreshCw, Search, Settings, PenSquare, Clock3, FileText, Trash2, Reply, Bold, Italic, Underline, List, Link2, Download, X, Loader2, ShieldCheck, CalendarClock, Eye, EyeOff, Forward, ReplyAll, Smile, ListOrdered, MoveRight, AlertCircle, Bell, Tag, Table2, Star, Undo2, Redo2, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import brandLogo from "@/assets/logo-agricapital-v2.png";
 
 type Mailbox = { id: string; email_address: string; display_name: string; mailbox_photo_path?: string | null; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; credential_key_version?: number; credential_recovery_available?: boolean; last_sync_at?: string | null; auto_reply_enabled?: boolean; auto_reply_subject?: string; auto_reply_body?: string; auto_reply_enabled_at?: string | null };
 type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[]; directionForwarded?: boolean };
@@ -33,16 +34,16 @@ const senderDisplayName = (raw: string) => {
 const attachmentKey = (file: File) => [file.name, file.size, file.lastModified].join(":");
 
 const SignaturePreview = ({ name, position, phone }: { name: string; position: string; phone: string }) => (
-  <div className="flex w-full max-w-[370px] min-w-0 items-center gap-2 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
-    <div className="min-w-0 flex-1 text-left">
-      <p className="truncate text-xs font-bold leading-4 text-emerald-900">{name || "Nom et prénom"}</p>
-      <p className="truncate text-[10px] leading-4 text-slate-500">{position || "Fonction"} · AGRICAPITAL SARL</p>
-      {phone && <p className="truncate text-[10px] leading-4 text-slate-600">📱 Direct : {phone}</p>}
-      <p className="truncate text-[10px] leading-4 text-slate-600">☎️ Service client : +225 05 64 55 17 17</p>
-      <p className="truncate text-[10px] leading-4 text-slate-600">🌐 www.agricapital.ci</p>
-      <p className="truncate text-[10px] leading-4 text-slate-500">AgriCapital – Investir la terre. Cultiver l’avenir.</p>
+  <div className="flex w-full max-w-[420px] min-w-0 items-center gap-2 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
+    <div className="min-w-0 flex-1 space-y-0.5 text-left">
+      <p className="whitespace-nowrap text-[11px] font-bold leading-[1.25] text-[#036E35]">{name || "Nom et prénom"}</p>
+      <p className="whitespace-nowrap text-[9px] leading-[1.25] text-slate-600">{position || "Fonction"} · AGRICAPITAL SARL</p>
+      {phone && <p className="whitespace-nowrap text-[9px] leading-[1.25] text-slate-600">📱 Direct : {phone}</p>}
+      <p className="whitespace-nowrap text-[9px] leading-[1.25] text-slate-600">☎️ Service client : +225 05 64 55 17 17</p>
+      <p className="whitespace-nowrap text-[9px] leading-[1.25] text-slate-600">🌐 www.agricapital.ci</p>
+      <p className="whitespace-nowrap text-[9px] font-semibold leading-[1.25] text-[#D5B15C]">AgriCapital – Investir la terre. Cultiver l’avenir.</p>
     </div>
-    <img src="/logo-agricapital.png" alt="Logo AgriCapital" className="h-8 w-11 shrink-0 object-contain" />
+    <img src={brandLogo} alt="Logo AgriCapital" className="h-10 w-[68px] shrink-0 object-contain" />
   </div>
 );
 
@@ -397,18 +398,21 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const normalizedName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("fr-FR").replace(/\s+/g, " ").trim();
     const position = normalizedName === "INOCENT KOFFI" ? "Gérant" : (signaturePosition || profileMailPosition(currentProfile));
     const phone = signaturePhone.trim();
-    const logoUrl = window.location.origin + "/logo-agricapital.png";
-    
-    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="104" height="72" style="display:block;width:100%;max-width:104px;height:auto;max-height:72px;object-fit:contain">';
-    return '<table role="presentation" width="390" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:390px;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:auto"><tbody><tr>' +
-      '<td style="padding:2px 0;vertical-align:middle;overflow-wrap:anywhere">' +
-      '<strong style="display:block;font-size:13px;line-height:1.35;color:#075b37">' + safe(name) + '</strong>' +
-      '<span style="display:block;font-size:11px;line-height:1.4;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
-      (phone ? '<a href="tel:' + safe(phone.replace(/[^+0-9]/g, "")) + '" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">📱 Direct : ' + safe(phone) + '</a>' : '') +
-      '<a href="tel:+2250564551717" style="display:block;font-size:11px;line-height:1.4;color:#475569;text-decoration:none">☎️ Service client : +225 05 64 55 17 17</a>' +
-      '<a href="https://www.agricapital.ci" style="display:block;font-size:11px;line-height:1.4;color:#075b37;text-decoration:none">🌐 www.agricapital.ci</a>' +
-      '<span style="display:block;font-size:10px;line-height:1.4;color:#64756b">AgriCapital – Investir la terre. Cultiver l’avenir.</span>' +
-      '</td><td width="112" style="width:112px;max-width:112px;padding:2px 0 2px 10px;vertical-align:middle;text-align:left">' + logo + '</td></tr></tbody></table>';
+    const phoneDigits = phone.replace(/\D/g, "");
+    const whatsappDigits = phoneDigits.startsWith("0") ? "225" + phoneDigits : phoneDigits;
+    const directLink = whatsappDigits.length >= 10 ? "https://wa.me/" + whatsappDigits : "tel:" + phone.replace(/[^+0-9]/g, "");
+    const logoUrl = window.location.origin + "/apple-touch-icon.png";
+    const lineStyle = "display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;font-family:Arial,sans-serif;";
+    const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="82" height="64" style="display:block;width:82px;max-width:82px;height:auto;max-height:64px;object-fit:contain;border:0;outline:none;text-decoration:none">';
+    return '<table role="presentation" width="420" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:420px;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
+      '<td width="326" style="width:326px;max-width:326px;padding:2px 4px 2px 0;vertical-align:middle;overflow:hidden">' +
+      '<strong style="' + lineStyle + 'font-size:12px;line-height:1.4;color:#036E35;font-weight:700">' + safe(name) + '</strong>' +
+      '<span style="' + lineStyle + 'font-size:10px;line-height:1.45;color:#64756b">' + safe(position) + ' · AGRICAPITAL SARL</span>' +
+      (phone ? '<a href="' + safe(directLink) + '" target="_blank" rel="noopener noreferrer" style="' + lineStyle + 'font-size:9px;line-height:1.5;color:#475569;text-decoration:none">📱 Direct : ' + safe(phone) + '</a>' : '') +
+      '<a href="tel:+2250564551717" style="' + lineStyle + 'font-size:9px;line-height:1.5;color:#475569;text-decoration:none">☎️ Service client : +225 05 64 55 17 17</a>' +
+      '<a href="https://www.agricapital.ci" target="_blank" rel="noopener noreferrer" style="' + lineStyle + 'font-size:9px;line-height:1.5;color:#036E35;text-decoration:none">🌐 www.agricapital.ci</a>' +
+      '<span style="' + lineStyle + 'font-size:9px;line-height:1.5;color:#D5B15C;font-weight:700">AgriCapital – Investir la terre. Cultiver l’avenir.</span>' +
+      '</td><td width="94" style="width:94px;max-width:94px;padding:2px 0 2px 8px;vertical-align:middle;text-align:center">' + logo + '</td></tr></tbody></table>';
   }, [signatureName, signaturePosition, signaturePhone, signatureEmail, currentProfile?.nom_complet, currentProfile?.prenoms, currentProfile?.nom, currentProfile?.email_professionnel, currentProfile?.email, selectedMailbox?.email_address]);
   const signatureProfileKey = String((currentProfile as any)?.id || user?.id || "");
   const signatureInitializedProfileRef = useRef("");
@@ -933,6 +937,56 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     editorSelectionRef.current = null;
   }, [composeOpen, bodyHtml, editorLoadVersion]);
 
+  const normalizeEditorLink = (raw: string) => {
+    let value = String(raw || "").trim().replace(/[\u200B-\u200D\uFEFF]/g, "");
+    if (!value) return "";
+    if (/^(?:wa\.me\/|www\.)/i.test(value)) value = "https://" + value;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = "https://" + value;
+    try {
+      const parsed = new URL(value);
+      if (!["https:", "http:", "mailto:", "tel:"].includes(parsed.protocol)) return "";
+      return parsed.href;
+    } catch { return ""; }
+  };
+
+  const insertEditorLink = () => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const raw = window.prompt("Adresse du lien (ex. https://wa.me/2250759566087)");
+    if (!raw) return;
+    const href = normalizeEditorLink(raw);
+    if (!href) { toast.error("Adresse de lien invalide. Utilisez HTTPS, HTTP, WhatsApp, e-mail ou téléphone."); return; }
+    const selection = window.getSelection();
+    const savedRange = editorSelectionRef.current?.cloneRange();
+    const range = savedRange && editor.contains(savedRange.commonAncestorContainer)
+      ? savedRange
+      : selection?.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)
+        ? selection.getRangeAt(0).cloneRange()
+        : null;
+    if (!range || range.collapsed) {
+      toast.error("Sélectionnez d’abord le texte, le numéro ou le caractère à rendre cliquable.");
+      return;
+    }
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.style.color = "#036E35";
+    anchor.style.textDecoration = "underline";
+    anchor.style.cursor = "pointer";
+    anchor.appendChild(range.extractContents());
+    range.insertNode(anchor);
+    const nextRange = document.createRange();
+    nextRange.setStartAfter(anchor);
+    nextRange.collapse(true);
+    selection?.removeAllRanges();
+    selection?.addRange(nextRange);
+    editor.focus();
+    editorBodyRef.current = editor.innerHTML;
+    setBodyHtml(editorBodyRef.current);
+    editorSelectionRef.current = null;
+  };
+
   const runEditorCommand = (command: string, value?: string) => {
     const editor = editorRef.current;
     if (!editor) return;
@@ -1322,7 +1376,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Souligné" onClick={() => runEditorCommand("underline")}><Underline className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Liste à puces" onClick={() => runEditorCommand("insertUnorderedList")}><List className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Liste numérotée" onClick={() => runEditorCommand("insertOrderedList")}><ListOrdered className="h-4 w-4" /></Button>
-          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Lien" onMouseDown={(event) => event.preventDefault()} onClick={() => { const url = window.prompt("Adresse du lien à appliquer au texte sélectionné"); if (url) runEditorCommand("createLink", url); }}><Link2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 p-0" title="Rendre le texte sélectionné cliquable" aria-label="Insérer un lien hypertexte" onMouseDown={(event) => event.preventDefault()} onTouchStart={(event) => event.preventDefault()} onClick={insertEditorLink}><Link2 className="h-4 w-4" /></Button>
           <label title="Couleur du texte" className="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded px-1 text-xs hover:bg-muted"><span className="font-bold">A</span><input aria-label="Couleur du texte" type="color" className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0" onChange={(event) => runEditorCommand("foreColor", event.target.value)} /></label>
           <label title="Surlignage" className="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded px-1 text-xs hover:bg-muted"><input aria-label="Couleur de surlignage" type="color" className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0" onChange={(event) => runEditorCommand("hiliteColor", event.target.value)} /></label>
           <select aria-label="Taille du texte" defaultValue="3" className="h-7 w-[76px] shrink-0 rounded border bg-background px-1 text-[11px]" onChange={(event) => runEditorCommand("fontSize", event.target.value)}><option value="2">Petit</option><option value="3">Normal</option><option value="4">Grand</option><option value="5">Très grand</option></select>
