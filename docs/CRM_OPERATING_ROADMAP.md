@@ -1,3 +1,11 @@
+# Client référent et bonus de référencement — 26 décembre 2026
+
+- Étape 1 du dossier (`Etape0Offre`), entre « Mode d'enregistrement » et « Commercial » : case « Client référent » ; cochée, elle ouvre Nom, Prénoms, N° ID client (aucune mention « facultatif »). Enregistré dans `clients` (`has_referrer`, `referrer_name_snapshot`, `referrer_identifier_snapshot`), à la création et à la modification.
+- Migration `20261226175947_bonus_referencement_client` : table `parametres_bonus_referencement` (activer / pourcentage par hectare, modifiable avec le droit `offres.manage_promotions`), registre `bonus_referencement`, déclencheur qui retrouve le référent par son N° ID client, déclencheur qui crée le bonus quand le dossier du client référé est validé : pourcentage = % paramétré × hectares apportés (plafonné à 100 %), pour la prochaine mensualité du référent.
+- Paramètres > Offres : nouvel onglet « Bonus référencement » (activer / désactiver, pourcentage).
+- Non fait : la déduction effective sur la prochaine mensualité (le calcul passe par `acquisition_current_payment_state`, `portal_days_for_amount` et `create-payment`, qui contrôlent le montant côté serveur) et l'unification du chemin /client avec /nouvelle-acquisition (les offres ne sont pas lisibles sans connexion : il faut une fonction publique dédiée).
+- Moteur de contrats : les 9 modèles actifs (v3 / v1 attestation) existent dans le stockage ; aucun contrat n'a encore été signé en production (0 entrée dans `contract_signature_log`) : un essai de bout en bout par type reste à faire.
+
 # Livraison CRM 3.3.6 — 26 décembre 2026 · Résilience PWA et Nouvel An
 
 - Défaut corrigé : l’activation du service worker supprimait les caches précédents alors que des onglets pouvaient encore référencer des chunks Vite de l’ancienne version.

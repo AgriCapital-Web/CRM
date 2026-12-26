@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Sprout, Loader2 } from "lucide-react";
 import { usePromotionActive } from "@/hooks/usePromotionActive";
 import { calculPrixEffectif } from "@/lib/pricing";
@@ -238,6 +239,23 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
           </Select>
         </CardContent>
       </Card>}
+      {!contractReadOnly && (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Checkbox checked={!!formData.has_referrer} onCheckedChange={(checked) => updateFormData(checked ? { has_referrer: true } : { has_referrer: false, referrer_nom: "", referrer_prenoms: "", referrer_identifier_snapshot: "", referrer_name_snapshot: "" })} />
+              Client référent
+            </label>
+            {formData.has_referrer && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <Input value={formData.referrer_nom ?? formData.referrer_name_snapshot ?? ""} onChange={(e) => updateFormData({ referrer_nom: e.target.value })} placeholder="Nom" />
+                <Input value={formData.referrer_prenoms ?? ""} onChange={(e) => updateFormData({ referrer_prenoms: e.target.value })} placeholder="Prénoms" />
+                <Input value={formData.referrer_identifier_snapshot ?? ""} onChange={(e) => updateFormData({ referrer_identifier_snapshot: e.target.value })} placeholder="N° ID client" />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
       {showCommercial && (
         <Card>
           <CardHeader className="pb-3">

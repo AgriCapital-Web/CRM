@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Tables } from "@/integrations/supabase/types";
 import { format } from "date-fns";
+import ReferralBonusSettings from "@/components/offres/ReferralBonusSettings";
 import { fr } from "date-fns/locale";
 import { useSystemReferences } from "@/hooks/useSystemReferences";
 import { getSafeErrorMessage } from "@/lib/safeError";
@@ -38,7 +39,7 @@ const Offres = () => {
   const canDeletePromotions = can("promotions.delete") || can("offres.manage_promotions");
   const queryClient = useQueryClient();
   const { parOffre, parFormule } = useOffresPrixEffectif();
-  const [activeTab, setActiveTab] = useState<'offres' | 'promotions'>('offres');
+  const [activeTab, setActiveTab] = useState<'offres' | 'promotions' | 'bonus'>('offres');
   const [editOffre, setEditOffre] = useState<Offre | null>(null);
   const [isOffreDialogOpen, setIsOffreDialogOpen] = useState(false);
   const [isPromoDialogOpen, setIsPromoDialogOpen] = useState(false);
@@ -400,7 +401,7 @@ const Offres = () => {
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'offres' | 'promotions')}>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'offres' | 'promotions' | 'bonus')}>
         <TabsList>
           <TabsTrigger value="offres" className="gap-2">
             <Crown className="h-4 w-4" />
@@ -413,7 +414,15 @@ const Offres = () => {
               <Badge className="ml-1 bg-green-500" variant="secondary">1 active</Badge>
             )}
           </TabsTrigger>
+          <TabsTrigger value="bonus" className="gap-2">
+            <Percent className="h-4 w-4" />
+            Bonus référencement
+          </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="bonus" className="space-y-4">
+          <ReferralBonusSettings />
+        </TabsContent>
 
         {/* Onglet Offres */}
         <TabsContent value="offres" className="space-y-4">

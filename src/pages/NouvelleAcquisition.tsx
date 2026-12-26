@@ -816,6 +816,7 @@ const NouvelleAcquisition = () => {
       const {data:client,error:clientError}=await offlineUpsert("clients",{id:stableClientId,
         offre_id:offer.id,commercial_id:formData.commercial_id||null,parcelle_id:null,type_client:external?"sans_terre":"avec_terre",type_client_foncier:external?"EXT":"OWN",
         type_personne:formData.type_personne||"personne_physique",
+        has_referrer:!!formData.has_referrer,referrer_name_snapshot:formData.has_referrer?([formData.referrer_nom,formData.referrer_prenoms].map((v:any)=>String(v||"").trim()).filter(Boolean).join(" ")||formData.referrer_name_snapshot||null):null,referrer_identifier_snapshot:formData.has_referrer?(String(formData.referrer_identifier_snapshot||"").trim()||null):null,
         denomination_sociale:formData.denomination_sociale||null,nature_organisation_code:formData.nature_organisation_code||null,forme_juridique_code:formData.forme_juridique_code||null,
         numero_enregistrement:formData.numero_enregistrement||null,responsable_legal_nom:formData.responsable_legal_nom||null,responsable_legal_prenoms:formData.representant_prenoms||formData.responsable_legal_prenoms||null,responsable_legal_telephone:formData.representant_telephone||formData.telephone||null,
         nombre_membres:formData.nombre_membres?Number(formData.nombre_membres):null,
@@ -1198,6 +1199,10 @@ const NouvelleAcquisition = () => {
       if (selectedCommercialId && selectedCommercialId !== previousCommercialId) {
         payload.commercial_id = selectedCommercialId;
       }
+      payload.has_referrer = !!formData.has_referrer;
+      payload.referrer_name_snapshot = formData.has_referrer ? ([formData.referrer_nom, formData.referrer_prenoms].map((v: any) => String(v || "").trim()).filter(Boolean).join(" ") || formData.referrer_name_snapshot || null) : null;
+      payload.referrer_identifier_snapshot = formData.has_referrer ? (String(formData.referrer_identifier_snapshot || "").trim() || null) : null;
+      if (!formData.has_referrer) payload.referrer_client_id = null;
       for(const [field,column,bucket] of [["photo_profil","photo_profil_url","photos-profils"],["photo_piece_recto","fichier_piece_recto_url","pieces-identite"],["photo_piece_verso","fichier_piece_verso_url","pieces-identite"]] as const){
         const file=recoverFile(formData[field+"_file"],formData[field+"_preview"],field);
         if(file){const uploaded=await uploadFile(bucket,file,user.id+"/clients/"+existingClientId,"identity-"+field);if(!uploaded)throw new Error("Téléversement impossible : "+field);payload[column]=uploaded.path;}
