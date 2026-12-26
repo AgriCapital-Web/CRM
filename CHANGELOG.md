@@ -1,3 +1,12 @@
+## 3.3.6 — 26 décembre 2026 · Résilience PWA et célébration du Nouvel An
+
+- Chargement des pages différées : récupération automatique et unique après un échec de module dynamique, avec mise à jour contrôlée du service worker et rechargement du shell courant ; les données métier et IndexedDB ne sont pas effacées.
+- Service Worker : conservation des deux générations précédentes de caches en plus de la version courante, afin que les onglets ouverts avant un déploiement puissent encore charger leurs anciens chunks ; recherche dans les caches précédents en cas d’indisponibilité réseau ou de chunk historique retiré du CDN.
+- Nouvel An : expérience immersive 2027 avec décompte animé 2021 → 2027, arrivée du chiffre central, feux d’artifice pendant cinq secondes, puis vœux AgriCapital animés et responsive.
+- Avant le 1er janvier : aperçu automatique unique réservé au rôle exact « pdg », mémorisé localement et séparé de l’affichage public ; du 1er au 10 janvier inclus, célébration programmée pour les utilisateurs authentifiés.
+- Version 3.3.6 synchronisée dans package.json, package-lock.json, appVersion, README, manifeste PWA, URL du manifeste, Service Worker v109, changelog et feuilles de route. Manifeste : 20261226-v336.
+- Aucun changement de schéma, aucune migration Supabase et aucune suppression de données locales ou métier.
+
 ## 3.3.5 — 26 décembre 2026 · Hyperliens enrichis et fiabilisation du tableau de bord
 
 - E-mails : insertion de liens hypertextes sur une sélection précise (mot, numéro, caractère ou groupe de caractères), avec conservation du texte visible et ouverture de la destination au clic.

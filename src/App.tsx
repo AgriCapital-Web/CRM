@@ -13,12 +13,21 @@ import SeasonalCelebration from "@/components/SeasonalCelebration";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
+import { recoverFromLazyImportFailure } from "@/lib/lazyImportRecovery";
 import { useAuth } from "@/hooks/useAuth";
 
 const routeModuleLoaders: Array<() => Promise<{ default: ComponentType<any> }>> = [];
 const lazyPage = (loader: () => Promise<{ default: ComponentType<any> }>, preload = false) => {
-  if (preload) routeModuleLoaders.push(loader);
-  return lazy(loader);
+  const resilientLoader = async () => {
+    try {
+      return await loader();
+    } catch (error) {
+      await recoverFromLazyImportFailure(error);
+      throw error;
+    }
+  };
+  if (preload) routeModuleLoaders.push(resilientLoader);
+  return lazy(resilientLoader);
 };
 
 // Précharge seulement les écrans les plus utilisés, quand le navigateur est inactif et la connexion correcte.
