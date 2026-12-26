@@ -207,3 +207,15 @@ export function installGlobalTextNormalization(): void {
   document.addEventListener("compositionend", normalizeEventTarget, true);
   document.addEventListener("blur", normalizeEventTarget, true);
 }
+
+/** Nom d’expéditeur compact : dernier prénom suivi de l’initiale du nom. */
+export function formatSenderShortName(fullName?: string | null, lastName?: string | null, givenNames?: string | null): string {
+  const surnameParts = String(lastName || "").trim().split(/\s+/).filter(Boolean);
+  const givenParts = String(givenNames || "").trim().split(/\s+/).filter(Boolean);
+  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+  const surname = surnameParts[surnameParts.length - 1] || parts[parts.length - 1] || "";
+  const given = givenParts[givenParts.length - 1] || parts[parts.length - 2] || "";
+  if (!surname && !given) return "Utilisateur";
+  if (!given) return uppercaseName(surname);
+  return displayCaseName(given) + " " + uppercaseName(surname.charAt(0)) + ".";
+}
