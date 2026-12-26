@@ -478,7 +478,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
                   const paid = Number(client.summary?.total_paye || 0);
                   const remainingClient = Number(client.summary?.reste_a_payer ?? Math.max(0, total - paid));
                   const lateDays = getClientLateDays(client, remainingClient);
-                  const lateTone = lateDays <= 0 ? "" : lateDays <= 7 ? "bg-rose-50/70 hover:bg-rose-100/70" : lateDays <= 14 ? "bg-rose-100/70 hover:bg-rose-200/70" : lateDays <= 21 ? "bg-rose-150 hover:bg-rose-200" : "bg-rose-200/70 hover:bg-rose-300/70";
+                  const lateOpacity = lateDays > 0 ? 0.055 + (lateDays / 30) * 0.18 : 0;
                   return <TableRow key={client.id} className={lateDays > 0 ? "hover:brightness-[0.98]" : ""} style={lateDays > 0 ? { backgroundColor: `rgba(244, 63, 94, ${lateOpacity})` } : undefined}>
                     <TableCell><div className="font-semibold">{formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}</div><div className="text-xs text-muted-foreground">{client.id_unique || "—"} · {client.telephone || "Téléphone non renseigné"}</div></TableCell>
                     <TableCell>{client.formule_nom || "Contrat client"}</TableCell>
