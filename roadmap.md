@@ -1,3 +1,11 @@
+# Livraison 3.3.7 — 26 décembre 2026 · Ergonomie, messagerie et sauvegarde portable
+
+- [x] Cartes KPI compactes et responsives dans Finance, Paiements, Rémunération, Portefeuilles, Parcelles et Plantations.
+- [x] Messagerie client/interne : expéditeur nominatif, prévisualisation des médias, téléchargement, éditeur pleine largeur et aperçus de liens.
+- [x] Expéditeur central intégré à Notifications → Paramètres ; aperçu PDG du Nouvel An v9 et espacement du logo corrigé pour tous.
+- [x] Sauvegarde PostgreSQL complète hebdomadaire et formats de reprise SQL, dump natif, CSV et JSON ; secrets SMTP/DB à configurer une fois.
+- [x] Version 3.3.7 synchronisée ; Service Worker v110 ; manifeste 20261226-v337.
+
 # Livraison 3.3.6 — 26 décembre 2026 · Résilience PWA et Nouvel An
 
 - [x] Récupération contrôlée après échec d’un import dynamique, sans effacement des données.
