@@ -250,7 +250,7 @@ const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => voi
       {phase === "counting" && (
         <div className="new-year-count">
           <p>UNE NOUVELLE PAGE S’ÉCRIT</p>
-          <strong key={displayYear}>{displayYear}</strong>
+          <strong key={displayYear}>{String(displayYear).split("").map((digit, index, digits) => <span key={index} className={displayYear === year && index === digits.length - 1 ? "new-year-count-digit is-celebrated" : "new-year-count-digit"}>{digit}</span>)}</strong>
           <span>Chaque année construit l’avenir.</span>
         </div>
       )}
