@@ -264,8 +264,6 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
       const userId = userData.user?.id;
       if (!userId) throw new Error("Session CRM introuvable.");
       const { data: profile } = await (supabase as any).from("profiles").select("nom_complet,nom,prenoms").eq("user_id", userId).maybeSingle();
-      const surname = String(profile?.nom || "").trim().split(/\\s+/).filter(Boolean).pop() || "";
-      const given = String(profile?.prenoms || "").trim().split(/\\s+/).filter(Boolean).pop() || "";
       const authorName = formatSenderShortName(profile?.nom_complet, profile?.nom, profile?.prenoms);
 
       let attachmentMeta: Record<string, unknown> = {};
@@ -361,7 +359,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
               const mine = m.auteur_type !== "client";
               return <div key={m.id} className={`flex min-w-0 ${mine ? "justify-end" : "justify-start"}`}>
                 <div className={`min-w-0 max-w-[92%] overflow-hidden rounded-2xl px-3 py-2 ${mine ? "bg-primary text-primary-foreground" : "bg-background border"}`} onContextMenu={(event) => { event.preventDefault(); openActions(m); }} onTouchStart={() => { clearPressTimer(); pressTimer.current = setTimeout(() => openActions(m), 550); }} onTouchEnd={clearPressTimer} onTouchMove={clearPressTimer} onTouchCancel={clearPressTimer}>
-                  <div className="mb-1 flex flex-wrap items-center gap-2"><span className="text-[10px] font-semibold text-inherit">{mine ? (m.auteur_nom || "Collaborateur") : (m.auteur_nom || "Client")}</span>{!mine && <Badge variant="outline" className="h-4 text-[8px]">Client</Badge>}</div>
+                  <div className="mb-1 flex flex-wrap items-center gap-2"><span className="text-[10px] font-semibold text-inherit">{m.auteur_nom || (m.auteur_type === "client" ? "Client" : "Collaborateur")}</span></div>
                   <RichMessageContent value={m.message} className="whitespace-pre-wrap text-sm" />
                   {m.piece_jointe_signed_url && (
                     <button type="button" onClick={() => setPreviewAttachment(m)} className="mt-2 flex w-full max-w-full min-w-0 items-center gap-2 rounded-lg bg-black/10 p-2 text-left text-xs underline">
