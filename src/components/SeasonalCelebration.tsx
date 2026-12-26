@@ -151,6 +151,7 @@ const NewYearExperience = ({ year, onClose }: { year: number; onClose: () => voi
     if (decadeStart === year) {
       setDisplayYear(year);
       setPhase("fireworks");
+      playArrivalMusic();
       return;
     }
     let step = 0;
