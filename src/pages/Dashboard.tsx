@@ -1429,6 +1429,7 @@ const Dashboard = () => {
                   return <div key={group.key} className="mb-5 last:mb-0">
                     <h4 className="mb-2 text-xs font-bold sm:text-sm">{group.title}</h4>
                     {group.rows.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Aucune donnée disponible.</p> : (
+                      <>
                       <div className="overflow-x-auto pb-2">
                         <div className="flex h-44 min-w-max items-end gap-3 border-b border-border px-2 pt-2">
                           {group.rows.map((row: any) => {
@@ -1445,6 +1446,7 @@ const Dashboard = () => {
                       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 px-1 text-[10px] text-muted-foreground">
                         {group.rows.map((row: any) => <button key={row.id} type="button" className="max-w-full truncate text-left hover:text-foreground" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })}>{row.name}</button>)}
                       </div>
+                      </>
                     )}
                   </div>;
                 })}
