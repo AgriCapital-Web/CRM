@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { formatStructuredPersonName, formatUserShortName } from "@/lib/utils";
+import { formatStructuredPersonName, formatSenderShortName } from "@/lib/utils";
 import { MessageSquare, Send, Loader2, Headphones, Paperclip, FileText, Image as ImageIcon, Video, X, Download, Copy, Forward, Pencil, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -7,7 +7,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import RichTextComposer from "@/components/ui/RichTextComposer";
 import RichMessageContent from "@/components/ui/RichMessageContent";
-import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/hooks/useAuth";
@@ -238,6 +237,24 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
     finally { setOptimizing(false); }
   };
 
+  const downloadClientAttachment = async (message: any) => {
+    if (!message?.piece_jointe_url) return;
+    try {
+      const { data, error } = await supabase.storage.from(message.piece_jointe_bucket || BUCKET).download(message.piece_jointe_url);
+      if (error || !data) throw error || new Error("Fichier indisponible.");
+      const objectUrl = URL.createObjectURL(data);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = message.piece_jointe_nom || "piece-jointe-agricapital";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (error) {
+      toast({ variant: "destructive", title: "Téléchargement impossible", description: getSafeErrorMessage(error) });
+    }
+  };
+
   const send = async () => {
     const message = draft.trim();
     if (!message && !attachment) return;
@@ -249,7 +266,7 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
       const { data: profile } = await (supabase as any).from("profiles").select("nom_complet,nom,prenoms").eq("user_id", userId).maybeSingle();
       const surname = String(profile?.nom || "").trim().split(/\\s+/).filter(Boolean).pop() || "";
       const given = String(profile?.prenoms || "").trim().split(/\\s+/).filter(Boolean).pop() || "";
-      const authorName = given && surname ? `${given} ${surname.charAt(0).toLocaleUpperCase("fr-FR")}.` : formatUserShortName(profile?.nom_complet);
+      const authorName = formatSenderShortName(profile?.nom_complet, profile?.nom, profile?.prenoms);
 
       let attachmentMeta: Record<string, unknown> = {};
       if (attachment) {
@@ -367,13 +384,10 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
           </div>
         )}
 
-        {canSend && <div className="w-full shrink-0 border-t pt-2">
-          <RichTextComposer className="w-full min-w-0" value={draft} onChange={setDraft} placeholder="Écrire un message…" disabled={sending||optimizing} />
-          <div className="flex w-full items-center justify-between gap-2 pt-2">
-            <input ref={inputRef} type="file" className="hidden" accept="image/*,video/*,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e=>{void chooseFile(e.currentTarget.files?.[0]);e.currentTarget.value="";}} />
-            <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0" onClick={() => inputRef.current?.click()} disabled={sending || optimizing} title={optimizing ? "Optimisation du fichier…" : "Ajouter un fichier"} aria-label={optimizing ? "Optimisation du fichier en cours" : "Ajouter un fichier"}>{optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>
-            <Button type="button" size="icon" className="h-9 w-9 shrink-0" onClick={send} disabled={sending||optimizing||(!draft.trim()&&!attachment)} title="Envoyer" aria-label="Envoyer">{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button>
-          </div>
+        {canSend && <div className="flex w-full min-w-0 shrink-0 items-end gap-2 border-t pt-2">
+          <input ref={inputRef} type="file" className="hidden" accept="image/*,video/*,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e=>{void chooseFile(e.currentTarget.files?.[0]);e.currentTarget.value="";}} />
+          <RichTextComposer className="min-w-0 flex-1" leadingAction={<Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => inputRef.current?.click()} disabled={sending || optimizing} title={optimizing ? "Optimisation du fichier…" : "Ajouter un fichier"} aria-label="Ajouter un fichier">{optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>} value={draft} onChange={setDraft} placeholder="Écrire un message…" disabled={sending||optimizing} />
+          <Button type="button" size="icon" className="h-9 w-9 shrink-0" onClick={send} disabled={sending||optimizing||(!draft.trim()&&!attachment)} title="Envoyer" aria-label="Envoyer">{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button>
         </div>}
       </CardContent>
       <Dialog open={!!previewAttachment} onOpenChange={open => { if (!open) setPreviewAttachment(null); }}>
@@ -385,12 +399,13 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
              previewAttachment?.piece_jointe_type === "application/pdf" ? <iframe title={previewAttachment.piece_jointe_nom || "Document PDF"} src={previewAttachment.piece_jointe_signed_url} className="h-full w-full rounded-md bg-white" /> :
              <div className="flex flex-col items-center gap-3 p-6 text-center"><FileText className="h-12 w-12 text-muted-foreground" /><p className="text-sm font-medium">{previewAttachment?.piece_jointe_nom || "Document"}</p><p className="text-xs text-muted-foreground">Ce format peut être téléchargé pour être consulté.</p></div>}
           </div>
-          <DialogFooter><Button type="button" variant="outline" onClick={() => setPreviewAttachment(null)}>Fermer</Button><Button type="button" onClick={() => previewAttachment?.piece_jointe_signed_url && window.open(previewAttachment.piece_jointe_signed_url, "_blank", "noopener,noreferrer")}><Download className="mr-2 h-4 w-4" />Télécharger / ouvrir</Button></DialogFooter>
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setPreviewAttachment(null)}>Fermer</Button><Button type="button" onClick={() => void downloadClientAttachment(previewAttachment)}><Download className="mr-2 h-4 w-4" />Télécharger</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={actionsOpen} onOpenChange={setActionsOpen}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>Actions sur le message</DialogTitle></DialogHeader><div className="grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" onClick={() => { if (actionMessage) void navigator.clipboard.writeText(actionMessage.message || ""); setActionsOpen(false); toast({ title: "Message copié" }); }}><Copy className="mr-2 h-4 w-4" />Copier</Button>
         <Button type="button" variant="outline" onClick={() => void openTransfer()}><Forward className="mr-2 h-4 w-4" />Transférer</Button>
+        {actionMessage?.piece_jointe_url && <Button type="button" variant="outline" onClick={() => { void downloadClientAttachment(actionMessage); setActionsOpen(false); }}><Download className="mr-2 h-4 w-4" />Télécharger</Button>}
         {canEditActionMessage && <Button type="button" variant="outline" onClick={() => { setEditDraft(actionMessage.message || ""); setActionsOpen(false); setEditOpen(true); }}><Pencil className="mr-2 h-4 w-4" />Modifier</Button>}
         {canDeleteActionMessage && <Button type="button" variant="destructive" onClick={() => void remove(actionMessage.id)}><Trash2 className="mr-2 h-4 w-4" />Supprimer</Button>}
       </div></DialogContent></Dialog>
