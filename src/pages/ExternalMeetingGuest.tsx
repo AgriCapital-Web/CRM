@@ -40,6 +40,7 @@ export default function ExternalMeetingGuest() {
         if (redeemError) throw redeemError;
         const row = Array.isArray(data) ? data[0] : data;
         if (!row) throw new Error("Lien expiré, révoqué ou déjà utilisé au maximum autorisé.");
+        if (!row.provider_room_id && row.join_url) { try { row.provider_room_id = new URL(row.join_url).pathname.split("/").filter(Boolean).pop() || null; } catch { /* ancien lien non absolu */ } }
         if (active) setMeeting(row as GuestMeeting);
       } catch (e: any) {
         if (active) setError(e?.message || "Impossible de vérifier cette invitation.");
