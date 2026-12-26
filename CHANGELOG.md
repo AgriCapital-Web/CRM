@@ -1,3 +1,10 @@
+# Changelog
+
+## [3.3.9] - 2026-12-26
+- Rémunération : commission de signature PalmInvest/TerraPalm unifiée ; textes explicatifs redondants supprimés des rubriques Commercial, Technique et Foncier ; tarifs, mensualités et durées restent gérés dans Paramètres → Offres.
+- Interface Rémunération resserrée et adaptée aux écrans mobiles et desktop.
+- Schéma Supabase présenté par domaines métier avec relations et clés étrangères vérifiées.
+
 ## 3.3.8 — 26 décembre 2026 · Validation des ventes et affichage
 
 - Validation automatique du paiement initial lorsqu’une vente est validée, y compris pour les dossiers déjà validés ; commission d’acquisition calculée et portefeuille recalculé par les déclencheurs existants.
