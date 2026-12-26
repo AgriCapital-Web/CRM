@@ -1458,10 +1458,10 @@ const Dashboard = () => {
                     {group.rows.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Aucune donnée disponible.</p> : (
                       <>
                       <div className="overflow-x-auto pb-2">
-                        <div className="flex h-32 min-w-max items-end gap-3 border-b border-border px-2 pt-1">
+                        <div className="flex h-24 min-w-max items-end gap-3 border-b border-border px-2 pt-1">
                           {group.rows.map((row: any) => {
                             const value = Number(row[group.metric]) || 0;
-                            const height = Math.max(3, value / max * 76);
+                            const height = Math.max(3, value / max * 52);
                             const label = group.key === "commercial" ? `${row.sales} ${row.sales === 1 ? "vente" : "ventes"} · ${num(row.hectares)} ha` : group.key === "technical" ? `Score ${row.score}% · ${num(row.managedHa)} ha suivis` : `${num(row.mobilizedHa)} ha · ${row.parcels} parcelles`;
                             return <button key={row.id} type="button" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })} title={label} aria-label={row.name + " : " + label} className="group flex h-full w-[52px] shrink-0 flex-col items-center justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                               <span className="mb-1 flex items-center gap-0.5 text-[10px] font-bold tabular-nums">{!row.isActive && <Lock className="h-2.5 w-2.5 text-muted-foreground" aria-label="Région non activée" />}{group.value(row)}</span>
@@ -1575,7 +1575,7 @@ const Dashboard = () => {
                     <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Classement du mois</h3>
                     <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>
                   </div>
-                  <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.85fr)]">
+                  <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,.85fr)]">
                     <div className="grid min-w-0 grid-cols-1 gap-2">
                       {monthlyHighlights.bestSeller ? <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-3 py-2"><span className="text-xl" aria-label="Première place">🥇</span><div className="min-w-0"><p className="text-[10px] font-semibold text-amber-900">Meilleur commercial</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} {monthlyHighlights.bestSeller.score === 1 ? "vente" : "ventes"} ({num(monthlyHighlights.bestSeller.hectares)} ha)</p></div></div> : <div className="flex items-center gap-2 rounded-lg border bg-muted/20 px-3 py-2"><span className="text-xl">🥇</span><div><p className="text-[10px] font-semibold">Meilleur commercial</p><p className="text-xs font-bold">—</p><p className="text-[10px] text-muted-foreground">0 vente · 0 ha</p></div></div>}
                       {monthlyHighlights.bestTechnician ? <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-3 py-2"><span className="text-xl" aria-label="Deuxième place">🥈</span><div className="min-w-0"><p className="text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} {monthlyHighlights.bestTechnician.score === 1 ? "intervention" : "interventions"} ({num(monthlyHighlights.bestTechnician.hectares)} ha)</p></div></div> : <div className="flex items-center gap-2 rounded-lg border bg-muted/20 px-3 py-2"><span className="text-xl">🥈</span><div><p className="text-[10px] font-semibold">Meilleur technicien</p><p className="text-xs font-bold">—</p><p className="text-[10px] text-muted-foreground">0 intervention · 0 ha</p></div></div>}

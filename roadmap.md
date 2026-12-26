@@ -1,3 +1,10 @@
+# Livraison 3.4.1 — 26 décembre 2026 · Ajustements de l’interface du tableau de bord
+
+- [x] Classement du mois : cartes pleine largeur, libellés horizontaux, colonnes côte à côte uniquement sur les grands écrans.
+- [x] Graphiques de performance par zone raccourcis à 96 px.
+- [x] Signature de la barre latérale réduite d’un niveau sur ordinateur.
+- [x] Version 3.4.1 synchronisée ; manifeste 20261226-v341 ; Service Worker v116.
+
 # Livraison 3.4.0 — 26 décembre 2026 · Performance par zone, client référent et bonus de référencement
 
 - Performance par zone : toutes les régions du référentiel.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.1 — 2026-12-26
+- Classement mensuel : retour à une disposition horizontale normale ; les cartes occupent toute la largeur disponible et les libellés restent horizontaux jusqu’aux écrans intermédiaires.
+- Graphiques « Performance par zone » réduits à 96 px de hauteur, avec barres proportionnellement raccourcies.
+- Signature de la barre latérale réduite d’un niveau sur ordinateur.
+
 ## 3.4.0 — 2026-12-26
 - Performance par zone : affichage de toutes les régions du référentiel, y compris celles non activées, signalées par un cadenas.
 - Graphiques de performance régionale moins hauts pour libérer de l'espace.
