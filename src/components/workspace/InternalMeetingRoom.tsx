@@ -6,7 +6,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from "sonner";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { startIncomingCallAlert, stopIncomingCallAlert } from "@/lib/notificationFeedback";
-import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, FileText, Paperclip, Pencil, Trash2, UserPlus, Power } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Hand, PhoneOff, Users, FileText, Paperclip, Pencil, Trash2, UserPlus, Power, Copy } from "lucide-react";
 
 export type MeetingParticipant = {
   profileId: string;
@@ -55,8 +55,8 @@ function VideoTile({ name, stream, local, avatarUrl, state, reaction }: {
   </div>;
 }
 
-export default function InternalMeetingRoom({ meetingId, title, profileId, participants, onClose }: {
-  meetingId: string; title: string; profileId: string; participants: MeetingParticipant[]; onClose: () => void;
+export default function InternalMeetingRoom({ meetingId, title, profileId, participants, onClose, joinUrl }: {
+  meetingId: string; title: string; profileId: string; participants: MeetingParticipant[]; onClose: () => void; joinUrl?: string | null;
 }) {
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
@@ -500,7 +500,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
 
   return <div className="fixed inset-0 z-[120] flex h-[100dvh] w-screen min-w-0 flex-col overflow-hidden bg-slate-950 text-white">
     <header className="flex flex-nowrap items-center justify-between gap-3 border-b border-white/10 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-      <div className="min-w-0"><p className="truncate text-base font-semibold">{title}</p><p className="text-xs text-white/60">{connected ? "Salle connectée" : "Connexion en cours…"} · {visibleParticipants.length} participant(s)</p></div>
+      <div className="min-w-0"><p className="truncate text-base font-semibold">{title}</p><p className="text-xs text-white/60">{connected ? "Salle connectée" : "Connexion en cours…"} · {visibleParticipants.length} participant(s)</p>{joinUrl && <div className="mt-1 flex min-w-0 items-center gap-2"><span className="min-w-0 truncate text-[11px] text-white/70">{joinUrl}</span><button type="button" className="shrink-0 rounded-md bg-white/10 p-1.5 text-white hover:bg-white/20" aria-label="Copier le lien partagé" title="Copier le lien partagé" onClick={() => void navigator.clipboard.writeText(joinUrl).then(() => toast.success("Lien partagé copié."), () => toast.error("Copie impossible."))}><Copy className="h-3.5 w-3.5"/></button></div>}</div>
       <div className="flex shrink-0 items-center gap-2">
         <MeetingButton label={`Participants (${visibleParticipants.length})`} active={participantsOpen} onClick={() => setParticipantsOpen((v) => !v)}><Users className="h-5 w-5" /></MeetingButton>
         {isHost && <MeetingButton label="Inviter des collaborateurs" active={invitePanelOpen} onClick={() => void openInvitePanel()}><UserPlus className="h-5 w-5" /></MeetingButton>}
