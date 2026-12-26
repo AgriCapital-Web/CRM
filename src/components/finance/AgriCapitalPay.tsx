@@ -40,7 +40,7 @@ const normalizedName = (firstNames?: string | null, lastName?: string | null, fu
   const parts = combined.split(/\s+/).filter(Boolean);
   return parts.length > 1 ? parts.slice(-2).join(" ") : (parts[0] || "");
 };
-export default function AgriCapitalPay({ canManage }: { canManage: boolean }) {
+export default function AgriCapitalPay({ canManage, onRegisterCreate }: { canManage: boolean; onRegisterCreate?: (handler: (() => void) | null) => void }) {
   const { toast } = useToast();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
@@ -53,6 +53,10 @@ export default function AgriCapitalPay({ canManage }: { canManage: boolean }) {
   const [expenses, setExpenses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [payoutDialogOpen, setPayoutDialogOpen] = useState(false);
+  useEffect(() => {
+    onRegisterCreate?.(() => setPayoutDialogOpen(true));
+    return () => onRegisterCreate?.(null);
+  }, [onRegisterCreate]);
   const [saving, setSaving] = useState(false);
   const [mode, setMode] = useState<"single" | "batch">("single");
   const [batchMode, setBatchMode] = useState<"uniform" | "payroll">("uniform");
@@ -258,25 +262,23 @@ export default function AgriCapitalPay({ canManage }: { canManage: boolean }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">À APPROUVER</p><p className="mt-1 text-2xl font-bold">{totals.waiting}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">EN COURS</p><p className="mt-1 text-2xl font-bold">{totals.pending}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">DÉCAISSEMENTS CONFIRMÉS</p><p className="mt-1 text-xl font-bold">{money(totals.paid)}</p></CardContent></Card>
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+        {[
+          {label:"À approuver",value:String(totals.waiting)},
+          {label:"En cours",value:String(totals.pending)},
+          {label:"Décaissements confirmés",value:money(totals.paid)},
+        ].map(item=><Card key={item.label} className="min-w-0"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-3 py-2.5"><span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{item.label}</span><strong className="shrink-0 text-sm font-extrabold tabular-nums">{item.value}</strong></CardContent></Card>)}
       </div>
 
       <Tabs defaultValue="operations">
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3">
-          <TabsTrigger value="operations">Nouveau décaissement</TabsTrigger>
+          <TabsTrigger value="operations">Opérations</TabsTrigger>
           <TabsTrigger value="historique">Historique</TabsTrigger>
           <TabsTrigger value="beneficiaires">Bénéficiaires</TabsTrigger>
         </TabsList>
 
         <TabsContent value="operations" className="mt-3">
-          <div className="flex justify-end">
-            <Button onClick={() => setPayoutDialogOpen(true)} disabled={!canManage || loading}>
-              <Send className="mr-2 h-4 w-4" />Nouveau décaissement
-            </Button>
-          </div>
+          <Card><CardContent className="px-3 py-3 text-sm text-muted-foreground">Les nouveaux décaissements se créent depuis le bouton situé en haut de la page, à côté de l’actualisation.</CardContent></Card>
         </TabsContent>
 
         <TabsContent value="historique" className="mt-3 space-y-3">

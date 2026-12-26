@@ -58,6 +58,9 @@ const getOfferDisplayName = (client: any) => {
 };
 
 const getClientLateDays = (client: any) => {
+  const statuses = [client?.statut, client?.statut_global].map((value) => String(value || "").trim().toLowerCase());
+  // Une suspension administrative neutralise le calcul automatique du retard, quel que soit le champ de statut renseigné.
+  if (statuses.some((status) => ["suspendu", "suspendue", "suspended"].includes(status))) return 0;
   if (client?.contrat_solde_at) return 0;
   const stored = Math.max(0, Number(client?.jours_retard || 0));
   const due = client?.prochaine_echeance ? new Date(client.prochaine_echeance) : null;
@@ -496,7 +499,7 @@ const Clients = () => {
                 <Link to="/acquisitions/validation" className="min-w-0">
                   <Button variant="outline" className="h-10 min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm">
                     <CheckCircle className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
-                    <span className="sm:hidden">À valider</span><span className="hidden sm:inline">Souscription à valider</span><span className="ml-1 hidden rounded-full bg-muted px-1.5 py-0.5 tabular-nums sm:inline-flex">{stats.salesPendingValidation}</span>
+                    <span className="sm:hidden">À valider</span><span className="hidden sm:inline">Souscription à valider</span><span className="ml-1 hidden rounded-full bg-muted px-1.5 py-0.5 font-bold tabular-nums text-[#036E35] sm:inline-flex">{stats.salesPendingValidation}</span>
                   </Button>
                 </Link>
               )}
@@ -508,25 +511,23 @@ const Clients = () => {
             <Link to="/acquisitions/prestations-independantes" className="inline-flex h-9 items-center justify-center rounded-md border border-primary/30 bg-primary/5 px-3 text-sm font-medium text-primary hover:bg-primary/10">Prestations indépendantes</Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <Card className="min-w-0 shadow-sm"><CardContent className="flex min-w-0 items-center gap-2 overflow-x-auto p-3 sm:p-4">
-              <CardTitle className="shrink-0 text-base font-extrabold sm:text-lg">Clients</CardTitle>
-              <div className="h-8 w-[2px] shrink-0 rounded-full bg-primary/60" />
-              <div className="flex min-w-max flex-nowrap items-baseline gap-x-3">
-                <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Total</span><strong className="text-sm font-bold tabular-nums">{stats.total.toLocaleString("fr-FR")}</strong></div>
-                <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Actifs</span><strong className="text-sm font-bold tabular-nums text-emerald-600">{stats.actifs.toLocaleString("fr-FR")}</strong></div>
-                <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Inactifs</span><strong className="text-sm font-bold tabular-nums text-amber-600">{stats.inactifs.toLocaleString("fr-FR")}</strong></div>
-                <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">En retard</span><strong className="text-sm font-bold tabular-nums text-rose-600">{stats.enRetard.toLocaleString("fr-FR")}</strong></div>
-              </div>
+          <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
+            <Card className="min-w-0 shadow-sm"><CardContent className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 p-3 sm:p-4 xl:grid-cols-4">
+              <CardTitle className="col-span-full text-base font-extrabold sm:text-lg">Clients</CardTitle>
+              {[
+                {label:"Total",value:stats.total,tone:"text-foreground"},
+                {label:"Actifs",value:stats.actifs,tone:"text-emerald-700"},
+                {label:"Inactifs",value:stats.inactifs,tone:"text-amber-700"},
+                {label:"En retard",value:stats.enRetard,tone:"text-rose-700"},
+              ].map(item=><div key={item.label} className="flex min-w-0 items-center justify-between gap-2 border-t border-border/60 pt-2"><span className="truncate text-xs font-medium text-muted-foreground">{item.label}</span><strong className={`shrink-0 text-base font-extrabold tabular-nums ${item.tone}`}>{item.value.toLocaleString("fr-FR")}</strong></div>)}
             </CardContent></Card>
-            <Card className="min-w-0 shadow-sm"><CardContent className="flex min-w-0 items-center gap-2 overflow-x-auto p-3 sm:p-4">
-              <CardTitle className="shrink-0 text-base font-extrabold sm:text-lg">Superficie</CardTitle>
-              <div className="h-8 w-[2px] shrink-0 rounded-full bg-emerald-600/60" />
-              <div className="flex min-w-max flex-nowrap items-baseline gap-x-3">
-                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Totale</span><strong className="text-base font-bold tabular-nums">{formatHectares(stats.totalHectares)} ha</strong></div>
-                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Plantée</span><strong className="text-base font-bold tabular-nums text-emerald-600">{formatHectares(Math.max(0, stats.totalHectares - stats.superficieNonPlantee))} ha</strong></div>
-                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">À planter</span><strong className="text-base font-bold tabular-nums text-amber-600">{formatHectares(stats.superficieNonPlantee)} ha</strong></div>
-              </div>
+            <Card className="min-w-0 shadow-sm"><CardContent className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 p-3 sm:p-4 xl:grid-cols-3">
+              <CardTitle className="col-span-full text-base font-extrabold sm:text-lg">Superficie</CardTitle>
+              {[
+                {label:"Totale",value:formatHectares(stats.totalHectares)+" ha",tone:"text-foreground"},
+                {label:"Plantée",value:formatHectares(Math.max(0,stats.totalHectares-stats.superficieNonPlantee))+" ha",tone:"text-emerald-700"},
+                {label:"À planter",value:formatHectares(stats.superficieNonPlantee)+" ha",tone:"text-amber-700"},
+              ].map(item=><div key={item.label} className="flex min-w-0 items-center justify-between gap-2 border-t border-border/60 pt-2"><span className="truncate text-xs font-medium text-muted-foreground">{item.label}</span><strong className={`shrink-0 text-sm font-extrabold tabular-nums ${item.tone}`}>{item.value}</strong></div>)}
             </CardContent></Card>
           </div>
 
@@ -605,7 +606,7 @@ const Clients = () => {
                     ) : (
                       <>
                       {orderedAcquisitionClients.map((client) => (
-                        <TableRow key={client.id} role="button" tabIndex={0} aria-label={`Ouvrir la fiche ${String(client.id_unique || "").startsWith("AC_B") ? "bénéficiaire" : "client"} ${formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}`} onClick={() => navigate(getRecordPath(client))} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(getRecordPath(client)); } }} className={"cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&>td]:px-2 [&>td]:py-1 " + (getClientLateDays(client) > 0 ? "hover:brightness-[0.98]" : "hover:bg-muted/60")} style={getClientLateDays(client) > 0 ? { backgroundColor: `rgba(244, 63, 94, ${0.055 + (getClientLateDays(client) / 30) * 0.18})` } : undefined}>
+                        <TableRow key={client.id} role="button" tabIndex={0} aria-label={`Ouvrir la fiche ${String(client.id_unique || "").startsWith("AC_B") ? "bénéficiaire" : "client"} ${formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}`} onClick={() => navigate(getRecordPath(client))} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(getRecordPath(client)); } }} className={"cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&>td]:px-2 [&>td]:py-1 " + (getClientLateDays(client) > 0 ? "border-l-4 border-l-rose-700 bg-rose-100/90 text-rose-950 hover:bg-rose-200 [&>td]:border-y-rose-300 [&>td]:text-rose-950 dark:bg-rose-950/60 dark:text-rose-100 dark:[&>td]:border-y-rose-800 dark:[&>td]:text-rose-100" : "hover:bg-muted/60")} style={getClientLateDays(client) > 0 ? { backgroundColor: "rgba(239, 68, 68, 0.24)" } : undefined}>
                           <TableCell className="font-mono text-[11px] font-medium whitespace-nowrap">
                             {client.id_unique}
                           </TableCell>

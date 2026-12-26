@@ -6,7 +6,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -525,13 +524,14 @@ const Equipes = () => {
         </Dialog>
       </div>
 
-      {/* Indicateurs en barres de progression compactes */}
-      <MetricProgressList items={[
-        { label: "Équipes au total", value: equipes.length, color: "bg-emerald-600" },
-        { label: "Équipes commerciales", value: commercialCount, color: "bg-green-700" },
-        { label: "Équipes techniques", value: techniqueCount, color: "bg-teal-600" },
-        { label: "Équipes actives", value: equipes.filter(e => e.actif).length, color: "bg-amber-600" },
-      ]} />
+      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Indicateurs des équipes">
+        {[
+          {label:"Équipes au total",value:equipes.length,tone:"text-emerald-700"},
+          {label:"Équipes commerciales",value:commercialCount,tone:"text-green-700"},
+          {label:"Équipes techniques",value:techniqueCount,tone:"text-teal-700"},
+          {label:"Équipes actives",value:equipes.filter(e=>e.actif).length,tone:"text-amber-700"},
+        ].map(item=><Card key={item.label} className="min-w-0 shadow-sm"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-3 py-2.5"><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{item.label}</span><strong className={`shrink-0 text-base font-extrabold tabular-nums sm:text-lg ${item.tone}`}>{item.value}</strong></CardContent></Card>)}
+      </div>
       
       {/* Search */}
       <div className="relative">

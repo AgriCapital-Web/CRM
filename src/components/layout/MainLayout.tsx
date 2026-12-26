@@ -237,7 +237,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
 
       <IncomingCallOverlay />
       <IncomingMeetingInviteOverlay />
-      <main className={cn("min-w-0 flex-1 overflow-x-hidden pt-[5.25rem] md:pt-0 bg-muted/20", sidebarPinned ? "md:ml-64" : "md:ml-16", immersive && "flex min-h-0 flex-col overflow-hidden")}>
+      <main className={cn("min-w-0 flex-1 overflow-x-clip pt-[5.25rem] md:pt-0 bg-muted/20", sidebarPinned ? "md:ml-64" : "md:ml-16", immersive && "flex min-h-0 flex-col overflow-hidden")}>
         <header className="sticky top-0 z-30 hidden h-[4.75rem] shrink-0 items-center gap-2 border-b-2 border-[#176B45] bg-background/80 px-2 sm:px-3 backdrop-blur-xl shadow-sm md:flex">
           <div className="ml-auto flex min-w-0 items-center gap-2">
             <NotificationCenter />
@@ -256,7 +256,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
             </div>
           </div>
         </header>
-        <div className={cn("min-w-0 w-full max-w-none mx-auto", immersive ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "px-2 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-5")}>{children}</div>
+        <div className={cn("crm-main-content min-w-0 w-full max-w-none mx-auto", immersive ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "px-2 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-5")}>{children}</div>
       </main>
 
 

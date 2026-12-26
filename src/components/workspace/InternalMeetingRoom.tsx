@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { buildIceServers, prefetchIceServers } from "@/components/workspace/InternalCallRoom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { startIncomingCallAlert, stopIncomingCallAlert } from "@/lib/notificationFeedback";
@@ -84,6 +85,10 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const [connected, setConnected] = useState(false);
   const [incomingCall, setIncomingCall] = useState(false);
   const [ended, setEnded] = useState(false);
+  const [confirmEndOpen, setConfirmEndOpen] = useState(false);
+  const [selectedSharedFile, setSelectedSharedFile] = useState<any | null>(null);
+  const [selectedSharedFileUrl, setSelectedSharedFileUrl] = useState("");
+  const [documentPreviewLoading, setDocumentPreviewLoading] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
   const [invitePanelOpen, setInvitePanelOpen] = useState(false);
   const [inviteCandidates, setInviteCandidates] = useState<Array<{ id: string; nom_complet: string; email?: string }>>([]);
@@ -178,9 +183,19 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     }
   };
   const openSharedFile = async (file: any) => {
-    const { data, error } = await supabase.storage.from("internal-meeting-files").createSignedUrl(file.storage_path, 120);
-    if (error || !data?.signedUrl) { toast.error("Document inaccessible."); return; }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    setSelectedSharedFile(file);
+    setSelectedSharedFileUrl("");
+    setDocumentPreviewLoading(true);
+    try {
+      const { data, error } = await supabase.storage.from("internal-meeting-files").createSignedUrl(file.storage_path, 3600);
+      if (error || !data?.signedUrl) throw error || new Error("Document inaccessible.");
+      setSelectedSharedFileUrl(data.signedUrl);
+    } catch (error: any) {
+      toast.error(error?.message || "Document inaccessible.");
+      setSelectedSharedFile(null);
+    } finally {
+      setDocumentPreviewLoading(false);
+    }
   };
 
   const publishMediaState = useCallback((next?: Partial<MediaState>) => {
@@ -472,11 +487,16 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
 
   const endForAll = async () => {
     if (!isHost) return;
-    if (!window.confirm("Terminer cette réunion pour tous les participants ?")) return;
+    const { error } = await supabase.from("internal_meetings").update({ status: "completed" }).eq("id", meetingId);
+    if (error) { toast.error("La réunion n’a pas pu être terminée pour tous les participants."); return; }
     sendSignal("end");
-    await supabase.from("internal_meetings").update({ status: "completed" }).eq("id", meetingId);
+    setConfirmEndOpen(false);
     setEnded(true);
   };
+  const previewType = String(selectedSharedFile?.content_type || "").toLowerCase();
+  const previewName = String(selectedSharedFile?.file_name || "");
+  const isOfficeDocument = /\.(docx?|xlsx?|pptx?)$/i.test(previewName) || /wordprocessingml|spreadsheetml|presentationml/.test(previewType);
+  const officeViewerUrl = selectedSharedFileUrl ? "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(selectedSharedFileUrl) : "";
 
   return <div className="fixed inset-0 z-[120] flex h-[100dvh] w-screen min-w-0 flex-col overflow-hidden bg-slate-950 text-white">
     <header className="flex flex-nowrap items-center justify-between gap-3 border-b border-white/10 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
@@ -488,13 +508,37 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     </header>
     {incomingCall && <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"><div><p className="font-semibold text-white">Appel entrant d’un invité</p><p className="text-sm text-white/70">Un invité souhaite démarrer un échange audio/vidéo.</p></div><div className="flex gap-3"><MeetingButton label="Refuser" tone="red" onClick={rejectIncomingCall}><PhoneOff className="h-5 w-5" /></MeetingButton><MeetingButton label="Accepter" active tone="green" onClick={acceptIncomingCall}><Video className="h-5 w-5" /></MeetingButton></div></div>}
     {ended ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><PhoneOff className="h-12 w-12 text-rose-300" /><h2 className="text-xl font-semibold">La réunion est terminée</h2><Button onClick={onClose}>Fermer</Button></div> : <>
-      <div className="relative grid min-h-0 flex-1 grid-cols-1 content-center gap-3 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)] lg:overflow-hidden">
+        <section className="relative min-h-[300px] min-w-0 overflow-y-auto lg:min-h-0">
+          <div className="relative grid min-h-full grid-cols-1 content-center gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localPreviewStream || localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /></div>
         <canvas ref={annotationCanvasRef} className={annotationMode ? "absolute inset-0 z-20 h-full w-full touch-none cursor-crosshair" : "pointer-events-none absolute inset-0 z-20 h-full w-full"} onPointerDown={beginAnnotation} onPointerMove={moveAnnotation} onPointerUp={finishAnnotation} onPointerCancel={finishAnnotation} />
         {remoteParticipants.map((p) => <div key={p.profileId} className="min-w-0 space-y-2">
           <VideoTile name={p.name} stream={remoteStreams[p.profileId] || null} avatarUrl={p.avatarUrl} state={remoteStates[p.profileId]} reaction={reactions[p.profileId]} />
           {canModerate && p.role !== "guest" && <div className="flex flex-wrap gap-1">{screenRequests[p.profileId] && <Button size="sm" variant="default" className="text-xs" onClick={() => allowScreenShare(p.profileId)}>Autoriser le partage d’écran</Button>}<Button size="sm" variant="ghost" className="border border-white/25 bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "mute")}><MicOff className="mr-1 h-3 w-3" />Couper micro</Button><Button size="sm" variant="ghost" className="border border-white/25 bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white text-white hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "camera_off")}><VideoOff className="mr-1 h-3 w-3" />Couper caméra</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_unmute")}>Autoriser micro</Button><Button size="sm" variant="ghost" className="text-xs text-emerald-200 hover:bg-white/10" onClick={() => controlParticipant(p.profileId, "allow_camera")}>Autoriser caméra</Button></div>}
         </div>)}
+      
+          </div>
+        </section>
+        <aside className="flex min-h-[280px] min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-900 lg:min-h-0">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
+            <div className="min-w-0"><p className="text-sm font-semibold">Document partagé</p><p className="truncate text-xs text-white/60">{selectedSharedFile?.file_name || "Aucun document sélectionné"}</p></div>
+            {selectedSharedFile && <Button type="button" size="sm" variant="ghost" className="shrink-0 text-white hover:bg-white/10 hover:text-white" onClick={() => { setSelectedSharedFile(null); setSelectedSharedFileUrl(""); }}>Fermer</Button>}
+          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2">
+            {documentPreviewLoading ? <p className="text-sm text-white/60">Ouverture du document…</p>
+              : !selectedSharedFile ? <p className="px-4 text-center text-sm text-white/50">Sélectionnez un fichier partagé pour l’afficher ici, sans quitter la réunion.</p>
+              : !selectedSharedFileUrl ? <p className="text-sm text-rose-300">Aperçu indisponible.</p>
+              : previewType.startsWith("image/") ? <img src={selectedSharedFileUrl} alt={previewName} className="h-full max-h-full w-full object-contain"/>
+              : previewType === "application/pdf" || /\.pdf$/i.test(previewName) ? <iframe title={previewName} src={selectedSharedFileUrl} className="h-full min-h-[260px] w-full rounded-md bg-white lg:min-h-0"/>
+              : previewType.startsWith("video/") ? <video src={selectedSharedFileUrl} controls className="max-h-full max-w-full"/>
+              : previewType.startsWith("audio/") ? <audio src={selectedSharedFileUrl} controls className="w-full"/>
+              : previewType.startsWith("text/") || /\.(txt|csv|json|xml|html?)$/i.test(previewName) ? <iframe title={previewName} src={selectedSharedFileUrl} className="h-full min-h-[260px] w-full rounded-md bg-white lg:min-h-0"/>
+              : isOfficeDocument ? <iframe title={previewName} src={officeViewerUrl} className="h-full min-h-[260px] w-full rounded-md bg-white lg:min-h-0"/>
+              : <div className="flex flex-col items-center gap-3 text-center"><FileText className="h-10 w-10 text-white/50"/><p className="text-sm text-white/70">Ce format ne peut pas être prévisualisé directement dans le navigateur.</p></div>}
+          </div>
+          {selectedSharedFileUrl && <div className="shrink-0 border-t border-white/10 p-2 text-right"><a href={selectedSharedFileUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-emerald-300 underline underline-offset-2">Ouvrir / télécharger le document</a></div>}
+        </aside>
       </div>
       {invitePanelOpen && isHost && <div className="max-h-56 overflow-y-auto border-t border-white/10 bg-slate-900 p-3">
         <div className="mb-2 flex items-center justify-between gap-2"><p className="text-sm font-semibold">Inviter des collaborateurs</p><Button size="sm" variant="ghost" className="text-white" onClick={() => setInvitePanelOpen(false)}>Fermer</Button></div>
@@ -519,7 +563,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
           <MeetingButton label="Effacer les annotations" onClick={clearAnnotations}><Trash2 className="h-5 w-5" /></MeetingButton>
           {canModerate && <MeetingButton label="Couper tous les micros" tone="amber" onClick={() => controlParticipant("all", "mute_all")}><MicOff className="h-5 w-5" /></MeetingButton>}
           {canModerate && <MeetingButton label="Couper toutes les caméras" tone="amber" onClick={() => controlParticipant("all", "camera_off_all")}><VideoOff className="h-5 w-5" /></MeetingButton>}
-          {isHost && <MeetingButton label="Terminer la réunion pour tous" tone="red-outline" onClick={() => void endForAll()}><Power className="h-5 w-5" /></MeetingButton>}
+          {isHost && <MeetingButton label="Terminer la réunion pour tous" tone="red-outline" onClick={() => setConfirmEndOpen(true)}><Power className="h-5 w-5" /></MeetingButton>}
           <MeetingButton label="Quitter la réunion" tone="red" onClick={onClose}><PhoneOff className="h-5 w-5" /></MeetingButton>
         </div>
         <div className="mx-auto mt-1 flex w-full max-w-3xl flex-nowrap items-center justify-start gap-1 overflow-x-auto sm:justify-center" aria-label="Réactions">
@@ -527,5 +571,11 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
         </div>
       </footer>
     </>}
+  <AlertDialog open={confirmEndOpen} onOpenChange={setConfirmEndOpen}>
+      <AlertDialogContent className="z-[160] w-[calc(100vw-2rem)] max-w-md">
+        <AlertDialogHeader><AlertDialogTitle>Terminer cette réunion pour tous les participants ?</AlertDialogTitle><AlertDialogDescription>La réunion sera fermée pour chaque participant connecté. Cette action ne peut pas être annulée.</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel>Continuer la réunion</AlertDialogCancel><AlertDialogAction className="bg-red-600 text-white hover:bg-red-700" onClick={() => void endForAll()}>Terminer la réunion</AlertDialogAction></AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>;
 }

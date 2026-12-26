@@ -440,7 +440,7 @@ const Offres = () => {
             </Card>
           )}
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
             {[
               { key: "PALMINVEST", label: "PalmInvest", description: "Plantation avec gestion autonome ou déléguée.", icon: TrendingUp, tone: "text-primary", bg: "bg-primary/10" },
               { key: "TERRAPALM", label: "TerraPalm", description: "Plantation sur foncier du client.", icon: Leaf, tone: "text-emerald-700", bg: "bg-emerald-500/10" },
@@ -450,14 +450,15 @@ const Offres = () => {
               const Icon = family.icon;
               const active = familyOffers.some((o: any) => o.actif);
               return (
-                <Card key={family.key} className="overflow-hidden border-border/80">
+                <Card key={family.key} className="min-w-0 overflow-hidden border-border/80">
                   <CardContent className="p-3 sm:p-4">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${family.bg}`}>
                         <Icon className={`h-5 w-5 ${family.tone}`} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3 className={`truncate font-bold ${family.tone}`}>{family.label}</h3>
+                        <h3 className={`break-words font-bold ${family.tone}`}>{family.label}</h3>
+                        <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{family.description}</p>
                       </div>
                       <Badge variant={active ? "default" : "secondary"} className="shrink-0">{active ? "Active" : "Inactive"}</Badge>
                     </div>
@@ -479,13 +480,13 @@ const Offres = () => {
                             <p className="font-semibold text-sm">{offer.formule_nom || offer.nom}</p>
                             <Badge variant={offer.actif ? "default" : "secondary"}>{offer.actif ? "Active" : "Inactive"}</Badge>
                           </div>
-                          {family.key !== "PALMTERROIR" && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {family.key !== "PALMTERROIR" && <div className="grid min-w-0 grid-cols-2 gap-2 xl:grid-cols-4">
                             <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Total à crédit / ha</span><b className="text-sm tabular-nums">{formatMontant(total)} F CFA</b></div>
                             <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Comptant / ha</span><b className="text-sm tabular-nums">{formatMontant(cash)} F CFA</b></div>
                             <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Durée du paiement</span><b className="text-sm tabular-nums">{duration} mois</b></div>
                             <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Mensualité / ha</span><b className="text-sm tabular-nums">{formatMontant(monthly)} F CFA</b></div>
                           </div>}
-                          {family.key === "PALMTERROIR" && formulas.length > 0 && <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                          {family.key === "PALMTERROIR" && formulas.length > 0 && <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 2xl:grid-cols-2">
                             {formulas.map((formula: any) => {
                               const formulaPrice = parFormule(offer.id, String(formula.code || "")) as any;
                               const formulaDuration = Number(formula.duree_paiement_mois || duration || 0);
@@ -509,7 +510,7 @@ const Offres = () => {
                         </div>;
                       })}
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                       <span className="text-xs text-muted-foreground">{family.key === "PALMTERROIR" ? familyOffers.reduce((count: number, offer: any) => count + (Array.isArray(offer.formules_configuration) ? offer.formules_configuration.length : 1), 0) : 1} tarif</span>
                       {canEditOffers && <Button size="sm" variant="outline" disabled={!familyOffers.length} onClick={() => { setEditOffre(familyOffers[0] as Offre); setIsOffreDialogOpen(true); }}>
                         <Pencil className="mr-1 h-4 w-4" /> Modifier les paramètres

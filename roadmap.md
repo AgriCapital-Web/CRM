@@ -1,3 +1,11 @@
+# Livraison 3.4.9 — 26 décembre 2026 · Ergonomie CRM, acquisitions, finances et réunions
+
+- Lignes clients en retard renforcées visuellement ; clients suspendus exclus du calcul des retards.
+- Barres d’actions des pages épinglées sous l’en-tête CRM.
+- Indicateurs clients, leads, plantations, équipes et finances compactés et mieux répartis.
+- Documents partagés consultables dans la salle de réunion ; fermeture et navigation corrigées.
+- Catalogue des offres réorganisé pour éviter les chevauchements.
+
 # Livraison 3.4.8 — 26 décembre 2026 · Bibliothèque Inspiration 50/50 et fiabilisation des dépendances
 
 - Bibliothèque active équilibrée : 300 messages originaux AgriCapital et 300 contenus de référence documentés.

@@ -254,13 +254,13 @@ const Plantations = () => {
             </CardContent>
           </Card>}
 
-          <div className="grid min-w-0 grid-cols-4 gap-1.5 sm:gap-3" aria-label="Indicateurs des plantations">
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label="Indicateurs des plantations">
             {[
               {label:"Total",value:String(nombreTotal),Icon:Sprout},
               {label:"Surface",value:superficieTotale.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:Ruler},
               {label:"Plantée",value:superficiePlantee.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:MapPin},
               {label:"En prod.",value:String(nombreEnProduction),Icon:CheckCircle2},
-            ].map(({label,value,Icon})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-1 p-2 sm:gap-1.5 sm:p-3"><span className="flex min-w-0 items-center gap-1"><Icon className="h-3 w-3 shrink-0 text-primary sm:h-4 sm:w-4"/><span className="truncate text-[9px] font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="truncate text-xs font-extrabold tabular-nums sm:text-lg">{value}</strong></CardContent></Card>)}
+            ].map(({label,value,Icon})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 items-center justify-between gap-2 p-2.5 sm:p-3"><span className="flex min-w-0 items-center gap-1.5"><Icon className="h-3.5 w-3.5 shrink-0 text-primary sm:h-4 sm:w-4"/><span className="truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-sm font-extrabold tabular-nums sm:text-base">{value}</strong></CardContent></Card>)}
           </div>
 
           <div className="relative">

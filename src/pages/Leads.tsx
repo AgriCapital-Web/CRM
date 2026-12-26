@@ -92,23 +92,11 @@ const ConversionSummaryCard = ({ title, total, converted, rate, accent }: { titl
   const circumference = 100.53;
   return (
     <Card className="min-w-0 border-border/80 shadow-sm">
-      <CardContent className="flex min-w-0 items-center gap-2 overflow-x-auto p-2.5 sm:gap-3 sm:p-3">
-        <CardTitle className={`shrink-0 text-base font-extrabold sm:text-lg ${accent}`}>{title}</CardTitle>
-        <div className={`h-8 w-[2px] shrink-0 rounded-full ${accent.includes("emerald") ? "bg-emerald-500" : "bg-violet-500"}`} />
-        <div className="flex min-w-max flex-nowrap items-center gap-x-3 sm:gap-x-4">
-          <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Total</span><strong className="text-sm font-bold tabular-nums">{total.toLocaleString("fr-FR")}</strong></div>
-          <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Convertis</span><strong className={`text-sm font-bold tabular-nums ${accent}`}>{converted.toLocaleString("fr-FR")}</strong></div>
-          <div className="flex items-center gap-1 whitespace-nowrap">
-            <span className="text-[11px] text-muted-foreground">Taux</span>
-            <div className="relative h-8 w-8 shrink-0">
-              <svg viewBox="0 0 40 40" className="h-8 w-8 -rotate-90" aria-hidden="true">
-                <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="4" />
-                <circle cx="20" cy="20" r="16" fill="none" stroke={ringColor} strokeWidth="4" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - safeRate / 100)} />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold tabular-nums">{safeRate}%</span>
-            </div>
-          </div>
-        </div>
+      <CardContent className="grid min-w-0 grid-cols-2 gap-2 p-3 sm:grid-cols-3">
+        <CardTitle className={`col-span-full text-base font-extrabold sm:text-lg ${accent}`}>{title}</CardTitle>
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-muted/30 px-2 py-2"><span className="text-xs text-muted-foreground">Total</span><strong className="text-base font-bold tabular-nums">{total.toLocaleString("fr-FR")}</strong></div>
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-muted/30 px-2 py-2"><span className="text-xs text-muted-foreground">Convertis</span><strong className={`text-base font-bold tabular-nums ${accent}`}>{converted.toLocaleString("fr-FR")}</strong></div>
+        <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border/70 px-2 py-1.5 sm:col-span-1"><span className="text-xs text-muted-foreground">Taux</span><div className="relative h-9 w-9 shrink-0"><svg viewBox="0 0 40 40" className="h-9 w-9 -rotate-90" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="4" /><circle cx="20" cy="20" r="16" fill="none" stroke={ringColor} strokeWidth="4" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - safeRate / 100)} /></svg><span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold tabular-nums">{safeRate}%</span></div></div>
       </CardContent>
     </Card>
   );

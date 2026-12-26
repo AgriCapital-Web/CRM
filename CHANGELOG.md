@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.4.9 — 2026-12-26
+- Retard d’acquisition plus visible ; les clients suspendus sont exclus du calcul automatique du retard.
+- En-têtes et premières actions des pages maintenus visibles au défilement ; indicateurs compacts et alignés.
+- Salle de réunion avec aperçu intégré des documents partagés, confirmation centrée et retour corrigé après fermeture.
+- Refonte compacte des synthèses financières, des équipes, des plantations, des leads/prospects et du catalogue des offres.
+
+
 ## 3.4.8 — 2026-12-26
 - Rééquilibrage de L’Instant Inspiration : 50 % de messages originaux AgriCapital et 50 % de références documentées.
 - Ajout du type « Repère de lecture » pour distinguer les synthèses sourcées des citations littérales.
