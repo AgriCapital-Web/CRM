@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Shield, Settings2, List, Bell, Globe, Package, UsersRound, UserPlus, Database, HardDrive, MapPinned, IdCard, Map, KeyRound, Cable, Contact, History, Mail } from "lucide-react";
+import { Users, Shield, Settings2, List, Bell, Globe, Package, UsersRound, UserPlus, Database, HardDrive, MapPinned, IdCard, Map, KeyRound, Cable, Contact, History } from "lucide-react";
 import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSearchParams } from "react-router-dom";
@@ -27,7 +27,6 @@ const ReinitialiserCodesAcces = lazy(() => import("@/pages/parametres/Reinitiali
 const IntegrationAcreMap = lazy(() => import("@/pages/parametres/IntegrationAcreMap"));
 const ImportContacts = lazy(() => import("@/pages/parametres/ImportContacts"));
 const JournalAudit = lazy(() => import("@/pages/parametres/JournalAudit"));
-const GestionMailCentral = lazy(() => import("@/pages/parametres/GestionMailCentral"));
 
 interface TabConfig {
   value: string;
@@ -57,7 +56,6 @@ const Parametres = () => {
     { value: 'codes-acces', label: 'Codes d’accès', mobileLabel: 'Codes', icon: KeyRound, permission: PERMISSIONS.MANAGE_SYSTEM, component: ReinitialiserCodesAcces },
     { value: 'statuts', label: 'Statuts', icon: List, permission: PERMISSIONS.MANAGE_SYSTEM, component: GestionStatuts },
     { value: 'notifications', label: 'Notifications', mobileLabel: 'Notifications', icon: Bell, permission: PERMISSIONS.MANAGE_SYSTEM, component: GestionNotifications },
-    { value: 'mail-central', label: 'E-mail central', mobileLabel: 'E-mail', icon: Mail, permission: PERMISSIONS.MANAGE_SYSTEM, component: GestionMailCentral },
     { value: 'database', label: 'Base de données', mobileLabel: 'Données', icon: Database, permission: PERMISSIONS.MANAGE_SYSTEM, component: GestionBaseDonnees },
     { value: 'systeme', label: 'Système', icon: Globe, permission: PERMISSIONS.MANAGE_SYSTEM, component: ConfigurationSysteme },
     { value: 'acremap', label: 'AcreMap API', mobileLabel: 'AcreMap', icon: Cable, permission: PERMISSIONS.MANAGE_SYSTEM, component: IntegrationAcreMap },
