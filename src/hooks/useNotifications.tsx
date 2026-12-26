@@ -162,6 +162,8 @@ export const useNotifications = () => {
     const handleServiceWorkerMessage = (event: MessageEvent) => {
       if (event.data?.type !== "OPEN_NOTIFICATION") return;
       const notificationId = event.data?.notificationId || event.data?.data?.notificationId || event.data?.data?.notification_id;
+      const target = event.data?.target || event.data?.data?.url || event.data?.data?.route;
+      if (typeof target === "string" && target.startsWith("/")) navigate(target);
       if (!notificationId) return;
       void (async () => {
         if (event.data?.data?.source === "workspace_notifications") {
