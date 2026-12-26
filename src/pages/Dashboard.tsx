@@ -351,7 +351,7 @@ const Dashboard = () => {
         canClients || canPayments
           ? () => fetchAllDashboardPages((supabase as any).from("v_monnaie_clients").select("client_id,monnaie_client"))
           : () => Promise.resolve({ data: [] }),
-        canCommercialTeamPerformance || canTechnicalTeamPerformance
+        canCommercialTeamPerformance || canTechnicalTeamPerformance || canClients || canTechnical || canPlantations || canDashboardExecutiveFinance
           ? () => fetchAllDashboardPages((supabase as any).from("profiles").select("id,user_id,nom_complet,username,poste,departement,district_id,equipe_id,region_id,ville"))
           : () => Promise.resolve({ data: [] }),
         canCommercialTeamPerformance || canTechnicalTeamPerformance
@@ -1396,7 +1396,7 @@ const Dashboard = () => {
                     </div>
                   </div>
                   <div className="mt-3 border-t border-border/70 pt-3">
-                    <p className="mb-2 text-[11px] font-semibold text-muted-foreground">Trimestre en cours</p>
+                    <p className="mb-2 text-[11px] font-extrabold text-foreground">Trimestre en cours</p>
                     <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
                     {monthly.map((month: any) => {
                       const actualPct = month.prevision > 0 ? (month.encaisse / month.prevision) * 100 : month.encaisse > 0 ? 100 : 0;
@@ -1435,13 +1435,15 @@ const Dashboard = () => {
                             const value = Number(row[group.metric]) || 0;
                             const height = Math.max(4, value / max * 112);
                             const label = group.key === "commercial" ? `${row.sales} ${row.sales === 1 ? "vente" : "ventes"} · ${num(row.hectares)} ha` : group.key === "technical" ? `Score ${row.score}% · ${num(row.managedHa)} ha suivis` : `${num(row.mobilizedHa)} ha · ${row.parcels} parcelles`;
-                            return <button key={row.id} type="button" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })} title={label} aria-label={row.name + " : " + label} className="group flex h-full w-[76px] shrink-0 flex-col items-center justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                            return <button key={row.id} type="button" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })} title={label} aria-label={row.name + " : " + label} className="group flex h-full w-[52px] shrink-0 flex-col items-center justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                               <span className="mb-1 text-[10px] font-bold tabular-nums">{group.value(row)}</span>
                               <div className={`w-8 rounded-t-md ${group.tone} transition-opacity group-hover:opacity-75`} style={{ height: height + "px" }} />
-                              <span className="mt-1 origin-top-right -rotate-[28deg] whitespace-nowrap text-[10px] text-muted-foreground">{row.name}</span>
                             </button>;
                           })}
                         </div>
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 px-1 text-[10px] text-muted-foreground">
+                        {group.rows.map((row: any) => <button key={row.id} type="button" className="max-w-full truncate text-left hover:text-foreground" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })}>{row.name}</button>)}
                       </div>
                     )}
                   </div>;
@@ -1533,18 +1535,23 @@ const Dashboard = () => {
                 </section>
               )}
 
-                            {monthlyHighlights.periodLabel && (
+                            {!isClientOnly && (
                 <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Classement du mois</h3>
                     <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>
                   </div>
-                  {(monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician || bestCommercialTeam || bestTechnicalTeam) && (
+                  {true && (
                     <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                       {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Première place">🥇</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur commercial</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} {monthlyHighlights.bestSeller.score === 1 ? "vente" : "ventes"} ({num(monthlyHighlights.bestSeller.hectares)} ha)</p></div></div>}
                       {monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Deuxième place">🥈</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} {monthlyHighlights.bestTechnician.score === 1 ? "intervention" : "interventions"} ({num(monthlyHighlights.bestTechnician.hectares)} ha)</p></div></div>}
                       {bestCommercialTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-sky-200/70 bg-sky-50/60 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-sky-700" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-sky-900">Meilleure équipe</p><p className="truncate text-xs font-bold text-slate-900" title={bestCommercialTeam.nom}>{bestCommercialTeam.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{bestCommercialTeam.sales} {bestCommercialTeam.sales === 1 ? "vente" : "ventes"} ({num(bestCommercialTeam.salesHa)} ha)</p></div></div>}
                       {bestTechnicalTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/60 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-violet-700" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleure équipe</p><p className="truncate text-xs font-bold text-slate-900" title={bestTechnicalTeam.nom}>{bestTechnicalTeam.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{bestTechnicalTeam.interventions} {bestTechnicalTeam.interventions === 1 ? "intervention" : "interventions"} ({num(bestTechnicalTeam.interventionsHa)} ha)</p></div></div>}
+                      {!monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-muted/20 px-2.5 py-2"><span className="text-xl">🥇</span><div><p className="text-[10px] font-semibold">Meilleur commercial</p><p className="text-xs font-bold">—</p><p className="text-[10px] text-muted-foreground">0 vente · 0 ha</p></div></div>}
+                      {!monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-muted/20 px-2.5 py-2"><span className="text-xl">🥈</span><div><p className="text-[10px] font-semibold">Meilleur technicien</p><p className="text-xs font-bold">—</p><p className="text-[10px] text-muted-foreground">0 intervention · 0 ha</p></div></div>}
+                      {!bestCommercialTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-muted/20 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-muted-foreground"/><div><p className="text-[10px] font-semibold">Meilleure équipe commerciale</p><p className="text-xs font-bold">—</p><p className="text-[10px] text-muted-foreground">0 vente · 0 ha</p></div></div>}
+                      {!bestTechnicalTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-muted/20 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-muted-foreground"/><div><p className="text-[10px] font-semibold">Meilleure équipe technique</p><p className="text-xs font-bold">—</p><p className="text-[10px] text-muted-foreground">0 intervention · 0 ha</p></div></div>}
+
                     </div>
                   )}
                   <div className="grid min-w-0 grid-cols-1 gap-3">
