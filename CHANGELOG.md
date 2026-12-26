@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.6 — 2026-12-26
+- Administration complète de L’Instant Inspiration dans Paramètres : recherche, filtres, ajout, modification, vérification, activation, désactivation, suppression et programmation.
+- Bibliothèque Supabase enrichie de 200 contenus répartis sur huit catégories ; journal des affichages et sélection équilibrée par catégorie.
+- Sécurisation des écritures par la permission `parametres.manage_system` et mise à jour des caches PWA.
+
 ## 3.4.5 — 2026-12-26
 - Ajout de « L’Instant Inspiration » dans l’en-tête, avec défilement continu, rotation toutes les cinq minutes et bibliothèque Supabase.
 - Mise à jour des caches PWA et de la version applicative.

@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Shield, Settings2, List, Bell, Globe, Package, UsersRound, UserPlus, Database, HardDrive, MapPinned, IdCard, Map, KeyRound, Cable, Contact, History } from "lucide-react";
+import { Users, Shield, Settings2, List, Bell, Globe, Package, UsersRound, UserPlus, Database, HardDrive, MapPinned, IdCard, Map, KeyRound, Cable, Contact, History, Sparkles } from "lucide-react";
 import { PERMISSIONS } from "@/lib/roles";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSearchParams } from "react-router-dom";
@@ -27,6 +27,7 @@ const ReinitialiserCodesAcces = lazy(() => import("@/pages/parametres/Reinitiali
 const IntegrationAcreMap = lazy(() => import("@/pages/parametres/IntegrationAcreMap"));
 const ImportContacts = lazy(() => import("@/pages/parametres/ImportContacts"));
 const JournalAudit = lazy(() => import("@/pages/parametres/JournalAudit"));
+const GestionInspiration = lazy(() => import("@/pages/parametres/GestionInspiration"));
 
 interface TabConfig {
   value: string;
@@ -62,6 +63,7 @@ const Parametres = () => {
     { value: 'contacts', label: 'Importer contacts', mobileLabel: 'Contacts', icon: Contact, permission: PERMISSIONS.MANAGE_SYSTEM, component: ImportContacts },
     { value: 'offline', label: 'Hors ligne', icon: HardDrive, permission: PERMISSIONS.MANAGE_SYSTEM, component: SyncQueue },
     { value: 'audit', label: 'Traçabilité', mobileLabel: 'Traçabilité', icon: History, permission: PERMISSIONS.VIEW_AUDIT, component: JournalAudit },
+    { value: 'inspiration', label: 'L’Instant Inspiration', mobileLabel: 'Inspiration', icon: Sparkles, permission: PERMISSIONS.MANAGE_SYSTEM, component: GestionInspiration },
   ];
 
   const visibleTabs = tabs.filter(tab => can(tab.permission));

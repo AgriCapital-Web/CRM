@@ -1,0 +1,11 @@
+alter table public.inspiration_messages add column if not exists starts_at timestamptz, add column if not exists ends_at timestamptz, add column if not exists updated_by uuid references auth.users(id) on delete set null;
+create unique index if not exists inspiration_messages_unique_content_idx on public.inspiration_messages(category,content,attribution);
+create table if not exists public.inspiration_display_history (id bigint generated always as identity primary key,message_id uuid not null references public.inspiration_messages(id) on delete cascade,displayed_at timestamptz not null default now(),displayed_to uuid references auth.users(id) on delete set null);
+create index if not exists inspiration_display_history_message_idx on public.inspiration_display_history(message_id,displayed_at desc);
+alter table public.inspiration_display_history enable row level security;
+drop policy if exists "Admins read inspiration display history" on public.inspiration_display_history;
+create policy "Admins read inspiration display history" on public.inspiration_display_history for select to authenticated using(public.crm_current_user_has_app_permission('parametres.manage_system'));
+drop policy if exists "Authenticated users log active inspiration display" on public.inspiration_display_history;
+create policy "Authenticated users log active inspiration display" on public.inspiration_display_history for insert to authenticated with check(displayed_to=auth.uid() and exists(select 1 from public.inspiration_messages m where m.id=message_id and m.is_active=true));
+drop policy if exists "Admins manage inspiration messages" on public.inspiration_messages;
+create policy "Admins manage inspiration messages" on public.inspiration_messages for all to authenticated using(public.crm_current_user_has_app_permission('parametres.manage_system')) with check(public.crm_current_user_has_app_permission('parametres.manage_system'));
