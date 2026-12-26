@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildIceServers } from "@/components/workspace/InternalCallRoom";
+import { buildIceServers, prefetchIceServers } from "@/components/workspace/InternalCallRoom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -310,6 +310,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     }
   }, [meetingId, profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate, loadSharedFiles, drawAnnotation]);
 
+  useEffect(() => { void prefetchIceServers(); }, []);
   useEffect(() => { void loadSharedFiles(); }, [loadSharedFiles]);
 
   useEffect(() => {

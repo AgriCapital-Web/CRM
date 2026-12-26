@@ -1,4 +1,5 @@
 import React from "react";
+import { isLazyImportFailure, recoverFromLazyImportFailure } from "@/lib/lazyImportRecovery";
 
 type Props = { children: React.ReactNode };
 type State = { hasError: boolean; message?: string };
@@ -15,11 +16,17 @@ export class AppErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: unknown, info: React.ErrorInfo) {
     console.error("[AgriCapital] Runtime render error", error, info);
-    // L'erreur est journalisée telle quelle : aucune récupération automatique
-    // ne doit masquer un défaut d'import ou de rendu.
+    // Seule exception : un fichier d'application introuvable après un déploiement. Un
+    // rechargement unique (cache vidé) le règle ; toute autre erreur reste affichée telle quelle.
+    if (isLazyImportFailure(error)) void recoverFromLazyImportFailure(error);
   }
 
   handleRetry = () => {
+    if (isLazyImportFailure(this.state.message)) {
+      // Un module dynamique en échec reste en échec tant que la page n'est pas rechargée.
+      window.location.reload();
+      return;
+    }
     this.setState({ hasError: false, message: undefined });
   };
 

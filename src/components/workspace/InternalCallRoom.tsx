@@ -22,12 +22,23 @@ type PeerState = { pc: RTCPeerConnection; polite: boolean; makingOffer: boolean;
  * de bout en bout (DTLS-SRTP) : le relais ne voit que des paquets chiffrés.
  * Configurable : VITE_TURN_URLS (séparées par des virgules), VITE_TURN_USERNAME, VITE_TURN_CREDENTIAL.
  */
+let remoteTurn: { servers: RTCIceServer[] | null; at: number } | null = null;
+/** Relais TURN interne (fonction « turn-credentials », identifiants temporaires). Au mieux : sans réponse, repli sur la configuration locale. */
+export async function prefetchIceServers(): Promise<void> {
+  if (remoteTurn && Date.now() - remoteTurn.at < 5 * 60_000) return;
+  try {
+    const { data, error } = await supabase.functions.invoke("turn-credentials", { body: {} });
+    remoteTurn = { servers: !error && data?.ok && Array.isArray(data.iceServers) ? (data.iceServers as RTCIceServer[]) : null, at: Date.now() };
+  } catch { remoteTurn = { servers: null, at: Date.now() }; }
+}
+
 export function buildIceServers(): RTCIceServer[] {
   const env = (import.meta as any).env || {};
   const servers: RTCIceServer[] = [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
   ];
+  if (remoteTurn?.servers?.length) { servers.push(...remoteTurn.servers); return servers; }
   const urls = String(env.VITE_TURN_URLS || "").split(",").map((u: string) => u.trim()).filter(Boolean);
   if (urls.length) servers.push({ urls, username: env.VITE_TURN_USERNAME, credential: env.VITE_TURN_CREDENTIAL });
   else servers.push({ urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" });
@@ -127,6 +138,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     });
   }, []);
 
+  useEffect(() => { void prefetchIceServers(); }, []);
   useEffect(() => {
     if (!connectedAt) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);

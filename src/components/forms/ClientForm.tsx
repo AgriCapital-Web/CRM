@@ -36,7 +36,7 @@ const CLIENT_COLUMNS = new Set([
   "numero_compte","nom_titulaire_compte","photo_profil_url","fichier_piece_url","fichier_piece_recto_url",
   "fichier_piece_verso_url","localite","nationalite","type_client","telephone_indicatif","telephone_local",
   "whatsapp_indicatif","whatsapp_local","latitude","longitude","total_hectares","superficie_ha","montant_total_contrat","paiement_initial_montant","mensualite_montant","offre_snapshot","formule_code","formule_nom","has_referrer","referrer_client_id","referrer_name_snapshot","referrer_phone_snapshot","referrer_identifier_snapshot","updated_by",
-  "type_personne","denomination_sociale","nature_organisation_code","forme_juridique_code","nombre_membres","responsable_legal_nom","responsable_legal_prenoms","responsable_legal_telephone"
+  "type_personne","numero_enregistrement","denomination_sociale","nature_organisation_code","forme_juridique_code","nombre_membres","responsable_legal_nom","responsable_legal_prenoms","responsable_legal_telephone"
 ]);
 
 const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly = false, lockCommercialAssignment = false, publicMode = false, initialCommercialPhone = "" }: ClientFormProps) => {
@@ -399,15 +399,26 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
 
   const onSubmit = async (confirmedOverpayment = false) => {
     if (publicMode) {
-      if (!commercialPhone.trim() || !form.nom?.trim() || !form.prenoms?.trim() || !form.telephone?.trim()) {
-        toast({variant:"destructive",title:"Informations incomplètes",description:"Nom, prénom, téléphone du client et téléphone du commercial sont obligatoires."}); return;
+      const publicProblem = typeValidationMessage();
+      if (!commercialPhone.trim() || !form.telephone?.trim() || publicProblem) {
+        toast({variant:"destructive",title:"Informations incomplètes",description:publicProblem || "Le téléphone du client et celui du commercial sont obligatoires."}); return;
       }
       setLoading(true);
       try {
         const payload: Record<string, any> = {};
         for (const key of CLIENT_COLUMNS) if (key !== "commercial_id" && key !== "updated_by" && key in form) payload[key]=form[key];
-        payload.nom=String(form.nom).trim(); payload.prenoms=String(form.prenoms).trim(); payload.nom_complet=[payload.nom,payload.prenoms].join(" ");
-        const {data,error}=await (supabase as any).rpc("submit_public_client_intake",{p_client_payload:payload,p_commercial_phone:commercialPhone.trim(),p_referrer:{enabled:hasReferrer,name:referrerName,phone:referrerPhone,identifier:referrerIdentifier}});
+        if (isPhysical) { payload.nom=String(form.nom).trim(); payload.prenoms=String(form.prenoms).trim(); payload.nom_complet=[payload.nom,payload.prenoms].join(" "); }
+        applyTypeIdentity(payload);
+        const representantPayload = hasRepresentative ? {
+          type_relation: form.representant_type || null, lien_client: form.representant_lien || null, civilite: form.representant_civilite || null,
+          nom: String(form.representant_nom || "").trim(), prenoms: String(form.representant_prenoms || "").trim(),
+          date_naissance: form.representant_date_naissance || null, lieu_naissance: form.representant_lieu_naissance || null, nationalite: form.representant_nationalite || null,
+          type_piece: form.representant_type_piece || null, numero_piece: form.representant_numero_piece || null, date_delivrance_piece: form.representant_date_delivrance || null,
+          telephone_indicatif: form.representant_telephone_indicatif || null, telephone_local: form.representant_telephone_local || null, telephone: form.representant_telephone || null,
+          whatsapp_indicatif: form.representant_whatsapp_indicatif || null, whatsapp_local: form.representant_whatsapp_local || null, whatsapp: form.representant_whatsapp || null,
+          email: form.representant_email || null, adresse: form.representant_adresse || null,
+        } : {};
+        const {data,error}=await (supabase as any).rpc("submit_public_client_intake",{p_client_payload:payload,p_commercial_phone:commercialPhone.trim(),p_referrer:{enabled:hasReferrer,name:referrerName,phone:referrerPhone,identifier:referrerIdentifier},p_representant:representantPayload});
         if(error) throw error;
         toast({title:"Dossier transmis",description:"Votre dossier est maintenant dans la file habituelle de validation AgriCapital."});
         resetCreateForm();
@@ -712,11 +723,17 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         </div>
       </div>
 
-      {!publicMode && !isBeneficiary && (
+      {!isBeneficiary && (
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Type de client</CardTitle></CardHeader>
         <CardContent className="px-4 pb-3 pt-0">
-          <Select value={typePersonne} onValueChange={v=>setForm((x:any)=>({...x,type_personne:v,...(v==="personne_physique"?{}:{has_representant:true,has_cotitulaire:true,representant_type:v==="personne_morale"?"representant_legal":"representant_principal"})}))}>
+          <Select value={typePersonne} onValueChange={v=>setForm((x:any)=>({...x,type_personne:v,
+            // Aucun mélange entre types : les champs de l'autre type sont vidés.
+            ...(v==="personne_physique"
+              ? {denomination_sociale:"",nature_organisation_code:"",forme_juridique_code:"",numero_enregistrement:"",nombre_membres:null,has_representant:false,has_cotitulaire:false,representant_type:""}
+              : {nom:"",prenoms:"",nom_complet:"",civilite:"",statut_marital:"",date_naissance:"",lieu_naissance:"",has_representant:true,has_cotitulaire:true,
+                 representant_type:v==="personne_morale"?"representant_legal":"representant_principal",
+                 ...(v==="personne_morale"?{nombre_membres:null}:{forme_juridique_code:"",numero_enregistrement:""})})}))}>
             <SelectTrigger className="h-8"><SelectValue placeholder="Type de client"/></SelectTrigger>
             <SelectContent>{(refs("type_personne") as any[]).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent>
           </Select>
@@ -728,9 +745,9 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
           <div className="min-w-0"><Label className="text-xs">Dénomination sociale *</Label><Input className="h-8" value={form.denomination_sociale||""} onChange={e=>{const v=e.target.value.trimStart();setForm((x:any)=>({...x,denomination_sociale:v,nom:v.toLocaleUpperCase("fr-FR"),nom_complet:v.toLocaleUpperCase("fr-FR")}));}} placeholder="Nom officiel"/></div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="min-w-0"><Label className="text-xs">Nature *</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
-            <div className="min-w-0"><Label className="text-xs">Forme juridique</Label><Input className="h-8" value={form.forme_juridique_code||""} onChange={e=>setField("forme_juridique_code",e.target.value)} placeholder="SARL, SA, GIE…"/></div>
-            <div className="min-w-0"><Label className="text-xs">Nombre de membres</Label><Input className="h-8" type="number" min="1" value={form.nombre_membres??""} onChange={e=>setField("nombre_membres",e.target.value?Number(e.target.value):null)}/></div>
+            <div className="min-w-0"><Label className="text-xs">Nature *</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).filter((r:any)=>r.code!=="communaute").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
+            <div className="min-w-0"><Label className="text-xs">Forme juridique</Label><Select value={form.forme_juridique_code||""} onValueChange={v=>setField("forme_juridique_code",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{[["SARL","SARL"],["SAS","SAS"],["Association","Association"],["Fondation","Fondation"],["Religieuse","Communauté religieuse"],["Groupement","Groupement"],["Autre","Autre"]].map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
+            <div className="min-w-0"><Label className="text-xs">RCCM / numéro d’enregistrement</Label><Input className="h-8" value={form.numero_enregistrement||""} onChange={e=>setField("numero_enregistrement",e.target.value)}/></div>
           </div>
         </CardContent>
       </Card>)}
@@ -800,7 +817,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
           <div className="min-w-0"><Label className="text-xs">Date de délivrance</Label><Input className="h-8" type="date" value={form.date_delivrance_piece || ""} onChange={e=>setField("date_delivrance_piece",e.target.value)}/></div>
         </CardContent>
       </Card>}
-      {!publicMode && !isBeneficiary && (
+      {!isBeneficiary && (
         <div className="space-y-3"><EtapeRepresentantDynamique formData={form} updateFormData={updateRep}/></div>
       )}
 

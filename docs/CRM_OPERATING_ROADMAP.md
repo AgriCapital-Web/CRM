@@ -18,6 +18,15 @@
 - Déploiement production Vercel : READY ; alias https://app.agricapital.ci ; deployment dpl_DJyxJfH3g2jekVXMhozAvATsBWj9 ; commit c3729f07e8debe617f4a9da114a3be5600328bf4.
 - Point indépendant restant : le contrôle Supabase Preview échoue car certaines versions de migrations distantes ne sont pas présentes dans le dossier local. Aucun rejeu en bloc, db push global, changement de schéma ni modification des données métier n’a été effectué. Poursuivre la réconciliation sémantique dans docs/SUPABASE_MIGRATION_RECONCILIATION.md.
 
+# Formulaire client unique par type, chargement après déploiement — 26 décembre 2026
+
+- Le formulaire client est unique : le domaine /client est le même formulaire, sans connexion obligatoire. Il propose les trois types de client ; le RPC `submit_public_client_intake` (migration `20261226124727_public_client_intake_all_types_representant`) accepte désormais personne physique, personne morale, famille/groupement et le représentant (paramètre `p_representant`). Les pièces du représentant se joignent uniquement en saisie interne (le dépôt public ne téléverse pas de fichiers).
+- Personne morale : dénomination, nature, forme juridique (SARL, SAS, Association, Fondation, Communauté religieuse, Groupement, Autre), RCCM, représentant légal obligatoire (option « Co-représentant »). Le nombre de membres ne concerne que la famille / le groupement. Changer de type vide les champs de l'autre type : aucun mélange.
+- Écran d'erreur « Failed to fetch dynamically imported module » : cause = onglet ou cache d'application référençant des fichiers renommés par un déploiement. `src/lib/chunkRecovery.ts` : nouvel essai, puis rechargement unique (cache `agricapital-crm-*` vidé), limité à une fois par minute ; actif sur les imports de pages, `vite:preloadError` et l'écran d'erreur.
+- Appels/réunions : les identifiants du relais TURN interne (fonction `turn-credentials`) sont utilisés s'ils sont configurés ; sinon repli sur la configuration locale puis le relais public.
+- Fonctions Edge (analyze-id-document, notification-dispatch, verify-independent-service-payment, sync-geography, anstat-rgph2021-import, senndo-test-send) : les versions déployées sur Supabase contenaient déjà les bonnes expressions ; seul le dépôt était erroné, il est aligné. Aucun redéploiement nécessaire.
+- Reste : sigle, date de création, habilitation, qualité du représentant et co-représentant distinct du représentant légal (champs du contrat personne morale) — colonnes à créer et `contract-workflow` / `generate-contract` à mettre à jour puis redéployer ; organigramme ; convention foncière ; demande de compte ; inventaire SECURITY DEFINER.
+
 # Livraison CRM 3.3.3 — 25 décembre 2026
 
 - Ergonomie Leads/Prospects et Acquisition harmonisée : chaque valeur est affichée immédiatement à côté de son libellé.
