@@ -346,9 +346,9 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
 
   return (
     <Card className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      <CardHeader className="min-w-0 shrink-0">
+      <CardHeader className="min-w-0 shrink-0 bg-[#036E35] text-white">
         <CardTitle className="flex items-center gap-2 text-white"><MessageSquare className="h-5 w-5 shrink-0 text-white" /> Messagerie client</CardTitle>
-        <p className="text-sm text-muted-foreground">Échange direct avec le client depuis son dossier CRM.</p>
+        <p className="text-sm text-white/80">Échange direct avec le client depuis son dossier CRM.</p>
       </CardHeader>
       <CardContent className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden">
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-xl bg-muted/20 p-3 sm:p-4 space-y-3">

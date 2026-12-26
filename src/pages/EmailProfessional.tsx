@@ -272,10 +272,13 @@ const refreshMailAccessToken = async (): Promise<string> => {
     mailSessionRefreshPromise = (async () => {
       const { data: { session: currentSession }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
-      if (currentSession?.access_token && currentSession.access_token !== "") {
-        // Un autre appel a peut-être déjà renouvelé la session après notre 401.
-        const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser(currentSession.access_token);
-        if (!userError && currentUser) return currentSession.access_token;
+      // Un 401 de l'API Mail ne signifie pas nécessairement que la session CRM a expiré
+      // (il peut s'agir d'un refus propre au service Mail). Ne force pas un renouvellement
+      // si le JWT CRM est encore valide : cela évite de déclencher une déconnexion globale
+      // à cause d'un simple refus de l'API Mail.
+      const expiresAt = Number(currentSession?.expires_at || 0);
+      if (currentSession?.access_token && (!expiresAt || expiresAt > Math.floor(Date.now() / 1000) + 45)) {
+        return currentSession.access_token;
       }
       const { data: { session: refreshedSession }, error: refreshError } = await supabase.auth.refreshSession();
       if (refreshError || !refreshedSession?.access_token) {
