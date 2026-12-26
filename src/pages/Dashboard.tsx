@@ -19,7 +19,7 @@ import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Users, Sprout, CreditCard, AlertCircle, MapPin, Bell, Award, Plus, UserPlus, UserRoundPlus,
-  FileCheck, Search, Target, Tractor, LandPlot, CheckCircle2, ChevronRight
+  FileCheck, Search, Target, Tractor, LandPlot, CheckCircle2, ChevronRight, Lock
 } from "lucide-react";
 
 const money = (n: number) => {
@@ -1123,12 +1123,23 @@ const Dashboard = () => {
       });
       setRegional([...regionCounts.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 8));
 
-      // Classements régionaux : seules les zones activées dans Paramètres sont présentées.
-      const diasporaDistrict = districts.find((district: any) => normalizeGeoName(district.nom) === "diaspora" && district.est_actif === true);
+      // Toutes les régions du référentiel sont affichées. Le cadenas signale celles
+      // qui ne sont pas encore activées dans Paramètres (région et district parent).
+      const diasporaDistrict = districts.find((district: any) => normalizeGeoName(district.nom) === "diaspora");
       const activeDistrictIds = new Set(districts.filter((district: any) => district.est_actif === true).map((district: any) => String(district.id)));
       const activeZones = [
-        ...regions.filter((region: any) => region.est_active === true && activeDistrictIds.has(String(region.district_id || ""))).map((region: any) => ({ ...region, isDiaspora: false })),
-        ...(diasporaDistrict ? [{ id: `diaspora:${diasporaDistrict.id}`, nom: "Diaspora", isDiaspora: true, districtId: diasporaDistrict.id }] : []),
+        ...regions.map((region: any) => ({
+          ...region,
+          isDiaspora: false,
+          isActive: region.est_active === true && activeDistrictIds.has(String(region.district_id || "")),
+        })),
+        ...(diasporaDistrict ? [{
+          id: `diaspora:${diasporaDistrict.id}`,
+          nom: "Diaspora",
+          isDiaspora: true,
+          districtId: diasporaDistrict.id,
+          isActive: diasporaDistrict.est_actif === true,
+        }] : []),
       ];
       const clientBelongsToZone = (client: any, zone: any) => zone.isDiaspora
         ? String(client?.district_id || "") === String(zone.districtId)
@@ -1153,7 +1164,7 @@ const Dashboard = () => {
       });
       const commercialRanking = activeZones.map((region: any) => {
         const row = saleRowsByRegion.get(String(region.id)) || { sales: 0, hectares: 0 };
-        return { id: region.id, name: region.nom, sales: row.sales, hectares: row.hectares };
+        return { id: region.id, name: region.nom, isActive: region.isActive, sales: row.sales, hectares: row.hectares };
       }).sort((a: any, b: any) => b.sales - a.sales || b.hectares - a.hectares || a.name.localeCompare(b.name, "fr"));
 
       const technicalRanking = activeZones.map((region: any) => {
@@ -1182,7 +1193,7 @@ const Dashboard = () => {
         const interventionRate = regionInterventions.length ? completedInterventions.length / regionInterventions.length * 100 : null;
         const components = [plantingRate, maintenanceRate, successRate, interventionRate].filter((value): value is number => value !== null);
         const score = components.length ? Math.round(components.reduce((sum, value) => sum + value, 0) / components.length) : 0;
-        return { id: region.id, name: region.nom, score, managedHa, plantedHa, maintainedHa, successRate, plantingRate, maintenanceRate, interventionRate, interventions: regionInterventions.length, completedInterventions: completedInterventions.length };
+        return { id: region.id, name: region.nom, isActive: region.isActive, score, managedHa, plantedHa, maintainedHa, successRate, plantingRate, maintenanceRate, interventionRate, interventions: regionInterventions.length, completedInterventions: completedInterventions.length };
       }).sort((a: any, b: any) => b.score - a.score || b.managedHa - a.managedHa || a.name.localeCompare(b.name, "fr"));
 
       const landRanking = activeZones.map((region: any) => {
@@ -1190,7 +1201,7 @@ const Dashboard = () => {
           ? String(parcel.district_id || "") === String(region.districtId)
           : String(parcel.region_id || "") === String(region.id)));
         return {
-          id: region.id, name: region.nom,
+          id: region.id, name: region.nom, isActive: region.isActive,
           mobilizedHa: rows.reduce((sum: number, parcel: any) => sum + Math.max(0, Number(parcel.surface_totale_ha || 0)), 0),
           parcels: rows.length,
           ownerHa: rows.reduce((sum: number, parcel: any) => sum + Math.max(0, Number(parcel.surface_proprietaire_ha || 0)), 0),
@@ -1446,13 +1457,13 @@ const Dashboard = () => {
                     {group.rows.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Aucune donnée disponible.</p> : (
                       <>
                       <div className="overflow-x-auto pb-2">
-                        <div className="flex h-44 min-w-max items-end gap-3 border-b border-border px-2 pt-2">
+                        <div className="flex h-32 min-w-max items-end gap-3 border-b border-border px-2 pt-1">
                           {group.rows.map((row: any) => {
                             const value = Number(row[group.metric]) || 0;
-                            const height = Math.max(4, value / max * 112);
+                            const height = Math.max(3, value / max * 76);
                             const label = group.key === "commercial" ? `${row.sales} ${row.sales === 1 ? "vente" : "ventes"} · ${num(row.hectares)} ha` : group.key === "technical" ? `Score ${row.score}% · ${num(row.managedHa)} ha suivis` : `${num(row.mobilizedHa)} ha · ${row.parcels} parcelles`;
                             return <button key={row.id} type="button" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })} title={label} aria-label={row.name + " : " + label} className="group flex h-full w-[52px] shrink-0 flex-col items-center justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                              <span className="mb-1 text-[10px] font-bold tabular-nums">{group.value(row)}</span>
+                              <span className="mb-1 flex items-center gap-0.5 text-[10px] font-bold tabular-nums">{!row.isActive && <Lock className="h-2.5 w-2.5 text-muted-foreground" aria-label="Région non activée" />}{group.value(row)}</span>
                               <div className={`w-8 rounded-t-md ${group.tone} transition-opacity group-hover:opacity-75`} style={{ height: height + "px" }} />
                             </button>;
                           })}
@@ -1463,8 +1474,11 @@ const Dashboard = () => {
                   </div>;
                 })}
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-[10px] text-muted-foreground" aria-label="Légende des régions">
-                  {[...new Map([...regionalRankings.commercial, ...regionalRankings.technical, ...regionalRankings.land].map((row: any) => [normalizeGeoName(row.name), row.name])).values()].map((name: any) => (
-                    <span key={normalizeGeoName(name)} className="whitespace-nowrap">{name}</span>
+                  {regionalRankings.commercial.map((row: any) => (
+                    <span key={row.id} className="inline-flex items-center gap-1 whitespace-nowrap">
+                      {!row.isActive && <Lock className="h-3 w-3 text-muted-foreground" aria-label="Région non activée" />}
+                      {row.name}
+                    </span>
                   ))}
                 </div>
               </section>

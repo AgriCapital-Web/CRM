@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.4.0] - 2026-12-26
+- Performance par zone : affichage de toutes les régions du référentiel, y compris celles non activées, signalées par un cadenas.
+- Graphiques de performance régionale moins hauts pour libérer de l'espace.
+
+# Changelog
+
 ## 3.3.9 — 26 décembre 2026 · Corrections clients, finances et expérience Nouvel An
 
 - Compte à rebours du Nouvel An : chiffres des années antérieures en blanc ; seul le dernier chiffre de l’année célébrée en or. Logo abaissé et textes des vœux aérés.
