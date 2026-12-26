@@ -1,8 +1,15 @@
 const ALLOWED_TAGS = new Set(["a","abbr","b","blockquote","br","caption","div","em","font","h1","h2","h3","hr","i","img","li","ol","p","pre","span","strong","sub","sup","table","tbody","td","th","thead","tr","u","ul"]);
 const VOID_TAGS = new Set(["br","hr","img"]);
 const ALLOWED_ATTRS = new Set(["align","alt","bgcolor","border","cellpadding","cellspacing","colspan","height","href","rel","rowspan","src","style","target","title","valign","width"]);
-const safeHref = (value: string) => /^(https?:\/\/|mailto:|tel:|cid:)/i.test(value.trim()) && !/[\u0000-\u0020]/.test(value.trim()) ? value.trim() : "";
-const safeImageUrl = (value: string) => /^(https?:\/\/|cid:)/i.test(value.trim()) && !/[\u0000-\u0020]/.test(value.trim()) ? value.trim() : "";
+const hasUnsafeUrlWhitespace = (value: string) => Array.from(value).some(character => character.charCodeAt(0) <= 0x20);
+const safeHref = (value: string) => {
+  const clean = value.trim();
+  return /^(https?:\/\/|mailto:|tel:|cid:)/i.test(clean) && !hasUnsafeUrlWhitespace(clean) ? clean : "";
+};
+const safeImageUrl = (value: string) => {
+  const clean = value.trim();
+  return /^(https?:\/\/|cid:)/i.test(clean) && !hasUnsafeUrlWhitespace(clean) ? clean : "";
+};
 const safeStyle = (value: string) => value.split(";").map(rule => rule.trim()).filter(rule => !!rule && !/(url\s*\(|expression\s*\(|javascript:|vbscript:|behavior\s*:|@import|position\s*:\s*fixed)/i.test(rule)).join("; ");
 export const sanitizeMailHtml = (input: string) => {
   let html = String(input || "").replace(/<!--[\s\S]*?-->/g, "");
