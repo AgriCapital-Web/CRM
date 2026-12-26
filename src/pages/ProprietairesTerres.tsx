@@ -11,7 +11,6 @@ import FoncierLeadDialog from "@/components/foncier/FoncierLeadDialog";
 import FoncierMobilizerReferralDialog from "@/components/foncier/FoncierMobilizerReferralDialog";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +21,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Search, Plus, Users, MapPin, Layers, Upload, FileText } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Search, Plus, Users, MapPin, Layers, Upload, FileText, MoreHorizontal, Archive, Flag, RotateCcw, Paperclip } from "lucide-react";
 import { useUserZones } from "@/hooks/useUserZones";
 import GeographieCascade from "@/components/common/GeographieCascade";
 import { uploadFile as uploadToStorage } from "@/utils/storage";
@@ -60,12 +60,22 @@ const ProprietairesTerres = () => {
   const canCreateProprietaire = can("proprietaires.create");
   const canEditProprietaire = can("proprietaires.update");
   const canValidateOwners = can("proprietaires.validate");
+  const canUpdateParcels = can("parcelles.update");
   const [searchParams] = useSearchParams();
   const conversionLeadId = searchParams.get("lead_id");
   const conversionProspectId = searchParams.get("prospect_id");
   const [proprietaires, setProprietaires] = useState<any[]>([]);
   const [conventions, setConventions] = useState<any[]>([]);
   const [lots, setLots] = useState<any[]>([]);
+  const [parcelles, setParcelles] = useState<any[]>([]);
+  const [litiges, setLitiges] = useState<any[]>([]);
+  const [showArchived, setShowArchived] = useState(false);
+  const [litigeOpen, setLitigeOpen] = useState(false);
+  const [selectedParcel, setSelectedParcel] = useState<any>(null);
+  const [litigeMotif, setLitigeMotif] = useState("");
+  const [litigeDescription, setLitigeDescription] = useState("");
+  const [litigeFiles, setLitigeFiles] = useState<File[]>([]);
+  const [savingLitige, setSavingLitige] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [pendingOnly, setPendingOnly] = useState(searchParams.get("validation") === "a_valider");
@@ -112,32 +122,41 @@ const ProprietairesTerres = () => {
   const fetchData = async () => {
     try {
       if (!navigator.onLine) {
-        const [cachedOwners, cachedConventions, cachedLots] = await Promise.all([
+        const [cachedOwners, cachedConventions, cachedLots, cachedParcelles] = await Promise.all([
           getCachedItems(STORES.PROPRIETAIRES_TERRES),
           getCachedItems(STORES.CONVENTIONS_FONCIERES),
           getCachedItems(STORES.LOTS_HECTARES),
+          getCachedItems(STORES.PARCELLES),
         ]);
         setProprietaires(sortByCrmIdentifier(cachedOwners));
         setConventions(cachedConventions);
         setLots(cachedLots);
+        setParcelles(cachedParcelles);
+        setLitiges([]);
         setLoading(false);
         return;
       }
-      const [ownersRes, conventionsRes, lotsRes] = await Promise.all([
+      const [ownersRes, conventionsRes, lotsRes, parcelsRes, disputesRes] = await Promise.all([
         (supabase as any).from("proprietaires_terres")
           .select("*, districts(nom), regions(nom), departements(nom), sous_prefectures(nom), parcelles(count)")
           .order("created_at", { ascending: false }),
         (supabase as any).from("conventions_foncieres")
-          .select("id,proprietaire_id,parcelle_id,surface_totale_ha,part_agricapital_ha,nombre_lots_agricapital,statut"),
+          .select("id,proprietaire_id,parcelle_id,surface_totale_ha,part_proprietaire_ha,part_agricapital_ha,nombre_lots_agricapital,statut"),
         (supabase as any).from("lots_hectares")
           .select("id,parcelle_id,convention_id,client_id,surface_ha,surface_attribuee_ha,surface_disponible_ha,statut,part_type"),
+        (supabase as any).from("parcelles").select("*").order("created_at", { ascending: false }),
+        (supabase as any).from("foncier_parcelle_litiges").select("id,parcelle_id,convention_id,motif,description,documents,statut,created_at,created_by").order("created_at", { ascending: false }),
       ]);
       if (ownersRes.error) throw ownersRes.error;
       if (conventionsRes.error) throw conventionsRes.error;
       if (lotsRes.error) throw lotsRes.error;
+      if (parcelsRes.error) throw parcelsRes.error;
+      if (disputesRes.error) throw disputesRes.error;
       setProprietaires(ownersRes.data || []);
       setConventions(conventionsRes.data || []);
       setLots(lotsRes.data || []);
+      setParcelles(parcelsRes.data || []);
+      setLitiges(disputesRes.data || []);
     } catch (e: any) {
       toast({ variant: "destructive", title: "Erreur", description: getSafeErrorMessage(e) });
     } finally { setLoading(false); }
@@ -577,26 +596,66 @@ const ProprietairesTerres = () => {
     setActiveFormTab("identite");
   };
 
-  const activeConventions = conventions.filter(c => String(c.statut || "").toLowerCase() === "active");
+  const archivedParcelIds = new Set(parcelles.filter((parcel: any) => Boolean(parcel.archived_at)).map((parcel: any) => String(parcel.id)));
+  const activeConventions = conventions.filter(c => String(c.statut || "").toLowerCase() === "active" && !archivedParcelIds.has(String(c.parcelle_id || "")));
   const surfaceConventionnee = activeConventions.reduce((sum, c) => sum + Math.max(0, Number(c.surface_totale_ha || 0)), 0);
   const partAgriCapital = activeConventions.reduce((sum, c) => sum + Math.max(0, Number(c.part_agricapital_ha || 0)), 0);
-  const lotsAgriCapital = activeConventions.reduce((sum, c) => sum + Math.max(0, Number(c.nombre_lots_agricapital || 0)), 0);
-  const agriLots = lots.filter(l => String(l.part_type || "").toLowerCase() === "agricapital");
-  const lotsAgriAttribues = agriLots.filter(l => String(l.statut || "").toLowerCase() === "attribue" || Number(l.surface_attribuee_ha || 0) > 0);
-  const surfaceAgriAttribuee = lotsAgriAttribues.reduce((sum, l) => sum + Math.max(Number(l.surface_attribuee_ha || 0), String(l.statut || "").toLowerCase() === "attribue" ? Number(l.surface_ha || 0) : 0), 0);
-  const surfaceAgriLotifiee = agriLots.reduce((sum, l) => sum + Number(l.surface_ha || 0), 0);
-  const lotsAgriDisponibles = agriLots.filter(l => !l.client_id && String(l.statut || "").toLowerCase() === "disponible");
-  const surfaceAgriRestante = Math.max(0, partAgriCapital - surfaceAgriAttribuee);
-  const surfaceAgriADecouper = Math.max(0, partAgriCapital - surfaceAgriLotifiee);
-  const filtered = proprietaires.filter(p =>
-    p.id !== "1cf798ac-5940-4961-9f3e-b75145945494" &&
-    (!pendingOnly || p.validation_statut === "a_valider") &&
-    (
-      displayOwnerName(p).toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.id_unique?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.telephone?.includes(searchTerm)
-    )
+  const ownerById = new Map(proprietaires.map((owner: any) => [String(owner.id), owner]));
+  const filteredParcelles = parcelles.filter((parcel: any) =>
+    (showArchived ? Boolean(parcel.archived_at) : !parcel.archived_at) &&
+    (!pendingOnly || ownerById.get(String(parcel.proprietaire_id))?.validation_statut === "a_valider") &&
+    [parcel.id_unique, parcel.nom, parcel.village, parcel.notes, displayOwnerName(ownerById.get(String(parcel.proprietaire_id)) || {})]
+      .some((value) => String(value || "").toLowerCase().includes(searchTerm.toLowerCase()))
   );
+  const openLitigationParcelIds = new Set(litiges.filter((item: any) => item.statut === "ouvert").map((item: any) => String(item.parcelle_id)));
+  const parcelCount = parcelles.filter((parcel: any) => !parcel.archived_at).length;
+  const ownerPossessionHa = activeConventions.reduce((sum, convention) => sum + Math.max(0, Number(convention.part_proprietaire_ha || 0)), 0);
+  const litigationParcelCount = openLitigationParcelIds.size;
+
+  const archiveParcel = async (parcel: any) => {
+    const { error } = await (supabase as any).from("parcelles").update({
+      archived_at: new Date().toISOString(), archived_by: user?.id || null,
+      archive_reason: "Archivage depuis la gestion des conventions foncières", updated_at: new Date().toISOString(),
+    }).eq("id", parcel.id);
+    if (error) { toast({ variant: "destructive", title: "Archivage impossible", description: getSafeErrorMessage(error) }); return; }
+    toast({ title: "Parcelle archivée", description: parcel.id_unique || parcel.nom || "Dossier foncier" });
+    await fetchData();
+  };
+
+  const restoreParcel = async (parcel: any) => {
+    const { error } = await (supabase as any).from("parcelles").update({
+      archived_at: null, archived_by: null, archive_reason: null, updated_at: new Date().toISOString(),
+    }).eq("id", parcel.id);
+    if (error) { toast({ variant: "destructive", title: "Restauration impossible", description: getSafeErrorMessage(error) }); return; }
+    toast({ title: "Parcelle restaurée", description: parcel.id_unique || parcel.nom || "Dossier foncier" });
+    await fetchData();
+  };
+
+  const openLitigationDialog = (parcel: any) => {
+    setSelectedParcel(parcel); setLitigeMotif(""); setLitigeDescription(""); setLitigeFiles([]); setLitigeOpen(true);
+  };
+
+  const submitLitigation = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedParcel || litigeMotif.trim().length < 3) return;
+    setSavingLitige(true);
+    try {
+      const documents = await Promise.all(litigeFiles.map(async (file) => {
+        const uploaded = await uploadToStorage("documents-fonciers", file, `parcelles/${selectedParcel.id}/litiges`);
+        if (!uploaded?.path) throw new Error(`Échec du dépôt de ${file.name}`);
+        return { name: file.name, path: uploaded.path, mimeType: file.type, size: file.size };
+      }));
+      const { error } = await (supabase as any).from("foncier_parcelle_litiges").insert({
+        parcelle_id: selectedParcel.id, convention_id: selectedParcel.convention_id || null,
+        motif: litigeMotif.trim(), description: litigeDescription.trim() || null, documents, created_by: user?.id,
+      });
+      if (error) throw error;
+      toast({ title: "Litige enregistré", description: "La déclaration est rattachée à la parcelle." });
+      setLitigeOpen(false); setSelectedParcel(null); await fetchData();
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Déclaration impossible", description: getSafeErrorMessage(error) });
+    } finally { setSavingLitige(false); }
+  };
 
   const update = (field: string, value: any) => setFormData(f => ({ ...f, [field]: value }));
   const updateFormPhone = (v: any, field: string) => setFormData(f => ({ ...f, [field]: v.internationalValue, [field+"_indicatif"]: v.callingCode, [field+"_local"]: v.localValue }));
@@ -1045,71 +1104,85 @@ const ProprietairesTerres = () => {
             </div>
           </div>
 
-          <MetricProgressList className="metric-progress-three-mobile" items={[
-            { label: "Propriétaires", value: proprietaires.length, color: "bg-sky-600" },
-            { label: "Parcelles", value: proprietaires.reduce((s, p) => s + Number(p.parcelles?.[0]?.count || 0), 0), color: "bg-amber-500" },
-            { label: "Surface conventionnée", mobileLabel: "Surface conv.", value: surfaceConventionnee.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: 100, color: "bg-violet-600" },
-            { label: "Part AgriCapital", value: partAgriCapital.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha · " + lotsAgriCapital.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " lots", progress: surfaceConventionnee ? partAgriCapital / surfaceConventionnee * 100 : 0, color: "bg-emerald-600" },
-            { label: "Lots attribués", mobileLabel: "Attribués", value: lotsAgriAttribues.length, progress: lotsAgriCapital ? lotsAgriAttribues.length / lotsAgriCapital * 100 : 0, color: "bg-orange-600" },
-            { label: "Part non attribuée", mobileLabel: "Part restante", value: surfaceAgriRestante.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: partAgriCapital ? surfaceAgriRestante / partAgriCapital * 100 : 0, color: "bg-orange-500" },
-            { label: "Lots disponibles", mobileLabel: "Lots dispo.", value: lotsAgriDisponibles.length, progress: lotsAgriCapital ? lotsAgriDisponibles.length / lotsAgriCapital * 100 : 0, color: "bg-rose-600" },
-            { label: "Surface à découper", mobileLabel: "À découper", value: surfaceAgriADecouper.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: partAgriCapital ? surfaceAgriADecouper / partAgriCapital * 100 : 0, color: "bg-amber-600" },
-          ]} />
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+            {[
+              { label: "Propriétaires", value: proprietaires.length, color: "text-sky-700", icon: Users },
+              { label: "Parcelles", value: parcelCount, color: "text-amber-700", icon: Layers },
+              { label: "Surface conv.", value: surfaceConventionnee.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", color: "text-violet-700", icon: MapPin },
+              { label: "Part AgriCapital", value: partAgriCapital.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", color: "text-emerald-700", icon: FileText },
+              { label: "Possession client", value: ownerPossessionHa.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", color: "text-blue-700", icon: Users },
+              { label: "Parcelles litigieuses", value: litigationParcelCount, color: "text-rose-700", icon: Flag },
+            ].map((item) => <Card key={item.label} className="min-w-0 border-border/80 shadow-sm"><CardContent className="flex min-w-0 items-center gap-2 p-2.5 sm:p-3">
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted ${item.color}`}><item.icon className="h-4 w-4" /></div>
+              <div className="min-w-0"><p className="truncate text-[10px] font-medium text-muted-foreground sm:text-xs">{item.label}</p><p className={`truncate text-base font-extrabold tabular-nums sm:text-lg ${item.color}`}>{item.value}</p></div>
+            </CardContent></Card>)}
+          </div>
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Rechercher par nom, ID ou téléphone..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10" />
           </div>
 
-          <div className="border rounded-lg overflow-x-auto">
-            <Table searchable={false} className="responsive-data-table owners-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Nom Complet</TableHead>
-                  <TableHead>Téléphone</TableHead>
-                  <TableHead>Localisation</TableHead>
-                  <TableHead>Parcelles</TableHead>
-                  <TableHead>Surface (ha)</TableHead>
-                  <TableHead>Statut</TableHead>
-                  <TableHead>Validation</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow><TableCell colSpan={8} className="text-center py-8">Chargement...</TableCell></TableRow>
-                ) : filtered.length === 0 ? (
-                  <TableRow><TableCell colSpan={8} className="text-center py-8">Aucun propriétaire</TableCell></TableRow>
-                ) : filtered.map(p => (
-                  <TableRow key={p.id} role="button" tabIndex={0} aria-label={`Ouvrir la fiche propriétaire ${displayOwnerTableName(p)}`} onClick={() => navigate(`/proprietaires-terres/${p.id}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/proprietaires-terres/${p.id}`); } }} className="cursor-pointer hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                    <TableCell>
-                      <Badge variant="outline" className="text-[10px]">
-                        {p.type_proprietaire === 'personne_morale' ? 'Morale' : p.type_proprietaire === 'famille_groupement' ? 'Famille' : 'Physique'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-medium whitespace-nowrap" onClick={(event) => event.stopPropagation()}><Link to={`/proprietaires-terres/${p.id}`} className="whitespace-nowrap hover:underline">{displayOwnerTableName(p)}</Link></TableCell>
-                    <TableCell onClick={(event) => event.stopPropagation()}><ContactLauncher phone={p.telephone} whatsapp={p.whatsapp} email={p.email} name={displayOwnerTableName(p)} kind="proprietaire" status={p.statut || ""}/></TableCell>
-                    <TableCell className="text-xs">{[p.districts?.nom, p.regions?.nom, p.departements?.nom].filter(Boolean).join(" > ") || "-"}</TableCell>
-                    <TableCell>{p.parcelles?.[0]?.count ?? 0}</TableCell>
-                    <TableCell>{Number(p.surface_totale_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}</TableCell>
-                    <TableCell><Badge className={p.statut === "actif" ? "bg-green-500" : "bg-red-500"}>{p.statut}</Badge></TableCell>
-                    <TableCell onClick={(event) => event.stopPropagation()}>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link to={`/proprietaires-terres/${p.id}`} aria-label={`Ouvrir la fiche et la validation de ${displayOwnerTableName(p)}`}>
-                          <Badge variant={p.validation_statut === "valide" ? "default" : p.validation_statut === "refuse" ? "destructive" : "outline"}>{p.validation_statut === "valide" ? "Validé" : p.validation_statut === "refuse" ? "Refusé" : "À valider"}</Badge>
-                        </Link>
-                        {p.validation_statut === "a_valider" && canValidateOwners && (
-                          <Button type="button" size="sm" variant="outline" onClick={() => navigate(`/proprietaires-terres/${p.id}`)}>
-                            Valider
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          <div className="space-y-3">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold">Parcelles et conventions</h2>
+              <div className="flex items-center gap-2"><Badge variant="outline">{filteredParcelles.length} résultat(s)</Badge>
+                <Button type="button" size="sm" variant={showArchived ? "default" : "outline"} onClick={() => setShowArchived(value => !value)}>
+                  {showArchived ? <><RotateCcw className="mr-1 h-3.5 w-3.5" />Actives</> : <><Archive className="mr-1 h-3.5 w-3.5" />Archives</>}
+                </Button>
+              </div>
+            </div>
+            <div className="border rounded-lg overflow-x-auto">
+              <Table searchable={false} className="responsive-data-table owners-table">
+                <TableHeader><TableRow>
+                  <TableHead>Parcelle</TableHead><TableHead>Propriétaire</TableHead><TableHead>Localisation</TableHead>
+                  <TableHead>Surface</TableHead><TableHead>Statut</TableHead><TableHead>Situation</TableHead><TableHead className="text-right">Actions</TableHead>
+                </TableRow></TableHeader>
+                <TableBody>
+                  {loading ? <TableRow><TableCell colSpan={7} className="py-8 text-center">Chargement...</TableCell></TableRow> :
+                    filteredParcelles.length === 0 ? <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">{showArchived ? "Aucune parcelle archivée." : "Aucune parcelle active enregistrée."}</TableCell></TableRow> :
+                    filteredParcelles.map((parcel: any) => {
+                      const owner = ownerById.get(String(parcel.proprietaire_id));
+                      const openDispute = litiges.filter((item: any) => item.parcelle_id === parcel.id && item.statut === "ouvert");
+                      const location = [parcel.village, parcel.localite, owner?.regions?.nom, owner?.departements?.nom].filter(Boolean).join(" · ") || "—";
+                      return <TableRow key={parcel.id} role="button" tabIndex={0} onClick={() => owner?.id && navigate(`/proprietaires-terres/${owner.id}`)} onKeyDown={(event) => { if (event.key === "Enter" && owner?.id) navigate(`/proprietaires-terres/${owner.id}`); }} className="cursor-pointer hover:bg-muted/50">
+                        <TableCell className="whitespace-nowrap"><div className="font-semibold">{parcel.id_unique || parcel.nom || "Parcelle"}</div><div className="text-[10px] text-muted-foreground">{parcel.reference_convention || "Convention foncière"}</div></TableCell>
+                        <TableCell className="whitespace-nowrap">{owner ? displayOwnerTableName(owner) : "Propriétaire non renseigné"}</TableCell>
+                        <TableCell className="text-xs">{location}</TableCell>
+                        <TableCell className="whitespace-nowrap font-semibold tabular-nums">{Number(parcel.surface_totale_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</TableCell>
+                        <TableCell><Badge variant={parcel.archived_at ? "secondary" : "outline"}>{parcel.archived_at ? "Archivée" : parcel.statut || "Active"}</Badge></TableCell>
+                        <TableCell>{openDispute.length ? <Badge variant="destructive">{openDispute.length} litige(s)</Badge> : <span className="text-xs text-muted-foreground">Aucun litige</span>}</TableCell>
+                        <TableCell onClick={(event) => event.stopPropagation()} className="text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={`Actions pour ${parcel.id_unique || parcel.nom || "la parcelle"}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {canEditProprietaire && <DropdownMenuItem onSelect={() => openLitigationDialog(parcel)}><Flag className="mr-2 h-4 w-4" />Déclarer un litige</DropdownMenuItem>}
+                              {canUpdateParcels && !parcel.archived_at && <DropdownMenuItem onSelect={() => void archiveParcel(parcel)}><Archive className="mr-2 h-4 w-4" />Archiver</DropdownMenuItem>}
+                              {canUpdateParcels && parcel.archived_at && <DropdownMenuItem onSelect={() => void restoreParcel(parcel)}><RotateCcw className="mr-2 h-4 w-4" />Restaurer</DropdownMenuItem>}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>;
+                    })}
+                </TableBody>
+              </Table>
+            </div>
           </div>
+
+          <Dialog open={litigeOpen} onOpenChange={(open) => { setLitigeOpen(open); if (!open) setSelectedParcel(null); }}>
+            <DialogContent className="max-w-xl">
+              <DialogHeader><DialogTitle>Déclarer un litige foncier</DialogTitle></DialogHeader>
+              <form onSubmit={submitLitigation} className="space-y-4">
+                <div className="rounded-lg bg-muted/50 p-3 text-sm"><p className="font-semibold">{selectedParcel?.id_unique || selectedParcel?.nom || "Parcelle sélectionnée"}</p><p className="text-xs text-muted-foreground">{selectedParcel ? Number(selectedParcel.surface_totale_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha" : ""}</p></div>
+                <div className="space-y-2"><Label htmlFor="litige-motif">Motif du litige</Label><Select value={litigeMotif} onValueChange={setLitigeMotif}><SelectTrigger id="litige-motif"><SelectValue placeholder="Choisir le motif" /></SelectTrigger><SelectContent>
+                  <SelectItem value="Contestation de propriété">Contestation de propriété</SelectItem><SelectItem value="Limites ou superficie contestées">Limites ou superficie contestées</SelectItem><SelectItem value="Revendication par un tiers">Revendication par un tiers</SelectItem><SelectItem value="Conflit entre ayants droit">Conflit entre ayants droit</SelectItem><SelectItem value="Occupation ou empiètement">Occupation ou empiètement</SelectItem><SelectItem value="Document foncier contesté">Document foncier contesté</SelectItem><SelectItem value="Autre">Autre</SelectItem>
+                </SelectContent></Select></div>
+                <div className="space-y-2"><Label htmlFor="litige-description">Précisions et circonstances</Label><Textarea id="litige-description" value={litigeDescription} onChange={(event) => setLitigeDescription(event.target.value)} placeholder="Décrire les faits, les parties concernées et les démarches déjà engagées..." rows={4} /></div>
+                <div className="space-y-2"><Label htmlFor="litige-documents">Documents justificatifs (facultatif)</Label><div className="rounded-lg border border-dashed p-3"><div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><Paperclip className="h-4 w-4" />Joindre procès-verbal, courrier, plan ou autre justificatif</div><input id="litige-documents" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onChange={(event) => setLitigeFiles(Array.from(event.target.files || []))} className="block w-full text-xs" />{litigeFiles.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{litigeFiles.length} fichier(s) sélectionné(s)</p>}</div></div>
+                <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setLitigeOpen(false)}>Annuler</Button><Button type="submit" disabled={savingLitige || litigeMotif.trim().length < 3}>{savingLitige ? "Enregistrement..." : "Enregistrer le litige"}</Button></div>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
       </MainLayout>
     </ProtectedRoute>

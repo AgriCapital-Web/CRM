@@ -1,3 +1,12 @@
+# Livraison 3.3.4 — 26 décembre 2026 · Performance régionale et gouvernance foncière
+
+- [x] Acquisition : indicateur En retard et statistiques Clients/Superficie alignées sur une ligne.
+- [x] Leads et Prospects : cartes compactes en ligne, séparateur de catégorie, actions courtes et export horizontal.
+- [x] Tableau de bord : Prévisionnel, trois classements régionaux autonomes, Diaspora pilotée par l’activation du district dans Paramètres et section Offres officielles.
+- [x] Conventions foncières : six cartes, tableau des parcelles, archivage réversible et déclaration documentée de litige.
+- [x] Migration Supabase : colonnes d’archivage, table de litiges, index et politiques RLS limitées au périmètre autorisé.
+- [ ] Validation finale CI, tests fonctionnels des actions foncières et déploiement de production.
+
 # Livraison 3.3.3 — 25 décembre 2026 · Ergonomie et messagerie
 
 - [x] Leads et Prospects : valeurs en ligne avec les libellés et anneau de conversion.

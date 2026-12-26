@@ -1,3 +1,13 @@
+## 3.3.4 — 26 décembre 2026 · Performance régionale et gouvernance foncière
+
+- Acquisition : ajout du compteur « En retard » ; Clients et Superficie restent présentés en ligne, avec les valeurs immédiatement en face des libellés.
+- Leads et prospects : libellés de catégorie renforcés, séparateur vertical coloré, Total/Convertis/Taux sur une ligne ; actions Lead, L public et Prospect restent alignées sur mobile et ordinateur.
+- Tableau de bord : libellé « Prévisionnel » ; nouvelle section « Performance par zone » avec classements commerciaux, techniques et de mobilisation foncière, chaque ligne ayant son propre défilement horizontal et une fiche de détails.
+- Offres : classement des offres officielles actives par ventes ; les acquisitions personnalisées sont rattachées à la catégorie commerciale selon leur nature foncière, sans compter les bénéficiaires particuliers ni les portions propriétaires.
+- Conventions foncières : six indicateurs essentiels ; tableau des parcelles avec actions d’archivage/restauration et déclaration de litige avec motif, description et pièces justificatives.
+- Supabase : migration réversible d’archivage des parcelles et table de suivi des litiges, protégées par RLS et contrôle du périmètre foncier.
+- Version 3.3.4 synchronisée dans package.json, package-lock.json, appVersion, manifeste PWA, URL du manifeste, Service Worker v106 et documentation de livraison.
+
 ## 3.3.3 — 25 décembre 2026 · Messagerie et ergonomie CRM
 
 - Leads et prospects : Total, Convertis et Taux affichés sur une ligne avec anneau de conversion.

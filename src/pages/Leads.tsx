@@ -92,19 +92,20 @@ const ConversionSummaryCard = ({ title, total, converted, rate, accent }: { titl
   const circumference = 100.53;
   return (
     <Card className="min-w-0 border-border/80 shadow-sm">
-      <CardContent className="p-3 sm:p-4">
-        <CardTitle className="mb-2 text-sm font-semibold">{title}</CardTitle>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Total</span><strong className="text-base font-bold tabular-nums">{total.toLocaleString("fr-FR")}</strong></div>
-          <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Convertis</span><strong className={`text-base font-bold tabular-nums ${accent}`}>{converted.toLocaleString("fr-FR")}</strong></div>
-          <div className="flex items-center gap-1.5 whitespace-nowrap">
-            <span className="text-xs text-muted-foreground">Taux</span>
-            <div className="relative h-10 w-10 shrink-0">
-              <svg viewBox="0 0 40 40" className="h-10 w-10 -rotate-90" aria-hidden="true">
+      <CardContent className="flex min-w-0 items-center gap-2 overflow-x-auto p-2.5 sm:gap-3 sm:p-3">
+        <CardTitle className={`shrink-0 text-base font-extrabold sm:text-lg ${accent}`}>{title}</CardTitle>
+        <div className={`h-8 w-[2px] shrink-0 rounded-full ${accent.includes("emerald") ? "bg-emerald-500" : "bg-violet-500"}`} />
+        <div className="flex min-w-max flex-nowrap items-center gap-x-3 sm:gap-x-4">
+          <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Total</span><strong className="text-sm font-bold tabular-nums">{total.toLocaleString("fr-FR")}</strong></div>
+          <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Convertis</span><strong className={`text-sm font-bold tabular-nums ${accent}`}>{converted.toLocaleString("fr-FR")}</strong></div>
+          <div className="flex items-center gap-1 whitespace-nowrap">
+            <span className="text-[11px] text-muted-foreground">Taux</span>
+            <div className="relative h-8 w-8 shrink-0">
+              <svg viewBox="0 0 40 40" className="h-8 w-8 -rotate-90" aria-hidden="true">
                 <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="4" />
                 <circle cx="20" cy="20" r="16" fill="none" stroke={ringColor} strokeWidth="4" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - safeRate / 100)} />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums">{safeRate}%</span>
+              <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold tabular-nums">{safeRate}%</span>
             </div>
           </div>
         </div>
@@ -734,10 +735,10 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 className="text-2xl font-bold flex items-center gap-2"><Target className="h-6 w-6 text-primary" />Leads et prospects</h1>
           </div>
-          <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-nowrap">
-            {canCreateLeads && <Button aria-label="Nouveau lead" title="Nouveau lead" className="h-10 min-w-0 px-2 sm:w-auto sm:px-3" variant="outline" onClick={() => { setFormStage("lead"); setEditingLead(null); setConversionLeadId(null); setFormReadOnly(false); setLeadForm({ ...emptyLead, statut: "nouveau", etape_pipeline: "lead", assigned_to: "" }); setCreateOpen(true); }}><Target className="h-4 w-4 shrink-0 sm:mr-2" /><span className="hidden sm:inline">Nouveau lead</span></Button>}
-            <Button aria-label="Lien public" title="Lien public" className="h-10 min-w-0 px-2 sm:w-auto sm:px-3" variant="outline" onClick={() => { navigator.clipboard.writeText(publicUrl); toast({ title: "Lien copié", description: publicUrl }); }}><Link2 className="h-4 w-4 shrink-0 sm:mr-2" /><span className="hidden sm:inline">Lien public</span></Button>
-            {canCreateLeads && <Button aria-label="Nouveau prospect" title="Nouveau prospect" className="h-10 min-w-0 px-2 sm:w-auto sm:px-3" onClick={() => { setFormStage("prospect"); setEditingLead(null); setConversionLeadId(null); setFormReadOnly(false); setLeadForm({ ...emptyLead, statut: "qualifie", etape_pipeline: "prospect", assigned_to: "" }); setCreateOpen(true); }}><UserRoundPlus className="h-4 w-4 shrink-0 sm:mr-2" /><span className="hidden sm:inline">Nouveau prospect</span></Button>}
+          <div className="flex w-full flex-nowrap gap-1.5 sm:w-auto sm:gap-2">
+            {canCreateLeads && <Button aria-label="Nouveau lead" title="Nouveau lead" className="h-10 min-w-0 flex-1 justify-center gap-1 px-1.5 text-[10px] sm:flex-none sm:gap-2 sm:px-3 sm:text-sm" variant="outline" onClick={() => { setFormStage("lead"); setEditingLead(null); setConversionLeadId(null); setFormReadOnly(false); setLeadForm({ ...emptyLead, statut: "nouveau", etape_pipeline: "lead", assigned_to: "" }); setCreateOpen(true); }}><Target className="h-4 w-4 shrink-0 sm:mr-2" /><span className="sm:inline">Lead</span></Button>}
+            <Button aria-label="Lien public" title="Lien public" className="h-10 min-w-0 flex-1 justify-center gap-1 px-1.5 text-[10px] sm:flex-none sm:gap-2 sm:px-3 sm:text-sm" variant="outline" onClick={() => { navigator.clipboard.writeText(publicUrl); toast({ title: "Lien copié", description: publicUrl }); }}><Link2 className="h-4 w-4 shrink-0 sm:mr-2" /><span className="sm:inline">L public</span></Button>
+            {canCreateLeads && <Button aria-label="Nouveau prospect" title="Nouveau prospect" className="h-10 min-w-0 flex-1 justify-center gap-1 px-1.5 text-[10px] sm:flex-none sm:gap-2 sm:px-3 sm:text-sm" onClick={() => { setFormStage("prospect"); setEditingLead(null); setConversionLeadId(null); setFormReadOnly(false); setLeadForm({ ...emptyLead, statut: "qualifie", etape_pipeline: "prospect", assigned_to: "" }); setCreateOpen(true); }}><UserRoundPlus className="h-4 w-4 shrink-0 sm:mr-2" /><span className="sm:inline">Prospect</span></Button>}
           </div>
         </div>
 
@@ -747,7 +748,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
         </div>
 
         <Card>
-          <CardHeader><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><CardTitle>Suivi des leads et prospects</CardTitle><div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center"><div className="flex shrink-0 flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"><label className="flex cursor-pointer items-center gap-2 whitespace-nowrap"><Checkbox checked={showLeads} onCheckedChange={(checked) => setShowLeads(checked === true)} />Lead</label><label className="flex cursor-pointer items-center gap-2 whitespace-nowrap"><Checkbox checked={showProspects} onCheckedChange={(checked) => setShowProspects(checked === true)} />Prospect</label><Button type="button" size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 px-2.5" onClick={exportFilteredCsv} title="Exporter les résultats filtrés en CSV"><Download className="h-4 w-4" /><span>Exporter CSV</span></Button></div><TableSearchInput value={tableSearch} onChange={setTableSearch} placeholder="Rechercher un lead ou prospect…" /></div></div></CardHeader>
+          <CardHeader><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><CardTitle>Suivi des leads et prospects</CardTitle><div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center"><div className="flex min-w-0 shrink-0 flex-nowrap items-center gap-2 overflow-x-auto rounded-md border px-2 py-2 text-xs sm:px-3 sm:text-sm"><label className="flex cursor-pointer items-center gap-2 whitespace-nowrap"><Checkbox checked={showLeads} onCheckedChange={(checked) => setShowLeads(checked === true)} />Lead</label><label className="flex cursor-pointer items-center gap-2 whitespace-nowrap"><Checkbox checked={showProspects} onCheckedChange={(checked) => setShowProspects(checked === true)} />Prospect</label><Button type="button" size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 px-2.5" onClick={exportFilteredCsv} title="Exporter les résultats filtrés en CSV"><Download className="h-4 w-4" /><span>Exporter CSV</span></Button></div><TableSearchInput value={tableSearch} onChange={setTableSearch} placeholder="Rechercher un lead ou prospect…" /></div></div></CardHeader>
           <CardContent>
             <Table searchable={false} paginate={false} className="responsive-data-table">
               <TableHeader><TableRow>

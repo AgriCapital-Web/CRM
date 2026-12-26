@@ -448,8 +448,9 @@ const Clients = () => {
 
   const stats = {
     total: commercialClients.length,
-    actifs: commercialClients.filter(s => s.statut === "actif" || s.statut_global === "actif").length,
-    inactifs: commercialClients.filter(s => s.statut === "inactif" || s.statut === "suspendu" || s.statut === "archive").length,
+    actifs: commercialClients.filter(s => ["actif", "active"].includes(String(s.statut_global || s.statut || "").toLowerCase())).length,
+    inactifs: commercialClients.filter(s => ["inactif", "inactive", "suspendu", "suspendue", "archive", "archivé"].includes(String(s.statut_global || s.statut || "").toLowerCase())).length,
+    enRetard: commercialClients.filter(s => ["en_retard", "retard", "impaye", "impayé"].includes(String(s.statut || "").toLowerCase()) || ["en_retard", "retard", "impaye", "impayé"].includes(String(s.statut_global || "").toLowerCase()) || Number(s.jours_retard || 0) > 0).length,
     totalHectares: commercialClients.reduce((sum, s) => sum + clientSurface(s), 0),
     superficieNonPlantee,
     plantations: commercialPlantationCount,
@@ -499,17 +500,20 @@ const Clients = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <Card className="min-w-0 shadow-sm"><CardContent className="p-3 sm:p-4">
-              <CardTitle className="mb-3 text-sm font-semibold">Clients</CardTitle>
-              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Total</span><strong className="text-base font-bold tabular-nums">{stats.total.toLocaleString("fr-FR")}</strong></div>
-                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Actifs</span><strong className="text-base font-bold tabular-nums text-emerald-600">{stats.actifs.toLocaleString("fr-FR")}</strong></div>
-                <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Inactifs</span><strong className="text-base font-bold tabular-nums text-amber-600">{stats.inactifs.toLocaleString("fr-FR")}</strong></div>
+            <Card className="min-w-0 shadow-sm"><CardContent className="flex min-w-0 items-center gap-2 overflow-x-auto p-3 sm:p-4">
+              <CardTitle className="shrink-0 text-base font-extrabold sm:text-lg">Clients</CardTitle>
+              <div className="h-8 w-[2px] shrink-0 rounded-full bg-primary/60" />
+              <div className="flex min-w-max flex-nowrap items-baseline gap-x-3">
+                <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Total</span><strong className="text-sm font-bold tabular-nums">{stats.total.toLocaleString("fr-FR")}</strong></div>
+                <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Actifs</span><strong className="text-sm font-bold tabular-nums text-emerald-600">{stats.actifs.toLocaleString("fr-FR")}</strong></div>
+                <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">Inactifs</span><strong className="text-sm font-bold tabular-nums text-amber-600">{stats.inactifs.toLocaleString("fr-FR")}</strong></div>
+                <div className="flex items-baseline gap-1 whitespace-nowrap"><span className="text-[11px] text-muted-foreground">En retard</span><strong className="text-sm font-bold tabular-nums text-rose-600">{stats.enRetard.toLocaleString("fr-FR")}</strong></div>
               </div>
             </CardContent></Card>
-            <Card className="min-w-0 shadow-sm"><CardContent className="p-3 sm:p-4">
-              <CardTitle className="mb-3 text-sm font-semibold">Superficie</CardTitle>
-              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+            <Card className="min-w-0 shadow-sm"><CardContent className="flex min-w-0 items-center gap-2 overflow-x-auto p-3 sm:p-4">
+              <CardTitle className="shrink-0 text-base font-extrabold sm:text-lg">Superficie</CardTitle>
+              <div className="h-8 w-[2px] shrink-0 rounded-full bg-emerald-600/60" />
+              <div className="flex min-w-max flex-nowrap items-baseline gap-x-3">
                 <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Totale</span><strong className="text-base font-bold tabular-nums">{formatHectares(stats.totalHectares)} ha</strong></div>
                 <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">Plantée</span><strong className="text-base font-bold tabular-nums text-emerald-600">{formatHectares(Math.max(0, stats.totalHectares - stats.superficieNonPlantee))} ha</strong></div>
                 <div className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-xs text-muted-foreground">À planter</span><strong className="text-base font-bold tabular-nums text-amber-600">{formatHectares(stats.superficieNonPlantee)} ha</strong></div>

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MetricProgressList } from "@/components/common/MetricProgressList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -247,6 +248,8 @@ const Dashboard = () => {
   const [alerts, setAlerts] = useState<any[]>(cached?.data.alerts ?? []);
   const [topClients, setTopClients] = useState<any[]>(cached?.data.topClients ?? []);
   const [regional, setRegional] = useState<any[]>(cached?.data.regional ?? []);
+  const [regionalRankings, setRegionalRankings] = useState<{ commercial: any[]; technical: any[]; land: any[] }>({ commercial: [], technical: [], land: [] });
+  const [selectedZoneDetail, setSelectedZoneDetail] = useState<any>(null);
   const [teamPerformance, setTeamPerformance] = useState<any[]>(cached?.data.teamPerformance ?? []);
   const [monthlyHighlights, setMonthlyHighlights] = useState<any>(cached?.data.monthlyHighlights ?? { periodLabel: "", zones: [], teams: [], bestSeller: null, bestTechnician: null });
   const fetchStats = useCallback(async (silent = false) => {
@@ -299,8 +302,8 @@ const Dashboard = () => {
         canViewIndependentServiceItems
           ? () => fetchAllDashboardPages((supabase as any).from("independent_service_items").select("proforma_id,hectares"))
           : () => Promise.resolve({ data: [] }),
-        canClients || canPlantations || canDashboardExecutiveFinance
-          ? () => fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,superficie_ha,parcelle_id,created_at,created_by,duree_paiement_mois,mensualite_montant,montant_total_contrat,echeancier,formule_code"))
+        canClients || canPlantations || canDashboardExecutiveFinance || canCommercialTeamPerformance
+          ? () => fetchAllDashboardPages((supabase as any).from("acquisitions").select("id,client_id,statut,statut_technique,validation_statut,superficie_ha,parcelle_id,created_at,created_by,duree_paiement_mois,mensualite_montant,montant_total_contrat,echeancier,formule_code,offre_code,offre_nom,famille_offre,necessite_foncier_client"))
           : () => Promise.resolve({ data: [] }),
         canPlantations || canTechnical || canTechnicalTeamPerformance
           ? () => fetchAllDashboardPages((supabase as any).from("plantations").select("id,id_unique,client_id,parcelle_id,lot_id,role_attribution,acquisition_id,superficie_ha,superficie_activee,surface_reellement_plantee,date_plantation,date_activation,statut_global,created_at,region_id,departement_id,sous_prefecture_id,localite,village_nom,village,alerte_non_paiement,alerte_visite_retard,nombre_plants_prevus,nombre_plants_mis_en_terre,taux_reussite,localisation_gps_lat,localisation_gps_lng,prochaine_visite"))
@@ -320,8 +323,8 @@ const Dashboard = () => {
         canOwners || canPlantations || canClients
           ? () => fetchAllDashboardPages((supabase as any).from("proprietaires_terres").select("id,surface_totale_ha,statut,validation_statut"))
           : () => Promise.resolve({ data: [] }),
-        canParcelles || canPlantations || canClients || canTechnical
-          ? () => fetchAllDashboardPages((supabase as any).from("parcelles").select("id,proprietaire_id,surface_totale_ha,surface_proprietaire_ha,surface_disponible_ha,surface_attribuee_ha,surface_agricapital_ha,plantation_partagee_activee,convention_id,statut,district_id,region_id,departement_id,sous_prefecture_id,village_id,village"))
+        canParcelles || canPlantations || canClients || canTechnical || canOwners
+          ? () => fetchAllDashboardPages((supabase as any).from("parcelles").select("id,proprietaire_id,surface_totale_ha,surface_proprietaire_ha,surface_disponible_ha,surface_attribuee_ha,surface_agricapital_ha,plantation_partagee_activee,convention_id,statut,district_id,region_id,departement_id,sous_prefecture_id,village_id,village,archived_at"))
           : () => Promise.resolve({ data: [] }),
         canOwners || canParcelles || canPlantations
           ? () => fetchAllDashboardPages((supabase as any).from("conventions_foncieres").select("id,parcelle_id,proprietaire_id,statut,surface_totale_ha,part_proprietaire_ha,part_agricapital_ha"))
@@ -333,7 +336,7 @@ const Dashboard = () => {
           ? () => fetchAllDashboardPages((supabase as any).from("beneficiaire_attributions").select("id,client_id,statut,surface_attribuee_ha"))
           : () => Promise.resolve({ data: [] }),
         canTechnical || canPlantations || canTechnicalTeamPerformance
-          ? () => fetchAllDashboardPages((supabase as any).from("interventions_techniques").select("id,type_intervention,statut,date_intervention,plantation_id,client_id,parcelle_id,agent_technique_id"))
+          ? () => fetchAllDashboardPages((supabase as any).from("interventions_techniques").select("id,type_intervention,statut,date_intervention,plantation_id,client_id,parcelle_id,agent_technique_id,surface_reellement_plantee_ha"))
           : () => Promise.resolve({ data: [] }),
         canTechnical
           ? () => fetchAllDashboardPages((supabase as any).from("rapports_visites_techniques").select("id,plantation_id,client_id,date_visite,statut,prochaine_intervention"))
@@ -347,8 +350,8 @@ const Dashboard = () => {
         canPortfolios || canFinance
           ? () => fetchAllDashboardPages((supabase as any).from("portefeuilles").select("solde_commissions,total_gagne,total_verse"))
           : () => Promise.resolve({ data: [] }),
-        canPlantations || canClients
-          ? () => fetchAllDashboardPages((supabase as any).from("regions").select("id,nom"))
+        canPlantations || canClients || canOwners || canTechnical || canCommercialTeamPerformance || canTechnicalTeamPerformance
+          ? () => fetchAllDashboardPages((supabase as any).from("regions").select("id,nom,est_active,district_id"))
           : () => Promise.resolve({ data: [] }),
         canClients || canPayments
           ? () => fetchAllDashboardPages((supabase as any).from("v_monnaie_clients").select("client_id,monnaie_client"))
@@ -369,7 +372,7 @@ const Dashboard = () => {
           ? () => fetchAllDashboardPages((supabase as any).from("sous_prefectures").select("id,nom,departement_id"))
           : () => Promise.resolve({ data: [] }),
         canPlantations || canClients || canCommercialTeamPerformance || canTechnicalTeamPerformance
-          ? () => fetchAllDashboardPages((supabase as any).from("districts").select("id,nom"))
+          ? () => fetchAllDashboardPages((supabase as any).from("districts").select("id,nom,est_actif"))
           : () => Promise.resolve({ data: [] }),
         canCommercialTeamPerformance || canTechnicalTeamPerformance
           ? () => fetchAllDashboardPages((supabase as any).from("zone_assignments").select("user_id,zone_type,zone_id,created_at"))
@@ -748,9 +751,41 @@ const Dashboard = () => {
           .map((p: any) => ({ ...p, client_nom: clientMap.get(p.client_id) || "—" }))
       );
 
-      const officialOffers = new Map([["PalmInvest",{name:"PalmInvest",clients:0,hectares:0}],["TerraPalm",{name:"TerraPalm",clients:0,hectares:0}],["PalmTerroir",{name:"PalmTerroir",clients:0,hectares:0}]]);
-      commercialClients.filter((c:any)=>officialOffers.has(c.formule_nom)).forEach((c:any)=>{const row=officialOffers.get(c.formule_nom)!;row.clients+=1;row.hectares+=Number(c.total_hectares||0);});
-      setOfferPerformance([...officialOffers.values()].filter((x:any)=>x.clients>0).sort((a,b)=>b.clients-a.clients));
+      const { data: activeOfficialOffers, error: offersError } = await (supabase as any)
+        .from("offres").select("code,nom,famille_offre,ordre").eq("actif", true).order("ordre", { ascending: true });
+      if (offersError) console.warn("Catalogue des offres indisponible pour le classement", offersError);
+      const offerRows = (activeOfficialOffers || [
+        { code: "palm-invest", nom: "PalmInvest", famille_offre: "PALMINVEST", ordre: 1 },
+        { code: "terra-palm", nom: "TerraPalm", famille_offre: "TERRAPALM", ordre: 2 },
+        { code: "PALMTERROIR", nom: "PalmTerroir", famille_offre: "PALMTERROIR", ordre: 3 },
+      ]) as any[];
+      const officialOffers = new Map<string, any>(offerRows.map((offer: any) => [
+        String(offer.famille_offre || offer.code || "").toUpperCase(),
+        { name: offer.nom, code: offer.code, clients: 0, hectares: 0, ordre: Number(offer.ordre || 9999) },
+      ]));
+      const commercialClientIdsForOffers = new Set(commercialClients.map((client: any) => String(client.id)));
+      const excludedSaleStatuses = new Set(["annule", "annulee", "cancelled", "canceled", "refuse", "refusee", "supprime", "supprimee"]);
+      acquisitions.filter((acquisition: any) =>
+        commercialClientIdsForOffers.has(String(acquisition.client_id || "")) &&
+        !excludedSaleStatuses.has(String(acquisition.statut || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()) &&
+        !excludedSaleStatuses.has(String(acquisition.statut_technique || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase())
+      ).forEach((acquisition: any) => {
+        const family = String(acquisition.famille_offre || "").toUpperCase();
+        const code = String(acquisition.offre_code || "").toUpperCase();
+        let officialFamily = officialOffers.has(family) ? family : [...officialOffers.keys()].find(key => code === key || code === String(officialOffers.get(key)?.code || "").toUpperCase());
+        // Une offre personnalisée rejoint le catalogue selon sa nature foncière, jamais selon sa formule.
+        if (!officialFamily && (family === "PERSONNALISEE" || code.includes("PERSONNALISEE"))) {
+          const isPalmTerroirPersonalization = code === "EMMANUEL_PERSONNALISEE_20261024" || /terroir/i.test(String(acquisition.offre_nom || ""));
+          officialFamily = isPalmTerroirPersonalization ? "PALMTERROIR" : acquisition.necessite_foncier_client ? "TERRAPALM" : "PALMINVEST";
+        }
+        if (!officialFamily && code.includes("TERROIR")) officialFamily = "PALMTERROIR";
+        if (!officialFamily) return;
+        const row = officialOffers.get(officialFamily);
+        if (!row) return;
+        row.clients += 1;
+        row.hectares += Math.max(0, Number(acquisition.superficie_ha || 0));
+      });
+      setOfferPerformance([...officialOffers.values()].sort((a, b) => b.clients - a.clients || a.ordre - b.ordre));
 
       if (canCommercialTeamPerformance || canTechnicalTeamPerformance) {
         const profileByUser = new Map(directory.map((p: any) => [p.user_id, p]));
@@ -1073,6 +1108,81 @@ const Dashboard = () => {
       });
       setRegional([...regionCounts.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 8));
 
+      // Classements régionaux : seules les zones activées dans Paramètres sont présentées.
+      const diasporaDistrict = districts.find((district: any) => normalizeGeoName(district.nom) === "diaspora" && district.est_actif === true);
+      const activeDistrictIds = new Set(districts.filter((district: any) => district.est_actif === true).map((district: any) => String(district.id)));
+      const activeZones = [
+        ...regions.filter((region: any) => region.est_active === true && activeDistrictIds.has(String(region.district_id || ""))).map((region: any) => ({ ...region, isDiaspora: false })),
+        ...(diasporaDistrict ? [{ id: `diaspora:${diasporaDistrict.id}`, nom: "Diaspora", isDiaspora: true, districtId: diasporaDistrict.id }] : []),
+      ];
+      const clientBelongsToZone = (client: any, zone: any) => zone.isDiaspora
+        ? String(client?.district_id || "") === String(zone.districtId)
+        : String(client?.region_id || "") === String(zone.id);
+      const clientsByIdForZones = new Map<string, any>(clients.map((client: any) => [String(client.id), client]));
+      const commercialIdsForZones = new Set(commercialClients.map((client: any) => String(client.id)));
+      const ignoredSaleStates = new Set(["annule", "annulee", "cancelled", "canceled", "refuse", "refusee", "supprime", "supprimee"]);
+      const normalizeZoneStatus = (value: unknown) => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+      const saleRowsByRegion = new Map<string, { sales: number; hectares: number }>();
+      acquisitions.forEach((acquisition: any) => {
+        if (!commercialIdsForZones.has(String(acquisition.client_id || ""))) return;
+        const status = normalizeZoneStatus(acquisition.statut);
+        const technicalStatus = normalizeZoneStatus(acquisition.statut_technique);
+        if (ignoredSaleStates.has(status) || ignoredSaleStates.has(technicalStatus)) return;
+        const client = clientsByIdForZones.get(String(acquisition.client_id));
+        const zone = activeZones.find((candidate: any) => clientBelongsToZone(client, candidate));
+        if (!zone) return;
+        const row = saleRowsByRegion.get(String(zone.id)) || { sales: 0, hectares: 0 };
+        row.sales += 1;
+        row.hectares += Math.max(0, Number(acquisition.superficie_ha || 0));
+        saleRowsByRegion.set(String(zone.id), row);
+      });
+      const commercialRanking = activeZones.map((region: any) => {
+        const row = saleRowsByRegion.get(String(region.id)) || { sales: 0, hectares: 0 };
+        return { id: region.id, name: region.nom, sales: row.sales, hectares: row.hectares };
+      }).sort((a: any, b: any) => b.sales - a.sales || b.hectares - a.hectares || a.name.localeCompare(b.name, "fr"));
+
+      const technicalRanking = activeZones.map((region: any) => {
+        const rows = scopedPlantations.filter((plantation: any) => {
+          if (region.isDiaspora) return clientBelongsToZone(clientsByIdForZones.get(String(plantation.client_id || "")), region);
+          return String(plantation.region_id || "") === String(region.id) ||
+            clientBelongsToZone(clientsByIdForZones.get(String(plantation.client_id || "")), region);
+        });
+        const managedHa = rows.reduce((sum: number, plantation: any) => sum + Math.max(0, Number(plantation.superficie_ha || 0)), 0);
+        const plantedHa = rows.reduce((sum: number, plantation: any) => sum + Math.min(
+          Math.max(0, Number(plantation.superficie_ha || 0)) || Number.POSITIVE_INFINITY,
+          Math.max(0, Number(plantation.surface_reellement_plantee ?? plantation.superficie_activee ?? 0))
+        ), 0);
+        const regionPlantationIds = new Set(rows.map((plantation: any) => String(plantation.id)));
+        const regionInterventions = interventions.filter((item: any) => regionPlantationIds.has(String(item.plantation_id || "")) || clientBelongsToZone(clientsByIdForZones.get(String(item.client_id || "")), region));
+        const completedInterventions = regionInterventions.filter((item: any) => ["realisee", "terminee", "effectuee", "validee"].includes(normalizeZoneStatus(item.statut)));
+        const maintenancePlantationIds = new Set(completedInterventions
+          .filter((item: any) => /entretien|maintenance|nettoyage|desherbage|désherbage/i.test(String(item.type_intervention || "")))
+          .map((item: any) => String(item.plantation_id || "")));
+        const maintainedHa = rows.filter((plantation: any) => maintenancePlantationIds.has(String(plantation.id)))
+          .reduce((sum: number, plantation: any) => sum + Math.max(0, Number(plantation.superficie_ha || 0)), 0);
+        const successRows = rows.filter((plantation: any) => plantation.taux_reussite !== null && plantation.taux_reussite !== undefined && Number.isFinite(Number(plantation.taux_reussite)));
+        const successRate = successRows.length ? successRows.reduce((sum: number, plantation: any) => sum + Math.max(0, Math.min(100, Number(plantation.taux_reussite))), 0) / successRows.length : null;
+        const plantingRate = managedHa > 0 ? Math.min(100, plantedHa / managedHa * 100) : null;
+        const maintenanceRate = managedHa > 0 ? Math.min(100, maintainedHa / managedHa * 100) : null;
+        const components = [plantingRate, maintenanceRate, successRate, interventionRate].filter((value): value is number => value !== null);
+        const score = components.length ? Math.round(components.reduce((sum, value) => sum + value, 0) / components.length) : 0;
+        return { id: region.id, name: region.nom, score, managedHa, plantedHa, maintainedHa, successRate, plantingRate, maintenanceRate, interventionRate, interventions: regionInterventions.length, completedInterventions: completedInterventions.length };
+      }).sort((a: any, b: any) => b.score - a.score || b.managedHa - a.managedHa || a.name.localeCompare(b.name, "fr"));
+
+      const landRanking = activeZones.map((region: any) => {
+        const rows = parcelles.filter((parcel: any) => !parcel.archived_at && (region.isDiaspora
+          ? String(parcel.district_id || "") === String(region.districtId)
+          : String(parcel.region_id || "") === String(region.id)));
+        return {
+          id: region.id, name: region.nom,
+          mobilizedHa: rows.reduce((sum: number, parcel: any) => sum + Math.max(0, Number(parcel.surface_totale_ha || 0)), 0),
+          parcels: rows.length,
+          ownerHa: rows.reduce((sum: number, parcel: any) => sum + Math.max(0, Number(parcel.surface_proprietaire_ha || 0)), 0),
+          agriCapitalHa: rows.reduce((sum: number, parcel: any) => sum + Math.max(0, Number(parcel.surface_agricapital_ha || 0)), 0),
+        };
+      }).sort((a: any, b: any) => b.mobilizedHa - a.mobilizedHa || b.parcels - a.parcels || a.name.localeCompare(b.name, "fr"));
+      setRegionalRankings({ commercial: commercialRanking, technical: technicalRanking, land: landRanking });
+
       const quarterStartMonth = Math.floor(nowForFinance.getMonth() / 3) * 3;
       const quarterMonths: any[] = [];
       for (let offset = 0; offset < 3; offset++) {
@@ -1272,7 +1382,7 @@ const Dashboard = () => {
                       return <div key={month.mois} className="min-w-0 rounded-lg border border-border/70 bg-muted/20 p-3">
                         <div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-bold capitalize">{month.mois}</p><span className="text-[10px] font-semibold tabular-nums text-muted-foreground">{Math.round(actualPct)}% encaissé</span></div>
                         <div className="mb-2 flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={month.mois + " : " + Math.round(actualPct) + "% encaissé"}><div className={"h-full transition-[width] duration-500 " + collectedColor} style={{ width: filledPct + "%" }} /><div className="h-full bg-amber-300 dark:bg-amber-600" style={{ width: (month.prevision > 0 ? Math.max(0, 100 - filledPct) : 0) + "%" }} /></div>
-                        {[{label:"Prévu",amount:month.prevision},{label:"Encaissé",amount:month.encaisse},{label:"Écart",amount:month.ecart}].map((item) => (<div key={item.label} className="flex min-w-0 items-center justify-between gap-2 py-0.5 text-[11px]"><span className="text-muted-foreground">{item.label}</span><strong className="shrink-0 tabular-nums">{money(item.amount)}</strong></div>))}
+                        {[{label:"Prévisionnel",amount:month.prevision},{label:"Encaissé",amount:month.encaisse},{label:"Écart",amount:month.ecart}].map((item) => (<div key={item.label} className="flex min-w-0 items-center justify-between gap-2 py-0.5 text-[11px]"><span className="text-muted-foreground">{item.label}</span><strong className="shrink-0 tabular-nums">{money(item.amount)}</strong></div>))}
                       </div>;
                     })}
                   </div>
@@ -1332,43 +1442,78 @@ const Dashboard = () => {
               )}
 
               <section aria-labelledby="dashboard-performance" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
-                <h3 id="dashboard-performance" className="mb-3 text-sm font-bold">Équipes & offres</h3>
-{teamPerformance.length > 0 && (
-                <div className="min-w-0 rounded-xl border border-border bg-card p-2.5 sm:p-3">
-                  <h3 className="mb-3 text-sm font-semibold">Équipes</h3>
-                  <div className="space-y-2">
-                    {teamPerformance.map((team) => {
-                      const activity = team.type === "commercial" ? Number(team.clients) : Number(team.interventions);
-                      const surface = Number(team.hectares) || 0;
-                      const maxActivity = Math.max(1, ...teamPerformance.map((item) => item.type === "commercial" ? Number(item.clients) : Number(item.interventions)));
-                      const maxSurface = Math.max(1, ...teamPerformance.map((item) => Number(item.hectares) || 0));
-                      return <div key={team.key} className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 border-b border-border/60 py-1.5 last:border-0">
-                        <div className="col-span-2 flex min-w-0 items-center justify-between gap-2"><p className="truncate text-xs font-semibold" title={team.nom}>{team.nom}</p><span className="shrink-0 whitespace-nowrap text-[10px] text-muted-foreground">{team.members} membre(s)</span></div>
-                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="whitespace-nowrap text-muted-foreground">{team.type === "commercial" ? "Ventes" : "Missions"}</span><strong className="whitespace-nowrap tabular-nums">{team.type === "commercial" ? team.clients : team.interventions}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-sky-600" style={{width:visibleProgress(activity/maxActivity*100)+"%"}} /></div></div>
-                        <div className="min-w-0"><div className="mb-0.5 flex justify-between gap-2 text-[10px]"><span className="whitespace-nowrap text-muted-foreground">Surface</span><strong className="whitespace-nowrap tabular-nums">{team.type === "commercial" ? num(team.hectares)+" ha" : "—"}</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-600" style={{width:visibleProgress(surface/maxSurface*100)+"%"}} /></div></div>
-                      </div>;
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {offerPerformance.length > 0 && canClients && <div className="min-w-0 rounded-md border border-border bg-card p-2.5">
-                <h3 className="mb-2 text-xs font-semibold">Répartition par offre</h3>
-                <div className="space-y-1.5">{offerPerformance.map((item: any, itemIndex: number) => {
-                  const max = Math.max(1, ...offerPerformance.map((row: any) => Number(row.clients) || 0));
-                  const pct = Math.min(100, (Number(item.clients) || 0) / max * 100);
-                  return <div key={item.name} className="border-b border-border/60 pb-1 last:border-0">
-                    <div className="mb-0.5 flex justify-between gap-2 text-[11px]"><span className="truncate font-medium">{item.name}</span><strong className="tabular-nums">{item.clients}</strong></div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className={"h-full rounded-full "+["bg-sky-600","bg-emerald-600","bg-amber-500","bg-violet-600","bg-rose-600"][itemIndex % 5]} style={{width:visibleProgress(pct)+"%"}} /></div>
+                <h3 id="dashboard-performance" className="mb-3 text-sm font-bold">Performance par zone</h3>
+                {[
+                  { key: "commercial", title: "Classement commercial", subtitle: "Ventes enregistrées", rows: regionalRankings.commercial, metric: "sales", suffix: "vente(s)", color: "sky" },
+                  { key: "technical", title: "Classement technique", subtitle: "Score qualité et interventions", rows: regionalRankings.technical, metric: "score", suffix: "%", color: "emerald" },
+                  { key: "land", title: "Mobilisation foncière", subtitle: "Superficies mobilisées", rows: regionalRankings.land, metric: "mobilizedHa", suffix: "ha", color: "amber" },
+                ].map((group: any) => {
+                  const max = Math.max(1, ...group.rows.map((row: any) => Number(row[group.metric]) || 0));
+                  return <div key={group.key} className="mb-4 last:mb-0">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <div className="min-w-0"><h4 className="text-xs font-bold sm:text-sm">{group.title}</h4><p className="text-[10px] text-muted-foreground">{group.subtitle}</p></div>
+                      <span className="shrink-0 text-[10px] text-muted-foreground">{group.rows.length} zone(s) active(s)</span>
+                    </div>
+                    {group.rows.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Aucune zone activée dans les paramètres.</p> : (
+                      <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2 touch-pan-x">
+                        {group.rows.map((row: any, index: number) => {
+                          const value = Number(row[group.metric]) || 0;
+                          const pct = Math.min(100, value / max * 100);
+                          const tone = pct >= 80 ? "bg-emerald-500" : pct >= 55 ? "bg-sky-500" : pct >= 30 ? "bg-amber-500" : "bg-rose-500";
+                          const label = group.key === "commercial" ? `${row.sales} vente(s) · ${num(row.hectares)} ha` : group.key === "technical" ? `Score ${row.score}% · ${num(row.managedHa)} ha suivis` : `${num(row.mobilizedHa)} ha · ${row.parcels} parcelle(s)`;
+                          return <button key={row.id} type="button" onClick={() => setSelectedZoneDetail({ group: group.key, title: group.title, row })} title={label} className="w-[148px] min-w-[148px] snap-start rounded-lg border border-border bg-background p-2 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:w-[176px] sm:min-w-[176px]">
+                            <div className="mb-1 flex items-center justify-between gap-2"><span className="text-[10px] font-bold text-muted-foreground">#{index + 1}</span><span className="text-[10px] text-muted-foreground">{pct.toFixed(0)}%</span></div>
+                            <p className="truncate text-xs font-semibold" title={row.name}>{row.name}</p>
+                            <p className="mt-1 text-sm font-extrabold tabular-nums">{group.key === "commercial" ? row.sales : group.key === "technical" ? row.score + "%" : num(row.mobilizedHa) + " ha"}</p>
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${tone}`} style={{ width: pct + "%" }} /></div>
+                            <p className="mt-1 truncate text-[9px] text-muted-foreground">{label}</p>
+                          </button>;
+                        })}
+                      </div>
+                    )}
                   </div>;
-                })}</div>
-              </div>}
-
-
-
+                })}
               </section>
 
-              {(monthlyHighlights.zones.length > 0 || monthlyHighlights.teams?.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
+              {canClients && <section aria-label="Performance par offre" className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
+                <h3 className="mb-2 text-sm font-bold">Offres</h3>
+                <p className="mb-3 text-[10px] text-muted-foreground">Ventes par offre officielle, indépendamment des formules. Les offres personnalisées sont rattachées à leur catégorie commerciale.</p>
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+                  {offerPerformance.map((item: any, itemIndex: number) => {
+                    const max = Math.max(1, ...offerPerformance.map((row: any) => Number(row.clients) || 0));
+                    const pct = Math.min(100, (Number(item.clients) || 0) / max * 100);
+                    return <div key={item.code || item.name} className="min-w-0 rounded-lg border border-border/70 bg-background p-2.5">
+                      <div className="mb-1 flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold">{item.name}</span><strong className="shrink-0 text-sm tabular-nums">{item.clients}</strong></div>
+                      <div className="h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${["bg-sky-600","bg-emerald-600","bg-amber-500","bg-violet-600"][itemIndex % 4]}`} style={{ width: visibleProgress(pct) + "%" }} /></div>
+                      <p className="mt-1 text-[10px] text-muted-foreground">{num(item.hectares)} ha vendus</p>
+                    </div>;
+                  })}
+                </div>
+              </section>}
+
+              <Dialog open={Boolean(selectedZoneDetail)} onOpenChange={(open) => { if (!open) setSelectedZoneDetail(null); }}>
+                <DialogContent className="max-w-md">
+                  <DialogHeader><DialogTitle>{selectedZoneDetail?.row?.name}</DialogTitle><DialogDescription>{selectedZoneDetail?.title} · Détails de performance de la zone</DialogDescription></DialogHeader>
+                  {selectedZoneDetail?.group === "commercial" && <div className="grid grid-cols-2 gap-3 text-sm"><div><p className="text-muted-foreground">Ventes</p><strong>{selectedZoneDetail.row.sales}</strong></div><div><p className="text-muted-foreground">Superficie vendue</p><strong>{num(selectedZoneDetail.row.hectares)} ha</strong></div></div>}
+                  {selectedZoneDetail?.group === "technical" && <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div><p className="text-muted-foreground">Score technique</p><strong>{selectedZoneDetail.row.score}%</strong></div>
+                    <div><p className="text-muted-foreground">Superficie gérée</p><strong>{num(selectedZoneDetail.row.managedHa)} ha</strong></div>
+                    <div><p className="text-muted-foreground">Superficie plantée</p><strong>{num(selectedZoneDetail.row.plantedHa)} ha</strong></div>
+                    <div><p className="text-muted-foreground">Superficie entretenue (parcelles avec entretien réalisé)</p><strong>{num(selectedZoneDetail.row.maintainedHa)} ha</strong></div>
+                    <div><p className="text-muted-foreground">Taux de réussite moyen déclaré</p><strong>{selectedZoneDetail.row.successRate == null ? "Non renseigné" : Math.round(selectedZoneDetail.row.successRate) + "%"}</strong></div>
+                    <div><p className="text-muted-foreground">Taux d’interventions réalisées</p><strong>{selectedZoneDetail.row.interventionRate == null ? "Non renseigné" : Math.round(selectedZoneDetail.row.interventionRate) + "%"}</strong></div>
+                    <div><p className="text-muted-foreground">Interventions réalisées / total</p><strong>{selectedZoneDetail.row.completedInterventions} / {selectedZoneDetail.row.interventions}</strong></div>
+                  </div>}
+                  {selectedZoneDetail?.group === "land" && <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div><p className="text-muted-foreground">Superficie mobilisée</p><strong>{num(selectedZoneDetail.row.mobilizedHa)} ha</strong></div>
+                    <div><p className="text-muted-foreground">Parcelles</p><strong>{selectedZoneDetail.row.parcels}</strong></div>
+                    <div><p className="text-muted-foreground">Part propriétaire</p><strong>{num(selectedZoneDetail.row.ownerHa)} ha</strong></div>
+                    <div><p className="text-muted-foreground">Part AgriCapital</p><strong>{num(selectedZoneDetail.row.agriCapitalHa)} ha</strong></div>
+                  </div>}
+                </DialogContent>
+              </Dialog>
+
+              (monthlyHighlights.zones.length > 0 || monthlyHighlights.teams?.length > 0 || monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician) && (
                 <section aria-labelledby="dashboard-monthly-leaders" className="min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Classement du mois</h3>
