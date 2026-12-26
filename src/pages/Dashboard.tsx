@@ -913,28 +913,30 @@ const Dashboard = () => {
           });
         };
         const personScores = { sale: new Map<string, number>(), intervention: new Map<string, number>() };
-        const addPerson = (actorId: string, kind: "sale" | "intervention") => {
+        const personAreas = { sale: new Map<string, number>(), intervention: new Map<string, number>() };
+        const addPerson = (actorId: string, kind: "sale" | "intervention", hectares = 0) => {
           if (!actorId) return;
           const profile: any = profileByUser.get(actorId) || profileById.get(actorId);
           const key = String(profile?.id || actorId);
           personScores[kind].set(key, (personScores[kind].get(key) || 0) + 1);
+          personAreas[kind].set(key, (personAreas[kind].get(key) || 0) + Math.max(0, hectares));
         };
         monthSales.forEach((item: any) => {
           const client = clientsById.get(String(item.client_id || ""));
           const actorId = String(client?.commercial_id || item.created_by || client?.created_by || "");
           addTeamActivity(actorId, "sale", Number(item.superficie_ha || 0));
-          addPerson(actorId, "sale");
+          addPerson(actorId, "sale", Number(item.superficie_ha || 0));
         });
-        monthInterventions.forEach((item: any) => { const plantation = plantationsById.get(String(item.plantation_id || "")); addTeamActivity(String(item.agent_technique_id || ""), "intervention", Number(plantation?.superficie_ha || 0)); addPerson(String(item.agent_technique_id || ""), "intervention"); });
-        const pickBest = (map: Map<string, number>) => {
+        monthInterventions.forEach((item: any) => { const plantation = plantationsById.get(String(item.plantation_id || "")); addTeamActivity(String(item.agent_technique_id || ""), "intervention", Number(plantation?.superficie_ha || 0)); addPerson(String(item.agent_technique_id || ""), "intervention", Number(plantation?.superficie_ha || 0)); });
+        const pickBest = (map: Map<string, number>, areas: Map<string, number>) => {
           const ranked = [...map.entries()].map(([id, score]) => {
             const profile: any = profileById.get(id) || profileByUser.get(id);
-            return { id, score, nom: String(profile?.nom_complet || profile?.username || "").trim() };
+            return { id, score, hectares: areas.get(id) || 0, nom: String(profile?.nom_complet || profile?.username || "").trim() };
           }).filter((item) => item.nom && item.score > 0).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, "fr"));
           return ranked[0] || null;
         };
-        const bestSeller = pickBest(personScores.sale);
-        const bestTechnician = pickBest(personScores.intervention);
+        const bestSeller = pickBest(personScores.sale, personAreas.sale);
+        const bestTechnician = pickBest(personScores.intervention, personAreas.intervention);
 
         const departmentNameById = new Map<string, string>(departements.map((item: MonthlyGeoRecord) => [String(item.id), String(item.nom || "")] as [string, string]));
         const regionNameById = new Map<string, string>(regions.map((item: MonthlyGeoRecord) => [String(item.id), String(item.nom || "")] as [string, string]));
@@ -1239,6 +1241,25 @@ const Dashboard = () => {
   }, [canClients, canLeads, canOwners, canParcelles, canPlantations, canPayments, canFinance, canTechnical, canTickets, canCommissions, canPortfolios, canCommercialTeamPerformance, canTechnicalTeamPerformance, canDashboardExecutiveFinance]);
 
   useEffect(() => {
+    // Le classement et les statistiques basculent automatiquement au nouveau mois civil
+    // même si le tableau de bord reste ouvert sans événement Realtime.
+    const monthKey = () => {
+      const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Abidjan", year: "numeric", month: "2-digit" }).formatToParts(new Date());
+      const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+      return String(values.year) + "-" + String(values.month);
+    };
+    let activeMonth = monthKey();
+    const timer = window.setInterval(() => {
+      const nextMonth = monthKey();
+      if (nextMonth !== activeMonth) {
+        activeMonth = nextMonth;
+        void fetchStats(true);
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [fetchStats]);
+
+  useEffect(() => {
     // Données récentes déjà affichées : simple actualisation silencieuse, sans clignotement.
     if (cached && Date.now() - cached.at < SNAPSHOT_FRESH_MS) return;
     void fetchStats(Boolean(cached));
@@ -1517,8 +1538,8 @@ const Dashboard = () => {
                   </div>
                   {(monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician || bestTeam) && (
                     <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                      {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Première place">🥇</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur commercial</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} {monthlyHighlights.bestSeller.score === 1 ? "vente" : "ventes"}</p></div></div>}
-                      {monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Deuxième place">🥈</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} {monthlyHighlights.bestTechnician.score === 1 ? "intervention" : "interventions"}</p></div></div>}
+                      {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Première place">🥇</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur commercial</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} {monthlyHighlights.bestSeller.score === 1 ? "vente" : "ventes"} ({num(monthlyHighlights.bestSeller.hectares)} ha)</p></div></div>}
+                      {monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Deuxième place">🥈</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} {monthlyHighlights.bestTechnician.score === 1 ? "intervention" : "interventions"} ({num(monthlyHighlights.bestTechnician.hectares)} ha)</p></div></div>}
                       {bestCommercialTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-sky-200/70 bg-sky-50/60 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-sky-700" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-sky-900">Meilleure équipe</p><p className="truncate text-xs font-bold text-slate-900" title={bestCommercialTeam.nom}>{bestCommercialTeam.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{bestCommercialTeam.sales} {bestCommercialTeam.sales === 1 ? "vente" : "ventes"} ({num(bestCommercialTeam.salesHa)} ha)</p></div></div>}
                       {bestTechnicalTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/60 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-violet-700" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleure équipe</p><p className="truncate text-xs font-bold text-slate-900" title={bestTechnicalTeam.nom}>{bestTechnicalTeam.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{bestTechnicalTeam.interventions} {bestTechnicalTeam.interventions === 1 ? "intervention" : "interventions"} ({num(bestTechnicalTeam.interventionsHa)} ha)</p></div></div>}
                     </div>
