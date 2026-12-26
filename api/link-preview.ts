@@ -78,7 +78,7 @@ function clean(value: string, limit: number): string {
 }
 
 function attr(tag: string, name: string): string {
-  const match = new RegExp("\b" + name + "\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))", "i").exec(tag);
+  const match = new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i").exec(tag);
   return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
 }
 
