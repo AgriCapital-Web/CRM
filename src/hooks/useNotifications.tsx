@@ -156,6 +156,25 @@ export const useNotifications = () => {
     else void fetchNotifications();
   };
 
+  // Sync the database read state when a native push notification is clicked.
+  useEffect(() => {
+    if (!user || !("serviceWorker" in navigator)) return;
+    const handleServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type !== "OPEN_NOTIFICATION") return;
+      const notificationId = event.data?.notificationId || event.data?.data?.notificationId || event.data?.data?.notification_id;
+      if (!notificationId) return;
+      void (async () => {
+        const { data, error } = await (supabase as any).rpc("mark_notification_read", { p_notification_id: String(notificationId) });
+        if (error) { console.error("Error marking push notification as read:", error); return; }
+        setNotifications(prev => prev.map(item => item.id === String(notificationId) ? { ...item, read: true } : item));
+        if (Number(data || 0) > 0) setUnreadCount(prev => Math.max(0, prev - 1));
+        else void fetchNotifications();
+      })();
+    };
+    navigator.serviceWorker.addEventListener("message", handleServiceWorkerMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", handleServiceWorkerMessage);
+  }, [user?.id]);
+
   const markAllAsRead = async () => {
     if (!user) return;
 
