@@ -253,7 +253,7 @@ const Offres = () => {
       return;
     }
 
-    const pi = Math.max(0, Number(editOffre.montant_pi_par_ha) || 0);
+    const pi = Math.max(0, Number(editOffre.montant_pi_par_ha ?? (editOffre as any).paiement_signature_par_ha) || 0);
     const duree = Math.max(1, Number(editOffre.duree_paiement_mois) || 42);
     const total = Math.max(pi, Number(editOffre.montant_total_par_ha ?? (pi + Number(editOffre.mensualite_par_ha ?? getTranches(editOffre).slice(-1)[0]?.mensualite_par_ha) * duree)) || 0);
     const monthly = Math.max(0, (total - pi) / duree);
@@ -572,7 +572,7 @@ const Offres = () => {
                   ) : (
                     <>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div><Label>Prix à crédit / ha (F)</Label><Input type="number" min={Number(editOffre.montant_pi_par_ha || 0)} value={editOffre.montant_total_par_ha ?? (Number(editOffre.montant_pi_par_ha || 0) + Number(editOffre.mensualite_par_ha || 0) * Number(editOffre.duree_paiement_mois || 42))} onChange={e => {
+                        <div><Label>Prix à crédit / ha (F)</Label><Input type="number" min={Number(editOffre.montant_pi_par_ha ?? (editOffre as any).paiement_signature_par_ha ?? 0)} value={editOffre.montant_total_par_ha ?? (Number(editOffre.montant_pi_par_ha ?? (editOffre as any).paiement_signature_par_ha ?? 0) + Number(editOffre.mensualite_par_ha || 0) * Number(editOffre.duree_paiement_mois || 42))} onChange={e => {
                           const total = Math.max(0, Number(e.target.value) || 0);
                           const pi = Math.max(0, Number(editOffre.montant_pi_par_ha || 0));
                           const duration = Math.max(1, Number(editOffre.duree_paiement_mois || 42));
