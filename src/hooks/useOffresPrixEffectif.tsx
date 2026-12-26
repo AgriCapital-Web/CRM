@@ -37,7 +37,7 @@ export const useOffresPrixEffectif = () => {
             if (formula[key] !== undefined && formula[key] !== null) pricingOffer[key] = formula[key];
             else if (!sharedTariff) pricingOffer[key] = null;
           }
-          if (isPalmTerroir) pricingOffer.montant_cash_par_ha = null;
+          if (isPalmTerroir) pricingOffer.montant_cash_par_ha = 0;
           return {
             ...calculPrixEffectif(pricingOffer, promotions, { modePaiement: "echeancier", at: now }),
             formule_code: String(formula.code || ""),

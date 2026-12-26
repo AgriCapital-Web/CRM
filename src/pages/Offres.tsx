@@ -241,7 +241,7 @@ const Offres = () => {
         updates: {
           nom: editOffre.nom,
           montant_pi_par_ha: essentielle.montant_pi_par_ha,
-          montant_cash_par_ha: null,
+          montant_cash_par_ha: 0,
           mensualite_par_ha: essentielle.mensualite_par_ha,
           montant_total_par_ha: essentielle.montant_total_par_ha,
           duree_paiement_mois: essentielle.duree_paiement_mois,
