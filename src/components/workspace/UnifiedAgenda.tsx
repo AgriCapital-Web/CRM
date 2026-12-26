@@ -603,20 +603,20 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
 
     {/* Fenêtre unique de création */}
     <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (value) setParticipantIds([]); else { setEditingId(null); setEditingSource(null); } }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="w-[calc(100vw-1rem)] max-h-[min(88dvh,760px)] max-w-xl overflow-y-auto p-3 sm:p-4">
         <DialogHeader><DialogTitle>{editingId ? `Modifier ${KIND_LABEL[kind].toLocaleLowerCase("fr-FR")}` : "Créer dans l'agenda"}</DialogTitle></DialogHeader>
-        <div className="space-y-4">
-          <Input autoFocus value={title} onChange={e => setTitle(e.target.value)} placeholder={kind === "availability" ? "Note (facultatif)" : "Ajouter un titre"} className="h-11 text-base" />
+        <div className="space-y-2.5">
+          <Input autoFocus value={title} onChange={e => setTitle(e.target.value)} placeholder={kind === "availability" ? "Note (facultatif)" : "Ajouter un titre"} className="h-9 text-sm" />
           {!editingId && <Tabs value={kind} onValueChange={v => setKind(v as Kind)}>
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="event" className="gap-1 text-xs sm:text-sm"><CalendarDays className="hidden h-4 w-4 sm:block" />Événement</TabsTrigger>
+            <TabsList className="grid h-9 w-full grid-cols-4">
+              <TabsTrigger value="event" className="gap-1 px-1 text-[11px] sm:text-xs"><CalendarDays className="hidden h-4 w-4 sm:block" />Événement</TabsTrigger>
               <TabsTrigger value="task" className="gap-1 text-xs sm:text-sm"><CheckSquare className="hidden h-4 w-4 sm:block" />Tâche</TabsTrigger>
               <TabsTrigger value="meeting" className="gap-1 text-xs sm:text-sm"><Video className="hidden h-4 w-4 sm:block" />Réunion</TabsTrigger>
               <TabsTrigger value="availability" className="gap-1 text-xs sm:text-sm"><UserX className="hidden h-4 w-4 sm:block" />Dispo.</TabsTrigger>
             </TabsList>
           </Tabs>}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="space-y-1"><Label>{kind === "task" ? "Échéance" : "Début"}</Label><Input type="date" value={date} onChange={e => { setDate(e.target.value); if (e.target.value > endDate) setEndDate(e.target.value); }} /></div>
             {!allDay ? <div className="space-y-1"><Label>Heure</Label><Input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} /></div> : <div />}
             {kind !== "task" && <>
@@ -634,21 +634,21 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
             <div className="col-span-2 space-y-1"><Label>Lieu</Label><Input value={location} onChange={e => setLocation(e.target.value)} placeholder="Ajouter un lieu" /></div>
           </div>}
           {kind === "task" && <div className="space-y-1"><Label>Priorité</Label><Select value={priority} onValueChange={setPriority}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{PRIORITIES.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>}
-          {(kind === "event" || kind === "task") && <div className="space-y-2">
-            <Label>Associer des collaborateurs</Label>
+          {(kind === "event" || kind === "task") && <div className="space-y-1.5">
+            <Label>Collaborateurs</Label>
             {participantIds.length > 0 && <div className="flex flex-wrap gap-1.5">{participantIds.map(id => { const person = collaborators.find(item => item.id === id); return <span key={id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-xs"><span className="max-w-40 truncate">{person?.nom_complet || "Collaborateur"}</span><button type="button" aria-label="Retirer le collaborateur" onClick={() => setParticipantIds(current => current.filter(value => value !== id))} className="font-semibold">×</button></span>; })}</div>}
-            <Input value={collaboratorSearch} onChange={event => setCollaboratorSearch(event.target.value)} placeholder="Saisir un nom ou un poste…" aria-label="Rechercher un collaborateur" />
+            <Input value={collaboratorSearch} onChange={event => setCollaboratorSearch(event.target.value)} placeholder="Rechercher un collaborateur…" aria-label="Rechercher un collaborateur" />
             {collaboratorSearch.trim().length >= 2 && <div className="max-h-40 overflow-y-auto rounded-md border p-1">{collaborators.filter(person => person.id !== profileId && !participantIds.includes(person.id) && [person.nom_complet, person.poste, person.relation_rh].join(" ").toLocaleLowerCase("fr-FR").includes(collaboratorSearch.trim().toLocaleLowerCase("fr-FR"))).slice(0, 8).map(person => <button key={person.id} type="button" onClick={() => { setParticipantIds(current => [...current, person.id]); setCollaboratorSearch(""); }} className="flex w-full items-center justify-between gap-2 rounded px-2 py-2 text-left text-sm hover:bg-muted"><span className="min-w-0 flex-1 truncate font-medium">{person.nom_complet}</span><span className="max-w-32 truncate text-xs text-muted-foreground">{person.poste || person.relation_rh || ""}</span></button>)}{!collaborators.some(person => person.id !== profileId && !participantIds.includes(person.id) && [person.nom_complet, person.poste, person.relation_rh].join(" ").toLocaleLowerCase("fr-FR").includes(collaboratorSearch.trim().toLocaleLowerCase("fr-FR"))) && <p className="p-2 text-xs text-muted-foreground">Aucun collaborateur trouvé.</p>}</div>}
             
           </div>}
           {kind === "availability" && <div className="space-y-1"><Label>Statut</Label><Select value={availabilityType} onValueChange={setAvailabilityType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{AVAILABILITY_TYPES.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>}
           
-          {kind !== "availability" && <div className="space-y-1"><Label>Description</Label><Textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Ajouter une description" /></div>}
+          {kind !== "availability" && <div className="space-y-1"><Label>Description</Label><Textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} placeholder="Ajouter une description" /></div>}
           {kind === "availability" && <div className="space-y-1"><Label>Note</Label><Textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} /></div>}
 
-          <div className="flex justify-end gap-2 pt-1">
+          <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background pt-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
-            <Button disabled={saving} onClick={() => void save()}>{saving ? "Enregistrement…" : editingId ? "Enregistrer les modifications" : kind === "meeting" ? "Continuer" : "Enregistrer"}</Button>
+            <Button disabled={saving} onClick={() => void save()}>{saving ? "Enregistrement…" : editingId ? "Enregistrer" : kind === "meeting" ? "Continuer" : "Enregistrer"}</Button>
           </div>
         </div>
       </DialogContent>
