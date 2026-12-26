@@ -73,7 +73,7 @@ export default function RichTextComposer({ value, onChange, placeholder = "Écri
       <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Liste à puces" disabled={disabled} onMouseDown={e => e.preventDefault()} onClick={() => command("insertUnorderedList")}><List className="h-4 w-4"/></Button>
       <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Liste numérotée" disabled={disabled} onMouseDown={e => e.preventDefault()} onClick={() => command("insertOrderedList")}><ListOrdered className="h-4 w-4"/></Button>
     </div>
-    <div ref={editor} contentEditable={!disabled} suppressContentEditableWarning role="textbox" aria-multiline="true" data-placeholder={placeholder}
+    <div contentEditable={!disabled} suppressContentEditableWarning role="textbox" aria-multiline="true" data-placeholder={placeholder}
       onInput={sync} onMouseUp={remember} onKeyUp={remember} onBlur={remember}
       className="rich-message-editor min-h-16 max-h-40 overflow-y-auto whitespace-pre-wrap break-words px-3 py-2 text-sm outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)]"
       ref={node => {
