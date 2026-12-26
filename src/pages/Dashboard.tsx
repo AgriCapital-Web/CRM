@@ -1536,8 +1536,8 @@ const Dashboard = () => {
                     <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Classement du mois</h3>
                     <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>
                   </div>
-                  {(monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician || bestTeam) && (
-                    <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {(monthlyHighlights.bestSeller || monthlyHighlights.bestTechnician || bestCommercialTeam || bestTechnicalTeam) && (
+                    <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                       {monthlyHighlights.bestSeller && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-amber-200/70 bg-amber-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Première place">🥇</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-amber-900">Meilleur commercial</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestSeller.nom}>{monthlyHighlights.bestSeller.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestSeller.score} {monthlyHighlights.bestSeller.score === 1 ? "vente" : "ventes"} ({num(monthlyHighlights.bestSeller.hectares)} ha)</p></div></div>}
                       {monthlyHighlights.bestTechnician && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-violet-200/70 bg-violet-50/50 px-2.5 py-2"><span className="text-xl" aria-label="Deuxième place">🥈</span><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-violet-900">Meilleur technicien</p><p className="truncate text-xs font-bold" title={monthlyHighlights.bestTechnician.nom}>{monthlyHighlights.bestTechnician.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{monthlyHighlights.bestTechnician.score} {monthlyHighlights.bestTechnician.score === 1 ? "intervention" : "interventions"} ({num(monthlyHighlights.bestTechnician.hectares)} ha)</p></div></div>}
                       {bestCommercialTeam && <div className="flex min-w-0 items-center gap-2 rounded-lg border border-sky-200/70 bg-sky-50/60 px-2.5 py-2"><Users className="h-4 w-4 shrink-0 text-sky-700" /><div className="min-w-0"><p className="whitespace-nowrap text-[10px] font-semibold text-sky-900">Meilleure équipe</p><p className="truncate text-xs font-bold text-slate-900" title={bestCommercialTeam.nom}>{bestCommercialTeam.nom}</p><p className="whitespace-nowrap text-[10px] text-slate-500">{bestCommercialTeam.sales} {bestCommercialTeam.sales === 1 ? "vente" : "ventes"} ({num(bestCommercialTeam.salesHa)} ha)</p></div></div>}
@@ -1551,7 +1551,7 @@ const Dashboard = () => {
                         <div className="space-y-2">
                           {monthlyHighlights.zones.map((item: any, index: number) => (
                             <div key={item.id} className="flex min-w-0 items-start gap-2 rounded-lg bg-white/90 px-2.5 py-2">
-                              <span className="text-lg" aria-label={index === 0 ? "Première place" : "Deuxième place"}>{index === 0 ? "🥇" : "🥈"}</span>
+                              <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-emerald-600" aria-hidden="true" />
                               <div className="min-w-0 flex-1">
                                 <p className="text-[9px] font-semibold uppercase tracking-wide text-emerald-700">{item.niveau}</p>
                                 <strong className="block truncate text-xs text-slate-900">{item.nom}</strong>
