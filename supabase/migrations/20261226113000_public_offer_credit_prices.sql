@@ -15,10 +15,10 @@ set formules_configuration = (
       )
     end order by f.ordinality
   )
-  from jsonb_array_elements(coalesce(o.formules_configuration,'[]'::jsonb)) with ordinality as f(value,ordinality)
+  from jsonb_array_elements(case when jsonb_typeof(o.formules_configuration)='array' then o.formules_configuration else '[]'::jsonb end) with ordinality as f(value,ordinality)
 )
 where jsonb_typeof(coalesce(o.formules_configuration,'[]'::jsonb))='array'
-  and jsonb_array_length(coalesce(o.formules_configuration,'[]'::jsonb)) > 0;
+  and jsonb_array_length(case when jsonb_typeof(o.formules_configuration)='array' then o.formules_configuration else '[]'::jsonb end) > 0;
 
 update public.offres o
 set montant_total_par_ha = coalesce(
