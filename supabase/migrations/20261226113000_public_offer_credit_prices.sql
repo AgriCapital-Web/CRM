@@ -25,7 +25,7 @@ set montant_total_par_ha = coalesce(
   nullif(o.montant_total_par_ha,0),
   (
     select nullif(f.value->>'montant_total_par_ha','')::numeric
-    from jsonb_array_elements(coalesce(o.formules_configuration,'[]'::jsonb)) with ordinality as f(value,ordinality)
+    from jsonb_array_elements(case when jsonb_typeof(o.formules_configuration)='array' then o.formules_configuration else '[]'::jsonb end) with ordinality as f(value,ordinality)
     order by case when upper(coalesce(f.value->>'code','')||' '||coalesce(f.value->>'nom','')) like '%ESSENTIEL%' then 0 else 1 end, f.ordinality
     limit 1
   ),
@@ -61,7 +61,7 @@ select
         'duree_paiement_mois', coalesce(f.value->'duree_paiement_mois',to_jsonb(o.duree_paiement_mois))
       ) order by f.ordinality
     )
-    from jsonb_array_elements(coalesce(o.formules_configuration,'[]'::jsonb)) with ordinality as f(value,ordinality)
+    from jsonb_array_elements(case when jsonb_typeof(o.formules_configuration)='array' then o.formules_configuration else '[]'::jsonb end) with ordinality as f(value,ordinality)
   ), '[]'::jsonb) as formules_prix
 from public.offres o
 where o.actif = true;
