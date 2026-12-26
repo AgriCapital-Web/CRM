@@ -251,13 +251,13 @@ export default function Commissions() {
             <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 sm:w-auto sm:px-3" onClick={() => void load()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Actualiser</span></Button>
           </div>
 
-          <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" aria-label="Synthèse des rémunérations">
+          <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3 md:flex md:flex-nowrap" aria-label="Synthèse des rémunérations">
             {[
               {label:"Total",value:stats.total,Icon:DollarSign,tone:"text-primary bg-primary/10"},
               {label:"À valider",value:stats.aValider,Icon:Clock3,tone:"text-amber-700 bg-amber-500/10"},
               {label:"À payer",value:stats.aPayer,Icon:TrendingUp,tone:"text-sky-700 bg-sky-500/10"},
               {label:"Payées",value:stats.payees,Icon:CheckCircle,tone:"text-emerald-700 bg-emerald-500/10"},
-            ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-1.5 p-2.5 sm:p-3"><div className="flex min-w-0 items-center gap-1.5"><span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></div><p className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{compactCommissionMoney(value)}</p></CardContent></Card>)}
+            ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm md:flex-1"><CardContent className="flex min-w-0 flex-col gap-1.5 p-2.5 sm:p-3"><div className="flex min-w-0 items-center gap-1.5"><span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></div><p className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{compactCommissionMoney(value)}</p></CardContent></Card>)}
           </div>
           <p className="text-xs text-muted-foreground">La validation d’une vente valide également son paiement initial enregistré comme payé. La commission d’acquisition est alors calculée automatiquement selon l’offre et la superficie.</p>
 

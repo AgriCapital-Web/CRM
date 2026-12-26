@@ -689,7 +689,7 @@ export default function Finance(){
       <div className="min-w-0"><h1 className="whitespace-nowrap text-lg font-bold leading-tight sm:text-2xl">{canView?"Finance & Comptabilité":canAccountingQueue?"Traitement comptable":"Gestion de la paie"}</h1></div>
       <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" onClick={()=>void load()} disabled={loading} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2"/> <span className="hidden sm:inline">Actualiser</span></Button>
     </div>
-    {canView && <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" aria-label="Synthèse financière">
+    {canView && <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3 md:flex md:flex-nowrap" aria-label="Synthèse financière">
       {[
         {label:"Entrées",value:totals.income,Icon:ArrowDownLeft,tone:"text-emerald-700 bg-emerald-500/10"},
         {label:"Sorties",value:totals.out,Icon:ArrowUpRight,tone:"text-amber-700 bg-amber-500/10"},
@@ -697,7 +697,7 @@ export default function Finance(){
         {label:"Devis émis",value:independentForecast,Icon:FileText,tone:"text-slate-700 bg-slate-500/10"},
         {label:"Prest. acceptées",value:independentPipeline,Icon:CheckCircle2,tone:"text-sky-700 bg-sky-500/10"},
         {label:"Prest. encaissé",value:independentCollected,Icon:Banknote,tone:"text-emerald-700 bg-emerald-500/10"},
-      ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 overflow-hidden rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-2 p-2.5 sm:p-3"><div className="flex min-w-0 items-center gap-1.5"><span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-4 w-4"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></div><p className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{compactMoney(value)}</p></CardContent></Card>)}
+      ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 overflow-hidden rounded-xl border-border/70 shadow-sm md:flex-1"><CardContent className="flex min-w-0 flex-col gap-2 p-2.5 sm:p-3"><div className="flex min-w-0 items-center gap-1.5"><span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-4 w-4"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></div><p className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{compactMoney(value)}</p></CardContent></Card>)}
     </div>}
     <Tabs key={activeInitialTab} defaultValue={activeInitialTab}>
       <TabsList className={canView?"flex h-auto w-full min-w-0 items-stretch gap-1 rounded-xl bg-muted/70 p-1":canPayroll&&canAccountingQueue?"flex h-auto w-full min-w-0 items-stretch gap-1 rounded-xl bg-muted/70 p-1":"grid h-auto w-full min-w-0 grid-cols-1 gap-1.5 rounded-xl bg-muted/70 p-1.5"}>

@@ -222,13 +222,13 @@ export default function Portefeuilles(){
 
         <div className="max-w-xl"><TableSearchInput value={search} onChange={setSearch} placeholder="Rechercher un collaborateur, un versement ou une commission…" /></div>
 
-        <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" aria-label="Indicateurs des portefeuilles">
+        <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3 md:flex md:flex-nowrap" aria-label="Indicateurs des portefeuilles">
            {[
              {label:"Disponible",value:stats.solde,Icon:Wallet,tone:"text-primary bg-primary/10"},
              {label:"Commissions",value:stats.gagne,Icon:TrendingUp,tone:"text-sky-700 bg-sky-500/10"},
              {label:"Versé",value:stats.verse,Icon:CircleDollarSign,tone:"text-emerald-700 bg-emerald-500/10"},
              {label:"À traiter",value:stats.pending,Icon:CalendarClock,tone:"text-amber-700 bg-amber-500/10"},
-           ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 flex-col gap-1.5 p-2.5 sm:p-3"><div className="flex min-w-0 items-center gap-1.5"><span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></div><p className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{compactWalletMoney(value)}</p></CardContent></Card>)}
+           ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm md:flex-1"><CardContent className="flex min-w-0 flex-col gap-1.5 p-2.5 sm:p-3"><div className="flex min-w-0 items-center gap-1.5"><span className={"grid h-7 w-7 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></div><p className="truncate text-sm font-extrabold tabular-nums sm:text-lg">{compactWalletMoney(value)}</p></CardContent></Card>)}
          </div>
 
         <Card>
