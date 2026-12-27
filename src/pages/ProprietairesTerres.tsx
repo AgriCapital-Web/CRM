@@ -38,7 +38,7 @@ import { formatRecipientName, formatTableRecipientName, formatTablePersonName } 
 
 const ANNEXES_CONVENTION: Array<{ field: string; label: string; obligatoire?: boolean; facultative?: boolean; when?: string }> = [
   { field: "annexe_1_copies_identite_signataires", label: "Annexe 1 — Pièces d’identité du propriétaire et des signataires", obligatoire: true },
-  { field: "annexe_2_pv_consentement_familial", label: "Annexe 2 — Procès-verbal de consentement familial signé (famille, groupement, personne morale ou autre)", when: "famille_groupement" },
+  { field: "annexe_2_pv_consentement_familial", label: "Annexe 2 — Procès-verbal de consentement familial signé", when: "famille_groupement" },
   { field: "annexe_3_procuration_mandataire", label: "Annexe 3 — Procuration du mandataire signée", when: "mandataire" },
   { field: "annexe_4_attestation_droit_foncier", label: "Annexe 4 — Attestation de propriété ou de droit foncier (peut être jointe ultérieurement)", facultative: true },
 ];
@@ -104,7 +104,7 @@ const ProprietairesTerres = () => {
     lieu_residence: "",
     district_id: "", region_id: "", departement_id: "", sous_prefecture_id: "", village_id: "", village: "", localite: "",
     surface_totale_declaree_ha: "", surface_campagne_ha: "", coordonnees_gps: "", date_signature_convention: "",
-    type_convention: "plante_partage", part_agricapital_pct: "50", nombre_lots_agricapital: "",
+    mode_signature: "physique", type_convention: "plante_partage", part_agricapital_pct: "50", nombre_lots_agricapital: "",
     statut_foncier: "coutumier", reference_cadastrale: "",
     limites_nord: "", limites_sud: "", limites_est: "", limites_ouest: "",
     servitudes: "", croquis_joint: false,
@@ -305,7 +305,7 @@ const ProprietairesTerres = () => {
       if (!currentUser) throw new Error("Session utilisateur introuvable");
       if (!user) throw new Error("Non authentifié");
       const applicableAnnexes = ANNEXES_CONVENTION.filter((a:any) =>
-        (!a.when || (a.when === "famille_groupement" && formData.type_proprietaire !== "personne_physique") || (a.when === "mandataire" && formData.co_titulaire_type === "mandataire"))
+        (!a.when || (a.when === "famille_groupement" && formData.type_proprietaire === "famille_groupement") || (a.when === "mandataire" && formData.co_titulaire_type === "mandataire"))
       );
       const missingAnnex = applicableAnnexes.find((a:any) => annexStatuses[a.field] === "joint" && !files[a.field]);
       if (missingAnnex) throw new Error(`${missingAnnex.label}: fichier obligatoire si “Joint” est coché`);
@@ -501,6 +501,7 @@ const ProprietairesTerres = () => {
         caution_par_ha: typeConvention === "plante_partage" ? 25000 : 0,
         caution_totale: cautionTotale,
         statut: "a_valider",
+        mode_signature: formData.mode_signature === "electronique" ? "electronique" : "physique",
         notes: formData.notes || null,
         created_by: currentUser.id,
       };
@@ -779,27 +780,27 @@ const ProprietairesTerres = () => {
                               <Input value={formData.nom} onChange={e => update('nom', e.target.value)} required />
                             </div>
                             <div className="space-y-2">
-                              <Label>Prénom</Label>
+                              <Label>Prénom (facultatif)</Label>
                               <Input value={formData.prenoms} onChange={e => update('prenoms', e.target.value)} />
                             </div>
                           </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                              <Label>Nom & Prénom(s) du père</Label>
+                              <Label>Nom & Prénom(s) du père (facultatif)</Label>
                               <Input value={formData.nom_pere} onChange={e => update('nom_pere', e.target.value)} />
                             </div>
                             <div className="space-y-2">
-                              <Label>Nom & Prénom(s) de la mère</Label>
+                              <Label>Nom & Prénom(s) de la mère (facultatif)</Label>
                               <Input value={formData.nom_mere} onChange={e => update('nom_mere', e.target.value)} />
                             </div>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                              <Label>Né(e) le</Label>
+                              <Label>Né(e) le (facultatif)</Label>
                               <Input type="date" value={formData.date_naissance} onChange={e => update('date_naissance', e.target.value)} />
                             </div>
                             <div className="space-y-2">
-                              <Label>Lieu de naissance</Label>
+                              <Label>Lieu de naissance (facultatif)</Label>
                               <Input value={formData.lieu_naissance} onChange={e => update('lieu_naissance', e.target.value)} />
                             </div>
                           </div>
@@ -814,7 +815,7 @@ const ProprietairesTerres = () => {
                               <Input value={formData.denomination_sociale} onChange={e => update('denomination_sociale', e.target.value)} required />
                             </div>
                             <div className="space-y-2">
-                              <Label>N° d'enregistrement</Label>
+                              <Label>N° d'enregistrement (facultatif)</Label>
                               <Input value={formData.numero_enregistrement} onChange={e => update('numero_enregistrement', e.target.value)} />
                             </div>
                           </div>
@@ -824,7 +825,7 @@ const ProprietairesTerres = () => {
                               <Input value={formData.nom_representant} onChange={e => update('nom_representant', e.target.value)} required />
                             </div>
                             <div className="space-y-2">
-                              <Label>Né(e) le</Label>
+                              <Label>Né(e) le (facultatif)</Label>
                               <Input type="date" value={formData.date_naissance} onChange={e => update('date_naissance', e.target.value)} />
                             </div>
                           </div>
@@ -839,7 +840,7 @@ const ProprietairesTerres = () => {
                               <Input value={formData.nom} onChange={e => update('nom', e.target.value)} required />
                             </div>
                             <div className="space-y-2">
-                              <Label>Nombre de membres</Label>
+                              <Label>Nombre de membres (facultatif)</Label>
                               <Input type="number" value={formData.nombre_membres} onChange={e => update('nombre_membres', e.target.value)} />
                             </div>
                           </div>
@@ -858,28 +859,28 @@ const ProprietairesTerres = () => {
                           <div className="space-y-2"><CountryPhoneInput label="WhatsApp" countryCode={formData.whatsapp_indicatif||undefined} localValue={formData.whatsapp_local||formData.whatsapp||""} onChange={v=>updateFormPhone(v,"whatsapp")}/></div>
                           
                           <div className="space-y-2">
-                            <Label>Email</Label>
+                            <Label>Email (facultatif)</Label>
                             <Input type="email" value={formData.email} onChange={e => update('email', e.target.value)} />
                           </div>
                           <div className="space-y-2">
 
                           </div>
                           <div className="space-y-2">
-                            <Label>Lieu de résidence</Label>
+                            <Label>Lieu de résidence (facultatif)</Label>
                             <Input value={formData.lieu_residence} onChange={e => update('lieu_residence', e.target.value)} placeholder="Lieu de résidence" />
                           </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                           <div className="space-y-2">
-                            <Label>Nature pièce d'identité</Label>
+                            <Label>Nature pièce d'identité (facultatif)</Label>
                             <PieceTypeSelect value={formData.type_piece} onChange={v=>update("type_piece",v)}/>
                           </div>
                           <div className="space-y-2">
-                            <Label>N° Pièce d'identité</Label>
+                            <Label>N° Pièce d'identité (facultatif)</Label>
                             <Input value={formData.numero_piece} onChange={e => update('numero_piece', e.target.value)} />
                           </div>
                           <div className="space-y-2">
-                            <Label>Date délivrance</Label>
+                            <Label>Date délivrance (facultatif)</Label>
                             <Input type="date" value={formData.date_delivrance_piece} onChange={e => update('date_delivrance_piece', e.target.value)} />
                           </div>
                         </div>
@@ -924,11 +925,21 @@ const ProprietairesTerres = () => {
                           <p className="text-xs text-muted-foreground">Calcul automatique selon la part contractuelle, fractions comprises.</p>
                         </div>
                         <div className="space-y-2">
-                          <Label>Date de signature convention</Label>
+                          <Label>Mode de signature *</Label>
+                          <Select value={formData.mode_signature || "physique"} onValueChange={v => update('mode_signature', v)}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="physique">Signature physique</SelectItem>
+                              <SelectItem value="electronique">Signature électronique</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Date de signature convention (facultatif)</Label>
                           <Input type="date" value={formData.date_signature_convention} onChange={e => update('date_signature_convention', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Statut foncier</Label>
+                          <Label>Statut foncier (facultatif)</Label>
                           <Select value={formData.statut_foncier} onValueChange={v => update('statut_foncier', v)}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
@@ -940,7 +951,7 @@ const ProprietairesTerres = () => {
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label>Réf. cadastrale / IDUFCI</Label>
+                          <Label>Réf. cadastrale / IDUFCI (facultatif)</Label>
                           <Input value={formData.reference_cadastrale} onChange={e => update('reference_cadastrale', e.target.value)} />
                         </div>
                         <div className="space-y-2 md:col-span-2">
@@ -965,28 +976,28 @@ const ProprietairesTerres = () => {
                       <h4 className="font-semibold mt-4">Limites de la parcelle</h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label>Limites Nord</Label>
+                          <Label>Limites Nord (facultatif)</Label>
                           <Input value={formData.limites_nord} onChange={e => update('limites_nord', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Limites Sud</Label>
+                          <Label>Limites Sud (facultatif)</Label>
                           <Input value={formData.limites_sud} onChange={e => update('limites_sud', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Limites Est</Label>
+                          <Label>Limites Est (facultatif)</Label>
                           <Input value={formData.limites_est} onChange={e => update('limites_est', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Limites Ouest</Label>
+                          <Label>Limites Ouest (facultatif)</Label>
                           <Input value={formData.limites_ouest} onChange={e => update('limites_ouest', e.target.value)} />
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label>Servitudes ou restrictions éventuelles</Label>
+                        <Label>Servitudes ou restrictions éventuelles (facultatif)</Label>
                         <Textarea value={formData.servitudes} onChange={e => update('servitudes', e.target.value)} rows={2} />
                       </div>
                       <div className="space-y-2">
-                        <Label>Notes</Label>
+                        <Label>Notes (facultatif)</Label>
                         <Textarea value={formData.notes} onChange={e => update('notes', e.target.value)} rows={2} />
                       </div>
 
@@ -997,7 +1008,7 @@ const ProprietairesTerres = () => {
                       <h4 className="font-semibold">Signataire complémentaire</h4>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="space-y-2">
-                          <Label>Qualité du signataire</Label>
+                          <Label>Qualité du signataire (facultatif)</Label>
                           <Select value={formData.co_titulaire_type || "cotitulaire"} onValueChange={v => update("co_titulaire_type", v)}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
@@ -1012,7 +1023,7 @@ const ProprietairesTerres = () => {
                         </div>
                         {formData.co_titulaire_type !== "mandataire" && (
                           <div className="space-y-2">
-                            <Label>Lien avec le propriétaire</Label>
+                            <Label>Lien avec le propriétaire (facultatif)</Label>
                             <RelationshipSelect value={formData.co_titulaire_lien || ""} onChange={v => update("co_titulaire_lien", v)} />
                           </div>
                         )}
@@ -1021,7 +1032,7 @@ const ProprietairesTerres = () => {
                           <PieceTypeSelect value={formData.co_titulaire_piece || ""} onChange={v => update("co_titulaire_piece", v)} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Numéro de pièce</Label>
+                          <Label>Numéro de pièce (facultatif)</Label>
                           <Input value={formData.co_titulaire_numero_piece || ""} onChange={e => update("co_titulaire_numero_piece", e.target.value)} />
                         </div>
                         <CountryPhoneInput
@@ -1045,7 +1056,7 @@ const ProprietairesTerres = () => {
                       <h4 className="font-semibold mt-4 flex items-center gap-2"><FileText className="h-4 w-4" /> Annexes de la Convention</h4>
                       
                       <div className="space-y-3 text-sm">
-                        {ANNEXES_CONVENTION.filter((annexe:any) => !annexe.when || (annexe.when === "famille_groupement" && formData.type_proprietaire !== "personne_physique") || (annexe.when === "mandataire" && formData.co_titulaire_type === "mandataire")).map((annexe, index) => {
+                        {ANNEXES_CONVENTION.filter((annexe:any) => !annexe.when || (annexe.when === "famille_groupement" && formData.type_proprietaire === "famille_groupement") || (annexe.when === "mandataire" && formData.co_titulaire_type === "mandataire")).map((annexe, index) => {
                           const isJoint = annexStatuses[annexe.field] === "joint";
                           return (
                             <div key={annexe.field} className="rounded-md border p-3 space-y-3">

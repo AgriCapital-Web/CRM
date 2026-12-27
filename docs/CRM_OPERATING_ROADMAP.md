@@ -1,5 +1,11 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 27/12 (soir) — Convention foncière : mode de signature, PV familial rectifié
+- PV de consentement familial (annexe 2) : exigé UNIQUEMENT pour famille / groupement (correction d'une erreur).
+- conventions_foncieres.mode_signature (physique | électronique), sélecteur « Mode de signature » dans l'onglet Parcelle ; (facultatif) sur les champs optionnels du formulaire propriétaire.
+- Demande de compte relue : 6 rôles prestataires → modèles de prestation actifs en base, signature obligatoire côté fonction.
+- /client : volontairement signature électronique seulement (le client signe à l'écran) ; signature physique = parcours interne du commercial.
+
 ## 27/12 — Signature bleue, modes Électronique/Physique, notifications compactes, Envoyés
 - Signature manuscrite bleue partout (SignaturePad). Mode de signature : « Signature électronique » / « Signature physique ».
 - Notifications : textes courts (Nouveau mail / De <nom>, Nouveau message client|interne / De <nom>), migration appliquée, sw.js nettoie titre/corps.
