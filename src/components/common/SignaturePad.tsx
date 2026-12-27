@@ -7,7 +7,7 @@ type SignaturePadProps = {
   initialValue?: string | null;
 };
 
-const SIGNATURE_BLUE = "#1456B8";
+const SIGNATURE_BLUE = "#082ED1";
 
 export default function SignaturePad({ onChange, disabled = false, initialValue = null }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
