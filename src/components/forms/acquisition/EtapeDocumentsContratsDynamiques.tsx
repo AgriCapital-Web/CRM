@@ -170,8 +170,8 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
             {contractSnapshot ? <>
               <p className="text-sm text-muted-foreground">Le contrat est construit à partir de l’offre, de la formule, des informations saisies et des montants calculés. Les clauses du modèle officiel et les tableaux personnalisés sont conservés dans le même PDF.</p>
               <div className="rounded-md border bg-muted/30 p-3 text-sm">
-                <Label>Mode de traitement choisi à l’étape 1</Label>
-                <p className="mt-1 font-medium">{signatureMode === "online" ? "Enregistrement et signature en ligne" : "Enregistrement manuel avec contrat signé sur papier"}</p>
+                <Label>Mode de signature</Label>
+                <p className="mt-1 font-medium">{signatureMode === "online" ? "Signature électronique" : "Signature physique"}</p>
               </div>
               <Button type="button" className="w-full" disabled={generatingContract || !contractSnapshot || (signatureMode === "online" && !formData.client_signature_data_url)} onClick={() => void generateContract()}>
                 {generatingContract ? "Génération du contrat…" : formData.__generated_contract_path ? "Régénérer le contrat complet" : "Générer le contrat complet"}

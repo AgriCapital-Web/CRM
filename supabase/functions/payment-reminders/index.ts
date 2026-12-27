@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
           user_id: souscripteur.user_id,
           type: "paiement_retard",
           title: `Paiement en retard - ${daysPastDue} jour(s)`,
-          message: `AgriCapital · Notification automatique : le paiement de ${paiement.montant.toLocaleString()} F CFA (réf. ${paiement.reference || "N/A"}) présente ${daysPastDue} jour(s) de retard. Consultez votre espace pour régulariser.`,
+          message: `Le paiement de ${paiement.montant.toLocaleString()} F CFA (réf. ${paiement.reference || "N/A"}) présente ${daysPastDue} jour(s) de retard. Consultez votre espace pour régulariser.`,
           data: {
             paiement_id: paiement.id,
             dedupe_key: `payment-overdue:${paiement.id}:${today}`,

@@ -1,0 +1,1 @@
+-- Regex de préfixe élargie (espaces insécables). Définition finale dans 20261227165556.

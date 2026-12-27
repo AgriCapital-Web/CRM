@@ -1,5 +1,11 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 27/12 — Signature bleue, modes Électronique/Physique, notifications compactes, Envoyés
+- Signature manuscrite bleue partout (SignaturePad). Mode de signature : « Signature électronique » / « Signature physique ».
+- Notifications : textes courts (Nouveau mail / De <nom>, Nouveau message client|interne / De <nom>), migration appliquée, sw.js nettoie titre/corps.
+- Mail Envoyés : l'objet est la 1re ligne, « À : destinataire » la 2e ; la ligne ne peut plus se réduire à « … ».
+- Reste : règle des champs (* obligatoires) sur tous les formulaires, convention foncière fidèle au document, vérif. demande de compte.
+
 Relecture des 109 sections. Points encore ouverts (hors livraisons de ce jour), à ne pas déclarer validés sans essai réel :
 
 - **Contrats / signature électronique** : aucun `contract_records` signé en production ; essai complet requis par type (physique, morale, famille, PalmTerroir, convention, attestation, procuration, trois prestations) via `/client` et `/nouvelle-acquisition` (mode en ligne). Cachet / signature direction / QR et partage OTP existent côté SQL et Edge ; l'envoi automatique de l'OTP par e-mail/SMS n'est pas fait.

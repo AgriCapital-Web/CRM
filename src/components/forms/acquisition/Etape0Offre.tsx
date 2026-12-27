@@ -229,13 +229,13 @@ export const Etape0Offre = ({ formData, updateFormData, showCommercial = true, s
   return (
     <div className="space-y-6">
       {!contractReadOnly && !formData.__public_mode && <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-base sm:text-lg">Mode d’enregistrement du dossier</CardTitle></CardHeader>
+        <CardHeader className="pb-3"><CardTitle className="text-base sm:text-lg">Mode de signature</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           <Select value={signatureMode} onValueChange={(value) => updateFormData({ contract_signature_mode: value })}>
-            <SelectTrigger className="w-full"><SelectValue placeholder="Choisir le mode d’enregistrement"/></SelectTrigger>
+            <SelectTrigger className="w-full"><SelectValue placeholder="Choisir le mode de signature"/></SelectTrigger>
             <SelectContent>
-              <SelectItem value="paper_scan">Enregistrement manuel — contrat signé physiquement puis téléversé</SelectItem>
-              <SelectItem value="online">Enregistrement et signature en ligne</SelectItem>
+              <SelectItem value="paper_scan">Signature physique</SelectItem>
+              <SelectItem value="online">Signature électronique</SelectItem>
             </SelectContent>
           </Select>
         </CardContent>
