@@ -571,7 +571,6 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             <Input type="number" step="1" {...register("taux_commission")} placeholder="Ex: 2500" />
           </div>}
           {needsCoverage && <div className="sm:col-span-2 space-y-2">
-            <Label>Couverture géographique *</Label>
             <RoleGeographyFields
               role={effectiveRole}
               required

@@ -446,7 +446,7 @@ const AccountRequest = () => {
 
             {isServiceProviderRole(formData.poste) && (
               <div className="space-y-3 rounded-xl border border-primary/20 p-3">
-                <h3 className="text-sm font-semibold">Contrat de prestation — {SERVICE_PROVIDER_CONTRACTS[formData.poste].label}</h3>
+                <h3 className="whitespace-nowrap text-xs font-semibold sm:text-sm">Contrat de prestation — {SERVICE_PROVIDER_CONTRACTS[formData.poste].type === "prestataire_commercial" ? "commerciale" : SERVICE_PROVIDER_CONTRACTS[formData.poste].type === "prestataire_technicien" ? "technique" : "mobilisation foncière"} *</h3>
                 <Button type="button" variant="outline" size="sm" asChild className="w-full whitespace-nowrap"><a href={SERVICE_PROVIDER_CONTRACTS[formData.poste].model} target="_blank" rel="noopener noreferrer"><FileText className="h-4 w-4"/>Lire le contrat</a></Button>
                 <Field label="Mode de signature *">
                   <Select value={contractMode} onValueChange={(value: "electronique" | "physique") => { setContractMode(value); setApplicantSignature(null); setSignedContractPath(""); setSignedContractName(""); setContractAccepted(false); }}>

@@ -645,11 +645,11 @@ const GestionRoles = () => {
                       </Button>}
                     </TableCell>
                     <TableCell className="text-right space-x-1">
-                      {canUpdateRole && <Button variant="ghost" size="sm" onClick={() => openEditRole(role)}>
+                      {canUpdateRole && <Button variant="ghost" size="icon" className="h-8 w-8" title={`Modifier ${role.nom}`} aria-label={`Modifier ${role.nom}`} onClick={() => openEditRole(role)}>
                             <Pencil className="h-4 w-4" />
                           </Button>}
                           {canUpdateRole && role.code !== APP_ROLES.PDG && (
-                            <Button variant="ghost" size="sm" onClick={() => setRoleToDelete(role)}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" title={`Désactiver ${role.nom}`} aria-label={`Désactiver ${role.nom}`} onClick={() => setRoleToDelete(role)}>
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           )}

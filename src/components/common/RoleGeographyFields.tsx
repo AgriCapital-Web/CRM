@@ -186,7 +186,7 @@ export default function RoleGeographyFields({ role, value, onChange, required = 
   );
 
   return <div className={className}>
-    <div className="sm:col-span-2 flex items-center gap-2 text-sm font-medium"><MapPin className="h-4 w-4 text-primary"/>Couverture géographique</div>
+    <div className="sm:col-span-2 flex items-center gap-2 text-sm font-medium"><MapPin className="h-4 w-4 text-primary"/>Couverture géographique{required ? " *" : ""}</div>
     {geoLoadError && <p className="sm:col-span-2 text-xs text-destructive">{geoLoadError}</p>}
     {visibleLevels.includes("district") && field("district", "District", districts, value.districtId, changeDistrict)}
     {!isDiaspora && visibleLevels.includes("region") && field("region", "Région", regionsForDistrict, value.regionId, changeRegion, visibleLevels.includes("district") && !value.districtId)}

@@ -247,7 +247,7 @@ serve(async (req) => {
       contract_mode: contractRequired ? selectedContractMode : null,
       signed_contract_url: contractRequired && selectedContractMode === "physique" ? signed_contract_url : null,
       contract_template_key: contractTemplateKey,
-      contract_generation_status: contractRequired ? selectedContractMode === "physique" ? "awaiting_manual_validation" : "awaiting_signature" : "not_applicable",
+      contract_generation_status: contractRequired ? "awaiting_signature" : "not_applicable",
       statut: "en_attente",
     }).select("id").single();
 
