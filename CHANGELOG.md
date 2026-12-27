@@ -1,3 +1,12 @@
+# 3.5.6 — Références bibliques, bandeau doré et finitions du formulaire client
+
+- Les versets bibliques se terminent par une référence au format « • Matthieu 18 : 2 » ou « • Matthieu 18 : 2 - 6 ».
+- Le bandeau conserve les messages originaux attribués à AgriCapital ou à Inocent KOFFI, sans afficher de catégorie ou de type ; fond orange doré subtil.
+- Les champs photo restent sans libellé visible, avec aperçu et commandes iconographiques ; caméra et galerie/fichiers restent proposés par le sélecteur natif.
+- Formulaire client : hiérarchie et espacements verticaux resserrés ; étapes visibles et séparées du contenu.
+- Version 3.5.6 ; manifeste 20261227-v356 ; cache Service Worker agricapital-crm-v130.
+- Migration idempotente ajoutant une série de messages originaux de motivation, vision et responsabilité agricole.
+
 # 3.5.5 — Signatures bleues, bandeau éditorial et formulaire client responsive
 
 - Signatures manuscrites uniformisées en bleu, y compris les signatures déjà enregistrées.

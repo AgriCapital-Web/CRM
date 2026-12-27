@@ -182,11 +182,11 @@ export const FileUploadVisual = ({
           {!ocrLoading && !silentOcr && ocrMessage && <p className="mt-2 text-xs text-muted-foreground flex items-center justify-center gap-2"><ScanText className="h-3 w-3" />{ocrMessage}</p>}
           <div className={`flex gap-1 ${compact ? "mt-1" : "mt-3"} justify-center`}>
             <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-600 bg-background text-amber-700 hover:bg-amber-50" aria-label="Remplacer le fichier" title="Remplacer le fichier" onClick={openPicker}><Upload className="h-4 w-4" /></button>
-            <Button type="button" variant="outline" size="sm" className={compact ? "h-7 w-7 p-0" : ""} aria-label="Visualiser" title="Visualiser" onClick={() => window.open(preview, "_blank", "noopener,noreferrer")}>
-              <Eye className="h-4 w-4" />{!compact && "Visualiser"}
+            <Button type="button" variant="outline" size="sm" className={compact || isPhotoField ? "h-7 w-7 p-0" : ""} aria-label="Visualiser" title="Visualiser" onClick={() => window.open(preview, "_blank", "noopener,noreferrer")}>
+              <Eye className="h-4 w-4" />{!(compact || isPhotoField) && "Visualiser"}
             </Button>
-            <Button type="button" variant="destructive" size="sm" className={compact ? "h-7 w-7 p-0" : ""} aria-label="Supprimer" title="Supprimer" onClick={clearFile}>
-              <X className="h-4 w-4" />{!compact && "Supprimer"}
+            <Button type="button" variant="destructive" size="sm" className={compact || isPhotoField ? "h-7 w-7 p-0" : ""} aria-label="Supprimer" title="Supprimer" onClick={clearFile}>
+              <X className="h-4 w-4" />{!(compact || isPhotoField) && "Supprimer"}
             </Button>
           </div>
         </div>

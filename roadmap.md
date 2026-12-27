@@ -1,3 +1,12 @@
+# Livraison 3.5.6 — Bandeau, formulaire client et bibliothèque éditoriale
+
+- [x] Références bibliques formatées en fin de message avec une puce et les espaces demandés.
+- [x] Bandeau orange doré subtil, sans libellés de catégorie/type ; attribution conservée pour les pensées originales.
+- [x] Photos : sélection caméra ou galerie/fichiers, aperçu et commandes sans texte visible.
+- [x] Formulaire client : étapes lisibles et espaces verticaux réduits.
+- [x] Bibliothèque : messages originaux AgriCapital et Inocent KOFFI, sans fausses citations de personnalités externes.
+- [x] Version 3.5.6 ; manifeste 20261227-v356 ; cache PWA agricapital-crm-v130.
+
 # Livraison 3.5.4 — 27 décembre 2026 · Refonte des cartes et en-tête
 
 - Harmonisation compacte des cartes de toutes les pages CRM et de Paramètres, responsive.

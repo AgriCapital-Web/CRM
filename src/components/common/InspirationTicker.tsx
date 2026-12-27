@@ -59,11 +59,11 @@ export default function InspirationTicker({compact=false}:{compact?:boolean}){
  const item=items[index]||FALLBACK[0];
  useEffect(()=>{if(!item?.id||item.id.startsWith("fallback-")||!user?.id)return;void (supabase as any).from("inspiration_display_history").insert({message_id:item.id,displayed_to:user.id});},[item?.id,user?.id,cycle]);
  const isScripture=item.content_kind==="scripture";
- const reference=isScripture&&item.source_reference?" — "+item.source_reference.replace(/\s*[:：]\s*/g," : ").replace(/\s*-\s*/g,"–"): "";
+ const reference=isScripture&&item.source_reference ? " • "+item.source_reference.trim().replace(/\s*[:：]\s*/g," : ").replace(/\s*-\s*/g," - ") : "";
  const attribution=!isScripture&&item.attribution?.trim()?" — "+item.attribution.trim():"";
  const ending=reference||attribution;
- return <div className={"inspiration-ticker flex min-w-0 items-center overflow-hidden rounded-md border border-[#D99A22]/25 bg-[#F4B942]/[0.13] px-3 "+(compact?"h-7":"h-8 w-full")} aria-label="Message AgriCapital" title={item.content}>
-  <div className="min-w-0 flex-1 overflow-hidden"><div key={item.id+"-"+cycle} className="inspiration-marquee whitespace-nowrap text-[11px] font-medium text-foreground/90"><span>{item.content}{ending}</span><span className="mx-10 text-[#B77912]/45">✦</span><span>{item.content}{ending}</span></div></div>
+ return <div className={"inspiration-ticker flex min-w-0 items-center overflow-hidden rounded-md border border-[#D99A22]/35 bg-[#F4B942]/[0.18] px-3 "+(compact?"h-7":"h-8 w-full")} aria-label="Message AgriCapital" title={item.content}>
+  <div className="min-w-0 flex-1 overflow-hidden"><div key={item.id+"-"+cycle} className="inspiration-marquee whitespace-nowrap text-[11px] font-medium text-[#59400D] dark:text-[#F7DFA7]"><span>{item.content}{ending}</span><span className="mx-10 text-[#B77912]/45">✦</span><span>{item.content}{ending}</span></div></div>
   <style>{"@keyframes inspiration-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}.inspiration-marquee{display:inline-flex;align-items:center;width:max-content;animation:inspiration-marquee 34s linear infinite}.inspiration-ticker:hover .inspiration-marquee{animation-play-state:paused}@media(prefers-reduced-motion:reduce){.inspiration-marquee{animation:none;white-space:normal;width:auto}}"}</style>
  </div>;
 }
