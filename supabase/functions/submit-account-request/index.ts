@@ -281,6 +281,7 @@ serve(async (req) => {
       return json({ error: "Impossible de sécuriser le mot de passe de votre demande. Veuillez réessayer.", step: "secure_password" }, 500);
     }
 
+    step = "initialize_contract";
     // Réservation du dossier contractuel dans le moteur unifié.
     // Le document n'est pas marqué signé/généré tant que la signature du demandeur
     // et la validation hiérarchique n'ont pas été collectées.
@@ -291,7 +292,7 @@ serve(async (req) => {
       const { data: contractObjects, error: contractListError } = await admin.storage.from("account-request-photos").list(sourceFolder, { search: sourceName, limit: 1 });
       if (contractListError || !(contractObjects || []).some((object: any) => object.name === sourceName)) {
         await admin.from("account_requests").update({ contract_generation_status: "error" }).eq("id", savedRequest.id);
-        return json({ error: "Le document signé est introuvable. Veuillez le joindre à nouveau.", step: "validate_contract_signature" }, 400);
+        return json({ error: "Votre demande est enregistrée, mais le fichier de signature est indisponible. Contactez AgriCapital avec votre référence de dossier.", step: "validate_saved_contract" }, 400);
       }
       const { data: signedBlob, error: signedDownloadError } = await admin.storage.from("account-request-photos").download(sourceContractPath);
       if (signedDownloadError || !signedBlob) throw signedDownloadError || new Error("Document signé indisponible.");
