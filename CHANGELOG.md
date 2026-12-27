@@ -1,4 +1,4 @@
-# Changelog
+# Livraison 3.5.2 — 27 décembre 2026 · Historique Mail et signatures sans doublon\n\n- Mail : citations et anciens échanges présentés dans des blocs distincts, avec attribution et séparateurs visuels ; les marqueurs `>` sont nettoyés uniquement à l’affichage.\n- Rendu adaptatif des e-mails HTML et texte, sans débordement horizontal sur mobile ; les contenus originaux restent inchangés.\n- Réponses : signature automatique au premier envoi du fil identifié, puis omission des signatures répétées lorsque l’historique Envoyés confirme un message antérieur au même correspondant et au même objet.\n- Nouveaux messages indépendants et transferts : signature conservée.\n- Version 3.5.2 synchronisée ; cache PWA `agricapital-crm-v126`. Aucune migration Supabase ni déploiement de production.\n\n# Changelog
 
 ## 3.5.1 — 2026-12-26
 - Réunions : lien public unique et court `/r/{identifiant}` partagé par tous les participants, visible dans le formulaire, l’agenda et la salle ; copie et partage depuis les écrans concernés.

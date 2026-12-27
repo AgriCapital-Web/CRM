@@ -1,3 +1,10 @@
+# Livraison 3.5.2 — 27 décembre 2026 · Historique Mail et signature unique par conversation
+
+- Historique des échanges : messages cités séparés visuellement, attribution conservée et marqueurs `>` retirés uniquement du rendu ; contenu source préservé.
+- Rendu HTML et texte responsive, adapté aux écrans mobiles et sans défilement horizontal.
+- Signature automatique : conservée sur le premier envoi du fil ; supprimée des réponses suivantes si un envoi antérieur au même correspondant et au même objet est retrouvé dans Envoyés. Les nouveaux échanges indépendants et transferts gardent leur signature.
+- Version 3.5.2, manifeste 20261227-v352 et cache Service Worker agricapital-crm-v126. Aucune migration Supabase ; aucun déploiement de production.
+
 # Livraison 3.5.1 — 26 décembre 2026 · Lien commun de réunion
 
 - Un seul lien court par réunion, visible et copiable dans le formulaire, l’agenda et la salle de réunion ; partage possible par tous les participants.

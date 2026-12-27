@@ -32,6 +32,22 @@ const senderDisplayName = (raw: string) => {
   return (match?.[1] || value).trim() || "Expéditeur inconnu";
 };
 const attachmentKey = (file: File) => [file.name, file.size, file.lastModified].join(":");
+const normalizeMailThreadSubject = (value: string) => String(value || "").trim().replace(/^(?:(?:re|fw|fwd|tr)\s*:\s*)+/i, "").replace(/\s+/g, " ").toLocaleLowerCase("fr-FR");
+const hasEarlierSentMessageInThread = (history: any[], reply: MailDetail, mailboxId: string) => {
+  const subject = normalizeMailThreadSubject(reply.subject);
+  const senderAddresses = extractEmailAddresses(reply.from);
+  if (!subject || !senderAddresses.length) return false;
+  const receivedAt = reply.date ? new Date(reply.date).getTime() : Number.POSITIVE_INFINITY;
+  return history.some(item => {
+    if (item.mailbox_id && item.mailbox_id !== mailboxId) return false;
+    if (normalizeMailThreadSubject(item.subject) !== subject) return false;
+    const recipients = [...(item.to_addresses || []), ...(item.cc_addresses || []), ...(item.bcc_addresses || [])].flatMap((value: string) => extractEmailAddresses(String(value)));
+    if (!recipients.some((address: string) => senderAddresses.includes(address))) return false;
+    const sentAt = new Date(item.sent_at || item.created_at || 0).getTime();
+    return Number.isFinite(sentAt) && sentAt <= receivedAt;
+  });
+};
+
 
 const SignaturePreview = ({ name, position, phone }: { name: string; position: string; phone: string }) => (
   <div className="flex w-full max-w-[420px] min-w-0 items-center gap-2 overflow-hidden bg-transparent px-0 py-1 text-slate-800">
@@ -719,7 +735,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     setCc(reply && mode === "all" ? [reply.to, reply.cc].filter(Boolean).join(", ").split(/[;,]/).map((v: string) => v.trim()).filter(v => v && !v.toLowerCase().includes(ownAddress || "\u0000")).join(", ") : "");
     setBcc("");
     const originalSubject = reply ? String(reply.subject || "").trim() : "";
-    const signature = generatedSignature;
+    const alreadyRepliedInThread = Boolean(reply && mode !== "forward" && hasEarlierSentMessageInThread(sentHistory, reply, mailboxId));
+    const signature = alreadyRepliedInThread ? "" : generatedSignature;
     const replySubject = mode === "forward"
       ? (/^(tr|fwd):/i.test(originalSubject) ? originalSubject : `TR: ${originalSubject}`)
       : (/^re:/i.test(originalSubject) ? originalSubject : `Re: ${originalSubject}`);
@@ -1269,8 +1286,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
           <h2 className="break-words text-base font-bold leading-tight sm:text-lg">{messageDetail.subject || "(Sans objet)"}</h2>
             <div className="relative w-full shrink-0">
               {detailLoading && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/95 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin text-primary" /><span>Chargement du message…</span></div>}
-              {!detailLoading && !messageDetail.html && <div className="p-4 text-sm text-muted-foreground">{messageDetail.text || "Ce message ne contient pas de contenu affichable."}</div>}
-              {messageDetail.html && <MailMessageBody title="Contenu du message" html={messageDetail.html} />}
+              {!detailLoading && !messageDetail.html && !messageDetail.text && <div className="p-4 text-sm text-muted-foreground">Ce message ne contient pas de contenu affichable.</div>}
+              {(messageDetail.html || messageDetail.text) && <MailMessageBody title="Contenu du message" html={messageDetail.html} text={messageDetail.text} />}
             </div>
             {messageDetail.attachments?.some(a => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">Pièces jointes</p><div className="grid gap-2 sm:grid-cols-2">{messageDetail.attachments.filter(a => !a.cid).map((a, i) => <div key={i} role="button" tabIndex={0} aria-label={`Ouvrir la pièce jointe ${a.filename}`} onClick={() => openAttachment(a, messageDetail.attachments)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openAttachment(a, messageDetail.attachments); } }} className="flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border p-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="min-w-0 flex-1 truncate text-sm font-medium">{a.filename}</span><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={(event) => { event.stopPropagation(); void downloadAttachment(a); }} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>)}</div></div>}
           </>}
@@ -1291,7 +1308,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
               {sentDetail.bounce_reason && <p className="break-words rounded-md bg-destructive/5 p-2 text-xs text-destructive">Motif du rejet : {sentDetail.bounce_reason}</p>}
               {sentDetail.error_message && <p className="break-words text-xs text-destructive">{sentDetail.error_message}</p>}
             </div>
-            <MailMessageBody title="Contenu du message envoyé" html={sentDetail.html_body || ""} />
+            <MailMessageBody title="Contenu du message envoyé" html={sentDetail.html_body || ""} text={sentDetail.text_body || ""} />
             {sentDetail.attachments?.some((a: any) => !a.cid) && <div className="space-y-2"><p className="text-sm font-semibold">{sentDetail.attachments.some((a: any) => !a.cid && a.shareUrl) ? "Fichiers accessibles" : "Pièces jointes"}</p><div className="grid gap-2 sm:grid-cols-2">{sentDetail.attachments.filter((a: any) => !a.cid).map((a: any, i: number) => <div key={i} role="button" tabIndex={0} aria-label={`Ouvrir la pièce jointe ${a.filename}`} onClick={() => openAttachment(a, sentDetail.attachments)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openAttachment(a, sentDetail.attachments); } }} className="flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border p-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="min-w-0 flex-1 truncate text-sm font-medium">{a.filename}</span><Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={(event) => { event.stopPropagation(); void downloadAttachment(a); }} aria-label={`Télécharger ${a.filename}`} title="Télécharger"><Download className="h-4 w-4" /></Button></div>)}</div></div>}
             <div className="flex justify-end"><Button size="sm" onClick={() => void retryMessage(sentDetail)}><Send className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Relancer le message</span></Button></div>
           </>}
