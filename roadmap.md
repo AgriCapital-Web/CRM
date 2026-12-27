@@ -1,3 +1,13 @@
+# Livraison 3.7.0 — Fiabilité des demandes de compte et maintenance
+
+- [x] Affichage du motif exact de rejet au lieu d’un message générique.
+- [x] Contrôle du périmètre géographique et du recruteur avant les dépôts de fichiers.
+- [x] Nettoyage des fichiers temporaires lorsque l’envoi échoue avant enregistrement.
+- [x] Erreurs structurées pour les doublons et les contraintes de données.
+- [x] Catalogue public des postes indépendants lié au référentiel des rôles.
+- [x] Correctifs messagerie et téléchargement des contrats validés.
+- [x] Version 3.7.0 ; manifeste 20261227-v370 ; cache PWA agricapital-crm-v139.
+
 # Livraison 3.6.3 — Formulaire de compte et harmonisation responsive
 
 - [x] Formulaire public de demande de compte simplifié et confirmation en fenêtre dédiée.
