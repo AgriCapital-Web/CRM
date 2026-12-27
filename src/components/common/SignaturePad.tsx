@@ -7,11 +7,14 @@ type SignaturePadProps = {
   initialValue?: string | null;
 };
 
+const SIGNATURE_BLUE = "#1456B8";
+
 export default function SignaturePad({ onChange, disabled = false, initialValue = null }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [signed, setSigned] = useState(Boolean(initialValue));
   const undoStackRef = useRef<ImageData[]>([]);
   const drawingRef = useRef(false);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !initialValue) return;
@@ -24,12 +27,17 @@ export default function SignaturePad({ onChange, disabled = false, initialValue 
       const width = image.width * ratio;
       const height = image.height * ratio;
       context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+      // Harmonise aussi les signatures déjà enregistrées : toutes apparaissent en bleu.
+      context.globalCompositeOperation = "source-in";
+      context.fillStyle = SIGNATURE_BLUE;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.globalCompositeOperation = "source-over";
       undoStackRef.current = [];
       setSigned(true);
+      onChange(canvas.toDataURL("image/png"));
     };
     image.src = initialValue;
-  }, [initialValue]);
-
+  }, [initialValue, onChange]);
 
   const point = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current!;
@@ -46,14 +54,14 @@ export default function SignaturePad({ onChange, disabled = false, initialValue 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const p = point(event);
-    try { undoStackRef.current.push(ctx.getImageData(0, 0, canvas.width, canvas.height)); } catch { /* canvas non lisible: dessin conservé */ }
+    try { undoStackRef.current.push(ctx.getImageData(0, 0, canvas.width, canvas.height)); } catch { /* dessin conservé */ }
     drawingRef.current = true;
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = "#123b26";
+    ctx.strokeStyle = SIGNATURE_BLUE;
     setSigned(true);
   };
   const move = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -68,9 +76,7 @@ export default function SignaturePad({ onChange, disabled = false, initialValue 
     const canvas = canvasRef.current;
     if (!canvas || !drawingRef.current) return;
     drawingRef.current = false;
-    const data = canvas.toDataURL("image/png");
-    setSigned(true);
-    onChange(data);
+    onChange(canvas.toDataURL("image/png"));
   };
   const clear = () => {
     const canvas = canvasRef.current;
