@@ -68,7 +68,7 @@ const compressPhoto = async (file: File): Promise<{ data: string; mime: string }
   }
 };
 
-const AccountRequest = () => {
+const AccountRequest = () => {const AccountRequest = () => {
   const [roles, setRoles] = useState<AccountRole[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
   const [formData, setFormData] = useState({
@@ -270,8 +270,29 @@ const AccountRequest = () => {
     }
     if (requiresServiceContract && contractMode === "physique" && !signedContractFile) { toast({ variant: "destructive", title: "Contrat signé requis", description: "Joignez le contrat signé avant de transmettre votre demande." }); return; }
     if (!formData.password || formData.password.length < 8 || formData.password.length > 64 || formData.password !== formData.passwordConfirmation) { toast({ variant: "destructive", title: "Mot de passe à vérifier", description: "Saisissez deux fois le même mot de passe (8 à 64 caractères)." }); return; }
+    const selectedRole = roles.find((role) => role.code === formData.poste);
+    const requiredCoverage = String(selectedRole?.niveau_couverture || "global").toLowerCase();
+    const selectedDistrictLabel = Array.from(document.querySelectorAll("select")).flatMap((select) => Array.from(select.options)).find((option) => option.value === formData.district)?.textContent || "";
+    const isDiasporaDistrict = selectedDistrictLabel.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLocaleLowerCase("fr-FR") === "diaspora";
+    const missingGeography = requiredCoverage === "district" ? !formData.district
+      : requiredCoverage === "region" ? (!formData.district || (!isDiasporaDistrict && !formData.region))
+      : requiredCoverage === "departement" ? (!formData.district || (!isDiasporaDistrict && (!formData.region || !formData.departement)))
+      : requiredCoverage === "sous_prefecture" ? (!formData.district || (!isDiasporaDistrict && (!formData.region || !formData.departement || !formData.sous_prefecture)))
+      : false;
+    if (missingGeography) {
+      toast({ variant: "destructive", title: "Couverture géographique incomplète", description: isDiasporaDistrict
+        ? "Le district Diaspora ne comporte pas de subdivisions. Sélectionnez un autre district pour ce poste."
+        : requiredCoverage === "departement" ? "Sélectionnez le district, la région et le département correspondant au poste."
+        : requiredCoverage === "region" ? "Sélectionnez le district et la région correspondant au poste."
+        : requiredCoverage === "sous_prefecture" ? "Sélectionnez le district, la région, le département et la sous-préfecture."
+        : "Sélectionnez le district requis." });
+      return;
+    }
     if (!formData.recruteur_user_id) {
-      toast({ variant: "destructive", title: "Recruteur requis", description: "Sélectionnez un collaborateur habilité pour la zone de votre demande." });
+      toast({ variant: "destructive", title: "Collaborateur recruteur requis", description: recruitersLoading
+        ? "La liste des collaborateurs habilités est encore en cours de chargement."
+        : recruiters.length === 0 ? "Aucun collaborateur habilité ne couvre cette zone. Modifiez la zone ou contactez AgriCapital."
+        : "Sélectionnez un collaborateur habilité pour la zone choisie." });
       return;
     }
     setIsSubmitting(true);
@@ -503,12 +524,11 @@ const AccountRequest = () => {
             )}
 
             {errorDetail && (
-              <div className="rounded-lg border-2 border-destructive/40 bg-destructive/5 p-4 space-y-2">
-                <p className="text-sm font-semibold text-destructive">Votre demande n’a pas pu être envoyée.</p>
-                
-                <p className="text-sm text-destructive break-words">Vérifiez les informations puis réessayez.</p>
-                
-                
+              <div role="alert" className="rounded-lg border-2 border-destructive/40 bg-destructive/5 p-4 space-y-2">
+                <p className="text-sm font-semibold text-destructive">Votre demande n’a pas été transmise.</p>
+                <p className="text-sm text-destructive break-words">{errorDetail.raison || "Une vérification a empêché l’enregistrement de votre dossier."}</p>
+                {errorDetail.etape && <p className="text-xs text-muted-foreground">Étape concernée : {String(errorDetail.etape).replaceAll("_", " ")}.</p>}
+                <p className="text-xs text-muted-foreground">Corrigez le point indiqué puis cliquez à nouveau sur « Envoyer ». Aucun compte n’a été activé.</p>
               </div>
             )}
 
