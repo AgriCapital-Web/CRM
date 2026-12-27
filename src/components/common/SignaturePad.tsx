@@ -11,6 +11,8 @@ const SIGNATURE_BLUE = "#1456B8";
 
 export default function SignaturePad({ onChange, disabled = false, initialValue = null }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
   const [signed, setSigned] = useState(Boolean(initialValue));
   const undoStackRef = useRef<ImageData[]>([]);
   const drawingRef = useRef(false);
@@ -34,10 +36,10 @@ export default function SignaturePad({ onChange, disabled = false, initialValue 
       context.globalCompositeOperation = "source-over";
       undoStackRef.current = [];
       setSigned(true);
-      onChange(canvas.toDataURL("image/png"));
+      onChangeRef.current(canvas.toDataURL("image/png"));
     };
     image.src = initialValue;
-  }, [initialValue, onChange]);
+  }, [initialValue]);
 
   const point = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current!;
