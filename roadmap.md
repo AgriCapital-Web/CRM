@@ -6,6 +6,7 @@
 - [x] Erreurs structurées pour les doublons et les contraintes de données.
 - [x] Catalogue public des postes indépendants lié au référentiel des rôles.
 - [x] Nettoyage quotidien des fichiers temporaires orphelins de plus de 7 jours et des limites de débit expirées.
+- [x] En-têtes de page et grilles adaptatives harmonisés sur les écrans mobile et desktop.
 - [x] Correctifs messagerie et téléchargement des contrats validés.
 - [x] Version 3.7.0 ; manifeste 20261227-v370 ; cache PWA agricapital-crm-v139.
 
