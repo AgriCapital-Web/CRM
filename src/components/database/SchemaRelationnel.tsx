@@ -122,6 +122,30 @@ export default function SchemaRelationnel() {
         {activeTable ? <><div className="flex items-start justify-between border-b p-4"><div className="min-w-0"><div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground"><Table2 className="h-4 w-4"/>Table PostgreSQL</div><h3 className="break-all text-base font-bold text-[#036E35]">{activeTable.name}</h3><p className="text-xs text-muted-foreground">{activeTable.schema} · {activeTable.columns.length} colonnes</p></div><Button size="icon" variant="ghost" className="h-8 w-8" onClick={()=>setSelected(null)}><X className="h-4 w-4"/></Button></div><div className="border-b p-3"><div className="mb-2 text-xs font-semibold">Relations ({related.length})</div><div className="space-y-1.5">{related.map((r,i)=><button key={r.name+i} onClick={()=>setSelected(r.source_table===activeTable.name?r.target_table:r.source_table)} className="flex w-full items-center gap-2 rounded-lg bg-muted/60 p-2 text-left text-[11px] hover:bg-[#036E35]/10"><Link2 className="h-3.5 w-3.5 shrink-0 text-[#036E35]"/><span className="min-w-0 flex-1 break-all">{r.source_table}.{r.source_column} → {r.target_table}.{r.target_column}</span><ChevronRight className="h-3 w-3 shrink-0"/></button>)}{!related.length&&<p className="text-xs text-muted-foreground">Aucune clé étrangère déclarée.</p>}</div></div><div className="max-h-[48vh] overflow-auto p-3"><div className="mb-2 text-xs font-semibold">Colonnes</div><div className="space-y-1">{activeTable.columns.map(c=><div key={c.name} className="flex items-center gap-2 rounded-lg border px-2 py-2 text-[11px]"><div className="flex min-w-0 flex-1 items-center gap-1.5">{c.primary_key&&<KeyRound className="h-3 w-3 shrink-0 text-[#D69A32]"/>}{c.foreign_key&&<Link2 className="h-3 w-3 shrink-0 text-[#3976A8]"/>}<span className="break-all font-medium">{c.name}</span></div><span className="shrink-0 text-muted-foreground">{shortType(c.type)}</span>{!c.nullable&&<span className="text-[9px] font-semibold text-[#036E35]">NN</span>}</div>)}</div></div></>:<div className="flex min-h-64 flex-col items-center justify-center p-6 text-center"><div className="mb-3 rounded-2xl bg-[#036E35]/10 p-3 text-[#036E35]"><Table2 className="h-6 w-6"/></div><h3 className="font-semibold">Détails d’une table</h3><p className="mt-1 text-xs text-muted-foreground">Sélectionnez un bloc dans le diagramme pour afficher ses colonnes et ses relations.</p></div>}
       </aside>
     </div>}
+    {schema && matchingRelations.length > 0 && (
+      <section className="rounded-2xl border bg-card p-3 sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold">Relations PostgreSQL déclarées</h3>
+            <p className="text-xs text-muted-foreground">Clés étrangères réelles, colonnes liées et règles référentielles.</p>
+          </div>
+          <Badge variant="outline">{matchingRelations.length} relation(s)</Badge>
+        </div>
+        <div className="max-h-[28rem] overflow-y-auto">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {matchingRelations.map((r, i) => (
+              <button key={r.name + String(i)} type="button" onClick={() => setSelected(r.source_table)}
+                className="min-w-0 rounded-xl border p-3 text-left transition-colors hover:border-[#036E35]/50 hover:bg-[#036E35]/5">
+                <div className="break-all text-xs font-semibold">{r.source_table}.{r.source_column}</div>
+                <div className="my-1 flex items-center gap-1 text-[11px] text-[#036E35]"><Link2 className="h-3 w-3 shrink-0"/>Référence vers</div>
+                <div className="break-all text-xs font-semibold">{r.target_table}.{r.target_column}</div>
+                <div className="mt-2 border-t pt-2 text-[10px] text-muted-foreground">ON DELETE {r.on_delete} · ON UPDATE {r.on_update}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
     {schema?.generated_at && <p className="text-right text-[10px] text-muted-foreground">Structure relevée le {new Date(schema.generated_at).toLocaleString("fr-FR")}</p>}
   </div>;
 }
