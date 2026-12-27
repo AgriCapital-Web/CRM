@@ -115,7 +115,7 @@ const ValidationDocumentsForm = ({ documents, onSuccess }: ValidationDocumentsFo
                 </div>
 
                 <Textarea
-                  placeholder="Observations (optionnel)"
+                  placeholder="Observations"
                   value={observations[doc.id] || ""}
                   onChange={(e) =>
                     setObservations({ ...observations, [doc.id]: e.target.value })

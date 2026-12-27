@@ -1,3 +1,18 @@
+# Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
+
+Relecture des 109 sections. Points encore ouverts (hors livraisons de ce jour), à ne pas déclarer validés sans essai réel :
+
+- **Contrats / signature électronique** : aucun `contract_records` signé en production ; essai complet requis par type (physique, morale, famille, PalmTerroir, convention, attestation, procuration, trois prestations) via `/client` et `/nouvelle-acquisition` (mode en ligne). Cachet / signature direction / QR et partage OTP existent côté SQL et Edge ; l'envoi automatique de l'OTP par e-mail/SMS n'est pas fait.
+- **Demande de compte** : le contrat de prestation conditionnel et la signature sont bien intégrés (`AccountRequest`, `submit-account-request`) — la mention « non clôturé » de la Phase 2 est obsolète ; reste l'essai réel soumission → approbation et l'OCR sur pièces réelles.
+- **Convention foncière** : formulaire (`ProprietairesTerres`) avec champs et annexes conditionnelles présent ; les annexes « à fournir » restent traçables sans bloquer l'enregistrement initial. Mentions « facultatif / optionnel » retirées des formulaires (règle d'interface).
+- **Organigramme** (Organisation → Organigramme) : hiérarchie PDG → DG → pôles → niveaux, photos, postes à pourvoir ; texte explicatif retiré. Aucun changement structurel nécessaire.
+- **Appels / réunions** : essais sur deux appareils réels ; serveur TURN et secrets `TURN_SHARED_SECRET` / `TURN_URLS` non configurés.
+- **Mail** : test mobile complet, transferts sur boîtes réelles ; les envois CRM antérieurs au 26/12 ne sont pas dans « Envoyés » (copie IMAP seulement à partir de cette date).
+- **Tableau de bord** : fonction SQL d'agrégation par rôle (`crm_dashboard_kpis`) à étendre ; propriété de GPT.
+- **Sécurité** : activer la protection contre les mots de passe compromis dans Supabase (action côté console) ; inventaire des fonctions SECURITY DEFINER : voir l'entrée précédente.
+- **Bonus de référencement** : crédité en monnaie client du parrain (pourcentage et activation lus dans Paramètres > Offres) ; déduction directe sur l'échéance non implémentée.
+- **Appareils réels / multi-profils** : les parcours métier ne sont validés qu'après essais physiques avec plusieurs profils.
+
 # Formulaire client unique complet (pièces, signature à l'écran, contrat) — 27 décembre 2026
 
 - Correction de la livraison précédente : `/client` n'est plus « allégé ». Le client remplit tous les champs, téléverse ses pièces et photos, signe à l'écran, génère son contrat à l'étape de confirmation et valide : tout est transmis en une fois. Même formulaire que `/nouvelle-acquisition` en mode « signature en ligne » ; seul le champ Commercial devient un contact.

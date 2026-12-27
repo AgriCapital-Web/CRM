@@ -502,7 +502,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           </div>
 
           <div className="min-w-0 space-y-2">
-            <Label>Numéro secondaire (facultatif)</Label>
+            <Label>Numéro secondaire</Label>
             <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-end">
               <div className="min-w-0 flex-1"><CountryPhoneInput label="" countryCode={watch("telephone_secondaire_indicatif")||undefined} localValue={watch("telephone_secondaire_local") || String(watch("telephone_secondaire") || "").replace(/^\+?\d{1,4}/, "")} onChange={v=>{setValue("telephone_secondaire_indicatif",v.callingCode);setValue("telephone_secondaire_local",v.localValue);setValue("telephone_secondaire",v.internationalValue)}}/></div>
               {utilisateur && <div className="w-full shrink-0 lg:w-28"><FileUploadVisual label="Photo de profil" field="photo" accept="image/*" compact currentPreview={photoPreview} onFileChange={(_,f,p)=>{setPhotoPreview(p);setPhotoFile(f)}} /></div>}
@@ -519,7 +519,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           <div className="min-w-0 space-y-4">
             <div className="space-y-2"><Label>Type de pièce</Label>
               <Select value={watch("type_piece_identite") || utilisateur?.type_piece_identite || ""} onValueChange={(value) => setValue("type_piece_identite", value)}>
-                <SelectTrigger><SelectValue placeholder="Facultatif — non renseigné" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Non renseigné" /></SelectTrigger>
                 <SelectContent>{refs("piece_identite").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent>
               </Select>
             </div>
@@ -564,14 +564,14 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
         </CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {utilisateur && <div className="space-y-2">
-            <Label>Relation RH (facultatif)</Label>
+            <Label>Relation RH</Label>
             <Select
               value={watch("relation_rh") || "__none__"}
               onValueChange={(value) => {
                 setValue("relation_rh", value === "__none__" ? null : value);
               }}
             >
-              <SelectTrigger><SelectValue placeholder="Facultatif — non renseigné" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Non renseigné" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">Non renseigné</SelectItem>
                 {refs("relation_rh").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}

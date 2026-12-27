@@ -209,7 +209,6 @@ function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
       {departmentCodes.map(renderDepartment)}
     </div>
     {!departmentCodes.length && <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">Aucun pôle actif à afficher.</p>}
-    <p className="text-xs text-muted-foreground">L’organigramme présente les postes occupés et les postes publiés à pourvoir. Les demandes de compte non validées n’y figurent pas.</p>
   </div>;
 }
 

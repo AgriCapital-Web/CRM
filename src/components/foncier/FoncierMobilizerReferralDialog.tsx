@@ -39,7 +39,7 @@ export default function FoncierMobilizerReferralDialog({ open, onOpenChange, use
       <form onSubmit={submit} className="space-y-3">
         <div><Label>Nom et prénoms du candidat *</Label><Input value={nom} onChange={(e) => setNom(e.target.value)} required /></div>
         <div><Label>Téléphone *</Label><Input value={telephone} onChange={(e) => setTelephone(e.target.value)} required placeholder="+225…" /></div>
-        <div><Label>E-mail (facultatif)</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div><Label>E-mail</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         <div><Label>Localité / zone de résidence</Label><Input value={localite} onChange={(e) => setLocalite(e.target.value)} /></div>
         <div><Label>Expérience de mobilisation</Label><Input value={experience} onChange={(e) => setExperience(e.target.value)} /></div>
         <div><Label>Motif de la recommandation</Label><Textarea value={commentaire} onChange={(e) => setCommentaire(e.target.value)} rows={2} /></div>

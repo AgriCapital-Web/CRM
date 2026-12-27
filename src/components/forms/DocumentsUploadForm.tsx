@@ -40,7 +40,7 @@ const DocumentsUploadForm = ({ onSuccess }: DocumentsUploadFormProps) => {
     { key: "enquete_communautaire", label: "Enquête Communautaire", bucket: "documents-fonciers" },
     { key: "piece_identite", label: "Pièce d'Identité", bucket: "pieces-identite" },
     { key: "document_foncier", label: "Document Foncier", bucket: "documents-fonciers" },
-    { key: "attestation_exploitation", label: "Attestation d'Exploitation (optionnel)", bucket: "documents-fonciers" },
+    { key: "attestation_exploitation", label: "Attestation d'Exploitation", bucket: "documents-fonciers" },
   ];
 
   const handleFileChange = (key: string, file: File | null, preview: string) => {
