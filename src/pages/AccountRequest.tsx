@@ -273,7 +273,7 @@ const AccountRequest = () => {const AccountRequest = () => {
     const selectedRole = roles.find((role) => role.code === formData.poste);
     const requiredCoverage = String(selectedRole?.niveau_couverture || "global").toLowerCase();
     const selectedDistrictLabel = Array.from(document.querySelectorAll("select")).flatMap((select) => Array.from(select.options)).find((option) => option.value === formData.district)?.textContent || "";
-    const isDiasporaDistrict = selectedDistrictLabel.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLocaleLowerCase("fr-FR") === "diaspora";
+    const isDiasporaDistrict = selectedDistrictLabel.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("fr-FR") === "diaspora";
     const missingGeography = requiredCoverage === "district" ? !formData.district
       : requiredCoverage === "region" ? (!formData.district || (!isDiasporaDistrict && !formData.region))
       : requiredCoverage === "departement" ? (!formData.district || (!isDiasporaDistrict && (!formData.region || !formData.departement)))
@@ -296,6 +296,8 @@ const AccountRequest = () => {const AccountRequest = () => {
       return;
     }
     setIsSubmitting(true);
+    const uploadedPendingPaths: string[] = [];
+    let submissionStarted = false;
     try {
       const [regionLookup, departmentLookup] = await Promise.all([
         formData.region ? (supabase as any).from("v_geo_regions").select("nom").eq("id", formData.region).maybeSingle() : Promise.resolve({ data: null, error: null }),
@@ -309,7 +311,9 @@ const AccountRequest = () => {const AccountRequest = () => {
           body: { data, mime, kind },
         });
         if (uploadError || uploaded?.error || !uploaded?.path) throw new Error(uploaded?.error || uploadError?.message || "Enregistrement du fichier impossible.");
-        return String(uploaded.path);
+        const uploadedPath = String(uploaded.path);
+        uploadedPendingPaths.push(uploadedPath);
+        return uploadedPath;
       };
       const uploadPhoto = async (file: File, kind: string) => {
         const prepared = await compressPhoto(file);
@@ -337,7 +341,9 @@ const AccountRequest = () => {const AccountRequest = () => {
           throw new Error(signatureUpload?.error || signatureError?.message || "Enregistrement de la signature impossible.");
         }
         applicantSignaturePath = String(signatureUpload.path);
+        uploadedPendingPaths.push(applicantSignaturePath);
       }
+      submissionStarted = true;
       const { data, error } = await supabase.functions.invoke("submit-account-request", {
         body: {
           nom: formData.nom.trim(),
@@ -397,7 +403,13 @@ const AccountRequest = () => {const AccountRequest = () => {
       setFormData((prev) => ({ ...prev, password: "", passwordConfirmation: "" }));
       setSuccessDialogOpen(true);
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Erreur", description: getSafeErrorMessage(error) || "Impossible d'envoyer la demande" });
+      const failedStep = String(errorDetail?.etape || "");
+      const persistedOrPossiblyPersisted = ["secure_password", "validate_contract_signature", "create_contract_record"].includes(failedStep);
+      if (!submissionStarted || (failedStep && !persistedOrPossiblyPersisted)) {
+        await Promise.all(uploadedPendingPaths.map((pathToDelete) => deletePendingPhoto(pathToDelete)));
+      }
+      const clearMessage = errorDetail?.raison || getSafeErrorMessage(error) || "Un problème technique empêche l’envoi. Réessayez dans quelques instants.";
+      toast({ variant: "destructive", title: "Demande non transmise", description: clearMessage });
     } finally {
       setIsSubmitting(false);
     }
