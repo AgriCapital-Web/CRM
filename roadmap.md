@@ -1,3 +1,8 @@
+# Livraison 3.5.4 — 27 décembre 2026 · Refonte des cartes et en-tête
+
+- Harmonisation compacte des cartes de toutes les pages CRM et de Paramètres, responsive.
+- Intégration de L’Instant Inspiration dans l’en-tête mobile et ordinateur ; hauteurs et positions sticky adaptées.
+
 # Livraison 3.5.3 — 27 décembre 2026 · Réconciliation Mail et rendu des citations
 
 - Liste IMAP par UID, recherche par destinataire et affichage par défaut de tous les messages reçus.

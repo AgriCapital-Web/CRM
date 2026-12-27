@@ -7,6 +7,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { NotificationCenter } from "@/components/common/NotificationCenter";
+import InspirationTicker from "@/components/common/InspirationTicker";
 import IncomingCallOverlay from "@/components/workspace/IncomingCallOverlay";
 import IncomingMeetingInviteOverlay from "@/components/workspace/IncomingMeetingInviteOverlay";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -212,7 +213,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
       <aside className={cn("fixed inset-y-0 left-0 z-[60] hidden h-dvh flex-shrink-0 overflow-hidden pointer-events-auto transition-[width] duration-200 md:flex", sidebarPinned ? "w-64" : "w-16")}><SidebarContent compact={!sidebarPinned} /></aside>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <div className="fixed left-0 right-0 top-0 z-40 flex h-[5.25rem] flex-col justify-center gap-1 border-b-2 border-[#176B45] bg-background/95 px-3 py-1 backdrop-blur md:hidden">
+        <div className="fixed left-0 right-0 top-0 z-40 flex h-[7.25rem] flex-col justify-center gap-1 border-b-2 border-[#176B45] bg-background/95 px-3 py-1 backdrop-blur md:hidden">
           <div className="flex min-w-0 items-start justify-between gap-1.5">
             <div className="flex min-w-0 items-center gap-1">
               <SheetTrigger asChild><Button variant="outline" size="icon" className="h-7 w-7 shrink-0"><Menu className="h-4 w-4" /></Button></SheetTrigger>
@@ -230,15 +231,15 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
               <p className="mt-1 flex max-w-[min(58vw,230px)] items-baseline justify-end gap-1 whitespace-nowrap text-right text-[12px] leading-none text-[#036E35]"><span className="min-w-0 truncate font-black">{profileGivenName}{profileLastName ? ` ${profileLastName.toLocaleUpperCase("fr-FR")}` : ""}</span><span className="shrink-0 text-[9px] font-medium text-muted-foreground">• {(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</span></p>
             </div>
           </div>
-
-          </div>
+          <InspirationTicker compact />
+        </div>
         <SheetContent side="left" className="z-[60] h-[100dvh] max-h-[100dvh] w-72 overflow-hidden p-0 pointer-events-auto"><SidebarContent /></SheetContent>
       </Sheet>
 
       <IncomingCallOverlay />
       <IncomingMeetingInviteOverlay />
-      <main className={cn("min-w-0 flex-1 overflow-x-clip pt-[5.25rem] md:pt-0 bg-muted/20", sidebarPinned ? "md:ml-64" : "md:ml-16", immersive && "flex min-h-0 flex-col overflow-hidden")}>
-        <header className="sticky top-0 z-30 hidden h-[4.75rem] shrink-0 items-center gap-2 border-b-2 border-[#176B45] bg-background/80 px-2 sm:px-3 backdrop-blur-xl shadow-sm md:flex">
+      <main className={cn("min-w-0 flex-1 overflow-x-clip pt-[7.25rem] md:pt-0 bg-muted/20", sidebarPinned ? "md:ml-64" : "md:ml-16", immersive && "flex min-h-0 flex-col overflow-hidden")}>
+        <header className="sticky top-0 z-30 hidden h-[6.25rem] shrink-0 flex-col items-stretch justify-center gap-1 border-b-2 border-[#176B45] bg-background/80 px-2 py-1 sm:px-3 backdrop-blur-xl shadow-sm md:flex">
           <div className="ml-auto flex min-w-0 items-center gap-2">
             <NotificationCenter />
             <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={refreshCurrentPage} title="Actualiser les données de cette page" aria-label="Actualiser les données de cette page"><RotateCw className="h-4 w-4" /></Button>
@@ -255,6 +256,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
               <p className="mt-1 flex max-w-[min(30vw,320px)] items-baseline justify-end gap-1 whitespace-nowrap text-right text-[15px] leading-none text-[#036E35]"><span className="min-w-0 truncate font-black">{profileGivenName}{profileLastName ? ` ${profileLastName.toLocaleUpperCase("fr-FR")}` : ""}</span><span className="shrink-0 text-[10px] font-medium text-muted-foreground">• {(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</span></p>
             </div>
           </div>
+          <InspirationTicker compact />
         </header>
         <div className={cn("crm-main-content min-w-0 w-full max-w-none mx-auto", immersive ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "px-2 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-5")}>{children}</div>
       </main>

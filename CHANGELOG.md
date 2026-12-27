@@ -1,3 +1,9 @@
+## 3.5.4 — 27 décembre 2026 · Refonte compacte et inspiration visible
+
+- Cartes : densité, espacements, titres et contenus harmonisés dans toutes les pages du CRM et les sous-pages Paramètres ; adaptation mobile et ordinateur sans modifier les données ni les actions.
+- En-tête : intégration effective de L’Instant Inspiration sur mobile et ordinateur ; zone d’en-tête agrandie et décalage du contenu ajusté pour rendre le ticker visible sur téléphone.
+- Version 3.5.4, manifeste 20261227-v354 et cache Service Worker agricapital-crm-v128.
+
 ## 3.5.3 — 27 décembre 2026 · Réconciliation Mail, citations et logo
 
 - Mail : recherche étendue aux destinataires ; catégorie « Tous » sélectionnée par défaut afin de ne plus masquer les messages classés.
