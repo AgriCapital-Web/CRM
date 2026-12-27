@@ -410,8 +410,9 @@ const AccountRequest = () => {
       if (!submissionStarted || (failedStep && !persistedOrPossiblyPersisted)) {
         await Promise.all(uploadedPendingPaths.map((pathToDelete) => deletePendingPhoto(pathToDelete)));
       }
+      const requestWasSaved = ["initialize_contract", "create_contract_record", "validate_saved_contract"].includes(failedStep);
       const clearMessage = submissionErrorDetail?.raison || getSafeErrorMessage(error) || "Un problème technique empêche l’envoi. Réessayez dans quelques instants.";
-      toast({ variant: "destructive", title: "Demande non transmise", description: clearMessage });
+      toast({ variant: "destructive", title: requestWasSaved ? "Demande enregistrée" : "Demande non transmise", description: clearMessage });
     } finally {
       setIsSubmitting(false);
     }
@@ -539,10 +540,14 @@ const AccountRequest = () => {
 
             {errorDetail && (
               <div role="alert" className="rounded-lg border-2 border-destructive/40 bg-destructive/5 p-4 space-y-2">
-                <p className="text-sm font-semibold text-destructive">Votre demande n’a pas été transmise.</p>
+                {["initialize_contract", "create_contract_record", "validate_saved_contract"].includes(String(errorDetail.etape))
+                  ? <p className="text-sm font-semibold text-destructive">Votre demande est enregistrée, mais une étape contractuelle reste à traiter.</p>
+                  : <p className="text-sm font-semibold text-destructive">Votre demande n’a pas été transmise.</p>}
                 <p className="text-sm text-destructive break-words">{errorDetail.raison || "Une vérification a empêché l’enregistrement de votre dossier."}</p>
                 {errorDetail.etape && <p className="text-xs text-muted-foreground">Étape concernée : {String(errorDetail.etape).replaceAll("_", " ")}.</p>}
-                <p className="text-xs text-muted-foreground">Corrigez le point indiqué puis cliquez à nouveau sur « Envoyer ». Aucun compte n’a été activé.</p>
+                {["initialize_contract", "create_contract_record", "validate_saved_contract"].includes(String(errorDetail.etape))
+                  ? <p className="text-xs text-muted-foreground">Ne renvoyez pas une seconde demande. Contactez AgriCapital avec le motif affiché. Aucun compte n’a été activé.</p>
+                  : <p className="text-xs text-muted-foreground">Corrigez le point indiqué puis cliquez à nouveau sur « Envoyer ». Aucun compte n’a été activé.</p>}
               </div>
             )}
 
