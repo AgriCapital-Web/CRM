@@ -495,7 +495,7 @@ const AccountRequest = () => {
                       } catch(error:any) { toast({variant:"destructive",title:"Contrat non déposé",description:getSafeErrorMessage(error)}); }
                     }}/>
                     <button type="button" aria-label="Joindre ou remplacer le contrat signé" title="Contrat signé" onClick={() => signedContractInputRef.current?.click()} className="flex h-16 w-full items-center justify-center rounded-lg border border-dashed bg-muted/20 hover:border-primary">
-                      {signedContractPath ? <CheckCircle2 className="h-8 w-8 text-primary"/> : <FileText className="h-9 w-9 text-muted-foreground"/ >}
+                      {signedContractFile ? <CheckCircle2 className="h-8 w-8 text-primary"/> : <FileText className="h-9 w-9 text-muted-foreground"/ >}
                     </button>
                   </div>
                 )}
