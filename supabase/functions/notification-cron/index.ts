@@ -52,7 +52,6 @@ Deno.serve(async (req) => {
     const cleanupDue = !cleanupState?.last_storage_cleanup_at
       || new Date(cleanupState.last_storage_cleanup_at).getTime() < Date.now() - 24 * 60 * 60 * 1000;
     if (cleanupDue) {
-      let cleanupOk = true;
       let removedFiles = 0;
       let removedRateLimits = 0;
       try {
@@ -80,12 +79,12 @@ Deno.serve(async (req) => {
         }
         // Ancien format racine « pending/<uuid>.<ext> », abandonné par le formulaire actuel.
         const { data: legacyObjects, error: legacyListError } = await admin.storage.from("account-request-photos")
-          .list("pending", { limit: 1000, sortBy: { column: "created_at", order: "asc" });
+          .list("pending", { limit: 1000, sortBy: { column: "created_at", order: "asc" } });
         if (legacyListError) throw legacyListError;
         for (const object of legacyObjects || []) {
           const path = "pending/" + object.name;
           const createdAt = object.created_at ? new Date(object.created_at).getTime() : Date.now();
-          if (object.id && /^[a-f0-9-]+\\.(jpg|jpeg|png|webp|pdf)$/i.test(object.name)
+          if (object.id && /^[a-f0-9-]+\.(jpg|jpeg|png|webp|pdf)$/i.test(object.name)
             && createdAt < cutoff && !referenced.has(path)) candidates.push(path);
         }
         if (candidates.length) {
@@ -105,7 +104,6 @@ Deno.serve(async (req) => {
         if (markError) throw markError;
         storageCleanup = { skipped: false, removed_files: removedFiles, removed_expired_rate_limits: removedRateLimits };
       } catch (cleanupError) {
-        cleanupOk = false;
         storageCleanup = { skipped: false, error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError) };
         console.warn("[notification-cron] nettoyage stockage temporaire non terminé", cleanupError);
       }
