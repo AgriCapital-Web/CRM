@@ -60,7 +60,7 @@ begin
       c.promotion_id, coalesce(c.montant_promo_applique, 0),
       'souscrite', 'valide', c.validation_at,
       coalesce(c.offre_snapshot, '{}'::jsonb),
-      jsonb_build_object('reconciliation', 'GNAORE_AC_C000013', 'source', 'validated_client_offer_snapshot'),
+      jsonb_build_object('reconciliation', 'GNAORE_AC_C000013', 'source', 'validated_client_offer_snapshot', 'foncier_a_attribuer_plus_tard', true, 'deferred_land_allocation', true),
       'en_attente_intervention', c.created_by
     from public.clients c
     where c.id = v_client_id
