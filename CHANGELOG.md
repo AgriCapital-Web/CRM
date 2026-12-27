@@ -1,3 +1,10 @@
+# 3.5.9 — Notifications push compactes et formulaire client mobile
+
+- Notifications natives courtes : « Nouveau mail », « Nouveau message client » ou « Nouveau message interne », puis compteur et expéditeur lorsque disponibles. Suppression des préfixes et détails techniques.
+- Formulaire client : étapes en icônes uniquement sur mobile, titres conservés sur ordinateur.
+- Désactivation du sticky générique sur l’en-tête du formulaire client pour éviter qu’il recouvre les étapes et les champs.
+- Cache PWA renouvelé ; version 3.5.9.
+
 # 3.5.7 — Parcours client et choix des photos
 
 - Étapes du formulaire reconstruites en navigation responsive indépendante : titres et icônes ne se chevauchent plus avec le formulaire.

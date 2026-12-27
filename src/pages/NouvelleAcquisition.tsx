@@ -1403,13 +1403,13 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
   };
 
   const last=current===activeSteps.length-1&&activeSteps.length>0;
-  const pageBody = <div className="mx-auto w-full min-w-0 max-w-7xl space-y-1 overflow-x-hidden px-2 sm:space-y-2 sm:px-4">
+  const pageBody = <div className="client-acquisition-page mx-auto w-full min-w-0 max-w-7xl space-y-1 overflow-x-hidden px-2 pt-0 sm:space-y-2 sm:px-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-xl sm:text-2xl font-bold">{recordId?(existingRecord?.client?.nom_complet||"Fiche client"):"Nouveau Client"}</h1>{!recordId&&!publicMode&&<SyncStatusBadge state={syncState} className="mt-2"/>}</div>{recordId&&!editExisting&&canEditExisting&&<Button type="button" onClick={()=>setEditExisting(true)}>Modifier</Button>}</div>
-    <nav aria-label="Étapes du dossier" className="w-full min-w-0 rounded-xl border bg-background p-2">
-      <div className="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin] sm:grid sm:overflow-visible" style={{gridTemplateColumns:`repeat(${activeSteps.length}, minmax(0, 1fr))`}}>
-        {activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;const active=i===current;return <button key={s.code} type="button" className={`flex min-h-[58px] min-w-[116px] shrink-0 items-center gap-2 rounded-lg border px-2 py-2 text-left transition-colors sm:min-w-0 sm:w-full ${active?"border-primary bg-primary/10 text-primary shadow-sm":"border-border bg-muted/20 text-foreground hover:bg-muted/50"}`} title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} aria-current={active?"step":undefined} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}>
+    <nav data-client-step-nav aria-label="Étapes du dossier" className="w-full min-w-0 rounded-xl border bg-background p-1.5 sm:p-2">
+      <div className="grid min-w-0 gap-1" style={{gridTemplateColumns:`repeat(${activeSteps.length}, minmax(0, 1fr))`}}>
+        {activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;const active=i===current;return <button key={s.code} type="button" className={`flex min-h-11 min-w-0 w-full items-center justify-center gap-2 rounded-lg border px-1 py-1.5 text-center transition-colors sm:min-h-[58px] sm:justify-start sm:px-2 sm:py-2 sm:text-left ${active?"border-primary bg-primary/10 text-primary shadow-sm":"border-border bg-muted/20 text-foreground hover:bg-muted/50"}`} title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} aria-current={active?"step":undefined} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}>
           <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${active?"bg-primary text-primary-foreground":"bg-background text-muted-foreground"}`}><Icon className="h-4 w-4"/></span>
-          <span className="min-w-0 flex-1"><span className="block text-[9px] font-semibold uppercase tracking-wide opacity-70">Étape {i+1}</span><span className="block line-clamp-2 break-words text-xs font-semibold leading-tight">{s.titre}</span></span>
+          <span className="hidden min-w-0 flex-1 sm:block"><span className="block text-[9px] font-semibold uppercase tracking-wide opacity-70">Étape {i+1}</span><span className="block line-clamp-2 break-words text-xs font-semibold leading-tight">{s.titre}</span></span>
         </button>})}
       </div>
     </nav>

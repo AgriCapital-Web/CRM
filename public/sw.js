@@ -1,9 +1,9 @@
-const CACHE_NAME = "agricapital-crm-v132";
+const CACHE_NAME = "agricapital-crm-v133";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
 const HTTP_QUEUE_STORE = "http_mutations";
-const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261227-v358", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261227-v358", "/apple-touch-icon.png?v=20261227-v358"];
+const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261227-v359", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261227-v359", "/apple-touch-icon.png?v=20261227-v359"];
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", (event) => {
@@ -119,6 +119,25 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+function compactPushPresentation(payload) {
+ const data=payload?.data||{}, type=String(payload?.type||data.type||data.notification_type||"").toLowerCase();
+ const titleRaw=String(payload?.title||"").toLowerCase(), bodyRaw=String(payload?.body||payload?.message||"");
+ const isMail=/mail|email|courriel/.test(type+" "+titleRaw);
+ const isClient=/client|portail/.test(type)||data.source==="portail_messages"||Boolean(data.client_id||data.sender_client_id);
+ const isMessage=/message|conversation/.test(type+" "+titleRaw)||isClient;
+ const senderValue=data.sender_name||data.from_name||data.sender||data.expediteur||data.email_from||data.author_name||data.nom_expediteur;
+ let sender=senderValue?String(senderValue):"";
+ if(!sender){const m=bodyRaw.match(/(?:de|from|expéditeur)\\s*[:：-]\\s*([^\\n|,;]+)/i);if(m)sender=m[1].trim();else{const a=bodyRaw.match(/^\\s*([^<\\n]{2,70})\\s*<[^>]+>/);if(a)sender=a[1].trim();}}
+ sender=sender.replace(/<[^>]*>/g,"").replace(/[()“”"']/g,"").replace(/\\s+/g," ").trim().slice(0,48);
+ const n=Number(data.unread_count??data.unreadCount??data.count??data.total_count??1), count=Number.isFinite(n)&&n>0?Math.min(99,Math.floor(n)):1;
+ if(isMail)return{title:"Nouveau mail",body:sender?count+" · "+sender:String(count)};
+ if(isMessage)return{title:isClient?"Nouveau message client":"Nouveau message interne",body:sender?count+" · "+sender:String(count)};
+ const labels=[[/paiement|payment/,"Nouveau paiement"],[/prospect|lead/,"Nouveau prospect"],[/tache|task/,"Nouvelle tâche"],[/evenement|event|reunion/,"Nouvel événement"],[/document|contrat/,"Nouveau document"],[/appel|call/,"Nouvel appel"],[/rappel|reminder/,"Nouveau rappel"]];
+ const matched=labels.find(([pattern])=>pattern.test(type+" "+titleRaw));
+ const title=matched?matched[1]:String(payload?.title||"Nouvelle notification").replace(/^AgriCapital\\s*[-:|·]*\\s*/i,"").slice(0,44);
+ const actor=sender||String(data.actor_name||data.created_by_name||"").trim();
+ return{title,body:actor?count+" · "+actor.slice(0,48):String(count)};
+}
 self.addEventListener("push", (event) => {
   event.waitUntil((async () => {
     let payload = {};
@@ -141,7 +160,7 @@ self.addEventListener("push", (event) => {
     }
     await self.registration.showNotification(payload.title || "AgriCapital 360", {
       body: payload.body || payload.message || "",
-      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261227-v358",
+      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261227-v359",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
       tag: isIncomingCall ? "agricapital-incoming-call-" + (payload.data?.call_room_id || id) : "agricapital-notification-" + id,
       renotify: isIncomingCall,

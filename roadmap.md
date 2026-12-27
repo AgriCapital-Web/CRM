@@ -1,3 +1,11 @@
+# Livraison 3.5.9 — Notifications et formulaire client mobile
+
+- [x] Notifications push courtes et contextualisées : mail, message client, message interne et autres événements métier.
+- [x] Compteur et expéditeur affichés sans détails techniques inutiles.
+- [x] Navigation du formulaire client en icônes seules sur mobile, libellés conservés sur ordinateur.
+- [x] En-tête du formulaire non sticky pour empêcher tout chevauchement avec les étapes et les champs.
+- [x] Version 3.5.9 ; manifeste 20261227-v359 ; cache PWA agricapital-crm-v133.
+
 # Livraison 3.5.7 — Finition du formulaire client
 
 - [x] Navigation des étapes repensée pour mobile et ordinateur, sans chevauchement.

@@ -2522,3 +2522,18 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
   [data-slot="card-title"] { font-size:.875rem; line-height:1.2; }
   [data-slot="card"] .grid { min-width:0; }
 }
+
+/* Formulaire client : désactiver le sticky générique qui recouvre les étapes. */
+.crm-main-content > .client-acquisition-page > .flex:first-child {
+ position:static!important;inset:auto!important;z-index:auto!important;margin-top:0!important;
+ padding-top:0!important;padding-bottom:.35rem!important;background:transparent!important;
+ backdrop-filter:none!important;box-shadow:none!important;
+}
+.client-acquisition-page [data-client-step-nav]{position:relative;z-index:1}
+@media(max-width:767px){
+ .client-acquisition-page{padding-top:0!important}
+ .client-acquisition-page [data-client-step-nav]{padding:.3rem!important}
+ .client-acquisition-page [data-client-step-nav] button{min-height:2.8rem}
+ .client-acquisition-page [data-client-step-nav] button>span:first-child{width:2rem;height:2rem}
+ .client-acquisition-page>.flex:first-child h1{font-size:1.35rem!important;line-height:1.15!important}
+}
