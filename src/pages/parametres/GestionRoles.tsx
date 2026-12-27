@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Shield, Users, Plus, Loader2, Pencil, Trash2, ShieldCheck, Database } from "lucide-react";
+import { Shield, Users, Plus, Loader2, Pencil, Trash2, ShieldCheck, Database, KeyRound, ShieldPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { getSafeErrorMessage } from "@/lib/safeError";
@@ -605,10 +605,7 @@ const GestionRoles = () => {
               </CardTitle>
             </div>
             {canManageRoles && (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => setPermissionDialogOpen(true)}><Plus className="h-4 w-4 mr-2" />Nouvelle permission</Button>
-                {canCreateRole && <Button onClick={openCreateRole}><Plus className="h-4 w-4 mr-2" />Nouveau rôle</Button>}
-              </div>
+              <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:flex-nowrap"><Button variant="outline" className="min-w-0 justify-center px-2 text-xs sm:px-3 sm:text-sm" onClick={() => setPermissionDialogOpen(true)}><KeyRound className="mr-1.5 h-4 w-4 shrink-0"/><span>Permission</span></Button>{canCreateRole && <Button className="min-w-0 justify-center px-2 text-xs sm:px-3 sm:text-sm" onClick={openCreateRole}><ShieldPlus className="mr-1.5 h-4 w-4 shrink-0"/><span>Nouveau rôle</span></Button>}</div>
             )}
           </div>
         </CardHeader>

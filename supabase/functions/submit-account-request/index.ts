@@ -199,10 +199,7 @@ serve(async (req) => {
     // Réponse identique que l'email existe ou non (anti-énumération de comptes).
     const genericAccepted = () => json({ success: true, immediate_access: false });
 
-    if (existingProfile?.user_id) {
-      console.log("submit-account-request: email déjà rattaché à un compte (réponse générique)");
-      return genericAccepted();
-    }
+    if (existingProfile?.user_id) return json({ error: "Cette adresse e-mail est déjà associée à un compte AgriCapital. Utilisez une autre adresse ou connectez-vous à votre compte.", step: "email_already_registered" }, 409);
 
     const [{ data: duplicateEmailRequest, error: duplicateEmailError }, { data: duplicateUsernameRequest, error: duplicateUsernameError }] = await Promise.all([
       admin.from("account_requests").select("id").ilike("email", cleanEmail).eq("statut", "en_attente").limit(1).maybeSingle(),
@@ -211,7 +208,7 @@ serve(async (req) => {
     if (duplicateEmailError || duplicateUsernameError) {
       return json({ error: "Impossible de vérifier les demandes déjà enregistrées.", step: "check_existing_request" }, 500);
     }
-    if (duplicateEmailRequest || duplicateUsernameRequest) return genericAccepted();
+    if (duplicateEmailRequest || duplicateUsernameRequest) return json({ error: "Une demande avec cet e-mail ou cet identifiant est déjà en cours de traitement.", step: "duplicate_request" }, 409);
 
     // Aucun compte Auth ni profil n’est créé à ce stade. Le mot de passe reste chiffré séparément.
     step = "save_request";
