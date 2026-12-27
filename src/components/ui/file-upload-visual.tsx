@@ -53,7 +53,6 @@ export const FileUploadVisual = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const readSequenceRef = useRef(0);
 
-  // A parent reset (new record / cleared draft) must clear stale local previews too.
   useEffect(() => {
     setExistingCleared(false);
     if (!currentPreview) setPreview(existingPreview || "");
@@ -94,9 +93,6 @@ export const FileUploadVisual = ({
     const sequence = ++readSequenceRef.current;
     setFileError("");
     setOcrMessage("");
-
-    // Store the File immediately. A slow FileReader must not leave the form
-    // with a visible selection that is absent from the parent's submit state.
     onFileChange(field, file, "");
     const reader = new FileReader();
     reader.onload = () => {
@@ -145,8 +141,7 @@ export const FileUploadVisual = ({
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  // A single native picker supports gallery/file selection and, on mobile,
-  // the camera option offered by the operating system. No competing inputs.
+  // Sans attribut capture : Android/iOS proposent le choix entre caméra et galerie/fichiers.
   const openPicker = () => inputRef.current?.click();
   const isPhotoField = /photo|profil/i.test(field);
   const isImage = currentFile?.type?.startsWith("image/") || preview.startsWith("data:image") || /\.(?:jpe?g|png|webp|gif|bmp|avif)(?:[?#]|$)/i.test(preview);
@@ -156,18 +151,15 @@ export const FileUploadVisual = ({
   return (
     <div className={compact ? "space-y-1" : "space-y-2"}>
       {!compact && <Label>{label} {required && "*"}</Label>}
-
-      {/* Keep every picker mounted after a preview exists, so replacing a file works. */}
-      <Input ref={inputRef} type="file" accept={isPhotoField ? "image/*" : accept} capture={isPhotoField ? "environment" : undefined} onChange={(e) => {
+      <Input ref={inputRef} type="file" accept={isPhotoField ? "image/*" : accept} onChange={(e) => {
         e.stopPropagation();
         handleFileSelect(e.currentTarget.files?.[0] || null);
         e.currentTarget.value = "";
       }} className="hidden" id={`upload-${field}`} />
 
-
       {!preview ? (
         <button type="button" aria-label={label} title={label} onClick={openPicker} className={`flex w-full items-center justify-center rounded-lg border-2 border-dashed ${compact ? "min-h-20 p-1" : "min-h-32 p-6"} text-center transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-700 bg-background text-emerald-800 transition-colors hover:bg-emerald-50">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-600 bg-background text-amber-700 transition-colors hover:bg-amber-50">
             <Upload className="h-4 w-4" />
           </span>
         </button>
@@ -189,7 +181,7 @@ export const FileUploadVisual = ({
           {ocrLoading && !silentOcr && <p className="mt-2 text-xs text-muted-foreground flex items-center justify-center gap-2"><Loader2 className="h-3 w-3 animate-spin" />{ocrMessage}</p>}
           {!ocrLoading && !silentOcr && ocrMessage && <p className="mt-2 text-xs text-muted-foreground flex items-center justify-center gap-2"><ScanText className="h-3 w-3" />{ocrMessage}</p>}
           <div className={`flex gap-1 ${compact ? "mt-1" : "mt-3"} justify-center`}>
-            <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-700 bg-background text-emerald-800 hover:bg-emerald-50" aria-label="Remplacer le fichier" title="Remplacer le fichier" onClick={openPicker}><Upload className="h-4 w-4" /></button>
+            <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-600 bg-background text-amber-700 hover:bg-amber-50" aria-label="Remplacer le fichier" title="Remplacer le fichier" onClick={openPicker}><Upload className="h-4 w-4" /></button>
             <Button type="button" variant="outline" size="sm" className={compact ? "h-7 w-7 p-0" : ""} aria-label="Visualiser" title="Visualiser" onClick={() => window.open(preview, "_blank", "noopener,noreferrer")}>
               <Eye className="h-4 w-4" />{!compact && "Visualiser"}
             </Button>
@@ -199,9 +191,7 @@ export const FileUploadVisual = ({
           </div>
         </div>
       )}
-
       {fileError && <p className="text-sm text-destructive">{fileError}</p>}
-
     </div>
   );
 };
