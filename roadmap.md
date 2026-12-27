@@ -1,3 +1,11 @@
+# Livraison 3.6.0 — Harmonisation globale de l’interface
+
+- [x] Boutons partagés : icônes contextuelles seules sur mobile, icône et libellé concis sur ordinateur.
+- [x] Titres CRM sur une ligne avec troncature propre ; « Demandes de compte ».
+- [x] Référentiel géographique : titre et actualisation sur la même ligne.
+- [x] Prix de référence barrés de manière cohérente sur PalmInvest, TerraPalm et PalmTerroir uniquement si remise réelle.
+- [x] Version 3.6.0 ; manifeste 20261227-v360 ; cache PWA agricapital-crm-v134.
+
 # Livraison 3.5.9 — Notifications et formulaire client mobile
 
 - [x] Notifications push courtes et contextualisées : mail, message client, message interne et autres événements métier.

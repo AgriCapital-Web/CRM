@@ -140,12 +140,12 @@ const AccountRequests = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-3xl font-bold">Demandes de Création de Compte</h1>
+        <h1 className="text-3xl font-bold">Demandes de compte</h1>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Liste des Demandes</CardTitle>
+          
           <TableSearchInput value={search} onChange={setSearch} placeholder="Rechercher une demande" />
         </CardHeader>
         <CardContent>

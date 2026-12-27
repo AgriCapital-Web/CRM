@@ -1,3 +1,11 @@
+# 3.6.0 — Harmonisation globale de l’interface
+
+- Boutons CRM : icônes contextuelles sur mobile ; icônes et libellés concis sur ordinateur, avec libellés accessibles.
+- Titres CRM sur une seule ligne avec troncature propre ; libellé « Demandes de compte ».
+- Référentiel géographique : titre et action Actualiser alignés sur une seule ligne ; commande compacte.
+- Tarifs PalmInvest, TerraPalm et PalmTerroir : affichage cohérent du prix de référence barré uniquement lorsqu’une réduction réelle est appliquée.
+- Version applicative, paquet, manifeste et cache PWA alignés sur 3.6.0.
+
 # 3.5.9 — Notifications push compactes et formulaire client mobile
 
 - Notifications natives courtes : « Nouveau mail », « Nouveau message client » ou « Nouveau message interne », puis compteur et expéditeur lorsque disponibles. Suppression des préfixes et détails techniques.

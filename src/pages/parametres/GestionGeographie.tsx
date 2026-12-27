@@ -97,9 +97,9 @@ export default function GestionGeographie() {
 
   return <div className="space-y-4">
     <Card>
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div><CardTitle className="flex items-center gap-2"><Map className="h-5 w-5"/>Référentiel géographique</CardTitle></div>
-        <Button variant="outline" size="sm" onClick={()=>void load()}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <div className="min-w-0 flex-1"><CardTitle className="flex min-w-0 items-center gap-2 truncate"><Map className="h-5 w-5 shrink-0"/>Référentiel géographique</CardTitle></div>
+        <Button variant="outline" size="sm" onClick={()=>void load()}><RefreshCw className="h-4 w-4"/>Actualiser</Button>
       </CardHeader>
       <CardContent className="space-y-2">
         {tree.length===0?<p className="py-8 text-center text-sm text-muted-foreground">Aucun district enregistré.</p>:tree.map((d:any)=>
