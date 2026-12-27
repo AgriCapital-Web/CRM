@@ -1,3 +1,13 @@
+## 3.7.0 — Demande de compte fiable et maintenance générale
+
+- Le formulaire de demande affiche désormais le motif réel de refus de validation au lieu d’un message générique.
+- Contrôle préalable du périmètre géographique et du collaborateur recruteur avant tout téléversement ; indication précise des champs manquants.
+- Suppression des téléversements temporaires si une étape préalable à l’enregistrement échoue.
+- Le serveur renvoie des erreurs structurées et un message explicite en cas de doublon ou de rejet des données.
+- Harmonisation des actions de messagerie (dossier Envoyés) et du téléchargement des contrats validés.
+- Catalogue des postes indépendants piloté par le référentiel des rôles.
+- Cache PWA renouvelé ; version applicative alignée sur 3.7.0.
+
 ## 3.6.3 — Demande de compte et composants responsive
 
 - Suppression des textes techniques inutiles sur le formulaire public.
