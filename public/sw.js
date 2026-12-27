@@ -127,14 +127,14 @@ function compactPushPresentation(payload) {
  const isMessage=/message|conversation/.test(type+" "+titleRaw)||isClient;
  const senderValue=data.sender_name||data.from_name||data.sender||data.expediteur||data.email_from||data.author_name||data.nom_expediteur;
  let sender=senderValue?String(senderValue):"";
- if(!sender){const m=bodyRaw.match(/(?:de|from|expéditeur)\\s*[:：-]\\s*([^\\n|,;]+)/i);if(m)sender=m[1].trim();else{const a=bodyRaw.match(/^\\s*([^<\\n]{2,70})\\s*<[^>]+>/);if(a)sender=a[1].trim();}}
- sender=sender.replace(/<[^>]*>/g,"").replace(/[()“”"']/g,"").replace(/\\s+/g," ").trim().slice(0,48);
+ if(!sender){const m=bodyRaw.match(/(?:de|from|expéditeur)\s*[:：-]\s*([^\n|,;]+)/i);if(m)sender=m[1].trim();else{const a=bodyRaw.match(/^\s*([^<\n]{2,70})\s*<[^>]+>/);if(a)sender=a[1].trim();}}
+ sender=sender.replace(/<[^>]*>/g,"").replace(/[()“”"']/g,"").replace(/\s+/g," ").trim().slice(0,48);
  const n=Number(data.unread_count??data.unreadCount??data.count??data.total_count??1), count=Number.isFinite(n)&&n>0?Math.min(99,Math.floor(n)):1;
  if(isMail)return{title:"Nouveau mail",body:sender?count+" · "+sender:String(count)};
  if(isMessage)return{title:isClient?"Nouveau message client":"Nouveau message interne",body:sender?count+" · "+sender:String(count)};
  const labels=[[/paiement|payment/,"Nouveau paiement"],[/prospect|lead/,"Nouveau prospect"],[/tache|task/,"Nouvelle tâche"],[/evenement|event|reunion/,"Nouvel événement"],[/document|contrat/,"Nouveau document"],[/appel|call/,"Nouvel appel"],[/rappel|reminder/,"Nouveau rappel"]];
  const matched=labels.find(([pattern])=>pattern.test(type+" "+titleRaw));
- const title=matched?matched[1]:String(payload?.title||"Nouvelle notification").replace(/^AgriCapital\\s*[-:|·]*\\s*/i,"").slice(0,44);
+ const title=matched?matched[1]:String(payload?.title||"Nouvelle notification").replace(/^AgriCapital\s*[-:|·]*\s*/i,"").slice(0,44);
  const actor=sender||String(data.actor_name||data.created_by_name||"").trim();
  return{title,body:actor?count+" · "+actor.slice(0,48):String(count)};
 }
@@ -158,8 +158,8 @@ self.addEventListener("push", (event) => {
     if (Number.isFinite(unreadCount) && unreadCount > 0 && self.navigator && typeof self.navigator.setAppBadge === "function") {
       await self.navigator.setAppBadge(unreadCount).catch(() => undefined);
     }
-    await self.registration.showNotification(payload.title || "AgriCapital 360", {
-      body: payload.body || payload.message || "",
+    const presentation = compactPushPresentation(payload);\n    await self.registration.showNotification(presentation.title, {
+      body: presentation.body,
       icon: payload.icon || "/icons/icon-crm-square.svg?v=20261227-v359",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
       tag: isIncomingCall ? "agricapital-incoming-call-" + (payload.data?.call_room_id || id) : "agricapital-notification-" + id,
