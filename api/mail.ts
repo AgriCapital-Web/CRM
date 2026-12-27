@@ -904,14 +904,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                     : (item.headers as any)?.subject ?? item.headers;
                   const rawSubject = Buffer.isBuffer(headerValue)
                     ? headerValue.toString("utf8")
-                    : Array.isArray(headerValue) ? headerValue.join("\\r\\n ")
+                    : Array.isArray(headerValue) ? headerValue.join("\r\n ")
                     : String(headerValue || "");
                   const normalizedSubject = rawSubject
-                    .replace(/^subject:\\s*/i, "")
-                    .replace(/\\r?\\n[ \\t]+/g, " ")
+                    .replace(/^subject:\s*/i, "")
+                    .replace(/\r?\n[ \t]+/g, " ")
                     .trim();
                   if (normalizedSubject) {
-                    const parsedHeaders = await parseHeaderSource({ source: Buffer.from("Subject: " + normalizedSubject + "\\r\\n\\r\\n") });
+                    const parsedHeaders = await parseHeaderSource({ source: Buffer.from("Subject: " + normalizedSubject + "\r\n\r\n") });
                     parsedSubject = String(parsedHeaders.subject || "").trim();
                   }
                 } catch (parseError) {
