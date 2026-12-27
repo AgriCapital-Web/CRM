@@ -1,4 +1,4 @@
-# Livraison 3.6.3
+# Livraison 3.6.3 — Formulaire de compte et harmonisation responsive
 
 - [x] Formulaire public de demande de compte simplifié et confirmation en fenêtre dédiée.
 - [x] OCR déclenché sur recto et verso.
