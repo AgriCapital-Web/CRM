@@ -136,9 +136,9 @@ serve(async (req) => {
         : scope === "departement" ? body?.departement_geo_id
         : body?.sous_prefecture_id;
       if (!targetId) {
-        const requiredLabel = scope === "district" ? "district" : scope === "region" ? "district et région" : scope === "departement" ? "district, région et département" : "district, région, département et sous-préfecture";
+        const requiredLabel = scope === "district" ? "le district" : scope === "region" ? "le district et la région" : scope === "departement" ? "le district, la région et le département" : "le district, la région, le département et la sous-préfecture";
         return json({
-          error: `Pour le poste « ${publicRole.nom} », sélectionnez obligatoirement le ${requiredLabel} dans la couverture géographique.`,
+          error: `Pour le poste « ${publicRole.nom} », vous devez sélectionner ${requiredLabel} dans la couverture géographique.`
           step: "validate_geo",
           field: "geography",
           required_scope: scope,
