@@ -1,3 +1,16 @@
+## 3.6.3 — Demande de compte et composants responsive
+
+- Suppression des textes techniques inutiles sur le formulaire public.
+- Confirmation de dépôt dans une fenêtre compacte, sans redirection immédiate.
+- Analyse des deux faces de la pièce d’identité ; recto et verso alignés sur une seule rangée.
+- Photo de profil présentée dans une zone cliquable à silhouette ; choix caméra ou galerie via le sélecteur natif.
+- Choix entre signature électronique et dépôt du contrat signé physiquement (PDF ou image).
+- Couverture géographique masquée tant que le poste n’est pas sélectionné ou si aucune zone n’est requise.
+- Libellés de boutons restaurés par défaut sur mobile ; icônes seules uniquement lorsque le bouton est explicitement icon-only.
+- Champs d’upload harmonisés, indicatif téléphonique élargi, boutons de formulaire alignés.
+- Barre des indicateurs du tableau de bord calée sous l’en-tête fixe.
+- Version 3.6.3 et cache PWA renouvelé.
+
 ## 3.6.2 — Mot de passe choisi à la demande de compte
 
 - Ajout des champs mot de passe et confirmation dans le formulaire public de demande.

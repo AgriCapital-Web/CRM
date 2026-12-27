@@ -449,11 +449,11 @@ const GestionRoles = () => {
       {/* Attribution des rôles */}
       {canViewUsers && <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                Attribution des Rôles aux Utilisateurs
+          <div className="flex flex-wrap items-start justify-between gap-3 text-left">
+            <div className="min-w-0 flex-1 text-left">
+              <CardTitle className="flex items-center gap-2 text-left">
+                <Users className="h-5 w-5 shrink-0" />
+                Attribution des rôles aux utilisateurs
               </CardTitle>
             </div>
             <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
@@ -597,11 +597,11 @@ const GestionRoles = () => {
       {/* Définition des rôles + matrice */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5" />
-                Définition des Rôles et Permissions
+          <div className="flex flex-wrap items-start justify-between gap-3 text-left">
+            <div className="min-w-0 flex-1 text-left">
+              <CardTitle className="flex items-center gap-2 text-left">
+                <Shield className="h-5 w-5 shrink-0" />
+                Définition des rôles et permissions
               </CardTitle>
             </div>
             {canManageRoles && (

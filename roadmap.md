@@ -1,3 +1,12 @@
+# Livraison 3.6.3
+
+- [x] Formulaire public de demande de compte simplifié et confirmation en fenêtre dédiée.
+- [x] OCR déclenché sur recto et verso.
+- [x] Modes de signature électronique ou physique et dépôt du contrat signé.
+- [x] Composants d’upload, sélecteurs téléphoniques et boutons responsive harmonisés.
+- [x] Couverture géographique conditionnelle et bandeau KPI sticky recalé.
+- [x] Version 3.6.3 ; manifeste 20261227-v363 ; cache PWA agricapital-crm-v138.
+
 # Livraison 3.6.2 — Mot de passe de demande et activation contrôlée
 
 - [x] Champ mot de passe + confirmation sur la demande publique.

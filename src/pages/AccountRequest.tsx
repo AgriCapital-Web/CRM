@@ -9,14 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
-import { User, Mail, Phone, Briefcase, MapPin, FileText, AtSign, Camera, Loader2, CheckCircle2 } from "lucide-react";
+import { User, Mail, Phone, Briefcase, FileText, AtSign, UserRound, FileImage, Loader2, CheckCircle2 } from "lucide-react";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import RoleGeographyFields from "@/components/common/RoleGeographyFields";
 import SignaturePad from "@/components/common/SignaturePad";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SERVICE_PROVIDER_CONTRACTS, isServiceProviderRole } from "@/lib/roles";
-import { GenderAvatar } from "@/components/common/GenderAvatar";
 
 type AccountRole = { code: string; nom: string; niveau_couverture: string | null; actif: boolean };
 // Catalogue public DB : seuls les postes autorisés et publiés sont proposés.
@@ -83,7 +83,6 @@ const AccountRequest = () => {
   const [identityBackPath, setIdentityBackPath] = useState("");
   const [identityFrontPreview, setIdentityFrontPreview] = useState("");
   const [identityBackPreview, setIdentityBackPreview] = useState("");
-  const [identityFrontDataUrl, setIdentityFrontDataUrl] = useState("");
   const [identityFrontUploading, setIdentityFrontUploading] = useState(false);
   const [identityBackUploading, setIdentityBackUploading] = useState(false);
   const [ocrLoading, setOcrLoading] = useState(false);
@@ -98,6 +97,11 @@ const AccountRequest = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [applicantSignature, setApplicantSignature] = useState<string | null>(null);
   const [contractAccepted, setContractAccepted] = useState(false);
+  const [contractMode, setContractMode] = useState<"electronique" | "physique">("electronique");
+  const [signedContractPath, setSignedContractPath] = useState("");
+  const [signedContractName, setSignedContractName] = useState("");
+  const signedContractInputRef = useRef<HTMLInputElement>(null);
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -126,14 +130,6 @@ const AccountRequest = () => {
 
   useEffect(() => {
     let active = true;
-    if (formData.password.length < 8 || formData.password.length > 64) {
-      toast({ variant: "destructive", title: "Mot de passe invalide", description: "Choisissez un mot de passe de 8 à 64 caractères." });
-      return;
-    }
-    if (formData.password !== formData.passwordConfirmation) {
-      toast({ variant: "destructive", title: "Confirmation incorrecte", description: "Les deux mots de passe ne correspondent pas." });
-      return;
-    }
     if (!formData.poste) {
       setRecruiters([]);
       setRecruitersLoading(false);
@@ -192,20 +188,21 @@ const AccountRequest = () => {
     }
   };
 
-  const runIdentityOcr = async (imageDataUrl: string) => {
+  const runIdentityOcr = async (imageDataUrl: string, side: "front" | "back") => {
     setOcrLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("analyze-id-document", {
         body: { imageDataUrl, documentType: formData.type_piece_identite || undefined },
       });
       if (error || data?.error || data?.success !== true) throw new Error(data?.error || error?.message || "Analyse OCR indisponible");
-      setOcrResult(data);
+      setOcrResult((previous: any) => ({ ...(previous || {}), ...(data || {}), faces_analysees: [...new Set([...(previous?.faces_analysees || []), side])] }));
       setFormData((prev) => ({
         ...prev,
         nom: data.nom || prev.nom,
         prenoms: data.prenoms || prev.prenoms,
         type_piece_identite: data.type_piece || prev.type_piece_identite,
         numero_piece_identite: data.numero_piece || prev.numero_piece_identite,
+        date_delivrance_piece: data.date_delivrance || prev.date_delivrance_piece,
         date_naissance: data.date_naissance || prev.date_naissance,
         lieu_naissance: data.lieu_naissance || prev.lieu_naissance,
       }));
@@ -235,10 +232,7 @@ const AccountRequest = () => {
       if (error || data?.error || !data?.path) throw new Error(data?.error || error?.message || "Dépôt impossible");
       setPath(String(data.path));
       setPreview(URL.createObjectURL(file));
-      if (side === "front") {
-        setIdentityFrontDataUrl(compressed.data);
-        await runIdentityOcr(compressed.data);
-      }
+      await runIdentityOcr(compressed.data, side);
       toast({ title: side === "front" ? "Recto enregistré" : "Verso enregistré", description: "La pièce a été déposée dans l'espace privé de la demande." });
     } catch (error: any) {
       setPath("");
@@ -266,14 +260,16 @@ const AccountRequest = () => {
       return;
     }
     const requiresServiceContract = isServiceProviderRole(formData.poste);
-    if (requiresServiceContract && !contractAccepted) {
+    if (requiresServiceContract && contractMode === "electronique" && !contractAccepted) {
       toast({ variant: "destructive", title: "Contrat à accepter", description: "Cochez la case « J’ai lu et j’accepte le contrat de prestation » avant de signer." });
       return;
     }
-    if (requiresServiceContract && !applicantSignature) {
+    if (requiresServiceContract && contractMode === "electronique" && !applicantSignature) {
       toast({ variant: "destructive", title: "Signature obligatoire", description: "Signez le contrat de prestation dans la zone prévue avant d’envoyer votre demande." });
       return;
     }
+    if (requiresServiceContract && contractMode === "physique" && !signedContractPath) { toast({ variant: "destructive", title: "Contrat signé requis", description: "Joignez le contrat signé avant de transmettre votre demande." }); return; }
+    if (!formData.password || formData.password.length < 8 || formData.password.length > 64 || formData.password !== formData.passwordConfirmation) { toast({ variant: "destructive", title: "Mot de passe à vérifier", description: "Saisissez deux fois le même mot de passe (8 à 64 caractères)." }); return; }
     if (!formData.recruteur_user_id) {
       toast({ variant: "destructive", title: "Recruteur requis", description: "Sélectionnez un collaborateur habilité pour la zone de votre demande." });
       return;
@@ -288,7 +284,7 @@ const AccountRequest = () => {
       const regionName = regionLookup.data?.nom || "";
       const deptName = departmentLookup.data?.nom || "";
       let applicantSignaturePath: string | null = null;
-      if (requiresServiceContract && applicantSignature) {
+      if (requiresServiceContract && contractMode === "electronique" && applicantSignature) {
         const { data: signatureUpload, error: signatureError } = await supabase.functions.invoke("upload-account-request-photo", {
           body: { data: applicantSignature, mime: "image/png", kind: "signature" },
         });
@@ -320,6 +316,8 @@ const AccountRequest = () => {
           justification: formData.message || null,
           photo_url: photoPath,
           signature_url: applicantSignaturePath,
+          contract_mode: requiresServiceContract ? contractMode : null,
+          signed_contract_url: requiresServiceContract && contractMode === "physique" ? signedContractPath : null,
           type_piece_identite: formData.type_piece_identite,
           numero_piece_identite: formData.numero_piece_identite || null,
           date_delivrance_piece: formData.date_delivrance_piece || null,
@@ -352,11 +350,7 @@ const AccountRequest = () => {
       }
 
       setFormData((prev) => ({ ...prev, password: "", passwordConfirmation: "" }));
-      toast({
-        title: "Demande envoyée",
-        description: "Votre demande a été enregistrée. Elle sera examinée par AgriCapital. Aucun accès n’est créé avant sa validation.",
-      });
-      navigate("/login");
+      setSuccessDialogOpen(true);
     } catch (error: any) {
       toast({ variant: "destructive", title: "Erreur", description: getSafeErrorMessage(error) || "Impossible d'envoyer la demande" });
     } finally {
@@ -371,32 +365,16 @@ const AccountRequest = () => {
           <div className="flex justify-center mb-2 sm:mb-4">
             <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital Logo" className="h-16 sm:h-24 w-auto max-w-full" />
           </div>
-          <CardTitle className="text-xl sm:text-2xl">Demande de Création de Compte</CardTitle>
+          <CardTitle className="text-xl sm:text-2xl">Demande de compte</CardTitle>
         </CardHeader>
 
         <CardContent className="px-4 sm:px-6">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-3"><h3 className="text-sm font-semibold">Étape 1 — Identité</h3><div className="rounded-xl border-2 border-primary/20 bg-primary/5 p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <Camera className="h-5 w-5 text-primary" />
-                <div className="min-w-0">
-                  <Label className="text-sm font-semibold">Photo de profil *</Label>
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[150px_1fr] sm:items-center">
-                <div className="mx-auto flex h-28 w-28 items-center justify-center overflow-hidden rounded-xl border bg-background sm:mx-0">
-                  {photoPreview ? <img src={photoPreview} alt="Aperçu de la photo" className="h-full w-full object-cover" /> : <GenderAvatar gender={formData.genre} className="h-full w-full" />}
-                </div>
-                <div className="min-w-0 space-y-3">
-                  <input ref={photoInputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => { void handlePhoto(e.target.files?.[0]); e.currentTarget.value = ""; }} />
-                  <Button type="button" onClick={() => photoInputRef.current?.click()} disabled={photoUploading} className="min-h-11">
-                    <Camera className="mr-2 h-4 w-4" />Prendre une photo ou importer une image
-                  </Button>
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    {photoUploading ? <span className="inline-flex items-center gap-1 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Enregistrement...</span> : photoPath ? <span className="inline-flex items-center gap-1 text-primary"><CheckCircle2 className="h-4 w-4" />Photo enregistrée</span> : <span className="text-muted-foreground">Obligatoire · JPG, PNG ou WebP · 10 Mo maximum avant compression</span>}
-                  </div>
-                </div>
-              </div>
+              <input ref={photoInputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => { void handlePhoto(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+              <button type="button" aria-label="Ajouter ou modifier la photo de profil" title="Photo de profil" onClick={() => photoInputRef.current?.click()} disabled={photoUploading} className="mx-auto flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-primary/25 bg-background shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                {photoPreview ? <img src={photoPreview} alt="Photo de profil" className="h-full w-full object-cover" /> : photoUploading ? <Loader2 className="h-9 w-9 animate-spin text-primary" /> : <UserRound className="h-12 w-12 text-muted-foreground/70" />}
+              </button>
             </div>
 
             <div className="rounded-xl border-2 border-primary/20 p-4 space-y-3">
@@ -413,25 +391,21 @@ const AccountRequest = () => {
                   </SelectContent>
                 </Select>
               </Field>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label className="text-xs">Recto *</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="min-w-0 space-y-1">
                   <input ref={identityFrontInputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => { void handleIdentityPhoto(e.target.files?.[0], "front"); e.currentTarget.value = ""; }}/>
-                  <Button type="button" variant="outline" className="w-full" onClick={() => identityFrontInputRef.current?.click()} disabled={identityFrontUploading}><Camera className="mr-2 h-4 w-4"/>{identityFrontUploading ? "Enregistrement…" : "Importer le recto"}</Button>
-                  {identityFrontPreview && <img src={identityFrontPreview} alt="Aperçu du recto" className="h-36 w-full rounded-md border object-contain bg-background"/>}
-                  {identityFrontPath && <span className="text-xs text-primary">Recto enregistré</span>}
+                  <button type="button" aria-label="Ajouter ou modifier le recto" title="Recto" onClick={() => identityFrontInputRef.current?.click()} disabled={identityFrontUploading} className="flex aspect-[1.55] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    {identityFrontPreview ? <img src={identityFrontPreview} alt="Recto de la pièce" className="h-full w-full object-contain"/> : identityFrontUploading ? <Loader2 className="h-7 w-7 animate-spin text-primary"/> : <FileImage className="h-8 w-8 text-muted-foreground"/>}
+                  </button>
+                  <span className="block truncate text-center text-[11px] text-muted-foreground">Recto</span>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-xs">Verso *</Label>
+                <div className="min-w-0 space-y-1">
                   <input ref={identityBackInputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => { void handleIdentityPhoto(e.target.files?.[0], "back"); e.currentTarget.value = ""; }}/>
-                  <Button type="button" variant="outline" className="w-full" onClick={() => identityBackInputRef.current?.click()} disabled={identityBackUploading}><Camera className="mr-2 h-4 w-4"/>{identityBackUploading ? "Enregistrement…" : "Importer le verso"}</Button>
-                  {identityBackPreview && <img src={identityBackPreview} alt="Aperçu du verso" className="h-36 w-full rounded-md border object-contain bg-background"/>}
-                  {identityBackPath && <span className="text-xs text-primary">Verso enregistré</span>}
+                  <button type="button" aria-label="Ajouter ou modifier le verso" title="Verso" onClick={() => identityBackInputRef.current?.click()} disabled={identityBackUploading} className="flex aspect-[1.55] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    {identityBackPreview ? <img src={identityBackPreview} alt="Verso de la pièce" className="h-full w-full object-contain"/> : identityBackUploading ? <Loader2 className="h-7 w-7 animate-spin text-primary"/> : <FileImage className="h-8 w-8 text-muted-foreground"/>}
+                  </button>
+                  <span className="block truncate text-center text-[11px] text-muted-foreground">Verso</span>
                 </div>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 p-3">
-                <p className="text-xs text-muted-foreground">{ocrLoading ? "Lecture automatique de la pièce…" : ocrResult?.error ? "Lecture automatique indisponible : saisie manuelle possible." : ocrResult ? `Lecture terminée · confiance ${Math.round(Number(ocrResult.confiance || 0) * 100)} %` : "Le recto sera analysé pour préremplir les champs."}</p>
-                <Button type="button" variant="outline" size="sm" onClick={() => identityFrontDataUrl && void runIdentityOcr(identityFrontDataUrl)} disabled={!identityFrontDataUrl || ocrLoading}>{ocrLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}Relancer l'OCR</Button>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Numéro de pièce"><Input value={formData.numero_piece_identite} onChange={(e) => { setFormData((prev) => ({ ...prev, numero_piece_identite: e.target.value })); setOcrConfirmed(false); }}/></Field>
@@ -439,7 +413,7 @@ const AccountRequest = () => {
                 <Field label="Date de naissance"><Input type="date" value={formData.date_naissance} onChange={(e) => { setFormData((prev) => ({ ...prev, date_naissance: e.target.value })); setOcrConfirmed(false); }}/></Field>
                 <Field label="Lieu de naissance"><Input value={formData.lieu_naissance} onChange={(e) => { setFormData((prev) => ({ ...prev, lieu_naissance: e.target.value })); setOcrConfirmed(false); }}/></Field>
               </div>
-              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={ocrConfirmed} onChange={(e) => setOcrConfirmed(e.target.checked)}/><span>J'ai vérifié et corrigé les informations extraites de ma pièce d'identité. Elles correspondent à mon document.</span></label>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={ocrConfirmed} onChange={(e) => setOcrConfirmed(e.target.checked)}/><span>Je confirme l’exactitude des informations.</span></label>
             </div></div>
 
             <div className="space-y-3"><h3 className="text-sm font-semibold">Informations personnelles</h3><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
@@ -451,18 +425,16 @@ const AccountRequest = () => {
               <Field label="Poste souhaité *" icon={<Briefcase />}><Select value={formData.poste} disabled={rolesLoading || roles.length === 0} onValueChange={(value) => setFormData((prev) => ({ ...prev, poste: value, district: "", region: "", departement: "", sous_prefecture: "", recruteur_user_id: "" }))}><SelectTrigger><SelectValue placeholder={rolesLoading ? "Chargement des postes…" : roles.length ? "Sélectionner un poste" : "Aucun poste publié pour le moment"} /></SelectTrigger><SelectContent>{roles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent></Select></Field>
             </div></div>
 
-            <div className="space-y-3">
-              <Label className="text-sm font-medium flex items-center gap-2"><MapPin className="h-4 w-4" /> Couverture géographique</Label>
+            {formData.poste && <div className="space-y-3">
               <RoleGeographyFields required role={formData.poste} value={{ districtId: formData.district, regionId: formData.region, departementId: formData.departement, sousPrefectureId: formData.sous_prefecture }} className="grid grid-cols-1 gap-3 sm:grid-cols-2" onChange={(g) => setFormData((prev) => ({ ...prev, district: g.districtId || "", region: g.regionId || "", departement: g.departementId || "", sous_prefecture: g.sousPrefectureId || "", recruteur_user_id: "" }))} />
-            </div>
+            </div>}
 
             <div className="rounded-xl border p-4 space-y-2">
               <Label className="text-sm font-semibold">Collaborateur recruteur *</Label>
               <Select value={formData.recruteur_user_id} onValueChange={(value) => setFormData((prev) => ({ ...prev, recruteur_user_id: value }))} disabled={recruitersLoading || recruiters.length === 0}>
-                <SelectTrigger><SelectValue placeholder={recruitersLoading ? "Recherche des collaborateurs habilités…" : recruiters.length ? "Sélectionner le recruteur" : "Aucun recruteur habilité pour cette zone"}/></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Sélectionner un collaborateur"/></SelectTrigger>
                 <SelectContent>{recruiters.map((item) => <SelectItem key={item.user_id} value={item.user_id}>{item.nom_complet} · {item.poste || "Collaborateur"}</SelectItem>)}</SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">{recruitersLoading ? "Vérification des permissions et de la couverture géographique…" : recruiters.length ? "Seuls les collaborateurs actifs disposant du droit de création de comptes et couvrant la zone sélectionnée sont proposés." : "Modifiez la zone ou contactez AgriCapital : aucun collaborateur habilité n'est disponible pour cette couverture."}</p>
             </div>
 
             <div className="space-y-3 rounded-lg border border-primary/25 bg-primary/5 p-4">
@@ -470,15 +442,40 @@ const AccountRequest = () => {
               <Field label="Nom d'utilisateur *"><Input required autoComplete="username" value={formData.username} onChange={(e) => setFormData({ ...formData, username: e.target.value })} placeholder="ex. : kouassi.jean" /></Field>
               <Field label="Mot de passe *"><Input required type="password" autoComplete="new-password" minLength={8} maxLength={64} value={formData.password} onChange={(e) => setFormData((prev) => ({ ...prev, password: e.target.value }))} placeholder="8 à 64 caractères" /></Field>
               <Field label="Confirmer le mot de passe *"><Input required type="password" autoComplete="new-password" minLength={8} maxLength={64} value={formData.passwordConfirmation} onChange={(e) => setFormData((prev) => ({ ...prev, passwordConfirmation: e.target.value }))} placeholder="Saisir à nouveau le mot de passe" /></Field>
-              <p className="text-xs text-muted-foreground">Votre mot de passe est chiffré pendant l’examen de la demande. Votre accès ne sera créé qu’après validation.</p>
             </div>
 
             {isServiceProviderRole(formData.poste) && (
-              <div className="space-y-3 rounded-xl border-2 border-primary/25 p-4">
-                <h3 className="text-sm font-semibold">Contrat de prestation — {SERVICE_PROVIDER_CONTRACTS[formData.poste].label} *</h3>
-                <Button type="button" variant="outline" size="sm" asChild><a href={SERVICE_PROVIDER_CONTRACTS[formData.poste].model} target="_blank" rel="noopener noreferrer"><FileText className="mr-2 h-4 w-4" />Lire le contrat</a></Button>
-                <label className="flex items-start gap-2 text-sm"><Checkbox checked={contractAccepted} onCheckedChange={(v) => setContractAccepted(v === true)} className="mt-0.5" disabled={isSubmitting} /><span>J’ai lu et j’accepte le contrat de prestation.</span></label>
-                <SignaturePad onChange={setApplicantSignature} disabled={isSubmitting || !contractAccepted}/>
+              <div className="space-y-3 rounded-xl border border-primary/20 p-3">
+                <h3 className="text-sm font-semibold">Contrat de prestation — {SERVICE_PROVIDER_CONTRACTS[formData.poste].label}</h3>
+                <Button type="button" variant="outline" size="sm" asChild className="w-full whitespace-nowrap"><a href={SERVICE_PROVIDER_CONTRACTS[formData.poste].model} target="_blank" rel="noopener noreferrer"><FileText className="h-4 w-4"/>Lire le contrat</a></Button>
+                <Field label="Mode de signature *">
+                  <Select value={contractMode} onValueChange={(value: "electronique" | "physique") => { setContractMode(value); setApplicantSignature(null); setSignedContractPath(""); setSignedContractName(""); setContractAccepted(false); }}>
+                    <SelectTrigger><SelectValue/></SelectTrigger>
+                    <SelectContent><SelectItem value="electronique">Signature électronique</SelectItem><SelectItem value="physique">Signature physique</SelectItem></SelectContent>
+                  </Select>
+                </Field>
+                {contractMode === "electronique" ? (
+                  <div className="space-y-2">
+                    <label className="flex items-start gap-2 text-sm"><Checkbox checked={contractAccepted} onCheckedChange={(v) => setContractAccepted(v === true)} className="mt-0.5" disabled={isSubmitting}/><span>J’accepte le contrat.</span></label>
+                    <SignaturePad onChange={setApplicantSignature} disabled={isSubmitting || !contractAccepted}/>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <input ref={signedContractInputRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" onChange={async (e) => {
+                      const file = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (!file) return;
+                      if (file.size > 10 * 1024 * 1024) { toast({variant:"destructive",title:"Fichier trop volumineux",description:"10 Mo maximum."}); return; }
+                      try {
+                        const dataUrl = await new Promise<string>((resolve,reject) => { const reader = new FileReader(); reader.onload=()=>resolve(String(reader.result||"")); reader.onerror=()=>reject(reader.error); reader.readAsDataURL(file); });
+                        const {data,error} = await supabase.functions.invoke("upload-account-request-photo",{body:{data:dataUrl,mime:file.type,kind:"signed_contract"}});
+                        if(error || data?.error || !data?.path) throw new Error(data?.error || error?.message || "Dépôt impossible");
+                        setSignedContractPath(String(data.path)); setSignedContractName(file.name);
+                      } catch(error:any) { toast({variant:"destructive",title:"Contrat non déposé",description:getSafeErrorMessage(error)}); }
+                    }}/>
+                    <button type="button" aria-label="Joindre ou remplacer le contrat signé" title="Contrat signé" onClick={() => signedContractInputRef.current?.click()} className="flex h-16 w-full items-center justify-center rounded-lg border border-dashed bg-muted/20 hover:border-primary">
+                      {signedContractPath ? <CheckCircle2 className="h-8 w-8 text-primary"/> : <FileText className="h-9 w-9 text-muted-foreground"/ >}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -486,7 +483,7 @@ const AccountRequest = () => {
               <div className="rounded-lg border-2 border-destructive/40 bg-destructive/5 p-4 space-y-2">
                 <p className="text-sm font-semibold text-destructive">Votre demande n’a pas pu être envoyée.</p>
                 
-                <p className="text-sm text-muted-foreground">Étape : {errorDetail.etape || "non précisée"} · HTTP {errorDetail.statut_http || "—"}</p><p className="text-sm text-destructive break-words">{errorDetail.raison || "Vérifiez les informations saisies et réessayez."}</p>
+                <p className="text-sm text-destructive break-words">Vérifiez les informations puis réessayez.</p>
                 
                 
               </div>
@@ -497,13 +494,23 @@ const AccountRequest = () => {
               <Textarea id="message" rows={3} value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })} placeholder="Expliquez pourquoi vous souhaitez rejoindre AgriCapital..." />
             </div>
 
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-              <Button type="button" variant="outline" onClick={() => navigate("/login")} className="w-full sm:flex-1">Annuler</Button>
-              <Button type="submit" disabled={isSubmitting || photoUploading} className="w-full sm:flex-1">{isSubmitting ? "Envoi en cours..." : photoUploading ? "Photo en cours..." : "Envoyer la demande"}</Button>
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => navigate("/login")} className="w-full">Annuler</Button>
+              <Button type="submit" disabled={isSubmitting || photoUploading} className="w-full">{isSubmitting ? "Envoi…" : "Envoyer"}</Button>
             </div>
           </form>
         </CardContent>
       </Card>
+      <Dialog open={successDialogOpen} onOpenChange={(open) => { if (!open) { setSuccessDialogOpen(false); navigate("/login"); } }}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-2xl p-5">
+          <DialogHeader className="text-left">
+            <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary"><CheckCircle2 className="h-6 w-6"/></div>
+            <DialogTitle>Demande transmise</DialogTitle>
+            <DialogDescription>Votre dossier est en cours d’examen. Vous recevrez une notification dès qu’une décision sera prise. Après validation, votre accès sera activé.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter><Button className="w-full" onClick={() => { setSuccessDialogOpen(false); navigate("/login"); }}>Retour à la connexion</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

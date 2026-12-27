@@ -185,7 +185,7 @@ const Login = () => {
               className="max-w-full whitespace-normal text-center text-primary text-base lg:text-lg gap-2"
             >
               <UserPlus className="h-3.5 w-3.5" />
-              Demander la création d'un compte
+              Demander un compte
             </Button>
           </div>
 </div>

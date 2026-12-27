@@ -515,13 +515,12 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
         <CardHeader><CardTitle>Rôle attribué</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-2">
-            <Label>Rôle unique du collaborateur *</Label>
+            <Label>Rôle/Fonction *</Label>
             <Select value={selectedRole} onValueChange={setSelectedRole} disabled={!canAssignRoles}>
               <SelectTrigger><SelectValue placeholder="Sélectionner un rôle" /></SelectTrigger>
               <SelectContent>{rolesDisponibles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <p className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">Un seul rôle est attribué à chaque collaborateur. Les responsabilités complémentaires se gèrent par permissions individuelles, sans créer d'autres rôles.</p>
           {canAssignRoles && !selectedRole && <p className="text-sm text-destructive">Sélectionnez un rôle officiel.</p>}
         </CardContent>
       </Card>
@@ -592,11 +591,11 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
 {createdAccount && <div role="status" className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
         Le compte de connexion est déjà créé. Une étape secondaire a échoué ; cliquez de nouveau sur « Finaliser » pour reprendre sans créer un second compte.
       </div>}
-      <div className="flex justify-end gap-4">
-        <Button type="button" variant="secondary" onClick={onCancel} disabled={loading}>
+      <div className="grid grid-cols-2 gap-2">
+        <Button type="button" variant="secondary" className="w-full" onClick={onCancel} disabled={loading}>
           Annuler
         </Button>
-        <Button type="submit" disabled={loading}>
+        <Button type="submit" className="w-full" disabled={loading}>
           {loading ? "Enregistrement..." : createdAccount ? "Finaliser" : utilisateur ? "Modifier" : "Créer"}
         </Button>
       </div>

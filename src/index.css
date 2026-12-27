@@ -2534,11 +2534,10 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
  .client-acquisition-page [data-client-step-nav] button>span:first-child{width:1.9rem;height:1.9rem}
  .client-acquisition-page [data-client-form-actions]{gap:.5rem;padding-top:.45rem}
 }
-/* Commandes uniformes CRM : icônes sur mobile, icônes + libellés sur bureau. */
+/* Les libellés restent visibles par défaut : seuls les boutons explicitement icon-only le sont sur mobile. */
 .button-label{display:inline}
 @media(max-width:640px){
- button[data-responsive-button],a[data-responsive-button]{width:2.5rem!important;min-width:2.5rem!important;max-width:2.5rem!important;height:2.5rem!important;min-height:2.5rem!important;padding:0!important;gap:0!important;justify-content:center!important;overflow:hidden!important}
- [data-responsive-button] .button-label{display:none!important}
- [data-responsive-button]>svg{margin:0!important}
+ [data-responsive-button].button-icon-mobile{width:2.5rem!important;min-width:2.5rem!important;max-width:2.5rem!important;height:2.5rem!important;min-height:2.5rem!important;padding:0!important;gap:0!important;justify-content:center!important;overflow:hidden!important}
+ [data-responsive-button].button-icon-mobile .button-label{display:none!important}
 }
 .crm-main-content h1,.crm-main-content h2,.crm-main-content [data-slot="card-title"]{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

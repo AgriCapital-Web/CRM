@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Label } from "@/components/ui/label";
+import { MapPin } from "lucide-react";
 
 type Row = { id: string; nom: string; district_id?: string | null; region_id?: string | null; departement_id?: string | null; sous_prefecture_id?: string | null; est_actif_effectif?: boolean; est_active_effectif?: boolean; est_actif?: boolean; est_active?: boolean };
 type Values = { districtId?: string | null; regionId?: string | null; departementId?: string | null; sousPrefectureId?: string | null };
@@ -172,7 +173,7 @@ export default function RoleGeographyFields({ role, value, onChange, required = 
     onChange({ districtId: region?.district_id || null, regionId: department?.region_id || null, departementId: row?.departement_id || null, sousPrefectureId: sousPrefectureId || null });
   };
 
-  if (!visibleLevels.length) return <p className="text-xs text-muted-foreground">{coverageLoading ? "Chargement du périmètre du poste…" : coverage === "global" ? "Ce poste dispose d’une couverture nationale : aucune zone locale n’est requise." : "Le périmètre géographique de ce poste n’est pas configuré. Contactez un administrateur."}</p>;
+  if (!role || coverageLoading || !visibleLevels.length) return null;
   const field = (level: string, label: string, rows: Row[], selected: string | null | undefined, onSelect: (id: string) => void, disabled = false) => (
     <div key={level} className="min-w-0 space-y-1.5">
       <Label>{label}{required ? " *" : ""}</Label>
@@ -185,6 +186,7 @@ export default function RoleGeographyFields({ role, value, onChange, required = 
   );
 
   return <div className={className}>
+    <div className="sm:col-span-2 flex items-center gap-2 text-sm font-medium"><MapPin className="h-4 w-4 text-primary"/>Couverture géographique</div>
     {geoLoadError && <p className="sm:col-span-2 text-xs text-destructive">{geoLoadError}</p>}
     {visibleLevels.includes("district") && field("district", "District", districts, value.districtId, changeDistrict)}
     {!isDiaspora && visibleLevels.includes("region") && field("region", "Région", regionsForDistrict, value.regionId, changeRegion, visibleLevels.includes("district") && !value.districtId)}

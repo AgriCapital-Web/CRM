@@ -77,7 +77,7 @@ const responsiveButtonChildren=(children:React.ReactNode)=>React.Children.map(ch
 const Button=React.forwardRef<HTMLButtonElement,ButtonProps>(
  ({className,variant,size,asChild=false,children,...props},ref)=>{
   const Comp=asChild?Slot:"button",label=buttonText(children).replace(/\s+/g," ").trim();
-  const Icon=hasButtonIcon(children)?null:buttonIconFor(label);
+  const Icon=hasButtonIcon(children)||!label?null:buttonIconFor(label);
   const accessibleLabel=props["aria-label"]||label||props.title||"Action";
   return <Comp data-responsive-button="true"
    className={cn(buttonVariants({variant,size,className}))} ref={ref}
