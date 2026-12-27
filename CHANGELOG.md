@@ -7,6 +7,7 @@
 - Harmonisation des actions de messagerie (dossier Envoyés) et du téléchargement des contrats validés.
 - Catalogue des postes indépendants piloté par le référentiel des rôles.
 - Nettoyage quotidien des anciens fichiers temporaires orphelins et des limites de débit expirées, sans supprimer les pièces jointes rattachées aux dossiers.
+- Harmonisation des en-têtes de page : titres à gauche, actions à droite, bandeaux sticky sous l’en-tête global et grilles responsives adaptatives.
 - Cache PWA renouvelé ; version applicative alignée sur 3.7.0.
 
 ## 3.6.3 — Demande de compte et composants responsive
