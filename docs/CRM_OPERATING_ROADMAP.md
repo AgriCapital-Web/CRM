@@ -6,6 +6,9 @@
 - Personne morale : sigle, date de création, habilitation du représentant (statuts / PV / procuration), co-représentant ; ces champs alimentent l'annexe du contrat (`document-generator.ts`) et `clients.metadata.morale`.
 - À tester sur le terrain avant annonce : parcours complet /client (physique, morale, famille), génération du PDF avec signature, rattachement dans Contrats. La fonction n'a pas pu être appelée depuis l'environnement de travail.
 
+- Inventaire SQL (27/12) : fonctions SECURITY DEFINER du schéma public exécutables par `anon` = 5 : `list_public_recruiters`, `submit_public_client_intake`, `workspace_redeem_external_meeting_invite` (parcours publics voulus) et deux fonctions de déclencheur (retour `trigger`, non appelables en RPC). `submit_public_acquisition` et `finalize_public_acquisition` ne sont plus exécutables par anon.
+- Reste à faire : organigramme, formulaires convention foncière et demande de compte, relecture intégrale de cette feuille de route, test terrain du moteur de contrats pour chaque type (physique, morale, famille, PalmTerroir, convention, attestation, procuration, prestations).
+
 # Livraison 3.5.0 — 26 décembre 2026 · Ajustements ciblés du tableau de bord
 
 - Performance par zone : retour aux graphiques horizontaux indépendants, chacun défilant de gauche à droite ; le code régional reste directement sous sa barre. Suppression de la liste récapitulative des codes et noms.
