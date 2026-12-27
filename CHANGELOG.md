@@ -1,8 +1,15 @@
-## 3.5.4 — 27 décembre 2026 · Refonte compacte et inspiration visible
+# 3.5.5 — Signatures bleues, bandeau éditorial et formulaire client responsive
+
+- Signatures manuscrites uniformisées en bleu, y compris les signatures déjà enregistrées.
+- Bandeau éditorial doré sans étiquette de catégorie, avec références bibliques en fin de texte et messages originaux AgriCapital.
+- Étapes du formulaire client visibles sur mobile et ordinateur ; espaces verticaux réduits.
+- Champs photo : choix natif entre caméra et galerie, avec aperçu.
+
+## 3.5.5 — 27 décembre 2026 · Refonte compacte et inspiration visible
 
 - Cartes : densité, espacements, titres et contenus harmonisés dans toutes les pages du CRM et les sous-pages Paramètres ; adaptation mobile et ordinateur sans modifier les données ni les actions.
 - En-tête : intégration effective de L’Instant Inspiration sur mobile et ordinateur ; zone d’en-tête agrandie et décalage du contenu ajusté pour rendre le ticker visible sur téléphone.
-- Version 3.5.4, manifeste 20261227-v354 et cache Service Worker agricapital-crm-v128.
+- Version 3.5.5, manifeste 20261227-v354 et cache Service Worker agricapital-crm-v128.
 
 ## 3.5.3 — 27 décembre 2026 · Réconciliation Mail, citations et logo
 
