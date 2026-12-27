@@ -1395,7 +1395,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
   };
 
   const last=current===activeSteps.length-1&&activeSteps.length>0;
-  const pageBody = <div className="client-acquisition-page mx-auto w-full min-w-0 max-w-7xl space-y-1 overflow-x-hidden px-2 pt-0 sm:space-y-2 sm:px-4">
+  const pageBody = <div className="client-acquisition-page mx-auto w-full min-w-0 max-w-7xl space-y-1 overflow-x-clip px-2 pt-0 sm:space-y-2 sm:px-4">
     <div data-client-page-header className="client-acquisition-sticky-header space-y-1 rounded-xl bg-muted/20 px-1 pb-1 pt-1">
       <div className="flex min-w-0 items-center justify-between gap-2"><div className="min-w-0"><h1 className="truncate text-lg font-bold leading-tight sm:text-2xl">{recordId?(existingRecord?.client?.nom_complet||"Fiche client"):"Nouveau Client"}</h1>{!recordId&&!publicMode&&<SyncStatusBadge state={syncState} className="mt-1"/>}</div>{recordId&&!editExisting&&canEditExisting&&<Button type="button" onClick={()=>setEditExisting(true)}>Modifier</Button>}</div>
     <nav data-client-step-nav aria-label="Étapes du dossier" className="w-full min-w-0 rounded-xl border bg-background p-1 sm:p-1.5">
