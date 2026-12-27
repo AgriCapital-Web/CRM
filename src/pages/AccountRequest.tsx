@@ -74,7 +74,7 @@ const AccountRequest = () => {
   const [formData, setFormData] = useState({
     nom: "", prenoms: "", genre: "", email: "", telephone: "", telephone_indicatif: "", telephone_local: "", poste: "",
     region: "", departement: "", district: "", sous_prefecture: "", message: "",
-    username: "", recruteur_user_id: "", type_piece_identite: "", numero_piece_identite: "", date_delivrance_piece: "", date_naissance: "", lieu_naissance: "",
+    username: "", password: "", passwordConfirmation: "", recruteur_user_id: "", type_piece_identite: "", numero_piece_identite: "", date_delivrance_piece: "", date_naissance: "", lieu_naissance: "",
   });
   const [photoPreview, setPhotoPreview] = useState("");
   const [photoPath, setPhotoPath] = useState("");
@@ -126,6 +126,14 @@ const AccountRequest = () => {
 
   useEffect(() => {
     let active = true;
+    if (formData.password.length < 8 || formData.password.length > 64) {
+      toast({ variant: "destructive", title: "Mot de passe invalide", description: "Choisissez un mot de passe de 8 à 64 caractères." });
+      return;
+    }
+    if (formData.password !== formData.passwordConfirmation) {
+      toast({ variant: "destructive", title: "Confirmation incorrecte", description: "Les deux mots de passe ne correspondent pas." });
+      return;
+    }
     if (!formData.poste) {
       setRecruiters([]);
       setRecruitersLoading(false);
@@ -300,6 +308,7 @@ const AccountRequest = () => {
           telephone_indicatif: formData.telephone_indicatif,
           telephone_local: formData.telephone_local,
           username: formData.username,
+          password: formData.password,
           poste_souhaite: roles.find((role) => role.code === formData.poste)?.nom || formData.poste,
           role_souhaite: formData.poste,
           region_id: formData.region || null,
@@ -342,6 +351,7 @@ const AccountRequest = () => {
         throw new Error(payload?.message || payload?.error || functionMessage || "Envoi impossible");
       }
 
+      setFormData((prev) => ({ ...prev, password: "", passwordConfirmation: "" }));
       toast({
         title: "Demande envoyée",
         description: "Votre demande a été enregistrée. Elle sera examinée par AgriCapital. Aucun accès n’est créé avant sa validation.",
@@ -458,7 +468,9 @@ const AccountRequest = () => {
             <div className="space-y-3 rounded-lg border border-primary/25 bg-primary/5 p-4">
               <Label className="text-sm font-semibold flex items-center gap-2"><AtSign className="h-4 w-4" /> Identifiant souhaité</Label>
               <Field label="Nom d'utilisateur *"><Input required autoComplete="username" value={formData.username} onChange={(e) => setFormData({ ...formData, username: e.target.value })} placeholder="ex. : kouassi.jean" /></Field>
-              <p className="text-xs text-muted-foreground">Le mot de passe et l’accès au CRM seront créés uniquement après validation de votre demande par une personne autorisée.</p>
+              <Field label="Mot de passe *"><Input required type="password" autoComplete="new-password" minLength={8} maxLength={64} value={formData.password} onChange={(e) => setFormData((prev) => ({ ...prev, password: e.target.value }))} placeholder="8 à 64 caractères" /></Field>
+              <Field label="Confirmer le mot de passe *"><Input required type="password" autoComplete="new-password" minLength={8} maxLength={64} value={formData.passwordConfirmation} onChange={(e) => setFormData((prev) => ({ ...prev, passwordConfirmation: e.target.value }))} placeholder="Saisir à nouveau le mot de passe" /></Field>
+              <p className="text-xs text-muted-foreground">Votre mot de passe est chiffré pendant l’examen de la demande. Votre accès ne sera créé qu’après validation.</p>
             </div>
 
             {isServiceProviderRole(formData.poste) && (

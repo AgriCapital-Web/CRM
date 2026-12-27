@@ -9,6 +9,19 @@ const corsHeaders = {
 const json = (p: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(p), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status });
 
+const encodeBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+async function deriveRequestPasswordKey(serviceRoleKey: string): Promise<CryptoKey> {
+  const material = new TextEncoder().encode(`AgriCapital/account-request-password/v1:${serviceRoleKey}`);
+  const digest = await crypto.subtle.digest("SHA-256", material);
+  return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["encrypt"]);
+}
+async function encryptRequestPassword(password: string, serviceRoleKey: string) {
+  const key = await deriveRequestPasswordKey(serviceRoleKey);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(password));
+  return { encrypted_password: encodeBase64(new Uint8Array(encrypted)), password_iv: encodeBase64(iv) };
+}
+
 // Le catalogue public des rôles en base est la seule source de vérité pour les demandes de compte.
 
 serve(async (req) => {
@@ -16,15 +29,17 @@ serve(async (req) => {
 
   let step = "init";
   try {
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceRoleKey) return json({ error: "Configuration sécurisée indisponible." }, 500);
     const admin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      serviceRoleKey,
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
 
     const body = await req.json();
     const {
-      username, email, nom_complet, nom, prenoms, genre, telephone, telephone_indicatif, telephone_local, role_souhaite,
+      username, password, email, nom_complet, nom, prenoms, genre, telephone, telephone_indicatif, telephone_local, role_souhaite,
       poste_souhaite, district_id: requestedDistrictId, region_id: requestedRegionId,
       departement_geo_id: requestedDepartementGeoId, sous_prefecture_id: requestedSousPrefectureId,
       departement, justification, photo_url, type_piece_identite, numero_piece_identite, date_delivrance_piece, date_naissance, lieu_naissance, piece_identite_recto_url, piece_identite_verso_url, ocr_identity_data, recruteur_user_id, signature_url,
@@ -41,6 +56,9 @@ serve(async (req) => {
 
     if (!username || !email || !cleanNomComplet || !telephone || !role_souhaite || !["M", "F"].includes(String(genre))) {
       return json({ error: "Champs obligatoires manquants (identifiant, e-mail, nom, téléphone, genre et rôle).", step: "validate_body" }, 400);
+    }
+    if (typeof password !== "string" || password.length < 8 || password.length > 64) {
+      return json({ error: "Le mot de passe doit contenir entre 8 et 64 caractères.", step: "validate_password" }, 400);
     }
     if (!String(username).trim()) {
       return json({ error: "Veuillez saisir un nom d'utilisateur.", step: "validate_username" }, 400);
@@ -194,7 +212,7 @@ serve(async (req) => {
     }
     if (duplicateEmailRequest || duplicateUsernameRequest) return genericAccepted();
 
-    // Une demande ne crée ni utilisateur Auth, ni profil, ni rôle, ni mot de passe.
+    // Aucun compte Auth ni profil n’est créé à ce stade. Le mot de passe reste chiffré séparément.
     step = "save_request";
     const { data: savedRequest, error: reqErr } = await admin.from("account_requests").insert({
       nom_complet: cleanNomComplet,
@@ -233,6 +251,18 @@ serve(async (req) => {
     if (reqErr || !savedRequest) {
       console.error("insert account_requests failed", reqErr);
       return json({ error: "Votre demande n'a pas pu être enregistrée. Veuillez réessayer." }, 400);
+    }
+
+    const encryptedCredential = await encryptRequestPassword(password, serviceRoleKey);
+    const { error: credentialError } = await admin.from("account_request_credentials").insert({
+      request_id: savedRequest.id,
+      encrypted_password: encryptedCredential.encrypted_password,
+      password_iv: encryptedCredential.password_iv,
+    });
+    if (credentialError) {
+      await admin.from("account_requests").delete().eq("id", savedRequest.id);
+      console.error("account request credential storage failed", credentialError);
+      return json({ error: "Impossible de sécuriser le mot de passe de votre demande. Veuillez réessayer.", step: "secure_password" }, 500);
     }
 
     // Réservation du dossier contractuel dans le moteur unifié.

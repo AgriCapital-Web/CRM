@@ -19,6 +19,18 @@ const corsHeaders = {
 const json = (p: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(p), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status });
 
+const decodeBase64 = (value: string) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+async function deriveRequestPasswordKey(serviceRoleKey: string): Promise<CryptoKey> {
+  const material = new TextEncoder().encode(`AgriCapital/account-request-password/v1:${serviceRoleKey}`);
+  const digest = await crypto.subtle.digest("SHA-256", material);
+  return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["decrypt"]);
+}
+async function decryptRequestPassword(ciphertext: string, iv: string, serviceRoleKey: string): Promise<string> {
+  const key = await deriveRequestPasswordKey(serviceRoleKey);
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeBase64(iv) }, key, decodeBase64(ciphertext));
+  return new TextDecoder().decode(plaintext);
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -27,9 +39,11 @@ serve(async (req) => {
   const log = (m: string) => { logs.push(`[${new Date().toISOString()}] ${m}`); console.log("approve-account-request", m); };
 
   try {
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceRoleKey) return json({ error: "Configuration sécurisée indisponible.", step }, 500);
     const admin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      serviceRoleKey,
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
 
@@ -93,6 +107,8 @@ serve(async (req) => {
 
     if (action === "reject") {
       step = "reject";
+      const { error: credentialDeleteError } = await admin.from("account_request_credentials").delete().eq("request_id", request_id);
+      if (credentialDeleteError) return json({ error: "Nettoyage du mot de passe en attente impossible.", step, logs }, 500);
       if (reqRow.auth_user_id) {
         await admin.auth.admin.deleteUser(reqRow.auth_user_id).catch(() => {});
         await admin.from("profiles").delete().eq("id", reqRow.auth_user_id);
@@ -151,6 +167,20 @@ serve(async (req) => {
 
     let userId: string | null = reqRow.auth_user_id;
     let tempPassword: string | null = null;
+    let applicantPassword: string | null = null;
+    const { data: pendingCredential, error: pendingCredentialError } = await admin
+      .from("account_request_credentials")
+      .select("encrypted_password,password_iv")
+      .eq("request_id", request_id)
+      .maybeSingle();
+    if (pendingCredentialError) return json({ error: "Impossible de récupérer le mot de passe sécurisé de la demande.", step, logs }, 500);
+    if (pendingCredential) {
+      try {
+        applicantPassword = await decryptRequestPassword(pendingCredential.encrypted_password, pendingCredential.password_iv, serviceRoleKey);
+      } catch {
+        return json({ error: "Le mot de passe sécurisé de cette demande ne peut pas être déchiffré. La demande reste en attente.", step: "decrypt_pending_password", logs }, 500);
+      }
+    }
 
     // La validation du PDG/administrateur constitue la validation du compte :
     // aucune confirmation email séparée n'est demandée à l'utilisateur.
@@ -162,6 +192,10 @@ serve(async (req) => {
       }
       if (existingUser.user.app_metadata?.crm_provisioned !== true) {
         return json({ error: "Ce compte Auth n’a pas été créé par le circuit autorisé du CRM. Il ne peut pas être rattaché à une demande.", step, logs }, 403);
+      }
+      if (applicantPassword) {
+        const { error: passwordUpdateError } = await admin.auth.admin.updateUserById(userId, { password: applicantPassword });
+        if (passwordUpdateError) return json({ error: `Enregistrement du mot de passe choisi impossible: ${passwordUpdateError.message}`, step, logs }, 400);
       }
       if (!existingUser.user.email_confirmed_at) {
         const { data: confirmedUser, error: confirmError } = await admin.auth.admin.updateUserById(userId, {
@@ -188,13 +222,17 @@ serve(async (req) => {
           return json({ error: "Une identité Auth existe déjà pour cette adresse sans provisionnement CRM autorisé. Vérification administrative requise.", step, logs }, 409);
         }
         userId = existing.id;
+        if (applicantPassword) {
+          const { error: passwordUpdateError } = await admin.auth.admin.updateUserById(userId, { password: applicantPassword, email_confirm: true });
+          if (passwordUpdateError) return json({ error: `Enregistrement du mot de passe choisi impossible: ${passwordUpdateError.message}`, step, logs }, 400);
+        }
         log(`compte Auth préalablement provisionné réutilisé: ${userId}`);
       } else {
         step = "create_auth_user";
-        tempPassword = generateTempPassword();
+        if (!applicantPassword) tempPassword = generateTempPassword();
         const { data: created, error: cErr } = await admin.auth.admin.createUser({
           email: reqRow.email,
-          password: tempPassword,
+          password: applicantPassword ?? tempPassword!,
           email_confirm: true,
           user_metadata: { nom_complet: reqRow.nom_complet, nom: reqRow.nom, prenoms: reqRow.prenoms, genre: reqRow.genre ?? null, username: reqRow.username ?? undefined },
           app_metadata: { crm_provisioned: true },
@@ -203,6 +241,11 @@ serve(async (req) => {
         userId = created.user!.id;
         log(`compte auth créé: ${userId}`);
       }
+    }
+
+    if (pendingCredential) {
+      const { error: credentialDeleteError } = await admin.from("account_request_credentials").delete().eq("request_id", request_id);
+      if (credentialDeleteError) return json({ error: "Le compte est prêt, mais le nettoyage sécurisé du mot de passe doit être relancé avant de poursuivre.", step: "cleanup_password", logs }, 500);
     }
 
     step = "copy_identity_documents";
