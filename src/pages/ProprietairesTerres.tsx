@@ -38,7 +38,7 @@ import { formatRecipientName, formatTableRecipientName, formatTablePersonName } 
 
 const ANNEXES_CONVENTION: Array<{ field: string; label: string; obligatoire?: boolean; facultative?: boolean; when?: string }> = [
   { field: "annexe_1_copies_identite_signataires", label: "Annexe 1 — Pièces d’identité du propriétaire et des signataires", obligatoire: true },
-  { field: "annexe_2_pv_consentement_familial", label: "Annexe 2 — Procès-verbal de consentement familial signé", when: "famille_groupement" },
+  { field: "annexe_2_pv_consentement_familial", label: "Annexe 2 — Procès-verbal de consentement familial signé (famille, groupement, personne morale ou autre)", when: "famille_groupement" },
   { field: "annexe_3_procuration_mandataire", label: "Annexe 3 — Procuration du mandataire signée", when: "mandataire" },
   { field: "annexe_4_attestation_droit_foncier", label: "Annexe 4 — Attestation de propriété ou de droit foncier (peut être jointe ultérieurement)", facultative: true },
 ];
@@ -305,7 +305,7 @@ const ProprietairesTerres = () => {
       if (!currentUser) throw new Error("Session utilisateur introuvable");
       if (!user) throw new Error("Non authentifié");
       const applicableAnnexes = ANNEXES_CONVENTION.filter((a:any) =>
-        (!a.when || (a.when === "famille_groupement" && formData.type_proprietaire === "famille_groupement") || (a.when === "mandataire" && formData.co_titulaire_type === "mandataire"))
+        (!a.when || (a.when === "famille_groupement" && formData.type_proprietaire !== "personne_physique") || (a.when === "mandataire" && formData.co_titulaire_type === "mandataire"))
       );
       const missingAnnex = applicableAnnexes.find((a:any) => annexStatuses[a.field] === "joint" && !files[a.field]);
       if (missingAnnex) throw new Error(`${missingAnnex.label}: fichier obligatoire si “Joint” est coché`);
@@ -1045,7 +1045,7 @@ const ProprietairesTerres = () => {
                       <h4 className="font-semibold mt-4 flex items-center gap-2"><FileText className="h-4 w-4" /> Annexes de la Convention</h4>
                       
                       <div className="space-y-3 text-sm">
-                        {ANNEXES_CONVENTION.filter((annexe:any) => !annexe.when || (annexe.when === "famille_groupement" && formData.type_proprietaire === "famille_groupement") || (annexe.when === "mandataire" && formData.co_titulaire_type === "mandataire")).map((annexe, index) => {
+                        {ANNEXES_CONVENTION.filter((annexe:any) => !annexe.when || (annexe.when === "famille_groupement" && formData.type_proprietaire !== "personne_physique") || (annexe.when === "mandataire" && formData.co_titulaire_type === "mandataire")).map((annexe, index) => {
                           const isJoint = annexStatuses[annexe.field] === "joint";
                           return (
                             <div key={annexe.field} className="rounded-md border p-3 space-y-3">
@@ -1181,7 +1181,7 @@ const ProprietairesTerres = () => {
                   <SelectItem value="Contestation de propriété">Contestation de propriété</SelectItem><SelectItem value="Limites ou superficie contestées">Limites ou superficie contestées</SelectItem><SelectItem value="Revendication par un tiers">Revendication par un tiers</SelectItem><SelectItem value="Conflit entre ayants droit">Conflit entre ayants droit</SelectItem><SelectItem value="Occupation ou empiètement">Occupation ou empiètement</SelectItem><SelectItem value="Document foncier contesté">Document foncier contesté</SelectItem><SelectItem value="Autre">Autre</SelectItem>
                 </SelectContent></Select></div>
                 <div className="space-y-2"><Label htmlFor="litige-description">Précisions et circonstances</Label><Textarea id="litige-description" value={litigeDescription} onChange={(event) => setLitigeDescription(event.target.value)} placeholder="Décrire les faits, les parties concernées et les démarches déjà engagées..." rows={4} /></div>
-                <div className="space-y-2"><Label htmlFor="litige-documents">Documents justificatifs</Label><div className="rounded-lg border border-dashed p-3"><div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><Paperclip className="h-4 w-4" />Joindre procès-verbal, courrier, plan ou autre justificatif</div><input id="litige-documents" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onChange={(event) => setLitigeFiles(Array.from(event.target.files || []))} className="block w-full text-xs" />{litigeFiles.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{litigeFiles.length} fichier(s) sélectionné(s)</p>}</div></div>
+                <div className="space-y-2"><Label htmlFor="litige-documents">Documents justificatifs (facultatif)</Label><div className="rounded-lg border border-dashed p-3"><div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><Paperclip className="h-4 w-4" />Joindre procès-verbal, courrier, plan ou autre justificatif</div><input id="litige-documents" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onChange={(event) => setLitigeFiles(Array.from(event.target.files || []))} className="block w-full text-xs" />{litigeFiles.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{litigeFiles.length} fichier(s) sélectionné(s)</p>}</div></div>
                 <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setLitigeOpen(false)}>Annuler</Button><Button type="submit" disabled={savingLitige || litigeMotif.trim().length < 3}>{savingLitige ? "Enregistrement..." : "Enregistrer le litige"}</Button></div>
               </form>
             </DialogContent>

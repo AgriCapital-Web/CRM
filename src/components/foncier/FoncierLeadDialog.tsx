@@ -56,8 +56,8 @@ export default function FoncierLeadDialog({ open, onOpenChange, userId, onCreate
           <div><Label>Nom *</Label><Input value={nom} onChange={(e) => setNom(e.target.value)} required /></div>
           <div><Label>Prénom(s) *</Label><Input value={prenoms} onChange={(e) => setPrenoms(e.target.value)} required /></div>
           <div><CountryPhoneInput label="Téléphone principal" required countryCode={code} localValue={localPhone} onChange={(v) => { setCode(v.callingCode); setLocalPhone(v.localValue); setTelephone(v.internationalValue); }} /></div>
-          <div><CountryPhoneInput label="WhatsApp" countryCode={whatsappCode} localValue={whatsappLocal} onChange={(v) => { setWhatsappCode(v.callingCode); setWhatsappLocal(v.localValue); setWhatsapp(v.internationalValue); }} /></div>
-          <div className="sm:col-span-2"><Label>E-mail</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+          <div><CountryPhoneInput label="WhatsApp (facultatif)" countryCode={whatsappCode} localValue={whatsappLocal} onChange={(v) => { setWhatsappCode(v.callingCode); setWhatsappLocal(v.localValue); setWhatsapp(v.internationalValue); }} /></div>
+          <div className="sm:col-span-2"><Label>E-mail (facultatif)</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         </div>
         <div className="space-y-2 rounded-lg border p-3"><Label>Localisation du terrain *</Label>
           <GeographieCascade districtId={geo.districtId} regionId={geo.regionId} departementId={geo.departementId} sousPrefectureId={geo.sousPrefectureId} villageId={geo.villageId} required showVillage onChange={(g) => setGeo((v: any) => ({ ...v, ...g, districtId: g.districtId || "", regionId: g.regionId || "", departementId: g.departementId || "", sousPrefectureId: g.sousPrefectureId || "", villageId: g.villageId || "" }))} />

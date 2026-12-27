@@ -224,7 +224,7 @@ const TicketForm = ({ ticket, plantationId, clientId: fixedClientId, clientLocat
       </div>
 
       <Card><CardContent className="pt-6">
-        <Label className="flex items-center gap-2"><ImagePlus className="h-4 w-4" /> Photos du problème</Label>
+        <Label className="flex items-center gap-2"><ImagePlus className="h-4 w-4" /> Photos du problème (optionnel)</Label>
         <label className="mt-2 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-emerald-700 text-emerald-800 hover:bg-emerald-50" title="Ajouter des photos" aria-label="Ajouter des photos">
           <Upload className="h-4 w-4" />
           <input type="file" accept="image/*" multiple onChange={handlePhotoChange} className="sr-only" disabled={readOnly} />

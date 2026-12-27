@@ -4,6 +4,7 @@
 - Signature manuscrite bleue partout (SignaturePad). Mode de signature : « Signature électronique » / « Signature physique ».
 - Notifications : textes courts (Nouveau mail / De <nom>, Nouveau message client|interne / De <nom>), migration appliquée, sw.js nettoie titre/corps.
 - Mail Envoyés : l'objet est la 1re ligne, « À : destinataire » la 2e ; la ligne ne peut plus se réduire à « … ».
+- Mentions « (facultatif) » rétablies (règle : mention facultatif sur les champs optionnels, * sur les obligatoires) dans les formulaires que j'avais modifiés ; convention foncière relue (PDF Convention de mise en valeur) : annexe 2 PV de consentement exigée pour famille, groupement, personne morale ou autre.
 - Reste : règle des champs (* obligatoires) sur tous les formulaires, convention foncière fidèle au document, vérif. demande de compte.
 
 Relecture des 109 sections. Points encore ouverts (hors livraisons de ce jour), à ne pas déclarer validés sans essai réel :
