@@ -254,7 +254,7 @@ const resolveSignaturePhoto = async (client: any, userId: string, html: string):
   const logoMarkup = /<img\b(?=[^>]*\balt=["']Logo AgriCapital["'])[^>]*>/i;
   if (logoMarkup.test(resolvedHtml)) {
     resolvedHtml = resolvedHtml.replace(logoMarkup, tag =>
-      tag.replace(/\bsrc=(["'])[^"']*\1/i, 'src="https://app.agricapital.ci/apple-touch-icon.png"')
+      tag.replace(/\bsrc=(["'])[^"']*\1/i, 'src="https://app.agricapital.ci/logo-agricapital.png"')
     );
   }
 
@@ -292,7 +292,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const body = parseBody(req.body);
     const requiredPermission: Record<string, string> = {
       status: "mail_professionnel.view", folders: "mail_professionnel.view",
-      list: "mail_professionnel.view", read: "mail_professionnel.view",
+      list: "mail_professionnel.view", read: "mail_professionnel.view", "repair-folders": "mail_professionnel.manage_folders",
       "mark-read": "mail_professionnel.view", flag: "mail_professionnel.view", drafts: "mail_professionnel.view",
       sent: "mail_professionnel.view", failed: "mail_professionnel.view",
       connect: "mail_professionnel.manage_mailboxes",
@@ -614,6 +614,115 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const password = await decryptPassword(client, mailbox);
     const imapConnection = await connectImap(mailbox, password);
     const imap = imapConnection.imap;
+    if (action === "repair-folders") {
+      const boxes = await imap.list({ listOnly: true });
+      const normalizeUse = (value: any) => String(value || "").replace(/^\\+/, "").toLowerCase();
+      const inboxFolder = boxes.find((entry: any) => normalizeUse(entry.specialUse) === "inbox")
+        || boxes.find((entry: any) => String(entry.path || "").toUpperCase() === "INBOX");
+      const sentFolder = boxes.find((entry: any) => normalizeUse(entry.specialUse) === "sent")
+        || boxes.find((entry: any) => /(^|[./])(sent|sent items|sent mail|sent messages|éléments envoyés|envoyés)$/i.test(String(entry.path || entry.name || "")));
+      if (!inboxFolder || !sentFolder) return res.status(409).json({ error: "Les dossiers Boîte de réception et Envoyés doivent être identifiés sur le serveur avant la restauration." });
+      const ownAddress = String(mailbox.email_address || "").toLowerCase();
+      const getAddresses = (value: any) => (Array.isArray(value) ? value : value ? [value] : [])
+        .map((entry: any) => String(entry?.address || "").trim().toLowerCase()).filter(Boolean);
+      const itemKey = (item: any) => {
+        const envelope = item.envelope || {};
+        const messageId = String(envelope.messageId || "").replace(/[<>]/g, "").trim().toLowerCase();
+        if (messageId) return "id:" + messageId;
+        const date = new Date(item.internalDate || envelope.date || 0).getTime();
+        return ["fp", String(envelope.subject || "").trim().toLowerCase(), String(date), getAddresses(envelope.from).join(","), getAddresses(envelope.to).join(",")].join("|");
+      };
+      const collectFolderKeys = async (path: string) => {
+        const keys = new Set<string>();
+        const lock = await imap.getMailboxLock(path);
+        try {
+          const found = await imap.search({ all: true }, { uid: true });
+          const uids = Array.isArray(found) ? found.map(Number).filter((uid: number) => Number.isInteger(uid) && uid > 0) : [];
+          for (let offset = 0; offset < uids.length; offset += 250) {
+            const batch = uids.slice(offset, offset + 250);
+            for await (const item of imap.fetch(batch.join(","), { uid: true, envelope: true, internalDate: true }, { uid: true })) {
+              if (item) keys.add(itemKey(item));
+            }
+          }
+        } finally { lock.release(); }
+        return keys;
+      };
+      const inboxKeys = await collectFolderKeys(inboxFolder.path);
+      const sentKeys = await collectFolderKeys(sentFolder.path);
+      const archiveFolders = boxes.filter((entry: any) => {
+        const path = String(entry.path || "");
+        const use = normalizeUse(entry.specialUse);
+        if (!path || path === inboxFolder.path || path === sentFolder.path) return false;
+        if (["trash","junk","spam","drafts","outbox"].includes(use) || /trash|corbeille|junk|spam|draft|outbox|éléments supprimés/i.test(path)) return false;
+        return use === "all" || /archive|archives|all[ ._-]?mail|tous[ ._-]?les[ ._-]?(messages|mails)|messages[ ._-]?archivés/i.test(path + " " + String(entry.name || ""));
+      });
+      let restoredIncoming = 0;
+      let restoredOutgoing = 0;
+      for (const archive of archiveFolders) {
+        const lock = await imap.getMailboxLock(archive.path);
+        try {
+          const found = await imap.search({ all: true }, { uid: true });
+          const uids = Array.isArray(found) ? found.map(Number).filter((uid: number) => Number.isInteger(uid) && uid > 0) : [];
+          for (let offset = 0; offset < uids.length; offset += 200) {
+            const batch = uids.slice(offset, offset + 200);
+            const candidates: any[] = [];
+            for await (const item of imap.fetch(batch.join(","), { uid: true, envelope: true, internalDate: true }, { uid: true })) {
+              if (item) candidates.push(item);
+            }
+            for (const item of candidates) {
+              const from = getAddresses(item.envelope?.from);
+              const recipients = [...getAddresses(item.envelope?.to), ...getAddresses(item.envelope?.cc)];
+              const outgoing = from.includes(ownAddress);
+              const incoming = !outgoing && recipients.includes(ownAddress);
+              if (!outgoing && !incoming) continue;
+              const key = itemKey(item);
+              const target = outgoing ? sentFolder.path : inboxFolder.path;
+              const known = outgoing ? sentKeys : inboxKeys;
+              if (known.has(key)) continue;
+              const copied = await imap.messageCopy(Number(item.uid), target, { uid: true });
+              if (copied) {
+                known.add(key);
+                if (outgoing) restoredOutgoing++; else restoredIncoming++;
+              }
+            }
+          }
+        } finally { lock.release(); }
+      }
+      let restoredFromHistory = 0;
+      const { data: sentRows, error: sentRowsError } = await client.from("mail_scheduled_messages")
+        .select("id,mailbox_id,to_addresses,cc_addresses,bcc_addresses,subject,html_body,text_body,attachments,sent_at,created_at,provider_message_id")
+        .eq("owner_user_id", user.id).eq("mailbox_id", mailbox.id).eq("status", "sent")
+        .order("sent_at", { ascending: false }).limit(500);
+      if (sentRowsError) throw sentRowsError;
+      const sentLock = await imap.getMailboxLock(sentFolder.path);
+      try {
+        for (const row of sentRows || []) {
+          const messageId = String(row.provider_message_id || "<" + row.id + "@agricapital.ci>");
+          const key = "id:" + messageId.replace(/[<>]/g, "").trim().toLowerCase();
+          if (sentKeys.has(key)) continue;
+          const prepared = await prepareAttachments(client, user.id, Array.isArray(row.attachments) ? row.attachments : [], true, mailbox.id);
+          const attachments = prepared.filter((entry: any) => entry.contentBase64).map((entry: any) => ({
+            filename: String(entry.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180),
+            content: Buffer.from(String(entry.contentBase64), "base64"),
+            contentType: entry.contentType || "application/octet-stream",
+            ...(entry.cid ? { cid: entry.cid, contentDisposition: "inline" } : {}),
+          }));
+          const transport = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" } as any);
+          try {
+            const built: any = await transport.sendMail({
+              from: { name: mailbox.display_name || "AgriCapital", address: mailbox.email_address },
+              to: row.to_addresses || [], cc: row.cc_addresses || [], bcc: row.bcc_addresses || [],
+              subject: row.subject || "(Sans objet)", html: sanitize(String(row.html_body || "")),
+              text: row.text_body || undefined, attachments, messageId,
+            });
+            await imap.append(sentFolder.path, built.message, ["\\Seen"], new Date(row.sent_at || row.created_at || Date.now()));
+            sentKeys.add(key);
+            restoredFromHistory++;
+          } finally { transport.close(); }
+        }
+      } finally { sentLock.release(); }
+      return res.status(200).json({ ok: true, scannedFolders: archiveFolders.map((entry: any) => entry.path), restoredIncoming, restoredOutgoing, restoredFromHistory });
+    }
     if (action === "share") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
       const uid = Number(body.uid);
@@ -766,27 +875,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return res.status(200).json({ moved: true, destination });
         }
         if (action === "list") {
-          const status = await imap.status(folder, { messages: true });
-          const messageCount = status && typeof status === "object" ? Number(status.messages || 0) : 0;
-          const start = 1; // Lire tout le dossier IMAP, sans limite arbitraire aux 200 derniers messages.
           const messages: any[] = [];
-          if (messageCount > 0) {
+          {
             const listedFolders = await imap.list({ listOnly: true });
             const currentFolder = listedFolders.find((entry: any) => String(entry.path || "") === folder);
             const specialUse = String(currentFolder?.specialUse || "").replace(/^\\+/, "").toLowerCase();
-            const isSentFolder = specialUse === "sent" || /sent|sent items|sent messages|éléments envoyés|envoyés/i.test(folder);
-            for await (const item of imap.fetch(`${start}:*`, { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { headers: ["subject"] } : {}) })) {
-              if (!item) continue;
+            const isSentFolder = specialUse === "sent" || /sent|sent items|sent messages|sent mail|éléments envoyés|envoyés/i.test(folder);
+            const fetchQuery: any = { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { headers: ["subject"] } : {}) };
+            const appendListItem = async (item: any) => {
+              if (!item) return;
               const snippet = "";
               let parsedSubject = "";
-              if (isSentFolder && (item as any).headers) {
-                // Seul l'en-tête « objet » est téléchargé (décodé correctement) : la liste reste légère
-                // et affiche TOUS les messages envoyés au lieu de télécharger chaque message complet.
+              if (isSentFolder && item.headers) {
                 try {
-                  const raw = Buffer.from((item as any).headers as Buffer).toString("utf8");
-                  const m = raw.match(/^subject:\s*([\s\S]*?)(?:\r?\n(?![ \t])|$)/im);
-                  if (m) {
-                    const parsedHeaders = await parseHeaderSource({ source: Buffer.from("Subject: " + m[1].replace(/\r?\n[ \t]+/g, " ") + "\r\n\r\n") });
+                  const raw = Buffer.from(item.headers as Buffer).toString("utf8");
+                  const match = raw.match(/^subject:\s*([\s\S]*?)(?:\r?\n(?![ \t])|$)/im);
+                  if (match) {
+                    const parsedHeaders = await parseHeaderSource({ source: Buffer.from("Subject: " + match[1].replace(/\r?\n[ \t]+/g, " ") + "\r\n\r\n") });
                     parsedSubject = String(parsedHeaders.subject || "").trim();
                   }
                 } catch (parseError) {
@@ -795,9 +900,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               }
               const rawDate = item.internalDate || item.envelope?.date || new Date();
               const messageDate = rawDate instanceof Date ? rawDate : new Date(rawDate);
-              messages.push({ uid: item.uid, subject: parsedSubject || String(item.envelope?.subject || "").trim() || "(Sans objet)",
-                from: addressText(item.envelope?.from), to: addressText(item.envelope?.to), cc: addressText(item.envelope?.cc), date: messageDate.toISOString(),
-                snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []) });
+              messages.push({
+                uid: item.uid,
+                subject: parsedSubject || String(item.envelope?.subject || "").trim() || "(Sans objet)",
+                from: addressText(item.envelope?.from), to: addressText(item.envelope?.to), cc: addressText(item.envelope?.cc),
+                date: Number.isNaN(messageDate.getTime()) ? new Date().toISOString() : messageDate.toISOString(),
+                snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []),
+              });
+            };
+            const allUids = await imap.search({ all: true }, { uid: true });
+            const orderedUids = Array.isArray(allUids)
+              ? Array.from(new Set(allUids.map(Number).filter((uid: number) => Number.isInteger(uid) && uid > 0))).sort((a: number, b: number) => a - b)
+              : [];
+            if (orderedUids.length) {
+              for (let offset = 0; offset < orderedUids.length; offset += 250) {
+                const batch = orderedUids.slice(offset, offset + 250);
+                for await (const item of imap.fetch(batch.join(","), fetchQuery, { uid: true })) await appendListItem(item);
+              }
+            } else {
+              // Repli pour les serveurs IMAP qui n'implémentent pas SEARCH ALL correctement.
+              for await (const item of imap.fetch("1:*", fetchQuery)) await appendListItem(item);
             }
           }
           await client.from("mailbox_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", mailbox.id);
@@ -884,7 +1006,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               size: attachment.size || content?.length || 0, contentBase64: null, downloadUrl,
             });
           }
-          const html = sanitize(parsed.html || parsed.textAsHtml || `<pre>${String(parsed.text || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</pre>`);
+          const rawHtml = typeof parsed.html === "string" ? parsed.html : typeof parsed.textAsHtml === "string" ? parsed.textAsHtml : "";
+          const html = rawHtml ? sanitize(rawHtml) : "";
           return res.status(200).json({ message: { uid, subject: parsed.subject || item.envelope?.subject || "(Sans objet)",
             from: addressText(parsed.from) || addressText(item.envelope?.from), to: addressText(parsed.to) || addressText(item.envelope?.to),
             cc: addressText(parsed.cc) || addressText(item.envelope?.cc), date: parsed.date || item.internalDate || null,

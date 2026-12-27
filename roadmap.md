@@ -1,3 +1,11 @@
+# Livraison 3.5.3 — 27 décembre 2026 · Réconciliation Mail et rendu des citations
+
+- Liste IMAP par UID, recherche par destinataire et affichage par défaut de tous les messages reçus.
+- Action de réconciliation : copie non destructive des messages retrouvés dans les dossiers d’archives vers INBOX/Envoyés et restauration des envois CRM stockés en base.
+- Citations Gmail/Outlook préservées par le filtre HTML et affichées dans des blocs séparés.
+- Logo de signature corrigé pour les nouveaux et anciens messages.
+- Version 3.5.3.
+
 # Livraison 3.5.2 — 27 décembre 2026 · Historique Mail et signature unique par conversation
 
 - Historique des échanges : messages cités séparés visuellement, attribution conservée et marqueurs `>` retirés uniquement du rendu ; contenu source préservé.

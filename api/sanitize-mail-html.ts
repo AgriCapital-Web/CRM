@@ -1,6 +1,7 @@
 const ALLOWED_TAGS = new Set(["a","abbr","b","blockquote","br","caption","div","em","font","h1","h2","h3","hr","i","img","li","ol","p","pre","span","strong","sub","sup","table","tbody","td","th","thead","tr","u","ul"]);
 const VOID_TAGS = new Set(["br","hr","img"]);
-const ALLOWED_ATTRS = new Set(["align","alt","bgcolor","border","cellpadding","cellspacing","colspan","height","href","rel","rowspan","src","style","target","title","valign","width"]);
+const ALLOWED_ATTRS = new Set(["align","alt","bgcolor","border","cellpadding","cellspacing","class","colspan","data-mail-quote","data-mail-quote-author","height","href","id","rel","rowspan","src","style","target","title","valign","width"]);
+const SAFE_MAIL_CLASSES = new Set(["gmail_quote","gmail_attr","yahoo_quoted","moz-cite-prefix","msnormal","msolistparagraph","wordsection1","wordsection2"]);
 const hasUnsafeUrlWhitespace = (value: string) => Array.from(value).some(character => character.charCodeAt(0) <= 0x20);
 const safeHref = (value: string) => {
   const clean = value.trim();
@@ -24,12 +25,25 @@ export const sanitizeMailHtml = (input: string) => {
       const name = rawName.toLowerCase();
       let value = rawValue.replace(/^["']|["']$/g, "").trim();
       if (name.startsWith("on") || !ALLOWED_ATTRS.has(name)) return "";
+      if (name === "class") {
+        value = value.split(/\s+/).filter(token => SAFE_MAIL_CLASSES.has(token.toLowerCase())).join(" ");
+        if (!value) return "";
+      }
+      if (name === "id" && !["divRplyFwdMsg","mail-quote","mail-editor-reference"].includes(value)) return "";
+      if ((name === "data-mail-quote" || name === "data-mail-quote-author") && value.toLowerCase() !== "true") return "";
       if (name === "href") { value = safeHref(value); if (!value) return ""; }
       if (name === "src") { value = safeImageUrl(value); if (!value) return ""; }
       if (name === "style") { value = safeStyle(value); if (!value) return ""; }
       attrs.push(name + "=\"" + value.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;") + "\"");
       return "";
     });
+    const rawClass = rawAttrs.match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i);
+    const rawId = rawAttrs.match(/\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i);
+    const classValue = String(rawClass?.[1] || rawClass?.[2] || rawClass?.[3] || "").toLowerCase().split(/\s+/);
+    const idValue = String(rawId?.[1] || rawId?.[2] || rawId?.[3] || "");
+    if (classValue.some(token => ["gmail_quote","yahoo_quoted","moz-cite-prefix"].includes(token)) || idValue === "divRplyFwdMsg") {
+      attrs.push('data-mail-quote="true"');
+    }
     return "<" + tag + (attrs.length ? " " + attrs.join(" ") : "") + (VOID_TAGS.has(tag) ? " />" : ">");
   });
 };

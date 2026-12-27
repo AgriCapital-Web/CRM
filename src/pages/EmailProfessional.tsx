@@ -18,7 +18,7 @@ import brandLogo from "@/assets/logo-agricapital-v2.png";
 
 type Mailbox = { id: string; email_address: string; display_name: string; mailbox_photo_path?: string | null; signature_html: string; signature_name?: string | null; signature_position?: string | null; signature_phone?: string | null; signature_email?: string | null; is_default: boolean; smtp_port: number; credential_key_version?: number; credential_recovery_available?: boolean; last_sync_at?: string | null; auto_reply_enabled?: boolean; auto_reply_subject?: string; auto_reply_body?: string; auto_reply_enabled_at?: string | null };
 type MailItem = { uid: number; subject: string; from: string; to?: string; cc?: string; date: string; snippet: string; seen: boolean; flags?: string[]; directionForwarded?: boolean };
-type MailCategory = "primary" | "notifications" | "promotions" | "urgent";
+type MailCategory = "all" | "primary" | "notifications" | "promotions" | "urgent";
 type MailAttachment = { filename: string; contentType: string; size: number; contentBase64: string | null; downloadUrl?: string | null; shareUrl?: string | null; storagePath?: string; cid?: string };
 type MailDetail = { uid: number; subject: string; from: string; to: string; cc: string; date: string | null; text: string; html: string; attachments: MailAttachment[] };
 type FilePayload = { filename: string; contentType: string; size: number; storagePath: string };
@@ -335,10 +335,11 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const [selectedUid, setSelectedUid] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
+  const [repairingMailbox, setRepairingMailbox] = useState(false);
   const [inboxError, setInboxError] = useState("");
   const [connecting, setConnecting] = useState(false);
   const [tab, setTab] = useState("inbox");
-  const [mailCategory, setMailCategory] = useState<MailCategory>("primary");
+  const [mailCategory, setMailCategory] = useState<MailCategory>("all");
   const [scheduled, setScheduled] = useState<any[]>([]);
   const [drafts, setDrafts] = useState<any[]>([]);
   const [sentDetail, setSentDetail] = useState<any | null>(null);
@@ -414,7 +415,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     const phoneDigits = phone.replace(/\D/g, "");
     const whatsappDigits = phoneDigits.startsWith("0") ? "225" + phoneDigits : phoneDigits;
     const directLink = whatsappDigits.length >= 10 ? "https://wa.me/" + whatsappDigits : "tel:" + phone.replace(/[^+0-9]/g, "");
-    const logoUrl = window.location.origin + "/apple-touch-icon.png";
+    const logoUrl = "https://app.agricapital.ci/logo-agricapital.png";
     const lineStyle = "display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;font-family:Arial,sans-serif;";
     const logo = '<img src="' + logoUrl + '" alt="Logo AgriCapital" width="82" height="64" style="display:block;width:82px;max-width:82px;height:auto;max-height:64px;object-fit:contain;border:0;outline:none;text-decoration:none">';
     return '<table role="presentation" width="420" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:420px;font-family:Arial,sans-serif;color:#26352d;border-collapse:collapse;table-layout:fixed"><tbody><tr>' +
@@ -636,6 +637,23 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       setSentHistory(h.messages || []);
     } catch (error: any) { toast.error(error.message); }
   }, [api, mailboxId]);
+
+  const repairMailboxFolders = useCallback(async () => {
+    if (!mailboxId || repairingMailbox) return;
+    setRepairingMailbox(true);
+    try {
+      const result = await api("repair-folders", undefined, { mailboxId });
+      const incoming = Number(result.restoredIncoming || 0);
+      const outgoing = Number(result.restoredOutgoing || 0);
+      const saved = Number(result.restoredFromHistory || 0);
+      toast.success(\`Réconciliation terminée : \${incoming} reçu(s), \${outgoing} envoyé(s) restauré(s) depuis les archives ; \${saved} envoi(s) CRM récupéré(s).\`);
+      await Promise.all([loadFolders(), loadInbox(), loadQueues()]);
+    } catch (error: any) {
+      toast.error(error?.message || "La réconciliation des dossiers a échoué.");
+    } finally {
+      setRepairingMailbox(false);
+    }
+  }, [api, mailboxId, repairingMailbox, loadFolders, loadInbox, loadQueues]);
 
   useEffect(() => { void loadStatus(); }, [loadStatus]);
   // Le retour depuis une autre application ou le sélecteur de fichiers ne déclenche aucune synchronisation.
@@ -903,7 +921,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
   const folderSpecialUse = (entry: any) => String(entry.specialUse || "").replace(/^\\+/, "").toLowerCase();
   const folderPath = (entry: any) => String(entry.path || entry.name || "").toLowerCase();
   const sentFolder = folders.find(entry => folderSpecialUse(entry) === "sent")
-    || folders.find(entry => /(^|[./])(sent|sent items|sent mail|éléments envoyés|envoyés)$/i.test(folderPath(entry)));
+    || folders.find(entry => /(^|[./])(sent|sent items|sent mail|sent messages|éléments envoyés|envoyés)$/i.test(folderPath(entry)));
   const draftsFolder = folders.find(entry => folderSpecialUse(entry) === "drafts")
     || folders.find(entry => /(^|[./])(drafts|brouillons)$/i.test(folderPath(entry)));
   const outboxFolder = folders.find(entry => folderSpecialUse(entry) === "outbox")
@@ -912,8 +930,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
     /undeliver|delivery status|delivery failure|returned mail|mail delivery|non remis|non distribue|échec de remise|message non distribué/i.test(String(m.subject || "")) ||
     /mailer-daemon|postmaster/i.test(String(m.from || ""))
   ), [messages]);
-  const filteredMessages = useMemo(() => messages.filter((m) => [m.from, m.subject, m.snippet].join(" ").toLowerCase().includes(search.toLowerCase())), [messages, search]);
-  const visibleMessages = useMemo(() => folder.toUpperCase() === "INBOX" ? filteredMessages.filter(item => classifyMail(item) === mailCategory) : filteredMessages, [filteredMessages, mailCategory, folder]);
+  const filteredMessages = useMemo(() => messages.filter((m) => [m.from, m.to, m.cc, m.subject, m.snippet].join(" ").toLocaleLowerCase("fr-FR").includes(search.toLocaleLowerCase("fr-FR"))), [messages, search]);
+  const visibleMessages = useMemo(() => folder.toUpperCase() === "INBOX" && mailCategory !== "all" ? filteredMessages.filter(item => classifyMail(item) === mailCategory) : filteredMessages, [filteredMessages, mailCategory, folder]);
   const visibleSentHistory = useMemo(() => {
     const history = sentHistory.filter(item => [
       item.subject, ...(item.to_addresses || []), ...(item.cc_addresses || []), ...(item.bcc_addresses || []),
@@ -1190,7 +1208,8 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
         </div>
         <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-0.5 sm:gap-1">
           <div className="relative min-w-0 flex-1 basis-0"><Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" /><Input className="h-7 min-w-0 px-1 pl-7 text-[10px] sm:h-8 sm:px-3 sm:pl-7 sm:text-xs" placeholder="Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-          {tab === "inbox" && ([{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="icon" className="h-6 w-6 shrink-0 p-0 sm:h-8 sm:w-8" variant={mailCategory === item.id ? "secondary" : "ghost"} title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "primary" ? <Inbox className="h-4 w-4"/> : item.id === "notifications" ? <Bell className="h-4 w-4"/> : item.id === "promotions" ? <Tag className="h-4 w-4"/> : <AlertCircle className="h-4 w-4"/>}</Button>)}
+          {tab === "inbox" && ([{id:"all",label:"Tous"},{id:"primary",label:"Principale"},{id:"notifications",label:"Notifications"},{id:"promotions",label:"Promotions"},{id:"urgent",label:"Urgent"}] as const).map(item => <Button key={item.id} size="icon" className="h-6 w-6 shrink-0 p-0 sm:h-8 sm:w-8" variant={mailCategory === item.id ? "secondary" : "ghost"} title={item.label} aria-label={item.label} onClick={() => setMailCategory(item.id)}>{item.id === "all" ? <Mail className="h-4 w-4"/> : item.id === "primary" ? <Inbox className="h-4 w-4"/> : item.id === "notifications" ? <Bell className="h-4 w-4"/> : item.id === "promotions" ? <Tag className="h-4 w-4"/> : <AlertCircle className="h-4 w-4"/>}</Button>)}
+          <Button type="button" size="icon" variant="outline" className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" title="Rechercher et restaurer les messages manquants" aria-label="Réparer les dossiers Mail" onClick={() => void repairMailboxFolders()} disabled={loading || repairingMailbox}><ShieldCheck className={repairingMailbox ? "h-4 w-4 animate-pulse" : "h-4 w-4"} /></Button>
           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" title="Actualiser" aria-label="Actualiser" onClick={() => { void loadInbox(); void loadFolders(); void loadQueues(); }} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
           <Button type="button" size="sm" className="h-7 w-7 shrink-0 px-0 sm:h-8 sm:w-auto sm:px-2.5" title="Nouveau mail" aria-label="Nouveau mail" onClick={() => mailboxes.length > 0 ? openCompose() : setSettingsOpen(true)}>
             <PenSquare className="h-4 w-4"/><span className="hidden sm:inline">Nouveau mail</span>
