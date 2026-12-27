@@ -1,3 +1,12 @@
+# Livraison 3.6.2 — Mot de passe de demande et activation contrôlée
+
+- [x] Champ mot de passe + confirmation sur la demande publique.
+- [x] Secret AES-GCM conservé hors du dossier de demande.
+- [x] Création Auth et profil uniquement après approbation habilitée.
+- [x] Mot de passe choisi réutilisé lors de l'activation.
+- [x] Nettoyage du secret à l'activation ou au rejet.
+- [x] Version 3.6.2 ; manifeste 20261227-v362 ; cache PWA agricapital-crm-v137.
+
 # Livraison 3.6.1 — Formulaires et coordonnées harmonisés
 
 - [x] Nouveau Client : bandeau sticky unique titre + étapes, sans chevauchement.
