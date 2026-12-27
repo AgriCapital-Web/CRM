@@ -281,7 +281,7 @@ const AccountRequest = () => {const AccountRequest = () => {
       : false;
     if (missingGeography) {
       toast({ variant: "destructive", title: "Couverture géographique incomplète", description: isDiasporaDistrict
-        ? "Le district Diaspora ne comporte pas de subdivisions. Sélectionnez un autre district pour ce poste."
+        ? "Le district Diaspora ne comporte pas de subdivisions régionales ou départementales. Ce poste exige un périmètre local : sélectionnez un autre district."
         : requiredCoverage === "departement" ? "Sélectionnez le district, la région et le département correspondant au poste."
         : requiredCoverage === "region" ? "Sélectionnez le district et la région correspondant au poste."
         : requiredCoverage === "sous_prefecture" ? "Sélectionnez le district, la région, le département et la sous-préfecture."
@@ -404,7 +404,7 @@ const AccountRequest = () => {const AccountRequest = () => {
       setSuccessDialogOpen(true);
     } catch (error: any) {
       const failedStep = String(errorDetail?.etape || "");
-      const persistedOrPossiblyPersisted = ["secure_password", "validate_contract_signature", "create_contract_record"].includes(failedStep);
+      const persistedOrPossiblyPersisted = ["initialize_contract", "create_contract_record", "validate_saved_contract"].includes(failedStep);
       if (!submissionStarted || (failedStep && !persistedOrPossiblyPersisted)) {
         await Promise.all(uploadedPendingPaths.map((pathToDelete) => deletePendingPhoto(pathToDelete)));
       }
