@@ -646,7 +646,7 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       const incoming = Number(result.restoredIncoming || 0);
       const outgoing = Number(result.restoredOutgoing || 0);
       const saved = Number(result.restoredFromHistory || 0);
-      toast.success(\`Réconciliation terminée : \${incoming} reçu(s), \${outgoing} envoyé(s) restauré(s) depuis les archives ; \${saved} envoi(s) CRM récupéré(s).\`);
+      toast.success("Réconciliation terminée : " + incoming + " reçu(s), " + outgoing + " envoyé(s) restauré(s) depuis les archives ; " + saved + " envoi(s) CRM récupéré(s).");
       await Promise.all([loadFolders(), loadInbox(), loadQueues()]);
     } catch (error: any) {
       toast.error(error?.message || "La réconciliation des dossiers a échoué.");
@@ -654,7 +654,6 @@ const EmailProfessional = ({ embedded = false }: { embedded?: boolean }) => {
       setRepairingMailbox(false);
     }
   }, [api, mailboxId, repairingMailbox, loadFolders, loadInbox, loadQueues]);
-
   useEffect(() => { void loadStatus(); }, [loadStatus]);
   // Le retour depuis une autre application ou le sélecteur de fichiers ne déclenche aucune synchronisation.
   useEffect(() => { openMessageRequestRef.current += 1; setMessageDetail(null); setSentDetail(null); setDetailLoading(false); setSelectedUid(null); }, [mailboxId, folder, tab]);
