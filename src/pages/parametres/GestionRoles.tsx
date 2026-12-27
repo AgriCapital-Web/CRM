@@ -36,6 +36,7 @@ const emptyRole = {
   description: "",
   niveau: 5,
   niveau_label: "Opérationnel",
+  public_signup_independent: false,
 };
 
 const GestionRoles = () => {
@@ -282,7 +283,8 @@ const GestionRoles = () => {
     setRoleDialogOpen(true);
   };
 
-  const openEditRole = (role: RoleDefinition) => {
+  const openEditRole = async (role: RoleDefinition) => {
+    const { data: roleConfig } = await (supabase as any).from("app_roles").select("public_signup_independent").eq("code", role.code).maybeSingle();
     setRoleDraft({
       code: role.code,
       nom: role.nom,
@@ -290,6 +292,7 @@ const GestionRoles = () => {
       description: role.description,
       niveau: role.niveau,
       niveau_label: role.niveauLabel,
+      public_signup_independent: roleConfig?.public_signup_independent === true,
     });
     setEditingCode(role.code);
     setRoleDialogOpen(true);
@@ -314,6 +317,7 @@ const GestionRoles = () => {
         description: roleDraft.description || "",
         niveau: Number(roleDraft.niveau) || 5,
         niveau_label: roleDraft.niveau_label || "Opérationnel",
+        public_signup_independent: roleDraft.public_signup_independent === true,
         actif: true,
       };
       const { error } = editingCode
@@ -800,6 +804,13 @@ const GestionRoles = () => {
                     <SelectItem value="Opérationnel">Opérationnel</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 rounded-lg border p-3">
+              <Checkbox checked={roleDraft.public_signup_independent === true} onCheckedChange={(checked) => setRoleDraft({ ...roleDraft, public_signup_independent: checked === true })} />
+              <div className="space-y-1">
+                <Label>Proposer dans le formulaire de demande de compte prestataire</Label>
+                <p className="text-xs text-muted-foreground">À activer uniquement pour les postes de prestataires indépendants. Le poste apparaîtra automatiquement dans le formulaire public.</p>
               </div>
             </div>
             <div className="space-y-2">
