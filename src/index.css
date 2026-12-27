@@ -2541,3 +2541,70 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
  [data-responsive-button].button-icon-mobile .button-label{display:none!important}
 }
 .crm-main-content h1,.crm-main-content h2,.crm-main-content [data-slot="card-title"]{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+
+/* Bandeaux de page uniformes : titre à gauche, actions à droite, sans débordement. */
+@layer components {
+  main .page-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .55rem;
+    min-width: 0;
+  }
+  main .page-header > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  main .page-header > div:not(:first-child) {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: auto;
+  }
+  main .page-header button {
+    white-space: nowrap;
+  }
+  main .crm-main-content > .page-header:first-child,
+  main .crm-main-content > .page-section > .page-header:first-child {
+    position: sticky;
+    top: 6.25rem;
+    z-index: 28;
+    background: hsl(var(--background) / .97);
+    border-bottom: 1px solid hsl(var(--border) / .7);
+    padding: .45rem .25rem .5rem;
+    margin: -.25rem -.25rem 0;
+    backdrop-filter: blur(12px);
+  }
+  .responsive-table {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+}
+@media (max-width: 767px) {
+  @layer components {
+    main .page-header {
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .45rem;
+    }
+    main .page-header > div:first-child {
+      flex: 1 1 10rem;
+      width: auto;
+    }
+    main .page-header > div:not(:first-child) {
+      flex: 0 1 auto;
+      width: auto;
+    }
+    main .crm-main-content > .page-header:first-child,
+    main .crm-main-content > .page-section > .page-header:first-child {
+      top: 7.25rem;
+      padding: .35rem .15rem .4rem;
+    }
+    .responsive-grid {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)) !important;
+    }
+  }
+}
