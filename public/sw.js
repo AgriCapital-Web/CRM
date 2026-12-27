@@ -158,7 +158,8 @@ self.addEventListener("push", (event) => {
     if (Number.isFinite(unreadCount) && unreadCount > 0 && self.navigator && typeof self.navigator.setAppBadge === "function") {
       await self.navigator.setAppBadge(unreadCount).catch(() => undefined);
     }
-    const presentation = compactPushPresentation(payload);\n    await self.registration.showNotification(presentation.title, {
+    const presentation = compactPushPresentation(payload);
+    await self.registration.showNotification(presentation.title, {
       body: presentation.body,
       icon: payload.icon || "/icons/icon-crm-square.svg?v=20261227-v359",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
