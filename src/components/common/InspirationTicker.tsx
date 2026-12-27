@@ -18,7 +18,7 @@ const FALLBACK:Message[]=[
 {id:"editorial-12",category:"Avenir",content:"Cultiver l’avenir exige de penser au-delà de la saison : anticiper, protéger les ressources et préparer la relève.",attribution:"AgriCapital",source_reference:null,source_url:null,content_kind:"editorial",is_verified:false,starts_at:null,ends_at:null,pinned_until:null},
 {id:"scripture-01",category:"Foi",content:"Confie-toi en l’Éternel de tout ton cœur, et ne t’appuie pas sur ta sagesse.",attribution:"",source_reference:"Proverbes 3 : 5",source_url:"https://www.biblegateway.com/passage/?search=Proverbes%203%3A5&version=LSG",content_kind:"scripture",is_verified:true,starts_at:null,ends_at:null,pinned_until:null}
 ];
-const isApprovedMessage=(message:Message)=>message.content_kind==="scripture"?message.is_verified:message.content_kind==="editorial"&&/^(agricapital|inocent\\s+koffi)$/i.test(String(message.attribution||"").trim());
+const isApprovedMessage=(message:Message)=>message.content_kind==="scripture"?message.is_verified:message.content_kind==="editorial"&&/^(agricapital|inocent[ ]+koffi)$/i.test(String(message.attribution||"").trim());
 export default function InspirationTicker({compact=false}:{compact?:boolean}){
  const {user}=useAuth();
  const [items,setItems]=useState<Message[]>(FALLBACK);
