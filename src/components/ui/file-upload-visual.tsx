@@ -5,7 +5,7 @@ import { Loader2, ScanText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, X, Upload, FileText } from "lucide-react";
+import { Eye, X, Upload, FileText, Camera, Images } from "lucide-react";
 
 const fileToDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
   const reader = new FileReader();
@@ -51,6 +51,9 @@ export const FileUploadVisual = ({
   const [ocrMessage, setOcrMessage] = useState("");
   const [fileError, setFileError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const readSequenceRef = useRef(0);
 
   useEffect(() => {
@@ -141,9 +144,18 @@ export const FileUploadVisual = ({
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  // Sans attribut capture : Android/iOS proposent le choix entre caméra et galerie/fichiers.
-  const openPicker = () => inputRef.current?.click();
   const isPhotoField = /photo|profil/i.test(field);
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    event.stopPropagation();
+    handleFileSelect(event.currentTarget.files?.[0] || null);
+    event.currentTarget.value = "";
+  };
+  const openPicker = () => {
+    if (isPhotoField) { setPickerOpen(true); return; }
+    inputRef.current?.click();
+  };
+  const chooseCamera = () => { setPickerOpen(false); cameraInputRef.current?.click(); };
+  const chooseGallery = () => { setPickerOpen(false); galleryInputRef.current?.click(); };
   const isImage = currentFile?.type?.startsWith("image/") || preview.startsWith("data:image") || /\.(?:jpe?g|png|webp|gif|bmp|avif)(?:[?#]|$)/i.test(preview);
   const isVideo = currentFile?.type?.startsWith("video/") || preview.startsWith("data:video") || /\.(?:mp4|webm|mov|m4v)(?:[?#]|$)/i.test(preview);
   const isPdf = currentFile?.type === "application/pdf" || preview.startsWith("data:application/pdf") || /\.pdf(?:[?#]|$)/i.test(preview);
@@ -151,11 +163,11 @@ export const FileUploadVisual = ({
   return (
     <div className={compact ? "space-y-1" : "space-y-2"}>
       <Label className="sr-only">{label} {required && "*"}</Label>
-      <Input ref={inputRef} type="file" accept={isPhotoField ? "image/*" : accept} onChange={(e) => {
-        e.stopPropagation();
-        handleFileSelect(e.currentTarget.files?.[0] || null);
-        e.currentTarget.value = "";
-      }} className="hidden" id={`upload-${field}`} />
+      <Input ref={inputRef} type="file" accept={accept} onChange={handleInputChange} className="hidden" id={`upload-${field}`} />
+      {isPhotoField && <>
+        <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleInputChange} className="hidden" tabIndex={-1} aria-hidden="true"/>
+        <input ref={galleryInputRef} type="file" accept="image/*" onChange={handleInputChange} className="hidden" tabIndex={-1} aria-hidden="true"/>
+      </>}
 
       {!preview ? (
         <button type="button" aria-label={label} title={label} onClick={openPicker} className={`flex w-full items-center justify-center rounded-lg border-2 border-dashed ${compact ? "min-h-20 p-1" : isPhotoField ? "min-h-24 p-2" : "min-h-28 p-3"} text-center transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
@@ -192,6 +204,12 @@ export const FileUploadVisual = ({
         </div>
       )}
       {fileError && <p className="text-sm text-destructive">{fileError}</p>}
+      {pickerOpen && isPhotoField && <div role="dialog" aria-modal="true" aria-label={`Choisir une source pour ${label}`} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4" onClick={() => setPickerOpen(false)}>
+        <div className="flex items-center gap-4 rounded-2xl border bg-background p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
+          <button type="button" onClick={chooseCamera} aria-label="Prendre une photo avec la caméra" title="Caméra" className="flex h-14 w-14 items-center justify-center rounded-xl border bg-muted/30 text-foreground transition-colors hover:border-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Camera className="h-6 w-6"/><span className="sr-only">Caméra</span></button>
+          <button type="button" onClick={chooseGallery} aria-label="Choisir une photo ou un fichier" title="Galerie ou fichiers" className="flex h-14 w-14 items-center justify-center rounded-xl border bg-muted/30 text-foreground transition-colors hover:border-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Images className="h-6 w-6"/><span className="sr-only">Galerie ou fichiers</span></button>
+        </div>
+      </div>}
     </div>
   );
 };

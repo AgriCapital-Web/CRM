@@ -1,3 +1,11 @@
+# 3.5.7 — Parcours client et choix des photos
+
+- Étapes du formulaire reconstruites en navigation responsive indépendante : titres et icônes ne se chevauchent plus avec le formulaire.
+- Formulaire public et interne resserrés en hauteur ; en-tête moins haut et espace avant les champs réduit.
+- Champs photo : choix explicite entre caméra arrière et galerie/fichiers ; aperçu conservé et aucune consigne visible dans le champ.
+- Signatures manuscrites conservées en bleu dans le composant commun ; messages du bandeau et format des références bibliques préservés.
+- Version 3.5.7 ; manifeste 20261227-v357 ; cache Service Worker agricapital-crm-v131.
+
 # 3.5.6 — Références bibliques, bandeau doré et finitions du formulaire client
 
 - Les versets bibliques se terminent par une référence au format « • Matthieu 18 : 2 » ou « • Matthieu 18 : 2 - 6 ».

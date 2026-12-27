@@ -1,3 +1,10 @@
+# Livraison 3.5.7 — Finition du formulaire client
+
+- [x] Navigation des étapes repensée pour mobile et ordinateur, sans chevauchement.
+- [x] Espacements verticaux réduits dans le formulaire public et interne.
+- [x] Sélection photo avec choix explicite caméra ou galerie/fichiers et prévisualisation.
+- [x] Version 3.5.7 ; manifeste 20261227-v357 ; cache PWA agricapital-crm-v131.
+
 # Livraison 3.5.6 — Bandeau, formulaire client et bibliothèque éditoriale
 
 - [x] Références bibliques formatées en fin de message avec une puce et les espaces demandés.

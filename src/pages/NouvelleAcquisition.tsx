@@ -1403,9 +1403,16 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
   };
 
   const last=current===activeSteps.length-1&&activeSteps.length>0;
-  const pageBody = <div className="mx-auto w-full min-w-0 max-w-7xl space-y-1.5 overflow-x-hidden px-2 sm:space-y-2.5 sm:px-4">
+  const pageBody = <div className="mx-auto w-full min-w-0 max-w-7xl space-y-1 overflow-x-hidden px-2 sm:space-y-2 sm:px-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-xl sm:text-2xl font-bold">{recordId?(existingRecord?.client?.nom_complet||"Fiche client"):"Nouveau Client"}</h1>{!recordId&&!publicMode&&<SyncStatusBadge state={syncState} className="mt-2"/>}</div>{recordId&&!editExisting&&canEditExisting&&<Button type="button" onClick={()=>setEditExisting(true)}>Modifier</Button>}</div>
-    <nav aria-label="Étapes du dossier" className="flex w-full min-w-0 max-w-full items-stretch gap-1.5 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin]">{activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;return <Button key={s.code} type="button" size="sm" variant={i===current?"default":"outline"} className="h-auto min-h-12 w-auto min-w-[88px] max-w-[124px] shrink-0 flex-col justify-center gap-1 whitespace-normal px-2 py-1.5 sm:min-w-0 sm:max-w-none sm:flex-1 sm:flex-row sm:justify-start sm:gap-1.5 sm:px-2.5" title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} aria-current={i===current?"step":undefined} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}><Icon className="h-4 w-4 shrink-0"/><span className="block min-w-0 whitespace-normal text-center text-[10px] leading-tight sm:truncate sm:text-left sm:text-xs">{i+1}. {s.titre}</span></Button>})}</nav>
+    <nav aria-label="Étapes du dossier" className="w-full min-w-0 rounded-xl border bg-background p-2">
+      <div className="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin] sm:grid sm:overflow-visible" style={{gridTemplateColumns:`repeat(${activeSteps.length}, minmax(0, 1fr))`}}>
+        {activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;const active=i===current;return <button key={s.code} type="button" className={`flex min-h-[58px] min-w-[116px] shrink-0 items-center gap-2 rounded-lg border px-2 py-2 text-left transition-colors sm:min-w-0 sm:w-full ${active?"border-primary bg-primary/10 text-primary shadow-sm":"border-border bg-muted/20 text-foreground hover:bg-muted/50"}`} title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} aria-current={active?"step":undefined} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}>
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${active?"bg-primary text-primary-foreground":"bg-background text-muted-foreground"}`}><Icon className="h-4 w-4"/></span>
+          <span className="min-w-0 flex-1"><span className="block text-[9px] font-semibold uppercase tracking-wide opacity-70">Étape {i+1}</span><span className="block line-clamp-2 break-words text-xs font-semibold leading-tight">{s.titre}</span></span>
+        </button>})}
+      </div>
+    </nav>
     <Card className="min-w-0 overflow-hidden rounded-xl p-1.5 shadow-sm sm:p-3">{draftLoading||loadingSteps?<div className="p-8 text-center"><Loader2 className="mx-auto animate-spin"/></div>:<fieldset disabled={Boolean(recordId&&!editExisting)} className="min-w-0">{renderStep()}</fieldset>}</Card>
     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><Button variant="outline" onClick={()=>recordId&&editExisting?setEditExisting(false):navigate(-1)} disabled={saving||draftLoading||loadingSteps}>{recordId&&editExisting?"Annuler les modifications":"Retour"}</Button>
       <div className="flex flex-wrap justify-end gap-2">{!recordId&&<Button variant="outline" onClick={()=>setCurrent(v=>Math.max(0,v-1))} disabled={current===0||saving||draftLoading||loadingSteps}><ChevronLeft className="mr-2 h-4 w-4"/>Précédent</Button>}
@@ -1413,8 +1420,8 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
     </div>
   </div>;
   if (publicMode) {
-    return <main className="min-h-screen bg-muted/30 px-2 py-2 sm:px-4 sm:py-3">
-      <header className="mb-2 flex justify-center"><img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital" className="h-11 w-auto"/></header>
+    return <main className="min-h-screen bg-muted/30 px-2 py-1 sm:px-4 sm:py-2">
+      <header className="mb-1 flex justify-center"><img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital" className="h-9 w-auto"/></header>
       {publicDone ? <div className="mx-auto max-w-xl rounded-lg border bg-background px-4 py-10 text-center"><CheckCircle2 className="mx-auto h-10 w-10 text-primary"/><h2 className="mt-3 text-lg font-semibold">Votre dossier a été transmis</h2>{publicDone.identifier&&<p className="mt-2 text-sm font-medium">{publicDone.identifier}</p>}</div> : pageBody}
     </main>;
   }
