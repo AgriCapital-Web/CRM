@@ -619,9 +619,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const normalizeUse = (value: any) => String(value || "").replace(/^\\+/, "").toLowerCase();
       const inboxFolder = boxes.find((entry: any) => normalizeUse(entry.specialUse) === "inbox")
         || boxes.find((entry: any) => String(entry.path || "").toUpperCase() === "INBOX");
-      const sentFolder = boxes.find((entry: any) => normalizeUse(entry.specialUse) === "sent")
+      let sentFolder = boxes.find((entry: any) => normalizeUse(entry.specialUse) === "sent")
         || boxes.find((entry: any) => /(^|[./])(sent|sent items|sent mail|sent messages|éléments envoyés|envoyés)$/i.test(String(entry.path || entry.name || "")));
-      if (!inboxFolder || !sentFolder) return res.status(409).json({ error: "Les dossiers Boîte de réception et Envoyés doivent être identifiés sur le serveur avant la restauration." });
+      if (!sentFolder) {
+        // Certains serveurs cPanel n'exposent pas de dossier Sent par défaut.
+        // Créer un dossier IMAP standard permet ensuite de restaurer les messages envoyés.
+        for (const candidate of ["Sent", "INBOX.Sent"]) {
+          try { await imap.mailboxCreate(candidate); } catch { /* Le dossier existe déjà ou le serveur impose un autre nom. */ }
+          const refreshed = await imap.list({ listOnly: true });
+          sentFolder = refreshed.find((entry: any) => normalizeUse(entry.specialUse) === "sent")
+            || refreshed.find((entry: any) => /(^|[./])(sent|sent items|sent mail|sent messages|éléments envoyés|envoyés)$/i.test(String(entry.path || entry.name || "")));
+          if (sentFolder) break;
+        }
+      }
+      if (!inboxFolder || !sentFolder) return res.status(409).json({ error: "Le serveur IMAP ne fournit pas de dossier Envoyés et n'a pas permis sa création." });
       const ownAddress = String(mailbox.email_address || "").toLowerCase();
       const getAddresses = (value: any) => (Array.isArray(value) ? value : value ? [value] : [])
         .map((entry: any) => String(entry?.address || "").trim().toLowerCase()).filter(Boolean);
@@ -888,10 +899,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               let parsedSubject = "";
               if (isSentFolder && item.headers) {
                 try {
-                  const raw = Buffer.from(item.headers as Buffer).toString("utf8");
-                  const match = raw.match(/^subject:\s*([\s\S]*?)(?:\r?\n(?![ \t])|$)/im);
-                  if (match) {
-                    const parsedHeaders = await parseHeaderSource({ source: Buffer.from("Subject: " + match[1].replace(/\r?\n[ \t]+/g, " ") + "\r\n\r\n") });
+                  const headerValue = item.headers instanceof Map
+                    ? (item.headers.get("subject") ?? item.headers.get("Subject"))
+                    : (item.headers as any)?.subject ?? item.headers;
+                  const rawSubject = Buffer.isBuffer(headerValue)
+                    ? headerValue.toString("utf8")
+                    : Array.isArray(headerValue) ? headerValue.join("\\r\\n ")
+                    : String(headerValue || "");
+                  const normalizedSubject = rawSubject
+                    .replace(/^subject:\\s*/i, "")
+                    .replace(/\\r?\\n[ \\t]+/g, " ")
+                    .trim();
+                  if (normalizedSubject) {
+                    const parsedHeaders = await parseHeaderSource({ source: Buffer.from("Subject: " + normalizedSubject + "\\r\\n\\r\\n") });
                     parsedSubject = String(parsedHeaders.subject || "").trim();
                   }
                 } catch (parseError) {
