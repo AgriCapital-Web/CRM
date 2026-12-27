@@ -1,4 +1,4 @@
-# Livraison 3.5.3 — 27 décembre 2026 · Réconciliation Mail, citations et logo
+## 3.5.3 — 27 décembre 2026 · Réconciliation Mail, citations et logo
 
 - Mail : recherche étendue aux destinataires ; catégorie « Tous » sélectionnée par défaut afin de ne plus masquer les messages classés.
 - Dossiers : inventaire IMAP par UID, lecture par lots et action de réconciliation qui restaure par copie les messages identifiés dans Archives/Tous les messages vers Boîte ou Envoyés, sans supprimer les originaux.
@@ -7,7 +7,15 @@
 - Signature : logo officiel `logo-agricapital.png` ; normalisation de l’ancien chemin pour les messages antérieurs.
 - Version 3.5.3, manifeste 20261227-v353 et cache Service Worker agricapital-crm-v127. Aucune migration Supabase. Aucun déploiement.
 
-# Livraison 3.5.2 — 27 décembre 2026 · Historique Mail et signatures sans doublon\n\n- Mail : citations et anciens échanges présentés dans des blocs distincts, avec attribution et séparateurs visuels ; les marqueurs `>` sont nettoyés uniquement à l’affichage.\n- Rendu adaptatif des e-mails HTML et texte, sans débordement horizontal sur mobile ; les contenus originaux restent inchangés.\n- Réponses : signature automatique au premier envoi du fil identifié, puis omission des signatures répétées lorsque l’historique Envoyés confirme un message antérieur au même correspondant et au même objet.\n- Nouveaux messages indépendants et transferts : signature conservée.\n- Version 3.5.2 synchronisée ; cache PWA `agricapital-crm-v126`. Aucune migration Supabase ni déploiement de production.\n\n# Changelog
+## 3.5.2 — 27 décembre 2026 · Historique Mail et signatures sans doublon
+
+- Mail : citations et anciens échanges présentés dans des blocs distincts, avec attribution et séparateurs visuels ; les marqueurs `>` sont nettoyés uniquement à l’affichage.
+- Rendu adaptatif des e-mails HTML et texte, sans débordement horizontal sur mobile ; les contenus originaux restent inchangés.
+- Réponses : signature automatique au premier envoi du fil identifié, puis omission des signatures répétées lorsque l’historique Envoyés confirme un message antérieur au même correspondant et au même objet.
+- Nouveaux messages indépendants et transferts : signature conservée.
+- Version 3.5.2 synchronisée ; cache PWA `agricapital-crm-v126`. Aucune migration Supabase ni déploiement de production.
+
+# Changelog
 
 ## 3.5.1 — 2026-12-26
 - Réunions : lien public unique et court `/r/{identifiant}` partagé par tous les participants, visible dans le formulaire, l’agenda et la salle ; copie et partage depuis les écrans concernés.
