@@ -129,7 +129,7 @@ function compactPushPresentation(payload) {
  let sender=senderValue?String(senderValue):"";
  if(!sender){const m=bodyRaw.match(/(?:de|from|expéditeur)\s*[:：-]\s*([^\n|,;]+)/i);if(m)sender=m[1].trim();else{const a=bodyRaw.match(/^\s*([^<\n]{2,70})\s*<[^>]+>/);if(a)sender=a[1].trim();}}
  sender=sender.replace(/<[^>]*>/g,"").replace(/[()“”"']/g,"").replace(/\s+/g," ").trim().slice(0,48);
- const n=Number(data.unread_count??data.unreadCount??data.count??data.total_count??1), count=Number.isFinite(n)&&n>0?Math.min(99,Math.floor(n)):1;
+ const n=Number(data.unread_count??data.unreadCount??data.count??data.total_count??payload.unreadCount??payload.badgeCount??payload.badge_count??1), count=Number.isFinite(n)&&n>0?Math.min(99,Math.floor(n)):1;
  if(isMail)return{title:"Nouveau mail",body:sender?count+" · "+sender:String(count)};
  if(isMessage)return{title:isClient?"Nouveau message client":"Nouveau message interne",body:sender?count+" · "+sender:String(count)};
  const labels=[[/paiement|payment/,"Nouveau paiement"],[/prospect|lead/,"Nouveau prospect"],[/tache|task/,"Nouvelle tâche"],[/evenement|event|reunion/,"Nouvel événement"],[/document|contrat/,"Nouveau document"],[/appel|call/,"Nouvel appel"],[/rappel|reminder/,"Nouveau rappel"]];
