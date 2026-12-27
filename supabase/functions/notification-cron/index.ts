@@ -41,6 +41,76 @@ Deno.serve(async (req) => {
 
     if (!lock) return new Response(JSON.stringify({ ok: true, skipped: "lock" }), { headers: { "Content-Type": "application/json" } });
 
+    // Nettoyage quotidien des anciens dépôts temporaires non rattachés à une demande.
+    // Les dossiers de signature électronique sont conservés pour permettre une reprise
+    // administrative lorsqu'une demande a été interrompue après son enregistrement.
+    let storageCleanup: Record<string, unknown> = { skipped: "already_run_today" };
+    const { data: cleanupState } = await admin.from("notification_cron_state")
+      .select("last_storage_cleanup_at")
+      .eq("id", true)
+      .maybeSingle();
+    const cleanupDue = !cleanupState?.last_storage_cleanup_at
+      || new Date(cleanupState.last_storage_cleanup_at).getTime() < Date.now() - 24 * 60 * 60 * 1000;
+    if (cleanupDue) {
+      let cleanupOk = true;
+      let removedFiles = 0;
+      let removedRateLimits = 0;
+      try {
+        const { data: requests, error: requestsError } = await admin.from("account_requests")
+          .select("photo_url,piece_identite_recto_url,piece_identite_verso_url,signed_contract_url");
+        if (requestsError) throw requestsError;
+        const referenced = new Set<string>();
+        for (const request of requests || []) {
+          for (const value of [request.photo_url, request.piece_identite_recto_url, request.piece_identite_verso_url, request.signed_contract_url]) {
+            if (typeof value === "string" && value) referenced.add(value);
+          }
+        }
+        const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const folders = ["pending/profile", "pending/identity_front", "pending/identity_back", "pending/signed_contract"];
+        const candidates: string[] = [];
+        for (const folder of folders) {
+          const { data: objects, error: listError } = await admin.storage.from("account-request-photos")
+            .list(folder, { limit: 1000, sortBy: { column: "created_at", order: "asc" } });
+          if (listError) throw listError;
+          for (const object of objects || []) {
+            const path = folder + "/" + object.name;
+            const createdAt = object.created_at ? new Date(object.created_at).getTime() : Date.now();
+            if (object.id && createdAt < cutoff && !referenced.has(path)) candidates.push(path);
+          }
+        }
+        // Ancien format racine « pending/<uuid>.<ext> », abandonné par le formulaire actuel.
+        const { data: legacyObjects, error: legacyListError } = await admin.storage.from("account-request-photos")
+          .list("pending", { limit: 1000, sortBy: { column: "created_at", order: "asc" });
+        if (legacyListError) throw legacyListError;
+        for (const object of legacyObjects || []) {
+          const path = "pending/" + object.name;
+          const createdAt = object.created_at ? new Date(object.created_at).getTime() : Date.now();
+          if (object.id && /^[a-f0-9-]+\\.(jpg|jpeg|png|webp|pdf)$/i.test(object.name)
+            && createdAt < cutoff && !referenced.has(path)) candidates.push(path);
+        }
+        if (candidates.length) {
+          const { error: removeError } = await admin.storage.from("account-request-photos").remove(candidates);
+          if (removeError) throw removeError;
+          removedFiles = candidates.length;
+        }
+        const { data: expiredLimits, error: limitsError } = await admin.from("rate_limits")
+          .delete()
+          .lt("first_attempt_at", new Date(cutoff).toISOString())
+          .select("id");
+        if (limitsError) throw limitsError;
+        removedRateLimits = (expiredLimits || []).length;
+        const { error: markError } = await admin.from("notification_cron_state")
+          .update({ last_storage_cleanup_at: new Date().toISOString() })
+          .eq("id", true);
+        if (markError) throw markError;
+        storageCleanup = { skipped: false, removed_files: removedFiles, removed_expired_rate_limits: removedRateLimits };
+      } catch (cleanupError) {
+        cleanupOk = false;
+        storageCleanup = { skipped: false, error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError) };
+        console.warn("[notification-cron] nettoyage stockage temporaire non terminé", cleanupError);
+      }
+    }
+
     const call = async (body: unknown) => {
       const response = await fetch(url + "/functions/v1/notification-dispatch", {
         method: "POST",
@@ -181,7 +251,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, scheduled, scheduledCampaigns, workspacePush, accounts: accountResults, outbox: results }), { headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ ok: true, scheduled, scheduledCampaigns, workspacePush, accounts: accountResults, outbox: results, storageCleanup }), { headers: { "Content-Type": "application/json" } });
   } catch (error) {
     console.error(error);
     return new Response(JSON.stringify({ ok: false, error: error instanceof Error ? error.message : String(error) }), { status: 500, headers: { "Content-Type": "application/json" } });
