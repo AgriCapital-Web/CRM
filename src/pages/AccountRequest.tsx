@@ -68,7 +68,7 @@ const compressPhoto = async (file: File): Promise<{ data: string; mime: string }
   }
 };
 
-const AccountRequest = () => {const AccountRequest = () => {
+const AccountRequest = () => {
   const [roles, setRoles] = useState<AccountRole[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
   const [formData, setFormData] = useState({
