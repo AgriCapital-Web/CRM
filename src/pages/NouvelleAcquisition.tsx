@@ -563,7 +563,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
     return()=>{mounted=false;};
   },[formData.offre_id,recordId,formData.offre_snapshot?.workflow]);
 
-  const activeSteps=useMemo(()=>formData.offre_id?steps:[{code:"offre",titre:"Offre et superficie",ordre:1,obligatoire:true}], [formData.offre_id,steps]);
+  const activeSteps=useMemo(()=>steps.length?steps:fallbackWorkflowSteps(formData.offre||formData.offre_snapshot?.offer||{}),[steps,formData.offre,formData.offre_snapshot?.offer]);
   const step=activeSteps[current];
 
   const validateStep=async()=>{
@@ -1403,18 +1403,18 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
   };
 
   const last=current===activeSteps.length-1&&activeSteps.length>0;
-  const pageBody = <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4 overflow-x-hidden px-2 sm:space-y-5 sm:px-4">
+  const pageBody = <div className="mx-auto w-full min-w-0 max-w-7xl space-y-2 overflow-x-hidden px-2 sm:space-y-3 sm:px-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl sm:text-3xl font-bold">{recordId?(existingRecord?.client?.nom_complet||"Fiche client"):"Nouveau Client"}</h1>{!recordId&&!publicMode&&<SyncStatusBadge state={syncState} className="mt-2"/>}</div>{recordId&&!editExisting&&canEditExisting&&<Button type="button" onClick={()=>setEditExisting(true)}>Modifier</Button>}</div>
-    <div className="flex w-full min-w-0 max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin]">{activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;return <Button key={s.code} type="button" size="sm" variant={i===current?"default":"outline"} className="h-10 w-10 shrink-0 justify-center px-0 sm:h-9 sm:w-auto sm:min-w-0 sm:flex-1 sm:justify-start sm:gap-1.5 sm:px-2.5" title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}><Icon className="h-4 w-4 shrink-0"/><span className="sr-only sm:hidden">{i+1}. {s.titre}</span><span className="hidden min-w-0 truncate text-xs sm:inline">{i+1}. {s.titre}</span></Button>})}</div>
-    <Card className="min-w-0 overflow-hidden p-3 sm:p-6 rounded-2xl shadow-sm">{draftLoading||loadingSteps?<div className="p-8 text-center"><Loader2 className="mx-auto animate-spin"/></div>:<fieldset disabled={Boolean(recordId&&!editExisting)} className="min-w-0">{renderStep()}</fieldset>}</Card>
+    <nav aria-label="Étapes du dossier" className="flex w-full min-w-0 max-w-full items-stretch gap-1.5 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin]">{activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;return <Button key={s.code} type="button" size="sm" variant={i===current?"default":"outline"} className="h-auto min-h-12 w-auto min-w-[88px] max-w-[124px] shrink-0 flex-col justify-center gap-1 whitespace-normal px-2 py-1.5 sm:min-w-0 sm:max-w-none sm:flex-1 sm:flex-row sm:justify-start sm:gap-1.5 sm:px-2.5" title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} aria-current={i===current?"step":undefined} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}><Icon className="h-4 w-4 shrink-0"/><span className="block min-w-0 whitespace-normal text-center text-[10px] leading-tight sm:truncate sm:text-left sm:text-xs">{i+1}. {s.titre}</span></Button>})}</nav>
+    <Card className="min-w-0 overflow-hidden rounded-xl p-2 shadow-sm sm:p-4">{draftLoading||loadingSteps?<div className="p-8 text-center"><Loader2 className="mx-auto animate-spin"/></div>:<fieldset disabled={Boolean(recordId&&!editExisting)} className="min-w-0">{renderStep()}</fieldset>}</Card>
     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><Button variant="outline" onClick={()=>recordId&&editExisting?setEditExisting(false):navigate(-1)} disabled={saving||draftLoading||loadingSteps}>{recordId&&editExisting?"Annuler les modifications":"Retour"}</Button>
       <div className="flex flex-wrap justify-end gap-2">{!recordId&&<Button variant="outline" onClick={()=>setCurrent(v=>Math.max(0,v-1))} disabled={current===0||saving||draftLoading||loadingSteps}><ChevronLeft className="mr-2 h-4 w-4"/>Précédent</Button>}
       {!last?<Button onClick={next} disabled={saving||draftLoading||loadingSteps}>{recordId?"Étape suivante":saving?"Sauvegarde…":"Suivant"}<ChevronRight className="ml-2 h-4 w-4"/></Button>:recordId?(editExisting?<Button size="lg" onClick={()=>void saveExistingRecord()} disabled={saving||draftLoading}>{saving?"Enregistrement…":"Enregistrer les modifications"}</Button>:<Button size="lg" variant="outline" onClick={()=>navigate(-1)}>Fermer le dossier</Button>):<Button size="lg" onClick={()=>void submit()} disabled={saving||draftLoading}>{saving?"Enregistrement…":publicMode?"✓ Soumettre":"✓ Enregistrer le Client"}</Button>}</div>
     </div>
   </div>;
   if (publicMode) {
-    return <main className="min-h-screen bg-muted/30 px-2 py-4 sm:px-4">
-      <header className="mb-4 flex justify-center"><img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital" className="h-14 w-auto"/></header>
+    return <main className="min-h-screen bg-muted/30 px-2 py-2 sm:px-4 sm:py-3">
+      <header className="mb-2 flex justify-center"><img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital" className="h-11 w-auto"/></header>
       {publicDone ? <div className="mx-auto max-w-xl rounded-lg border bg-background px-4 py-10 text-center"><CheckCircle2 className="mx-auto h-10 w-10 text-primary"/><h2 className="mt-3 text-lg font-semibold">Votre dossier a été transmis</h2>{publicDone.identifier&&<p className="mt-2 text-sm font-medium">{publicDone.identifier}</p>}</div> : pageBody}
     </main>;
   }
