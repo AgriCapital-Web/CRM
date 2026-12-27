@@ -2603,6 +2603,10 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
       top: 7.25rem;
       padding: .35rem .15rem .4rem;
     }
+  }
+}
+@layer base {
+  @media (max-width: 767px) {
     .responsive-grid {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)) !important;
     }
