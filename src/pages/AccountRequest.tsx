@@ -78,9 +78,12 @@ const AccountRequest = () => {
   });
   const [photoPreview, setPhotoPreview] = useState("");
   const [photoPath, setPhotoPath] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [identityFrontPath, setIdentityFrontPath] = useState("");
+  const [identityFrontFile, setIdentityFrontFile] = useState<File | null>(null);
   const [identityBackPath, setIdentityBackPath] = useState("");
+  const [identityBackFile, setIdentityBackFile] = useState<File | null>(null);
   const [identityFrontPreview, setIdentityFrontPreview] = useState("");
   const [identityBackPreview, setIdentityBackPreview] = useState("");
   const [identityFrontUploading, setIdentityFrontUploading] = useState(false);
@@ -99,6 +102,7 @@ const AccountRequest = () => {
   const [contractAccepted, setContractAccepted] = useState(false);
   const [contractMode, setContractMode] = useState<"electronique" | "physique">("electronique");
   const [signedContractPath, setSignedContractPath] = useState("");
+  const [signedContractFile, setSignedContractFile] = useState<File | null>(null);
   const [signedContractName, setSignedContractName] = useState("");
   const signedContractInputRef = useRef<HTMLInputElement>(null);
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
@@ -172,13 +176,10 @@ const AccountRequest = () => {
       setPhotoPreview(URL.createObjectURL(file));
       setPhotoPath("");
 
-      const compressed = await compressPhoto(file);
-      const { data, error } = await supabase.functions.invoke("upload-account-request-photo", {
-        body: compressed,
-      });
-      if (error || data?.error) throw new Error(data?.error || error?.message || "Upload impossible");
-      setPhotoPath(String(data.path));
-      toast({ title: "Photo prête", description: "La photo a été enregistrée avant la validation du formulaire." });
+      await compressPhoto(file);
+      setPhotoFile(file);
+      setPhotoPath("");
+      toast({ title: "Photo prête", description: "Elle sera enregistrée avec votre demande." });
     } catch (error: any) {
       setPhotoPreview("");
       setPhotoPath("");
@@ -227,13 +228,12 @@ const AccountRequest = () => {
     try {
       if (previousPath) await deletePendingPhoto(previousPath);
       const compressed = await compressPhoto(file);
-      const kind = side === "front" ? "identity_front" : "identity_back";
-      const { data, error } = await supabase.functions.invoke("upload-account-request-photo", { body: { ...compressed, kind } });
-      if (error || data?.error || !data?.path) throw new Error(data?.error || error?.message || "Dépôt impossible");
-      setPath(String(data.path));
+      await compressPhoto(file);
+      if (side === "front") setIdentityFrontFile(file); else setIdentityBackFile(file);
+      setPath("");
       setPreview(URL.createObjectURL(file));
       await runIdentityOcr(compressed.data, side);
-      toast({ title: side === "front" ? "Recto enregistré" : "Verso enregistré", description: "La pièce a été déposée dans l'espace privé de la demande." });
+      toast({ title: side === "front" ? "Recto prêt" : "Verso prêt", description: "Le fichier sera enregistré avec votre demande." });
     } catch (error: any) {
       setPath("");
       setPreview("");
@@ -255,7 +255,7 @@ const AccountRequest = () => {
       return;
     }
 
-    if (!photoPath || !identityFrontPath || !identityBackPath || !formData.type_piece_identite || !ocrConfirmed) {
+    if (!photoFile || !identityFrontFile || !identityBackFile || !formData.type_piece_identite || !ocrConfirmed) {
       toast({ variant: "destructive", title: "Dossier d'identité incomplet", description: "La photo de profil, le type de pièce, le recto, le verso et la confirmation des informations sont obligatoires." });
       return;
     }
@@ -268,7 +268,7 @@ const AccountRequest = () => {
       toast({ variant: "destructive", title: "Signature obligatoire", description: "Signez le contrat de prestation dans la zone prévue avant d’envoyer votre demande." });
       return;
     }
-    if (requiresServiceContract && contractMode === "physique" && !signedContractPath) { toast({ variant: "destructive", title: "Contrat signé requis", description: "Joignez le contrat signé avant de transmettre votre demande." }); return; }
+    if (requiresServiceContract && contractMode === "physique" && !signedContractFile) { toast({ variant: "destructive", title: "Contrat signé requis", description: "Joignez le contrat signé avant de transmettre votre demande." }); return; }
     if (!formData.password || formData.password.length < 8 || formData.password.length > 64 || formData.password !== formData.passwordConfirmation) { toast({ variant: "destructive", title: "Mot de passe à vérifier", description: "Saisissez deux fois le même mot de passe (8 à 64 caractères)." }); return; }
     if (!formData.recruteur_user_id) {
       toast({ variant: "destructive", title: "Recruteur requis", description: "Sélectionnez un collaborateur habilité pour la zone de votre demande." });
@@ -283,6 +283,30 @@ const AccountRequest = () => {
       if (regionLookup.error || departmentLookup.error) throw regionLookup.error || departmentLookup.error;
       const regionName = regionLookup.data?.nom || "";
       const deptName = departmentLookup.data?.nom || "";
+      const uploadData = async (data: string, mime: string, kind: string) => {
+        const { data: uploaded, error: uploadError } = await supabase.functions.invoke("upload-account-request-photo", {
+          body: { data, mime, kind },
+        });
+        if (uploadError || uploaded?.error || !uploaded?.path) throw new Error(uploaded?.error || uploadError?.message || "Enregistrement du fichier impossible.");
+        return String(uploaded.path);
+      };
+      const uploadPhoto = async (file: File, kind: string) => {
+        const prepared = await compressPhoto(file);
+        return uploadData(prepared.data, prepared.mime, kind);
+      };
+      const photoPathForSubmit = await uploadPhoto(photoFile!, "profile");
+      const identityFrontPathForSubmit = await uploadPhoto(identityFrontFile!, "identity_front");
+      const identityBackPathForSubmit = await uploadPhoto(identityBackFile!, "identity_back");
+      let signedContractPathForSubmit: string | null = null;
+      if (requiresServiceContract && contractMode === "physique" && signedContractFile) {
+        const contractDataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(reader.error || new Error("Lecture du contrat impossible."));
+          reader.readAsDataURL(signedContractFile);
+        });
+        signedContractPathForSubmit = await uploadData(contractDataUrl, signedContractFile.type, "signed_contract");
+      }
       let applicantSignaturePath: string | null = null;
       if (requiresServiceContract && contractMode === "electronique" && applicantSignature) {
         const { data: signatureUpload, error: signatureError } = await supabase.functions.invoke("upload-account-request-photo", {
@@ -314,17 +338,17 @@ const AccountRequest = () => {
           departement: deptName || null,
           region: regionName || null,
           justification: formData.message || null,
-          photo_url: photoPath,
+          photo_url: photoPathForSubmit,
           signature_url: applicantSignaturePath,
           contract_mode: requiresServiceContract ? contractMode : null,
-          signed_contract_url: requiresServiceContract && contractMode === "physique" ? signedContractPath : null,
+          signed_contract_url: signedContractPathForSubmit,
           type_piece_identite: formData.type_piece_identite,
           numero_piece_identite: formData.numero_piece_identite || null,
           date_delivrance_piece: formData.date_delivrance_piece || null,
           date_naissance: formData.date_naissance || null,
           lieu_naissance: formData.lieu_naissance || null,
-          piece_identite_recto_url: identityFrontPath,
-          piece_identite_verso_url: identityBackPath,
+          piece_identite_recto_url: identityFrontPathForSubmit,
+          piece_identite_verso_url: identityBackPathForSubmit,
           ocr_identity_data: ocrResult || {},
           recruteur_user_id: formData.recruteur_user_id,
         },
@@ -465,10 +489,9 @@ const AccountRequest = () => {
                       const file = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (!file) return;
                       if (file.size > 10 * 1024 * 1024) { toast({variant:"destructive",title:"Fichier trop volumineux",description:"10 Mo maximum."}); return; }
                       try {
-                        const dataUrl = await new Promise<string>((resolve,reject) => { const reader = new FileReader(); reader.onload=()=>resolve(String(reader.result||"")); reader.onerror=()=>reject(reader.error); reader.readAsDataURL(file); });
-                        const {data,error} = await supabase.functions.invoke("upload-account-request-photo",{body:{data:dataUrl,mime:file.type,kind:"signed_contract"}});
-                        if(error || data?.error || !data?.path) throw new Error(data?.error || error?.message || "Dépôt impossible");
-                        setSignedContractPath(String(data.path)); setSignedContractName(file.name);
+                        setSignedContractFile(file);
+                        setSignedContractPath("");
+                        setSignedContractName(file.name);
                       } catch(error:any) { toast({variant:"destructive",title:"Contrat non déposé",description:getSafeErrorMessage(error)}); }
                     }}/>
                     <button type="button" aria-label="Joindre ou remplacer le contrat signé" title="Contrat signé" onClick={() => signedContractInputRef.current?.click()} className="flex h-16 w-full items-center justify-center rounded-lg border border-dashed bg-muted/20 hover:border-primary">
@@ -496,7 +519,7 @@ const AccountRequest = () => {
 
             <div className="grid grid-cols-2 gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => navigate("/login")} className="w-full">Annuler</Button>
-              <Button type="submit" disabled={isSubmitting || photoUploading} className="w-full">{isSubmitting ? "Envoi…" : "Envoyer"}</Button>
+              <Button type="submit" disabled={isSubmitting || photoUploading || identityFrontUploading || identityBackUploading} className="w-full">{isSubmitting ? "Envoi…" : "Envoyer"}</Button>
             </div>
           </form>
         </CardContent>
