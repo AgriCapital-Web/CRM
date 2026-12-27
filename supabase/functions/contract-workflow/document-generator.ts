@@ -359,7 +359,12 @@ export async function createContractDocumentPdf(templateBytes: Uint8Array, detai
     ["Contact d'urgence", [client.contact_urgence_nom, client.contact_urgence_telephone].filter(Boolean).join(" · ")],
     ["WhatsApp", client.whatsapp],
     ["Responsable légal", [client.responsable_legal_nom, client.responsable_legal_prenoms].filter(Boolean).join(" ")],
+    ["Sigle", client.sigle],
+    ["Date de création", client.date_creation],
     ["Numéro d'enregistrement", client.numero_enregistrement],
+    ["Habilitation du représentant", [client.habilitation_type ? ({ statuts: "Statuts", pv_assemblee: "Procès-verbal d'assemblée", procuration: "Procuration" } as Record<string, string>)[String(client.habilitation_type)] || client.habilitation_type : "", client.habilitation_reference].filter(Boolean).join(" · ")],
+    ["Qualité du représentant", client.qualite_representant ? String(client.qualite_representant).replace(/_/g, " ") : ""],
+    ["Co-représentant", client.co_representant && typeof client.co_representant === "object" ? [client.co_representant.nom, client.co_representant.prenoms, client.co_representant.qualite ? "(" + client.co_representant.qualite + ")" : "", client.co_representant.telephone].filter(Boolean).join(" ") : ""],
   ]);
   if (representatives.length) {
     section("2. Cotitulaires et mandataires");

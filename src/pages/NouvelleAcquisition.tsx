@@ -447,7 +447,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
     let mounted = true;
 
     if (publicMode) {
-      setFormData((previous: any) => Object.keys(previous).length ? previous : { __public_mode: true, commercial_contact: publicCommercialPhone });
+      setFormData((previous: any) => Object.keys(previous).length ? previous : { __public_mode: true, contract_signature_mode: "online", commercial_contact: publicCommercialPhone });
       setDraftLoading(false);
       return () => { mounted = false; };
     }
@@ -607,7 +607,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
       const physicalMissing=typePersonne==="personne_physique" ? ["civilite","nom","prenoms","date_naissance","lieu_naissance","nationalite","statut_marital","type_piece","numero_piece"].filter(f=>!formData[f]) : [];
       const organisationMissing=typePersonne==="personne_morale" ? ["denomination_sociale","nature_organisation_code","responsable_legal_nom","responsable_legal_prenoms"].filter(f=>!formData[f]) : [];
       const familyMissing=typePersonne==="famille_informelle" ? ["denomination_sociale","nature_organisation_code","responsable_legal_nom","responsable_legal_prenoms"].filter(f=>!formData[f]) : [];
-      const identityMissing=!publicMode && typePersonne==="personne_physique" && ((!formData.photo_piece_recto_file&&!formData.photo_piece_recto_preview)||(!formData.photo_piece_verso_file&&!formData.photo_piece_verso_preview)||(!formData.photo_profil_file&&!formData.photo_profil_preview));
+      const identityMissing=typePersonne==="personne_physique" && ((!formData.photo_piece_recto_file&&!formData.photo_piece_recto_preview)||(!formData.photo_piece_verso_file&&!formData.photo_piece_verso_preview)||(!formData.photo_profil_file&&!formData.photo_profil_preview));
 
       if(commonMissing.length||physicalMissing.length||organisationMissing.length||familyMissing.length||identityMissing||(typePersonne==="famille_informelle"&&Number(formData.nombre_membres||0)<2)){
         const missing=[...commonMissing,...physicalMissing,...organisationMissing,...familyMissing];
@@ -619,7 +619,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
       const needsRepresentative=Boolean(formData.has_representant)||["personne_morale","famille_informelle"].includes(formData.type_personne)||Boolean(formData.offre?.necessite_cotitulaire);
       if(needsRepresentative){
         const repFields=["representant_type","representant_nom","representant_prenoms","representant_type_piece","representant_numero_piece","representant_telephone"];
-        const missingFiles=publicMode?[]:["representant_piece_recto","representant_piece_verso","representant_photo_profil"].filter(field=>!formData[field+"_file"]&&!formData[field+"_preview"]&&!formData[field+"_path"]);
+        const missingFiles=["representant_piece_recto","representant_piece_verso","representant_photo_profil"].filter(field=>!formData[field+"_file"]&&!formData[field+"_preview"]&&!formData[field+"_path"]);
         if(repFields.some(f=>!formData[f])||missingFiles.length){
           toast({variant:"destructive",title:"Identité du représentant incomplète",description:"Renseignez sa qualité, son nom, ses prénoms, son téléphone, le type et le numéro de sa pièce, son recto, son verso et sa photo."});return false;
         }
@@ -628,7 +628,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
         }
       }
     }
-    if(step.code==="documents"&&!publicMode){
+    if(step.code==="documents"){
       const docs = recordId
         ? (Array.isArray(formData.offre_snapshot?.workflow?.documents) ? formData.offre_snapshot.workflow.documents : [])
         : ((await (supabase as any).from("offre_formulaire_documents").select("*").eq("offre_id",formData.offre_id).eq("actif",true).order("ordre")).data || []);
@@ -638,10 +638,6 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
         if(!documentConditionActive(doc,formData)){continue;}
         if(doc.obligatoire&&!hasDocumentFile(formData, doc.code)){toast({variant:"destructive",title:"Pièce obligatoire manquante",description:doc.libelle});return false;}
       }
-    }
-    if(step.code==="confirmation"&&publicMode){
-      if(!formData.contrat_lu||!formData.autorisation_donnees){toast({variant:"destructive",title:"Validation finale requise",description:"Cochez les deux validations pour soumettre votre dossier."});return false;}
-      return true;
     }
     if(step.code==="confirmation"){
       if(!formData.contrat_lu){toast({variant:"destructive",title:"Validation finale requise",description:"Le Client doit avoir pris connaissance des documents contractuels."});return false;}
@@ -739,9 +735,25 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
     if (submitInFlightRef.current) return;
     if(!(await validateStep()))return;
     if(publicMode){
+      if(!formData.contrat_lu||!formData.autorisation_donnees){toast({variant:"destructive",title:"Validation finale requise",description:"Cochez les deux validations pour soumettre votre dossier."});return;}
       submitInFlightRef.current = true;
       setSaving(true);
       try{
+        const sessionKey=String(formData.__public_session||crypto.randomUUID());
+        if(!formData.__public_session)setFormData((previous:any)=>({...previous,__public_session:sessionKey}));
+        const toBase64=(file:File)=>new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);});
+        const files:Record<string,{bucket:string;path:string}>={...(formData.__public_uploaded||{})};
+        const fields=["photo_profil","photo_piece_recto","photo_piece_verso",...(formData.representant_nom?["representant_photo_profil","representant_piece_recto","representant_piece_verso"]:[])];
+        for(const field of fields){
+          if(files[field])continue;
+          const file=recoverFile(formData[field+"_file"],formData[field+"_preview"],field);
+          if(!file)continue;
+          const {data,error}=await supabase.functions.invoke("public-acquisition",{body:{action:"upload",session_key:sessionKey,field,filename:file.name,content_type:file.type||"image/jpeg",data_base64:await toBase64(file)}});
+          if(error)throw error;
+          if((data as any)?.error)throw new Error((data as any).error);
+          files[field]={bucket:(data as any).bucket,path:(data as any).path};
+        }
+        setFormData((previous:any)=>({...previous,__public_uploaded:files}));
         const representant:any={};
         if(formData.representant_nom){
           for(const k of ["type","nom","prenoms","civilite","date_naissance","lieu_naissance","nationalite","type_piece","numero_piece","date_delivrance_piece","telephone","telephone_indicatif","telephone_local","email","adresse","lien_client"]){
@@ -754,9 +766,9 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
           if(v===undefined||v===null||typeof v==="object"||typeof v==="function")continue;
           form[k]=v;
         }
-        form.representant=representant;
-        const {data,error}=await (supabase as any).rpc("submit_public_acquisition",{p_form:form});
+        const {data,error}=await supabase.functions.invoke("public-acquisition",{body:{action:"submit",session_key:sessionKey,form,representant,files,contract_id:formData.__generated_contract_id||null}});
         if(error)throw error;
+        if((data as any)?.error)throw new Error((data as any).error);
         setPublicDone({identifier:(data as any)?.client_identifier});
       }catch(error:any){
         toast({variant:"destructive",title:"Envoi impossible",description:getSafeErrorMessage(error)});
@@ -878,7 +890,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
         domicile:formData.domicile||null,domicile_residence:formData.domicile||null,
         district_id:formData.district_id||null,region_id:formData.region_id||null,departement_id:formData.departement_id||null,sous_prefecture_id:formData.sous_prefecture_id||null,village_id:formData.village_id||null,
         localite:formData.domicile||null,
-        metadata:{...(formData.metadata||{}),surface_contractuelle_ha:ha,informations_foncieres:buildLandInformation(formData,offer)},
+        metadata:{...(formData.metadata||{}),surface_contractuelle_ha:ha,informations_foncieres:buildLandInformation(formData,offer),...(formData.type_personne==="personne_morale"?{morale:{sigle:formData.sigle||null,date_creation:formData.date_creation||null,habilitation_type:formData.habilitation_type||null,habilitation_reference:formData.habilitation_reference||null,co_representant:formData.has_co_representant&&formData.co_representant_nom?{nom:formData.co_representant_nom,prenoms:formData.co_representant_prenoms||null,qualite:formData.co_representant_qualite||null,telephone:formData.co_representant_telephone||null}:null}}:{})},
         montant_total_contrat:total,
         mode_paiement:modePaiement,paiement_initial_montant:paiementInitial,mensualite_montant:mensualite,
         montant_promo_applique:reduction,promotion_id:prix.promotion_id||null,

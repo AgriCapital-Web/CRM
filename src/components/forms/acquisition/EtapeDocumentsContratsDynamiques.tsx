@@ -94,6 +94,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
 
   useEffect(() => {
     if (!formData.__generated_contract_path) { setGeneratedContractUrl(""); return; }
+    if (formData.__public_mode) return;
     let mounted = true;
     void supabase.storage.from("contracts").createSignedUrl(formData.__generated_contract_path, 3600).then(({ data, error }) => {
       if (mounted && !error && data?.signedUrl) setGeneratedContractUrl(data.signedUrl);
@@ -117,9 +118,9 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
     try {
       const sourceFormKey = String(formData.__contract_form_key || crypto.randomUUID());
       updateFormData({ __contract_form_key: sourceFormKey });
-      const { data, error } = await supabase.functions.invoke("contract-workflow", {
+      const { data, error } = await supabase.functions.invoke(formData.__public_mode ? "public-acquisition" : "contract-workflow", {
         body: {
-          action: "generate_from_form",
+          action: formData.__public_mode ? "generate_contract" : "generate_from_form",
           intake_mode: signatureMode,
           signature_data_url: signatureMode === "online" ? formData.client_signature_data_url : null,
           source_form_key: sourceFormKey,

@@ -1,3 +1,11 @@
+# Formulaire client unique complet (pièces, signature à l'écran, contrat) — 27 décembre 2026
+
+- Correction de la livraison précédente : `/client` n'est plus « allégé ». Le client remplit tous les champs, téléverse ses pièces et photos, signe à l'écran, génère son contrat à l'étape de confirmation et valide : tout est transmis en une fois. Même formulaire que `/nouvelle-acquisition` en mode « signature en ligne » ; seul le champ Commercial devient un contact.
+- Nouvelle fonction Edge `public-acquisition` (verify_jwt=false, entrée contrôlée : types de fichiers, 8 Mo, limitation par adresse) : `upload` (pièces vers les buckets privés), `generate_contract` (transmet à `contract-workflow` sous un compte technique « formulaire public » qui n'a que `clients.create`, jamais exposé au navigateur), `submit` (création du dossier via `submit_public_acquisition`, déplacement des pièces vers `<compte technique>/clients/<client>/…`, liaison du contrat).
+- Migrations `20261226234526_public_acquisition_gateway_support` (table `public_intake_system_user`, `finalize_public_acquisition`, permission technique dans `crm_user_has_app_permission`) et `20261227062128_public_acquisition_morale_fields`. `submit_public_acquisition` n'est plus exécutable par anon : seul le service passe.
+- Personne morale : sigle, date de création, habilitation du représentant (statuts / PV / procuration), co-représentant ; ces champs alimentent l'annexe du contrat (`document-generator.ts`) et `clients.metadata.morale`.
+- À tester sur le terrain avant annonce : parcours complet /client (physique, morale, famille), génération du PDF avec signature, rattachement dans Contrats. La fonction n'a pas pu être appelée depuis l'environnement de travail.
+
 # Livraison 3.5.0 — 26 décembre 2026 · Ajustements ciblés du tableau de bord
 
 - Performance par zone : retour aux graphiques horizontaux indépendants, chacun défilant de gauche à droite ; le code régional reste directement sous sa barre. Suppression de la liste récapitulative des codes et noms.
