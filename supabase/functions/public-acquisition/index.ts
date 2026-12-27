@@ -54,7 +54,7 @@ serve(async (req) => {
 
     const system = async () => {
       if (cached && cached.exp > Date.now() + 120_000) return cached;
-      let { data: row } = await admin.from("public_intake_system_user").select("user_id").eq("singleton", true).maybeSingle();
+      const { data: row } = await admin.from("public_intake_system_user").select("user_id").eq("singleton", true).maybeSingle();
       if (!row) {
         const { error: createUserError } = await admin.auth.admin.createUser({ email: SYSTEM_EMAIL, email_confirm: true, password: crypto.randomUUID() + crypto.randomUUID(), app_metadata: { crm_provisioned: true }, user_metadata: { system: true, nom_complet: "Formulaire public" } });
         if (createUserError && !/already|registered|exists/i.test(createUserError.message)) throw createUserError;
