@@ -298,6 +298,7 @@ const AccountRequest = () => {
     setIsSubmitting(true);
     const uploadedPendingPaths: string[] = [];
     let submissionStarted = false;
+    let submissionErrorDetail: any = null;
     try {
       const [regionLookup, departmentLookup] = await Promise.all([
         formData.region ? (supabase as any).from("v_geo_regions").select("nom").eq("id", formData.region).maybeSingle() : Promise.resolve({ data: null, error: null }),
@@ -391,24 +392,25 @@ const AccountRequest = () => {
           } catch { /* non JSON */ }
         }
         const detail = contextPayload || payload || {};
-        setErrorDetail({
+        submissionErrorDetail = {
           etape: detail?.step || "inconnue",
           raison: detail?.message || detail?.error || functionMessage || "Erreur inconnue",
           statut_http: (error as any)?.context?.status ?? null,
           horodatage: new Date().toISOString(),
-        });
+        };
+        setErrorDetail(submissionErrorDetail);
         throw new Error(payload?.message || payload?.error || functionMessage || "Envoi impossible");
       }
 
       setFormData((prev) => ({ ...prev, password: "", passwordConfirmation: "" }));
       setSuccessDialogOpen(true);
     } catch (error: any) {
-      const failedStep = String(errorDetail?.etape || "");
+      const failedStep = String(submissionErrorDetail?.etape || "");
       const persistedOrPossiblyPersisted = ["initialize_contract", "create_contract_record", "validate_saved_contract"].includes(failedStep);
       if (!submissionStarted || (failedStep && !persistedOrPossiblyPersisted)) {
         await Promise.all(uploadedPendingPaths.map((pathToDelete) => deletePendingPhoto(pathToDelete)));
       }
-      const clearMessage = errorDetail?.raison || getSafeErrorMessage(error) || "Un problème technique empêche l’envoi. Réessayez dans quelques instants.";
+      const clearMessage = submissionErrorDetail?.raison || getSafeErrorMessage(error) || "Un problème technique empêche l’envoi. Réessayez dans quelques instants.";
       toast({ variant: "destructive", title: "Demande non transmise", description: clearMessage });
     } finally {
       setIsSubmitting(false);
