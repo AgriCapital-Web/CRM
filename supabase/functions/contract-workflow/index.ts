@@ -885,7 +885,8 @@ serve(async (req) => {
       const { data: record } = await loadRecord(id);
       const path = record[field];
       if (!path || typeof path !== "string") return json({ error: "Document introuvable." }, 404);
-      const { data, error } = await admin.storage.from("contracts").createSignedUrl(path, 300);
+      const downloadName = body.download === true ? `${String(record.reference || "contrat").replace(/[^a-zA-Z0-9._-]/g, "_")}.pdf` : false;
+      const { data, error } = await admin.storage.from("contracts").createSignedUrl(path, 300, downloadName ? { download: downloadName } : {});
       if (error) throw error;
       return json({ success: true, url: data.signedUrl, expires_in: 300 });
     }
