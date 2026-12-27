@@ -135,7 +135,15 @@ serve(async (req) => {
         : scope === "region" ? body?.region_id
         : scope === "departement" ? body?.departement_geo_id
         : body?.sous_prefecture_id;
-      if (!targetId) return json({ error: "La zone géographique exigée par le rôle est obligatoire.", step: "validate_geo" }, 400);
+      if (!targetId) {
+        const requiredLabel = scope === "district" ? "district" : scope === "region" ? "district et région" : scope === "departement" ? "district, région et département" : "district, région, département et sous-préfecture";
+        return json({
+          error: `Pour le poste « ${publicRole.nom} », sélectionnez obligatoirement le ${requiredLabel} dans la couverture géographique.`,
+          step: "validate_geo",
+          field: "geography",
+          required_scope: scope,
+        }, 400);
+      }
 
       const tableByScope: Record<string, string> = {
         district: "v_geo_districts", region: "v_geo_regions",
@@ -249,8 +257,16 @@ serve(async (req) => {
     }).select("id").single();
 
     if (reqErr || !savedRequest) {
-      console.error("insert account_requests failed", reqErr);
-      return json({ error: "Votre demande n'a pas pu être enregistrée. Veuillez réessayer." }, 400);
+      console.error("insert account_requests failed", { code: reqErr?.code, message: reqErr?.message, details: reqErr?.details, hint: reqErr?.hint });
+      const duplicate = reqErr?.code === "23505";
+      return json({
+        error: duplicate
+          ? "Une demande utilise déjà cet e-mail ou cet identifiant. Connectez-vous si vous avez déjà un compte, ou utilisez une autre adresse."
+          : "Les informations du dossier ne respectent pas une règle d’enregistrement. Vérifiez le poste, la zone géographique, l’identité et le recruteur, puis réessayez.",
+        step: "save_request",
+        field: duplicate ? "email_or_username" : "form_data",
+        reference: crypto.randomUUID().slice(0, 8).toUpperCase(),
+      }, duplicate ? 409 : 400);
     }
 
     const encryptedCredential = await encryptRequestPassword(password, serviceRoleKey);
