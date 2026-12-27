@@ -57,7 +57,7 @@ begin
   -- Use the original, unpromoted formula saved in the immutable client offer snapshot.
   v_config := coalesce(v_client.offre_snapshot #> '{formula,configuration}', '{}'::jsonb);
   v_base_total := coalesce(nullif(v_config->>'montant_total_par_ha','')::numeric, v_client.montant_total_par_ha);
-  v_base_pi := coalesce(nullif(v_client.paiement_initial_montant,'')::numeric, v_client.montant_pi_total, 90700);
+  v_base_pi := coalesce(v_client.paiement_initial_montant, v_client.montant_pi_total, 90700);
   v_base_monthly := coalesce(nullif(v_config->>'mensualite_par_ha','')::numeric, v_client.mensualite_par_ha);
   v_duration := coalesce(nullif(v_config->>'duree_paiement_mois','')::integer, v_client.duree_paiement_mois, 42);
 
