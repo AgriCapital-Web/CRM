@@ -358,10 +358,20 @@ async function saveCopyInSentFolder(item: any, password: string, payload: any) {
       try { await candidate.connect(); imap = candidate; break; } catch { try { candidate.close(); } catch { /* hôte suivant */ } }
     }
     if (!imap) return;
-    const folders = await imap.list();
-    const sent = folders.find((f: any) => String(f.specialUse || "").toLowerCase().endsWith("sent"))
-      || folders.find((f: any) => /(^|[./])(sent|sent items|sent mail|éléments envoyés|envoyés)$/i.test(String(f.path || "")));
+    let folders = await imap.list();
+    let sent = folders.find((f: any) => String(f.specialUse || "").toLowerCase().endsWith("sent"))
+      || folders.find((f: any) => /(^|[./])(sent|sent items|sent mail|sent messages|éléments envoyés|envoyés)$/i.test(String(f.path || f.name || "")));
+    if (!sent) {
+      for (const candidate of ["Sent", "INBOX.Sent"]) {
+        try { await imap.mailboxCreate(candidate); } catch { /* Le dossier existe déjà ou le serveur impose un autre nom. */ }
+        folders = await imap.list();
+        sent = folders.find((f: any) => String(f.specialUse || "").toLowerCase().endsWith("sent"))
+          || folders.find((f: any) => /(^|[./])(sent|sent items|sent mail|sent messages|éléments envoyés|envoyés)$/i.test(String(f.path || f.name || "")));
+        if (sent) break;
+      }
+    }
     if (sent?.path) await imap.append(sent.path, raw, ["\\Seen"], new Date());
+    else console.warn("[api/mail-dispatch] aucun dossier Envoyés disponible après tentative de création.");
   } catch (error: any) {
     console.warn("[api/mail-dispatch] copie dans Envoyés impossible", String(error?.message || error).slice(0, 200));
   } finally {
