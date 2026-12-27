@@ -6,6 +6,14 @@
 - Suppression du secret chiffré après activation ou rejet ; aucun mot de passe en clair n'est stocké.
 - Cache PWA renouvelé ; version applicative alignée sur 3.6.2.
 
+## 3.6.2 — Mot de passe choisi à la demande de compte
+
+- Ajout des champs mot de passe et confirmation dans le formulaire public de demande.
+- Chiffrement AES-GCM du mot de passe en attente, séparé du dossier de demande et accessible uniquement au service role.
+- Création du compte Supabase Auth uniquement après approbation autorisée, avec le mot de passe choisi par le demandeur.
+- Suppression du secret chiffré après activation ou rejet ; aucun mot de passe en clair n'est stocké.
+- Cache PWA renouvelé ; version applicative alignée sur 3.6.2.
+
 ## 3.6.1 — Formulaires clients, contacts et ergonomie mobile
 
 - Formulaire Nouveau Client : en-tête et étapes regroupés dans un bandeau sticky unique ; disparition du chevauchement avec les champs.
