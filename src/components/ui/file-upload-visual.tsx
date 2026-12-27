@@ -150,7 +150,7 @@ export const FileUploadVisual = ({
 
   return (
     <div className={compact ? "space-y-1" : "space-y-2"}>
-      {!compact && <Label>{label} {required && "*"}</Label>}
+      <Label className="sr-only">{label} {required && "*"}</Label>
       <Input ref={inputRef} type="file" accept={isPhotoField ? "image/*" : accept} onChange={(e) => {
         e.stopPropagation();
         handleFileSelect(e.currentTarget.files?.[0] || null);
@@ -158,7 +158,7 @@ export const FileUploadVisual = ({
       }} className="hidden" id={`upload-${field}`} />
 
       {!preview ? (
-        <button type="button" aria-label={label} title={label} onClick={openPicker} className={`flex w-full items-center justify-center rounded-lg border-2 border-dashed ${compact ? "min-h-20 p-1" : "min-h-32 p-6"} text-center transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
+        <button type="button" aria-label={label} title={label} onClick={openPicker} className={`flex w-full items-center justify-center rounded-lg border-2 border-dashed ${compact ? "min-h-20 p-1" : isPhotoField ? "min-h-24 p-2" : "min-h-28 p-3"} text-center transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
           <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-600 bg-background text-amber-700 transition-colors hover:bg-amber-50">
             <Upload className="h-4 w-4" />
           </span>
@@ -166,7 +166,7 @@ export const FileUploadVisual = ({
       ) : (
         <div className={`relative border rounded-lg ${compact ? "p-1" : "p-4"}`}>
           {isImage ? (
-            <img src={preview} alt={`Aperçu : ${label}`} className={`w-full ${compact ? "h-20" : "h-48"} object-contain rounded`} />
+            <img src={preview} alt={`Aperçu : ${label}`} className={`w-full ${compact ? "h-20" : isPhotoField ? "h-28" : "h-48"} object-contain rounded`} />
           ) : isVideo ? (
             <video src={preview} controls className={`w-full ${compact ? "h-20" : "h-48"} object-contain rounded`} />
           ) : isPdf ? (
