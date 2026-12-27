@@ -99,7 +99,7 @@ const ProprietairesTerres = () => {
     nom_pere: "", nom_mere: "",
     denomination_sociale: "", numero_enregistrement: "",
     nombre_membres: "", nom_representant: "",
-    telephone: "", telephone_indicatif: "", telephone_local: "", telephone_secondaire: "", telephone_secondaire_indicatif: "", telephone_secondaire_local: "", telephone_principal_whatsapp: false, telephone_secondaire_whatsapp: false, whatsapp: "", whatsapp_indicatif: "", whatsapp_local: "", email: "",
+    telephone: "", telephone_indicatif: "", telephone_local: "", whatsapp: "", whatsapp_indicatif: "", whatsapp_local: "", email: "",
     type_piece: "", numero_piece: "", date_delivrance_piece: "",
     lieu_residence: "",
     district_id: "", region_id: "", departement_id: "", sous_prefecture_id: "", village_id: "", village: "", localite: "",
@@ -357,9 +357,7 @@ const ProprietairesTerres = () => {
         numero_enregistrement: formData.numero_enregistrement || null,
         nom_representant: formData.nom_representant || null,
         telephone: formData.telephone, telephone_indicatif: formData.telephone_indicatif || null, telephone_local: formData.telephone_local || null,
-        telephone_secondaire: formData.telephone_secondaire || null, telephone_secondaire_indicatif: formData.telephone_secondaire_indicatif || null, telephone_secondaire_local: formData.telephone_secondaire_local || null,
-        telephone_principal_whatsapp: !!formData.telephone_principal_whatsapp, telephone_secondaire_whatsapp: !!formData.telephone_secondaire_whatsapp,
-        whatsapp: formData.telephone_principal_whatsapp ? formData.telephone : formData.telephone_secondaire_whatsapp ? (formData.telephone_secondaire || null) : null, whatsapp_indicatif: null, whatsapp_local: null,
+        whatsapp: formData.whatsapp || null, whatsapp_indicatif: formData.whatsapp_indicatif || null, whatsapp_local: formData.whatsapp_local || null,
 
         lieu_residence: formData.lieu_residence || null,
         numero_piece: formData.numero_piece || null,
@@ -856,8 +854,8 @@ const ProprietairesTerres = () => {
                       <div className="border-t pt-4">
                         <h4 className="font-semibold mb-3">Contact & Pièce d'identité</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-2"><CountryPhoneInput label="Téléphone principal" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>updateFormPhone(v,"telephone")}/><label className="flex items-center gap-2 text-xs"><Checkbox checked={!!formData.telephone_principal_whatsapp} onCheckedChange={v=>{update("telephone_principal_whatsapp",v===true);if(v===true)update("telephone_secondaire_whatsapp",false);}}/>Dispose d'un compte WhatsApp !</label></div>
-                          <div className="space-y-2"><CountryPhoneInput label="Téléphone secondaire" countryCode={formData.telephone_secondaire_indicatif||undefined} localValue={formData.telephone_secondaire_local||formData.telephone_secondaire||""} onChange={v=>updateFormPhone(v,"telephone_secondaire")}/><label className="flex items-center gap-2 text-xs"><Checkbox checked={!!formData.telephone_secondaire_whatsapp} onCheckedChange={v=>{update("telephone_secondaire_whatsapp",v===true);if(v===true)update("telephone_principal_whatsapp",false);}}/>Dispose d'un compte WhatsApp !</label></div>
+                          <div className="space-y-2"><CountryPhoneInput label="Téléphone principal" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>updateFormPhone(v,"telephone")}/></div>
+                          <div className="space-y-2"><CountryPhoneInput label="WhatsApp" countryCode={formData.whatsapp_indicatif||undefined} localValue={formData.whatsapp_local||formData.whatsapp||""} onChange={v=>updateFormPhone(v,"whatsapp")}/></div>
                           
                           <div className="space-y-2">
                             <Label>Email</Label>

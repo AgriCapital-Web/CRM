@@ -2523,19 +2523,16 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
   [data-slot="card"] .grid { min-width:0; }
 }
 
-/* Formulaire client : désactiver le sticky générique qui recouvre les étapes. */
-.crm-main-content > .client-acquisition-page > .flex:first-child {
- position:static!important;inset:auto!important;z-index:auto!important;margin-top:0!important;
- padding-top:0!important;padding-bottom:.35rem!important;background:transparent!important;
- backdrop-filter:none!important;box-shadow:none!important;
-}
-.client-acquisition-page [data-client-step-nav]{position:relative;z-index:1}
+/* Le titre et les étapes du nouveau client forment un seul bandeau sticky. */
+.client-acquisition-page [data-client-page-header]{position:sticky;top:6.25rem;z-index:28;background:hsl(var(--background)/.97);border-bottom:1px solid hsl(var(--border)/.7);padding:.35rem .25rem .45rem;margin:-.25rem -.25rem 0;backdrop-filter:blur(12px)}
+.client-acquisition-page [data-client-form-actions]{position:sticky;bottom:0;z-index:26;padding-bottom:max(.5rem,env(safe-area-inset-bottom));box-shadow:0 -8px 18px -18px rgb(0 0 0/.55)}
 @media(max-width:767px){
- .client-acquisition-page{padding-top:0!important}
- .client-acquisition-page [data-client-step-nav]{padding:.3rem!important}
- .client-acquisition-page [data-client-step-nav] button{min-height:2.8rem}
- .client-acquisition-page [data-client-step-nav] button>span:first-child{width:2rem;height:2rem}
- .client-acquisition-page>.flex:first-child h1{font-size:1.35rem!important;line-height:1.15!important}
+ .client-acquisition-page{padding-top:0!important;gap:.35rem!important}
+ .client-acquisition-page [data-client-page-header]{top:7.25rem;padding:.3rem .15rem .4rem}
+ .client-acquisition-page [data-client-step-nav]{padding:.25rem!important}
+ .client-acquisition-page [data-client-step-nav] button{min-height:2.65rem}
+ .client-acquisition-page [data-client-step-nav] button>span:first-child{width:1.9rem;height:1.9rem}
+ .client-acquisition-page [data-client-form-actions]{gap:.5rem;padding-top:.45rem}
 }
 /* Commandes uniformes CRM : icônes sur mobile, icônes + libellés sur bureau. */
 .button-label{display:inline}

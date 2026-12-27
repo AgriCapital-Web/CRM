@@ -1,3 +1,13 @@
+# Livraison 3.6.1 — Formulaires et coordonnées harmonisés
+
+- [x] Nouveau Client : bandeau sticky unique titre + étapes, sans chevauchement.
+- [x] Actions du formulaire maintenues dans le formulaire, accessibles en bas.
+- [x] Téléphone principal + WhatsApp comme deux champs distincts dans les principaux formulaires.
+- [x] Suppression des cases à cocher WhatsApp dans les formulaires modifiés.
+- [x] Upload compact : choix natif caméra/galerie/fichiers, aperçu arrondi et sans texte.
+- [x] Migration de conservation des WhatsApp existants ; champs pays/numéro ajoutés aux leads et prospects.
+- [x] Version 3.6.1 ; manifeste 20261227-v361 ; cache PWA agricapital-crm-v135.
+
 # Livraison 3.6.0 — Harmonisation globale de l’interface
 
 - [x] Boutons partagés : icônes contextuelles seules sur mobile, icône et libellé concis sur ordinateur.

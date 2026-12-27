@@ -1,6 +1,5 @@
 import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import CountryPhoneInput from "@/components/common/CountryPhoneInput";
@@ -21,7 +20,7 @@ export const EtapeClientDynamique=({formData,updateFormData}:Props)=>{
  const isFamily = typePersonne === "famille_informelle";
  const isOrganisation = typePersonne === "personne_morale";
 
- const phone=(field:"telephone"|"telephone_secondaire",label:string)=> <CountryPhoneInput label={label} required={field==="telephone"} countryCode={formData[field+"_indicatif"]||undefined} localValue={formData[field+"_local"]||formData[field]||""} onChange={v=>updateFormData({[field+"_indicatif"]:v.callingCode,[field+"_local"]:v.localValue,[field]:v.internationalValue})}/>;
+ const phone=(field:"telephone"|"whatsapp",label:string)=> <CountryPhoneInput label={label} required={field==="telephone"} countryCode={formData[field+"_indicatif"]||undefined} localValue={formData[field+"_local"]||formData[field]||""} onChange={v=>updateFormData({[field+"_indicatif"]:v.callingCode,[field+"_local"]:v.localValue,[field]:v.internationalValue})}/>;
  return <div className="space-y-4">
   <Card><CardHeader><CardTitle>Type de client</CardTitle></CardHeader><CardContent className="space-y-4"><div><Label>Type de personne *</Label><Select value={typePersonne} onValueChange={v=>updateFormData({type_personne:v})}><SelectTrigger><SelectValue placeholder="Sélectionner le type"/></SelectTrigger><SelectContent>{refs("type_personne").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div></CardContent></Card>
   <EtapeDocumentsContratsDynamiques formData={formData} updateFormData={updateFormData} showIdentityAndContracts={true} showSignedContract={false} showAdditionalDocuments={false}/>
@@ -39,9 +38,9 @@ export const EtapeClientDynamique=({formData,updateFormData}:Props)=>{
 
 
   <Card><CardHeader><CardTitle>Coordonnées et résidence</CardTitle></CardHeader><CardContent className="space-y-4">
-   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-    <div className="flex min-w-0 items-end gap-1"><div className="min-w-0 flex-1">{phone("telephone","Téléphone principal *")}</div><label className="mb-0.5 flex h-[52px] w-[46px] shrink-0 flex-col items-center justify-between text-[9px] leading-3 text-muted-foreground"><span>WhatsApp</span><Checkbox className="h-3.5 w-3.5" checked={!!formData.telephone_principal_whatsapp} onCheckedChange={v=>updateFormData({telephone_principal_whatsapp:v===true})}/></label></div>
-    <div className="flex min-w-0 items-end gap-1"><div className="min-w-0 flex-1">{phone("telephone_secondaire","Téléphone secondaire")}</div><label className="mb-0.5 flex h-[52px] w-[46px] shrink-0 flex-col items-center justify-between text-[9px] leading-3 text-muted-foreground"><span>WhatsApp</span><Checkbox className="h-3.5 w-3.5" checked={!!formData.telephone_secondaire_whatsapp} onCheckedChange={v=>updateFormData({telephone_secondaire_whatsapp:v===true})}/></label></div>
+   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="min-w-0">{phone("telephone","Téléphone principal *")}</div>
+    <div className="min-w-0">{phone("whatsapp","WhatsApp")}</div>
    </div>
    <div className="grid grid-cols-1 md:grid-cols-3 gap-3"><div className="min-w-0"><Label>Email</Label><Input type="email" value={formData.email||""} onChange={e=>updateFormData({email:e.target.value})}/></div>
    <GeographieCascade className="grid grid-cols-1 gap-2" districtId={formData.district_id} regionId={formData.region_id} showRegion={false} showDepartement={false} showSousPrefecture={false} showVillage={false} required onChange={(g)=>updateFormData({district_id:g.districtId||"",region_id:g.regionId||"",departement_id:g.departementId||"",sous_prefecture_id:g.sousPrefectureId||"",village_id:g.villageId||""})}/>

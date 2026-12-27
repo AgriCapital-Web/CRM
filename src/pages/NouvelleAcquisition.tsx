@@ -294,9 +294,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
         telephone_secondaire:source.telephone_secondaire||"",
         telephone_secondaire_indicatif:source.telephone_secondaire_indicatif || (secondaryPhone?.countryCallingCode ? "+" + secondaryPhone.countryCallingCode : ""),
         telephone_secondaire_local:source.telephone_secondaire_local || secondaryPhone?.nationalNumber || "",
-        telephone_principal_whatsapp:Boolean(source.telephone_principal_whatsapp ?? (source.whatsapp && source.whatsapp === source.telephone)),
-        telephone_secondaire_whatsapp:Boolean(source.telephone_secondaire_whatsapp),
-        whatsapp:source.whatsapp||"", email:source.email||"",
+        whatsapp:source.whatsapp||"", whatsapp_indicatif:source.whatsapp_indicatif||"", whatsapp_local:source.whatsapp_local||source.whatsapp||"", email:source.email||"",
         district_id:source.district_id||"", region_id:source.region_id||"",
         departement_id:source.departement_id||"", sous_prefecture_id:source.sous_prefecture_id||"",
         village_id:source.village_id||"", domicile:source.lieu_residence||source.domicile_residence||source.domicile||source.campement_quartier||source.region_residence||source.localite||"",
@@ -883,10 +881,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
         civilite:formData.civilite||null,date_naissance:formData.date_naissance||null,lieu_naissance:formData.lieu_naissance||null,nationalite:formData.nationalite||null,
         statut_marital:formData.statut_marital||null,type_piece:formData.type_piece||null,numero_piece:formData.numero_piece||null,date_delivrance_piece:formData.date_delivrance_piece||null,
         telephone:formData.telephone||"",telephone_indicatif:formData.telephone_indicatif||null,telephone_local:formData.telephone_local||null,
-        telephone_secondaire:formData.telephone_secondaire||null,telephone_secondaire_indicatif:formData.telephone_secondaire_indicatif||null,telephone_secondaire_local:formData.telephone_secondaire_local||null,
-        telephone_principal_whatsapp:!!formData.telephone_principal_whatsapp,telephone_secondaire_whatsapp:!!formData.telephone_secondaire_whatsapp,
-        whatsapp:formData.telephone_principal_whatsapp?formData.telephone:formData.telephone_secondaire_whatsapp?(formData.telephone_secondaire||null):null,
-        whatsapp_indicatif:null,whatsapp_local:null,email:formData.email||null,
+        whatsapp:formData.whatsapp||null,whatsapp_indicatif:formData.whatsapp_indicatif||null,whatsapp_local:formData.whatsapp_local||null,email:formData.email||null,
         domicile:formData.domicile||null,domicile_residence:formData.domicile||null,
         district_id:formData.district_id||null,region_id:formData.region_id||null,departement_id:formData.departement_id||null,sous_prefecture_id:formData.sous_prefecture_id||null,village_id:formData.village_id||null,
         localite:formData.domicile||null,
@@ -1220,10 +1215,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
         nationalite:formData.nationalite||null,statut_marital:formData.statut_marital||null,type_piece:formData.type_piece||null,numero_piece:formData.numero_piece||null,
         date_delivrance_piece:formData.date_delivrance_piece||null,telephone:formData.telephone||"",
         telephone_indicatif:formData.telephone_indicatif||null,telephone_local:formData.telephone_local||null,
-        telephone_secondaire:formData.telephone_secondaire||null,telephone_secondaire_indicatif:formData.telephone_secondaire_indicatif||null,
-        telephone_secondaire_local:formData.telephone_secondaire_local||null,telephone_principal_whatsapp:!!formData.telephone_principal_whatsapp,
-        telephone_secondaire_whatsapp:!!formData.telephone_secondaire_whatsapp,
-        whatsapp:formData.telephone_principal_whatsapp?formData.telephone:formData.telephone_secondaire_whatsapp?(formData.telephone_secondaire||null):null,
+        whatsapp:formData.whatsapp||null,whatsapp_indicatif:formData.whatsapp_indicatif||null,whatsapp_local:formData.whatsapp_local||null,
         email:formData.email||null,domicile:formData.domicile||formData.domicile_residence||null,
         domicile_residence:formData.domicile||formData.domicile_residence||null,
         metadata:{...(existingRecord.client.metadata||{}),informations_foncieres:buildLandInformation(formData,selectedOffer)},
@@ -1404,17 +1396,19 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
 
   const last=current===activeSteps.length-1&&activeSteps.length>0;
   const pageBody = <div className="client-acquisition-page mx-auto w-full min-w-0 max-w-7xl space-y-1 overflow-x-hidden px-2 pt-0 sm:space-y-2 sm:px-4">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-xl sm:text-2xl font-bold">{recordId?(existingRecord?.client?.nom_complet||"Fiche client"):"Nouveau Client"}</h1>{!recordId&&!publicMode&&<SyncStatusBadge state={syncState} className="mt-2"/>}</div>{recordId&&!editExisting&&canEditExisting&&<Button type="button" onClick={()=>setEditExisting(true)}>Modifier</Button>}</div>
-    <nav data-client-step-nav aria-label="Étapes du dossier" className="w-full min-w-0 rounded-xl border bg-background p-1.5 sm:p-2">
+    <div data-client-page-header className="client-acquisition-sticky-header space-y-1 rounded-xl bg-muted/20 px-1 pb-1 pt-1">
+      <div className="flex min-w-0 items-center justify-between gap-2"><div className="min-w-0"><h1 className="truncate text-lg font-bold leading-tight sm:text-2xl">{recordId?(existingRecord?.client?.nom_complet||"Fiche client"):"Nouveau Client"}</h1>{!recordId&&!publicMode&&<SyncStatusBadge state={syncState} className="mt-1"/>}</div>{recordId&&!editExisting&&canEditExisting&&<Button type="button" onClick={()=>setEditExisting(true)}>Modifier</Button>}</div>
+    <nav data-client-step-nav aria-label="Étapes du dossier" className="w-full min-w-0 rounded-xl border bg-background p-1 sm:p-1.5">
       <div className="grid min-w-0 gap-1" style={{gridTemplateColumns:`repeat(${activeSteps.length}, minmax(0, 1fr))`}}>
         {activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;const active=i===current;return <button key={s.code} type="button" className={`flex min-h-11 min-w-0 w-full items-center justify-center gap-2 rounded-lg border px-1 py-1.5 text-center transition-colors sm:min-h-[58px] sm:justify-start sm:px-2 sm:py-2 sm:text-left ${active?"border-primary bg-primary/10 text-primary shadow-sm":"border-border bg-muted/20 text-foreground hover:bg-muted/50"}`} title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} aria-current={active?"step":undefined} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}>
           <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${active?"bg-primary text-primary-foreground":"bg-background text-muted-foreground"}`}><Icon className="h-4 w-4"/></span>
           <span className="hidden min-w-0 flex-1 sm:block"><span className="block text-[9px] font-semibold uppercase tracking-wide opacity-70">Étape {i+1}</span><span className="block line-clamp-2 break-words text-xs font-semibold leading-tight">{s.titre}</span></span>
         </button>})}
       </div>
-    </nav>
+      </nav>
+    </div>
     <Card className="min-w-0 overflow-hidden rounded-xl p-1.5 shadow-sm sm:p-3">{draftLoading||loadingSteps?<div className="p-8 text-center"><Loader2 className="mx-auto animate-spin"/></div>:<fieldset disabled={Boolean(recordId&&!editExisting)} className="min-w-0">{renderStep()}</fieldset>}</Card>
-    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><Button variant="outline" onClick={()=>recordId&&editExisting?setEditExisting(false):navigate(-1)} disabled={saving||draftLoading||loadingSteps}>{recordId&&editExisting?"Annuler les modifications":"Retour"}</Button>
+    <div data-client-form-actions className="flex flex-col-reverse gap-3 rounded-xl border-t bg-background/95 py-2 sm:flex-row sm:justify-between"><Button variant="outline" onClick={()=>recordId&&editExisting?setEditExisting(false):navigate(-1)} disabled={saving||draftLoading||loadingSteps}>{recordId&&editExisting?"Annuler les modifications":"Retour"}</Button>
       <div className="flex flex-wrap justify-end gap-2">{!recordId&&<Button variant="outline" onClick={()=>setCurrent(v=>Math.max(0,v-1))} disabled={current===0||saving||draftLoading||loadingSteps}><ChevronLeft className="mr-2 h-4 w-4"/>Précédent</Button>}
       {!last?<Button onClick={next} disabled={saving||draftLoading||loadingSteps}>{recordId?"Étape suivante":saving?"Sauvegarde…":"Suivant"}<ChevronRight className="ml-2 h-4 w-4"/></Button>:recordId?(editExisting?<Button size="lg" onClick={()=>void saveExistingRecord()} disabled={saving||draftLoading}>{saving?"Enregistrement…":"Enregistrer les modifications"}</Button>:<Button size="lg" variant="outline" onClick={()=>navigate(-1)}>Fermer le dossier</Button>):<Button size="lg" onClick={()=>void submit()} disabled={saving||draftLoading}>{saving?"Enregistrement…":publicMode?"✓ Soumettre":"✓ Enregistrer le Client"}</Button>}</div>
     </div>

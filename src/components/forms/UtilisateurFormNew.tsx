@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { useAppRoles, useDepartementsEntreprise } from "@/hooks/useReferentiels";
@@ -34,14 +33,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
       ...utilisateur,
       nom: utilisateur.nom || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(-1)[0] || "",
       prenoms: utilisateur.prenoms || String(utilisateur.nom_complet || "").trim().split(/\s+/).slice(0,-1).join(" ") || "",
-      telephone_principal_whatsapp: Boolean(utilisateur.telephone_principal_whatsapp ?? utilisateur.telephone_whatsapp),
-      telephone_whatsapp: Boolean(utilisateur.telephone_principal_whatsapp ?? utilisateur.telephone_whatsapp),
-      telephone_secondaire_whatsapp: Boolean(utilisateur.telephone_secondaire_whatsapp),
-    } : {
-      telephone_principal_whatsapp: false,
-      telephone_whatsapp: false,
-      telephone_secondaire_whatsapp: false,
-    },
+    } : {},
   });
   const { toast } = useToast();
   const { can, capabilities } = usePermissions();
@@ -65,8 +57,6 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
   const [pieceVersoFile, setPieceVersoFile] = useState<File | null>(null);
   const [piecePassportFile, setPiecePassportFile] = useState<File | null>(null);
   const relationRH = watch("relation_rh");
-  const primaryIsWhatsapp = Boolean(watch("telephone_principal_whatsapp") ?? watch("telephone_whatsapp"));
-  const secondaryIsWhatsapp = Boolean(watch("telephone_secondaire_whatsapp"));
   const departementSelectionne = watch("departement") ?? utilisateur?.departement;
 
   // Référentiels dynamiques : la base de données est la seule source de vérité.
@@ -265,12 +255,6 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           telephone: data.telephone || null,
           telephone_indicatif: data.telephone_indicatif || null,
           telephone_local: data.telephone_local || null,
-          telephone_principal_whatsapp: primaryIsWhatsapp,
-          telephone_whatsapp: primaryIsWhatsapp,
-          telephone_secondaire: data.telephone_secondaire || null,
-          telephone_secondaire_local: data.telephone_secondaire_local || null,
-          telephone_secondaire_indicatif: data.telephone_secondaire_indicatif || null,
-          telephone_secondaire_whatsapp: secondaryIsWhatsapp,
           whatsapp: data.whatsapp || null,
           whatsapp_indicatif: data.whatsapp_indicatif || null,
           whatsapp_local: data.whatsapp_local || null,
@@ -317,7 +301,7 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
           cible_user_id: uid,
           cible_libelle: fullName,
           ancienne_valeur: { role: ancienRole, departement: utilisateur?.departement },
-          nouvelle_valeur: { role: selectedRole, departement: data.departement, telephone_principal_whatsapp: primaryIsWhatsapp, telephone_secondaire_whatsapp: secondaryIsWhatsapp },
+          nouvelle_valeur: { role: selectedRole, departement: data.departement, whatsapp: data.whatsapp || null },
         });
         toast({
           title: "Succès",
@@ -345,12 +329,6 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             telephone: data.telephone || null,
             telephone_indicatif: data.telephone_indicatif || null,
             telephone_local: data.telephone_local || null,
-            telephone_principal_whatsapp: primaryIsWhatsapp,
-            telephone_whatsapp: primaryIsWhatsapp,
-            telephone_secondaire: data.telephone_secondaire || null,
-            telephone_secondaire_local: data.telephone_secondaire_local || null,
-            telephone_secondaire_indicatif: data.telephone_secondaire_indicatif || null,
-            telephone_secondaire_whatsapp: secondaryIsWhatsapp,
             whatsapp: data.whatsapp || null,
             whatsapp_indicatif: data.whatsapp_indicatif || null,
             whatsapp_local: data.whatsapp_local || null,
@@ -494,21 +472,11 @@ const UtilisateurFormNew = ({ utilisateur, onSuccess, onCancel }: UtilisateurFor
             {errors.email?.message && <p className="text-sm text-destructive">{String(errors.email.message)}</p>}
           </div>
 
-          <div className="space-y-2">
-            <Label>Numéro principal</Label>
-            <CountryPhoneInput label="" countryCode={watch("telephone_indicatif")||undefined} localValue={watch("telephone_local") || (() => { const raw=String(watch("telephone") || ""); const cc=String(watch("telephone_indicatif") || ""); return raw.startsWith(cc) ? raw.slice(cc.length) : raw; })()} onChange={v=>{setValue("telephone_indicatif",v.callingCode);setValue("telephone_local",v.localValue);setValue("telephone",v.internationalValue)}}/>
-            {errors.telephone?.message && <p className="text-sm text-destructive">{String(errors.telephone.message)}</p>}
-            <label className="flex items-center gap-2 text-xs"><Checkbox checked={primaryIsWhatsapp} onCheckedChange={v=>{const checked=v===true;setValue("telephone_principal_whatsapp",checked,{shouldDirty:true,shouldValidate:true});setValue("telephone_whatsapp",checked,{shouldDirty:true});}} />Dispose d'un compte WhatsApp !</label>
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-2"><Label>Numéro principal</Label><CountryPhoneInput label="" countryCode={watch("telephone_indicatif")||undefined} localValue={watch("telephone_local") || (() => { const raw=String(watch("telephone") || ""); const cc=String(watch("telephone_indicatif") || ""); return raw.startsWith(cc) ? raw.slice(cc.length) : raw; })()} onChange={v=>{setValue("telephone_indicatif",v.callingCode);setValue("telephone_local",v.localValue);setValue("telephone",v.internationalValue)}}/>{errors.telephone?.message && <p className="text-sm text-destructive">{String(errors.telephone.message)}</p>}</div>
+            <div className="min-w-0 space-y-2"><Label>WhatsApp</Label><CountryPhoneInput label="" countryCode={watch("whatsapp_indicatif")||undefined} localValue={watch("whatsapp_local") || watch("whatsapp") || ""} onChange={v=>{setValue("whatsapp_indicatif",v.callingCode);setValue("whatsapp_local",v.localValue);setValue("whatsapp",v.internationalValue)}}/></div>
           </div>
-
-          <div className="min-w-0 space-y-2">
-            <Label>Numéro secondaire</Label>
-            <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-end">
-              <div className="min-w-0 flex-1"><CountryPhoneInput label="" countryCode={watch("telephone_secondaire_indicatif")||undefined} localValue={watch("telephone_secondaire_local") || String(watch("telephone_secondaire") || "").replace(/^\+?\d{1,4}/, "")} onChange={v=>{setValue("telephone_secondaire_indicatif",v.callingCode);setValue("telephone_secondaire_local",v.localValue);setValue("telephone_secondaire",v.internationalValue)}}/></div>
-              {utilisateur && <div className="w-full shrink-0 lg:w-28"><FileUploadVisual label="Photo de profil" field="photo" accept="image/*" compact currentPreview={photoPreview} onFileChange={(_,f,p)=>{setPhotoPreview(p);setPhotoFile(f)}} /></div>}
-            </div>
-            <label className="flex items-center gap-2 text-xs"><Checkbox checked={secondaryIsWhatsapp} onCheckedChange={v=>setValue("telephone_secondaire_whatsapp",v===true,{shouldDirty:true,shouldValidate:true})} />Dispose d'un compte WhatsApp !</label>
-          </div>
+          {utilisateur && <div className="w-full max-w-28"><FileUploadVisual label="Photo de profil" field="photo" accept="image/*" compact currentPreview={photoPreview} onFileChange={(_,f,p)=>{setPhotoPreview(p);setPhotoFile(f)}} /></div>}
         </CardContent>
       </Card>
 

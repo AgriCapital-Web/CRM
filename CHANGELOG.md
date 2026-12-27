@@ -1,3 +1,14 @@
+## 3.6.1 — Formulaires clients, contacts et ergonomie mobile
+
+- Formulaire Nouveau Client : en-tête et étapes regroupés dans un bandeau sticky unique ; disparition du chevauchement avec les champs.
+- Barre d’actions du formulaire accessible en bas, sans sortir du formulaire.
+- Coordonnées normalisées en deux champs explicites : téléphone principal et WhatsApp.
+- Suppression des cases à cocher WhatsApp dans les formulaires client, lead, prospect, propriétaire foncier et profil utilisateur.
+- Champs d’ajout de photo/document compacts et uniformes ; ouverture du sélecteur natif compatible caméra et galerie ; aperçu arrondi sans texte ni commandes dans le champ.
+- Migration de conservation des numéros WhatsApp existants et ajout des champs de normalisation pays/numéro sur leads et prospects.
+- Correction du format du changelog pour le test de synchronisation des versions.
+- Version applicative, manifeste et cache PWA alignés sur 3.6.1.
+
 # 3.6.0 — Harmonisation globale de l’interface
 
 - Boutons CRM : icônes contextuelles sur mobile ; icônes et libellés concis sur ordinateur, avec libellés accessibles.

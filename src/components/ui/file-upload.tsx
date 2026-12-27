@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Upload, X, File, Eye } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface FileUploadProps {
   onFileSelect: (file: File) => void;
@@ -14,90 +11,33 @@ interface FileUploadProps {
   disabled?: boolean;
 }
 
-const FileUpload = ({
-  onFileSelect,
-  accept = "image/*,application/pdf",
-  maxSize = 5 * 1024 * 1024, // 5MB
-  currentFile,
-  onRemove,
-  label = "Choisir un fichier",
-  disabled = false,
-}: FileUploadProps) => {
+const FileUpload = ({ onFileSelect, accept = "image/*,application/pdf", maxSize = 5 * 1024 * 1024, currentFile, onRemove, label = "Choisir un fichier", disabled = false }: FileUploadProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string>("");
-  const [preview, setPreview] = useState<string>("");
-  const [previewType, setPreviewType] = useState<string>("");
-  const [previewName, setPreviewName] = useState<string>("");
+  const [error, setError] = useState("");
+  const [preview, setPreview] = useState("");
+  const [previewType, setPreviewType] = useState("");
   useEffect(() => () => { if (preview.startsWith("blob:")) URL.revokeObjectURL(preview); }, [preview]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
     setError("");
-    const maxSizeBytes = maxSize <= 100 ? maxSize * 1024 * 1024 : maxSize;
-
     if (!file) return;
-
-    if (file.size > maxSizeBytes) {
-      setError(`Le fichier est trop volumineux (max: ${Math.round(maxSizeBytes / 1024 / 1024)}MB)`);
-      e.currentTarget.value = "";
-      return;
-    }
-
+    const maxSizeBytes = maxSize <= 100 ? maxSize * 1024 * 1024 : maxSize;
+    if (file.size > maxSizeBytes) { setError(`Fichier trop volumineux (max. ${Math.round(maxSizeBytes / 1024 / 1024)} Mo).`); event.currentTarget.value = ""; return; }
     setPreviewType(file.type || "application/octet-stream");
-    setPreviewName(file.name);
     setPreview(URL.createObjectURL(file));
     onFileSelect(file);
-    // Permet de sélectionner à nouveau le même fichier après remplacement ou erreur.
-    e.currentTarget.value = "";
+    event.currentTarget.value = "";
   };
-
-  const handleClick = () => {
-    inputRef.current?.click();
-  };
-
-  const handleRemove = () => {
-    if (inputRef.current) {
-      inputRef.current.value = "";
-    }
-    setError("");
-    setPreview(""); setPreviewType(""); setPreviewName("");
-    onRemove?.();
-  };
-
+  const handleRemove = () => { if (inputRef.current) inputRef.current.value = ""; setError(""); setPreview(""); setPreviewType(""); onRemove?.(); };
   return (
-    <div className="space-y-2">
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        onChange={(e) => { e.stopPropagation(); handleFileChange(e); }}
-        className="hidden"
-        disabled={disabled}
-      />
-      
-      {preview && (
-        <div className="space-y-2 rounded-lg border p-3">
-          <div className="flex min-w-0 items-center gap-2 text-sm font-medium"><FileText className="h-4 w-4 shrink-0"/><span className="min-w-0 flex-1 truncate">{previewName || currentFile || ""}</span></div>
-          {previewType.startsWith("image/") ? <img src={preview} alt={previewName || "Aperçu de l’image"} className="w-full max-h-72 rounded border object-contain" /> : previewType.startsWith("video/") ? <video src={preview} controls preload="metadata" className="w-full max-h-72 rounded border" /> : previewType === "application/pdf" ? <iframe title={previewName || "Aperçu PDF"} src={preview} className="h-72 w-full rounded border" /> : previewType.startsWith("text/") ? <iframe title={previewName || "Aperçu du document"} src={preview} className="h-56 w-full rounded border" /> : <a href={preview} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-primary underline"><Eye className="h-4 w-4"/>Ouvrir / prévisualiser le document</a>}
-        </div>
-      )}
-      {currentFile ? (
-        <>
-          <div className="flex items-center justify-center gap-2 rounded-lg border bg-muted/30 p-2">
-            <File className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            {!disabled && <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full border-emerald-700 text-emerald-800 hover:bg-emerald-50 hover:text-emerald-900" aria-label="Remplacer le fichier" title="Remplacer le fichier" onClick={handleClick}><Upload className="h-4 w-4" /></Button>}
-            {!disabled && <Button type="button" variant="ghost" size="icon" className="h-9 w-9 rounded-full" aria-label="Retirer le fichier" title="Retirer le fichier" onClick={handleRemove}><X className="h-4 w-4" /></Button>}
-          </div>
-        </>
-      ) : (
-        <Button type="button" variant="outline" size="icon" onClick={handleClick} disabled={disabled} aria-label={label} title={label} className="h-9 w-9 rounded-full border-emerald-700 text-emerald-800 hover:bg-emerald-50 hover:text-emerald-900"><Upload className="h-4 w-4" /></Button>
-      )}
-
-      {error && (
-        <p className="text-sm text-destructive">{error}</p>
-      )}
+    <div data-upload-field="true" className="w-full min-w-0 space-y-1">
+      <input ref={inputRef} type="file" accept={accept} onChange={handleFileChange} className="hidden" disabled={disabled} />
+      <button type="button" onClick={() => inputRef.current?.click()} disabled={disabled} aria-label={label} title={label} className="block h-20 w-full overflow-hidden rounded-xl border border-border bg-muted/20 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed">
+        {preview && previewType.startsWith("image/") ? <img src={preview} alt={label} className="h-full w-full rounded-xl object-cover" /> : previewType.startsWith("video/") ? <video src={preview} className="h-full w-full rounded-xl object-cover" /> : preview || currentFile ? <span className="flex h-full w-full items-center justify-center"><FileText className="h-7 w-7 text-muted-foreground" aria-hidden="true" /></span> : null}
+      </button>
+      <button type="button" onClick={handleRemove} disabled={disabled || (!preview && !currentFile)} className="sr-only" aria-label="Retirer le fichier" />
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 };
-
 export default FileUpload;

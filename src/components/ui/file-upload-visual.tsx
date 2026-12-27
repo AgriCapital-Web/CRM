@@ -144,7 +144,6 @@ export const FileUploadVisual = ({
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  const isPhotoField = /photo|profil/i.test(field);
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     event.stopPropagation();
     handleFileSelect(event.currentTarget.files?.[0] || null);
@@ -158,7 +157,6 @@ export const FileUploadVisual = ({
   const chooseGallery = () => { setPickerOpen(false); galleryInputRef.current?.click(); };
   const isImage = currentFile?.type?.startsWith("image/") || preview.startsWith("data:image") || /\.(?:jpe?g|png|webp|gif|bmp|avif)(?:[?#]|$)/i.test(preview);
   const isVideo = currentFile?.type?.startsWith("video/") || preview.startsWith("data:video") || /\.(?:mp4|webm|mov|m4v)(?:[?#]|$)/i.test(preview);
-  const isPdf = currentFile?.type === "application/pdf" || preview.startsWith("data:application/pdf") || /\.pdf(?:[?#]|$)/i.test(preview);
 
   return (
     <div className={compact ? "space-y-1" : "space-y-2"}>

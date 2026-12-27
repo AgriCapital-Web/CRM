@@ -17,8 +17,13 @@ export type Database = {
       account_requests: {
         Row: {
           auth_user_id: string | null
+          contract_generation_status: string
+          contract_required: boolean
+          contract_template_key: string | null
           created_at: string | null
           cv_url: string | null
+          date_delivrance_piece: string | null
+          date_naissance: string | null
           departement: string | null
           departement_geo_id: string | null
           district_id: string | null
@@ -26,12 +31,18 @@ export type Database = {
           genre: string | null
           id: string
           justification: string | null
+          lieu_naissance: string | null
           motif_rejet: string | null
           nom: string | null
           nom_complet: string
+          numero_piece_identite: string | null
+          ocr_identity_data: NonNullable<Json>
           photo_url: string | null
+          piece_identite_recto_url: string | null
+          piece_identite_verso_url: string | null
           poste_souhaite: string | null
           prenoms: string | null
+          recruteur_user_id: string | null
           region_id: string | null
           role_souhaite: string
           sous_prefecture_id: string | null
@@ -41,14 +52,20 @@ export type Database = {
           telephone_local: string | null
           traite_le: string | null
           traite_par: string | null
+          type_piece_identite: string | null
           updated_at: string | null
           username: string | null
         }
         ComputedFields: never
         Insert: {
           auth_user_id?: string | null
+          contract_generation_status?: string
+          contract_required?: boolean
+          contract_template_key?: string | null
           created_at?: string | null
           cv_url?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
           departement?: string | null
           departement_geo_id?: string | null
           district_id?: string | null
@@ -56,12 +73,18 @@ export type Database = {
           genre?: string | null
           id?: string
           justification?: string | null
+          lieu_naissance?: string | null
           motif_rejet?: string | null
           nom?: string | null
           nom_complet: string
+          numero_piece_identite?: string | null
+          ocr_identity_data?: NonNullable<Json>
           photo_url?: string | null
+          piece_identite_recto_url?: string | null
+          piece_identite_verso_url?: string | null
           poste_souhaite?: string | null
           prenoms?: string | null
+          recruteur_user_id?: string | null
           region_id?: string | null
           role_souhaite: string
           sous_prefecture_id?: string | null
@@ -71,13 +94,19 @@ export type Database = {
           telephone_local?: string | null
           traite_le?: string | null
           traite_par?: string | null
+          type_piece_identite?: string | null
           updated_at?: string | null
           username?: string | null
         }
         Update: {
           auth_user_id?: string | null
+          contract_generation_status?: string
+          contract_required?: boolean
+          contract_template_key?: string | null
           created_at?: string | null
           cv_url?: string | null
+          date_delivrance_piece?: string | null
+          date_naissance?: string | null
           departement?: string | null
           departement_geo_id?: string | null
           district_id?: string | null
@@ -85,12 +114,18 @@ export type Database = {
           genre?: string | null
           id?: string
           justification?: string | null
+          lieu_naissance?: string | null
           motif_rejet?: string | null
           nom?: string | null
           nom_complet?: string
+          numero_piece_identite?: string | null
+          ocr_identity_data?: NonNullable<Json>
           photo_url?: string | null
+          piece_identite_recto_url?: string | null
+          piece_identite_verso_url?: string | null
           poste_souhaite?: string | null
           prenoms?: string | null
+          recruteur_user_id?: string | null
           region_id?: string | null
           role_souhaite?: string
           sous_prefecture_id?: string | null
@@ -100,6 +135,7 @@ export type Database = {
           telephone_local?: string | null
           traite_le?: string | null
           traite_par?: string | null
+          type_piece_identite?: string | null
           updated_at?: string | null
           username?: string | null
         }
@@ -388,6 +424,13 @@ export type Database = {
             columns: ["offre_id"]
             isOneToOne: false
             referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_acquisitions_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "v_public_offre_prix"
             referencedColumns: ["id"]
           },
           {
@@ -1267,6 +1310,89 @@ export type Database = {
           },
         ]
       }
+      bonus_referencement: {
+        Row: {
+          applique_le: string | null
+          created_at: string
+          filleul_client_id: string
+          hectares: number
+          id: string
+          paiement_id: string | null
+          pourcentage_par_ha: number
+          pourcentage_reduction: number
+          referent_client_id: string
+          statut: string
+        }
+        ComputedFields: never
+        Insert: {
+          applique_le?: string | null
+          created_at?: string
+          filleul_client_id: string
+          hectares: number
+          id?: string
+          paiement_id?: string | null
+          pourcentage_par_ha: number
+          pourcentage_reduction: number
+          referent_client_id: string
+          statut?: string
+        }
+        Update: {
+          applique_le?: string | null
+          created_at?: string
+          filleul_client_id?: string
+          hectares?: number
+          id?: string
+          paiement_id?: string | null
+          pourcentage_par_ha?: number
+          pourcentage_reduction?: number
+          referent_client_id?: string
+          statut?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bonus_referencement_filleul_client_id_fkey"
+            columns: ["filleul_client_id"]
+            isOneToOne: true
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bonus_referencement_filleul_client_id_fkey"
+            columns: ["filleul_client_id"]
+            isOneToOne: true
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "bonus_referencement_filleul_client_id_fkey"
+            columns: ["filleul_client_id"]
+            isOneToOne: true
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "bonus_referencement_referent_client_id_fkey"
+            columns: ["referent_client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bonus_referencement_referent_client_id_fkey"
+            columns: ["referent_client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "bonus_referencement_referent_client_id_fkey"
+            columns: ["referent_client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
       campements: {
         Row: {
           annee: number
@@ -1471,6 +1597,61 @@ export type Database = {
             referencedColumns: ["profile_id"]
           },
         ]
+      }
+      central_mail_settings: {
+        Row: {
+          credential_key_version: number
+          display_name: string
+          email_address: string
+          enabled: boolean
+          id: boolean
+          last_test_at: string | null
+          last_test_status: string | null
+          password_ciphertext: string
+          password_iv: string
+          password_tag: string
+          smtp_host: string
+          smtp_port: number
+          smtp_secure: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          credential_key_version?: number
+          display_name?: string
+          email_address?: string
+          enabled?: boolean
+          id?: boolean
+          last_test_at?: string | null
+          last_test_status?: string | null
+          password_ciphertext: string
+          password_iv: string
+          password_tag: string
+          smtp_host?: string
+          smtp_port?: number
+          smtp_secure?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          credential_key_version?: number
+          display_name?: string
+          email_address?: string
+          enabled?: boolean
+          id?: boolean
+          last_test_at?: string | null
+          last_test_status?: string | null
+          password_ciphertext?: string
+          password_iv?: string
+          password_tag?: string
+          smtp_host?: string
+          smtp_port?: number
+          smtp_secure?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       client_account_provision_outbox: {
         Row: {
@@ -2186,6 +2367,7 @@ export type Database = {
           formule_code: string | null
           formule_nom: string | null
           gestion_type: string | null
+          has_referrer: boolean
           id: string
           id_unique: string | null
           is_internal: boolean
@@ -2241,6 +2423,10 @@ export type Database = {
           profession: string | null
           promotion_id: string | null
           proprietaire_id: string | null
+          referrer_client_id: string | null
+          referrer_identifier_snapshot: string | null
+          referrer_name_snapshot: string | null
+          referrer_phone_snapshot: string | null
           region_id: string | null
           responsable_legal_nom: string | null
           responsable_legal_prenoms: string | null
@@ -2256,11 +2442,9 @@ export type Database = {
           telephone: string
           telephone_indicatif: string | null
           telephone_local: string | null
-          telephone_principal_whatsapp: boolean
           telephone_secondaire: string | null
           telephone_secondaire_indicatif: string | null
           telephone_secondaire_local: string | null
-          telephone_secondaire_whatsapp: boolean
           total_hectares: number | null
           type_client: string | null
           type_client_foncier: string | null
@@ -2317,6 +2501,7 @@ export type Database = {
           formule_code?: string | null
           formule_nom?: string | null
           gestion_type?: string | null
+          has_referrer?: boolean
           id?: string
           id_unique?: string | null
           is_internal?: boolean
@@ -2372,6 +2557,10 @@ export type Database = {
           profession?: string | null
           promotion_id?: string | null
           proprietaire_id?: string | null
+          referrer_client_id?: string | null
+          referrer_identifier_snapshot?: string | null
+          referrer_name_snapshot?: string | null
+          referrer_phone_snapshot?: string | null
           region_id?: string | null
           responsable_legal_nom?: string | null
           responsable_legal_prenoms?: string | null
@@ -2387,11 +2576,9 @@ export type Database = {
           telephone: string
           telephone_indicatif?: string | null
           telephone_local?: string | null
-          telephone_principal_whatsapp?: boolean
           telephone_secondaire?: string | null
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
-          telephone_secondaire_whatsapp?: boolean
           total_hectares?: number | null
           type_client?: string | null
           type_client_foncier?: string | null
@@ -2447,6 +2634,7 @@ export type Database = {
           formule_code?: string | null
           formule_nom?: string | null
           gestion_type?: string | null
+          has_referrer?: boolean
           id?: string
           id_unique?: string | null
           is_internal?: boolean
@@ -2502,6 +2690,10 @@ export type Database = {
           profession?: string | null
           promotion_id?: string | null
           proprietaire_id?: string | null
+          referrer_client_id?: string | null
+          referrer_identifier_snapshot?: string | null
+          referrer_name_snapshot?: string | null
+          referrer_phone_snapshot?: string | null
           region_id?: string | null
           responsable_legal_nom?: string | null
           responsable_legal_prenoms?: string | null
@@ -2517,11 +2709,9 @@ export type Database = {
           telephone?: string
           telephone_indicatif?: string | null
           telephone_local?: string | null
-          telephone_principal_whatsapp?: boolean
           telephone_secondaire?: string | null
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
-          telephone_secondaire_whatsapp?: boolean
           total_hectares?: number | null
           type_client?: string | null
           type_client_foncier?: string | null
@@ -2613,6 +2803,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "clients_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "v_public_offre_prix"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "clients_parcelle_id_fkey"
             columns: ["parcelle_id"]
             isOneToOne: false
@@ -2632,6 +2829,27 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "proprietaires_terres"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_referrer_client_id_fkey"
+            columns: ["referrer_client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_referrer_client_id_fkey"
+            columns: ["referrer_client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "clients_referrer_client_id_fkey"
+            columns: ["referrer_client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
           },
           {
             foreignKeyName: "clients_region_id_fkey"
@@ -2924,6 +3142,363 @@ export type Database = {
           type_valeur?: string
           updated_at?: string
           valeur?: string
+        }
+        Relationships: []
+      }
+      contract_approvals: {
+        Row: {
+          acted_at: string | null
+          acted_by: string | null
+          assigned_profile_id: string | null
+          comment: string | null
+          contract_id: string
+          created_at: string
+          department: string | null
+          id: string
+          required_permission: string
+          status: string
+          step_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          acted_at?: string | null
+          acted_by?: string | null
+          assigned_profile_id?: string | null
+          comment?: string | null
+          contract_id: string
+          created_at?: string
+          department?: string | null
+          id?: string
+          required_permission: string
+          status?: string
+          step_order: number
+        }
+        Update: {
+          acted_at?: string | null
+          acted_by?: string | null
+          assigned_profile_id?: string | null
+          comment?: string | null
+          contract_id?: string
+          created_at?: string
+          department?: string | null
+          id?: string
+          required_permission?: string
+          status?: string
+          step_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_approvals_assigned_profile_id_fkey"
+            columns: ["assigned_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_approvals_assigned_profile_id_fkey"
+            columns: ["assigned_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_internal_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_approvals_assigned_profile_id_fkey"
+            columns: ["assigned_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_approvals_assigned_profile_id_fkey"
+            columns: ["assigned_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "contract_approvals_assigned_profile_id_fkey"
+            columns: ["assigned_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "contract_approvals_assigned_profile_id_fkey"
+            columns: ["assigned_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_approvals_assigned_profile_id_fkey"
+            columns: ["assigned_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["manager_profile_id"]
+          },
+          {
+            foreignKeyName: "contract_approvals_assigned_profile_id_fkey"
+            columns: ["assigned_profile_id"]
+            isOneToOne: false
+            referencedRelation: "v_workspace_organization_chart_with_contacts"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "contract_approvals_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contract_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_records: {
+        Row: {
+          account_request_id: string | null
+          approved_at: string | null
+          approved_by: string | null
+          client_id: string | null
+          contract_data: NonNullable<Json>
+          contract_type: string
+          created_at: string
+          document_finalized_at: string | null
+          document_finalized_by: string | null
+          document_generation_version: number
+          extracted_fields: NonNullable<Json>
+          generated_document_path: string | null
+          id: string
+          identity_back_path: string | null
+          identity_data: NonNullable<Json>
+          identity_front_path: string | null
+          identity_number: string | null
+          identity_portrait_path: string | null
+          identity_type: string | null
+          intake_mode: string
+          metadata: NonNullable<Json>
+          owner_auth_user_id: string | null
+          reference: string
+          rejected_at: string | null
+          rejected_by: string | null
+          rejection_reason: string | null
+          signature_path: string | null
+          signed_at: string | null
+          source_scan_paths: string[]
+          status: string
+          subject_email: string | null
+          subject_name: string | null
+          subject_phone: string | null
+          submitted_at: string | null
+          template_key: string | null
+          template_version: string | null
+          updated_at: string
+          validated_document_path: string | null
+          validated_document_sha256: string | null
+          verification_code: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_request_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id?: string | null
+          contract_data?: NonNullable<Json>
+          contract_type: string
+          created_at?: string
+          document_finalized_at?: string | null
+          document_finalized_by?: string | null
+          document_generation_version?: number
+          extracted_fields?: NonNullable<Json>
+          generated_document_path?: string | null
+          id?: string
+          identity_back_path?: string | null
+          identity_data?: NonNullable<Json>
+          identity_front_path?: string | null
+          identity_number?: string | null
+          identity_portrait_path?: string | null
+          identity_type?: string | null
+          intake_mode?: string
+          metadata?: NonNullable<Json>
+          owner_auth_user_id?: string | null
+          reference?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejection_reason?: string | null
+          signature_path?: string | null
+          signed_at?: string | null
+          source_scan_paths?: string[]
+          status?: string
+          subject_email?: string | null
+          subject_name?: string | null
+          subject_phone?: string | null
+          submitted_at?: string | null
+          template_key?: string | null
+          template_version?: string | null
+          updated_at?: string
+          validated_document_path?: string | null
+          validated_document_sha256?: string | null
+          verification_code?: string | null
+        }
+        Update: {
+          account_request_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id?: string | null
+          contract_data?: NonNullable<Json>
+          contract_type?: string
+          created_at?: string
+          document_finalized_at?: string | null
+          document_finalized_by?: string | null
+          document_generation_version?: number
+          extracted_fields?: NonNullable<Json>
+          generated_document_path?: string | null
+          id?: string
+          identity_back_path?: string | null
+          identity_data?: NonNullable<Json>
+          identity_front_path?: string | null
+          identity_number?: string | null
+          identity_portrait_path?: string | null
+          identity_type?: string | null
+          intake_mode?: string
+          metadata?: NonNullable<Json>
+          owner_auth_user_id?: string | null
+          reference?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejection_reason?: string | null
+          signature_path?: string | null
+          signed_at?: string | null
+          source_scan_paths?: string[]
+          status?: string
+          subject_email?: string | null
+          subject_name?: string | null
+          subject_phone?: string | null
+          submitted_at?: string | null
+          template_key?: string | null
+          template_version?: string | null
+          updated_at?: string
+          validated_document_path?: string | null
+          validated_document_sha256?: string | null
+          verification_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_records_account_request_id_fkey"
+            columns: ["account_request_id"]
+            isOneToOne: false
+            referencedRelation: "account_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_records_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_records_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "contract_records_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      contract_signature_log: {
+        Row: {
+          contract_id: string
+          created_at: string
+          data_snapshot: NonNullable<Json>
+          document_type: string
+          generated_by: string
+          id: string
+          ip: string | null
+          pdf_path: string
+          sha256: string
+          user_agent: string | null
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          contract_id: string
+          created_at?: string
+          data_snapshot: NonNullable<Json>
+          document_type: string
+          generated_by: string
+          id?: string
+          ip?: string | null
+          pdf_path: string
+          sha256: string
+          user_agent?: string | null
+          version: string
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          data_snapshot?: NonNullable<Json>
+          document_type?: string
+          generated_by?: string
+          id?: string
+          ip?: string | null
+          pdf_path?: string
+          sha256?: string
+          user_agent?: string | null
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_signature_log_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contract_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          label: string
+          mime_type: string
+          source_file_name: string
+          storage_path: string
+          template_key: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          label: string
+          mime_type?: string
+          source_file_name: string
+          storage_path: string
+          template_key: string
+          version: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string
+          mime_type?: string
+          source_file_name?: string
+          storage_path?: string
+          template_key?: string
+          version?: string
         }
         Relationships: []
       }
@@ -4039,6 +4614,132 @@ export type Database = {
         }
         Relationships: []
       }
+      document_share_access_events: {
+        Row: {
+          event_type: string
+          id: number
+          metadata: NonNullable<Json>
+          occurred_at: string
+          recipient_email: string
+          share_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_type: string
+          id?: never
+          metadata?: NonNullable<Json>
+          occurred_at?: string
+          recipient_email: string
+          share_id: string
+        }
+        Update: {
+          event_type?: string
+          id?: never
+          metadata?: NonNullable<Json>
+          occurred_at?: string
+          recipient_email?: string
+          share_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_share_access_events_share_id_fkey"
+            columns: ["share_id"]
+            isOneToOne: false
+            referencedRelation: "document_share_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_share_links: {
+        Row: {
+          contract_id: string | null
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          label: string
+          otp_attempts: number
+          otp_expires_at: string | null
+          otp_hash: string | null
+          otp_verified_at: string | null
+          revoked_at: string | null
+          storage_bucket: string
+          storage_path: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          label: string
+          otp_attempts?: number
+          otp_expires_at?: string | null
+          otp_hash?: string | null
+          otp_verified_at?: string | null
+          revoked_at?: string | null
+          storage_bucket: string
+          storage_path: string
+          token_hash: string
+        }
+        Update: {
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          label?: string
+          otp_attempts?: number
+          otp_expires_at?: string | null
+          otp_hash?: string | null
+          otp_verified_at?: string | null
+          revoked_at?: string | null
+          storage_bucket?: string
+          storage_path?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_share_links_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contract_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_share_recipients: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          share_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          share_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          share_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_share_recipients_share_id_fkey"
+            columns: ["share_id"]
+            isOneToOne: false
+            referencedRelation: "document_share_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents_acquisition: {
         Row: {
           acquisition_id: string | null
@@ -4774,37 +5475,58 @@ export type Database = {
       finance_expense_request_approvals: {
         Row: {
           approver_user_id: string | null
+          assigned_approver_profile_id: string | null
+          assigned_approver_user_id: string | null
           comment: string | null
           created_at: string
+          cycle: number
           decided_at: string | null
+          department: string | null
           id: string
           request_id: string
           role_code: string
+          scope_snapshot: NonNullable<Json>
           stage: number
           status: string
+          step_label: string | null
+          step_type: string
         }
         ComputedFields: never
         Insert: {
           approver_user_id?: string | null
+          assigned_approver_profile_id?: string | null
+          assigned_approver_user_id?: string | null
           comment?: string | null
           created_at?: string
+          cycle?: number
           decided_at?: string | null
+          department?: string | null
           id?: string
           request_id: string
           role_code: string
+          scope_snapshot?: NonNullable<Json>
           stage: number
           status?: string
+          step_label?: string | null
+          step_type?: string
         }
         Update: {
           approver_user_id?: string | null
+          assigned_approver_profile_id?: string | null
+          assigned_approver_user_id?: string | null
           comment?: string | null
           created_at?: string
+          cycle?: number
           decided_at?: string | null
+          department?: string | null
           id?: string
           request_id?: string
           role_code?: string
+          scope_snapshot?: NonNullable<Json>
           stage?: number
           status?: string
+          step_label?: string | null
+          step_type?: string
         }
         Relationships: [
           {
@@ -4826,8 +5548,11 @@ export type Database = {
           category: string
           client_id: string | null
           created_at: string
+          current_approver_profile_id: string | null
+          current_approver_user_id: string | null
           current_stage: number
           decided_at: string | null
+          department: string | null
           description: string
           expense_date: string
           fee_amount: number
@@ -4842,11 +5567,18 @@ export type Database = {
           proof_paths: NonNullable<Json>
           reference: string | null
           rejection_comment: string | null
+          requester_district_id: string | null
           requester_profile_id: string | null
+          requester_region_id: string | null
+          requester_role_code: string | null
+          requester_team_id: string | null
           requester_user_id: string
           status: string
           submitted_at: string
           updated_at: string
+          workflow_cycle: number
+          workflow_snapshot: NonNullable<Json>
+          workflow_step_count: number
         }
         ComputedFields: never
         Insert: {
@@ -4858,8 +5590,11 @@ export type Database = {
           category: string
           client_id?: string | null
           created_at?: string
+          current_approver_profile_id?: string | null
+          current_approver_user_id?: string | null
           current_stage?: number
           decided_at?: string | null
+          department?: string | null
           description: string
           expense_date?: string
           fee_amount?: number
@@ -4874,11 +5609,18 @@ export type Database = {
           proof_paths?: NonNullable<Json>
           reference?: string | null
           rejection_comment?: string | null
+          requester_district_id?: string | null
           requester_profile_id?: string | null
+          requester_region_id?: string | null
+          requester_role_code?: string | null
+          requester_team_id?: string | null
           requester_user_id: string
           status?: string
           submitted_at?: string
           updated_at?: string
+          workflow_cycle?: number
+          workflow_snapshot?: NonNullable<Json>
+          workflow_step_count?: number
         }
         Update: {
           accounting_expense_id?: string | null
@@ -4889,8 +5631,11 @@ export type Database = {
           category?: string
           client_id?: string | null
           created_at?: string
+          current_approver_profile_id?: string | null
+          current_approver_user_id?: string | null
           current_stage?: number
           decided_at?: string | null
+          department?: string | null
           description?: string
           expense_date?: string
           fee_amount?: number
@@ -4905,11 +5650,18 @@ export type Database = {
           proof_paths?: NonNullable<Json>
           reference?: string | null
           rejection_comment?: string | null
+          requester_district_id?: string | null
           requester_profile_id?: string | null
+          requester_region_id?: string | null
+          requester_role_code?: string | null
+          requester_team_id?: string | null
           requester_user_id?: string
           status?: string
           submitted_at?: string
           updated_at?: string
+          workflow_cycle?: number
+          workflow_snapshot?: NonNullable<Json>
+          workflow_step_count?: number
         }
         Relationships: [
           {
@@ -6453,6 +7205,7 @@ export type Database = {
           payment_method: string | null
           plantation_id: string | null
           profile_id: string | null
+          proof_mime_type: string | null
           proof_name: string | null
           proof_path: string | null
           reference: string | null
@@ -6481,6 +7234,7 @@ export type Database = {
           payment_method?: string | null
           plantation_id?: string | null
           profile_id?: string | null
+          proof_mime_type?: string | null
           proof_name?: string | null
           proof_path?: string | null
           reference?: string | null
@@ -6508,6 +7262,7 @@ export type Database = {
           payment_method?: string | null
           plantation_id?: string | null
           profile_id?: string | null
+          proof_mime_type?: string | null
           proof_name?: string | null
           proof_path?: string | null
           reference?: string | null
@@ -6646,6 +7401,67 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      foncier_parcelle_litiges: {
+        Row: {
+          convention_id: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          documents: NonNullable<Json>
+          id: string
+          motif: string
+          parcelle_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          statut: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          convention_id?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          documents?: NonNullable<Json>
+          id?: string
+          motif: string
+          parcelle_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          statut?: string
+          updated_at?: string
+        }
+        Update: {
+          convention_id?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          documents?: NonNullable<Json>
+          id?: string
+          motif?: string
+          parcelle_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          statut?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "foncier_parcelle_litiges_convention_id_fkey"
+            columns: ["convention_id"]
+            isOneToOne: false
+            referencedRelation: "conventions_foncieres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "foncier_parcelle_litiges_parcelle_id_fkey"
+            columns: ["parcelle_id"]
+            isOneToOne: false
+            referencedRelation: "parcelles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       grille_remuneration: {
         Row: {
@@ -7425,6 +8241,91 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      inspiration_display_history: {
+        Row: {
+          displayed_at: string
+          displayed_to: string | null
+          id: number
+          message_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          displayed_at?: string
+          displayed_to?: string | null
+          id?: never
+          message_id: string
+        }
+        Update: {
+          displayed_at?: string
+          displayed_to?: string | null
+          id?: never
+          message_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inspiration_display_history_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "inspiration_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inspiration_messages: {
+        Row: {
+          attribution: string
+          category: string
+          content: string
+          content_kind: string
+          created_at: string
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          is_verified: boolean
+          pinned_until: string | null
+          source_reference: string | null
+          source_url: string | null
+          starts_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attribution?: string
+          category: string
+          content: string
+          content_kind?: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          is_verified?: boolean
+          pinned_until?: string | null
+          source_reference?: string | null
+          source_url?: string | null
+          starts_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          attribution?: string
+          category?: string
+          content?: string
+          content_kind?: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          is_verified?: boolean
+          pinned_until?: string | null
+          source_reference?: string | null
+          source_url?: string | null
+          starts_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       internal_conversation_members: {
         Row: {
@@ -8988,16 +9889,18 @@ export type Database = {
           superficie_disponible_ha: number | null
           superficie_souhaitee_ha: number | null
           telephone: string
-          telephone_principal_whatsapp: boolean
+          telephone_indicatif: string | null
+          telephone_local: string | null
           telephone_secondaire: string | null
           telephone_secondaire_indicatif: string | null
           telephone_secondaire_local: string | null
-          telephone_secondaire_whatsapp: boolean
           type_lead: string
           type_personne: string
           updated_at: string
           village_id: string | null
           whatsapp: string | null
+          whatsapp_indicatif: string | null
+          whatsapp_local: string | null
         }
         ComputedFields: never
         Insert: {
@@ -9052,16 +9955,18 @@ export type Database = {
           superficie_disponible_ha?: number | null
           superficie_souhaitee_ha?: number | null
           telephone: string
-          telephone_principal_whatsapp?: boolean
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
           telephone_secondaire?: string | null
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
-          telephone_secondaire_whatsapp?: boolean
           type_lead?: string
           type_personne?: string
           updated_at?: string
           village_id?: string | null
           whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
         }
         Update: {
           assigned_to?: string | null
@@ -9115,16 +10020,18 @@ export type Database = {
           superficie_disponible_ha?: number | null
           superficie_souhaitee_ha?: number | null
           telephone?: string
-          telephone_principal_whatsapp?: boolean
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
           telephone_secondaire?: string | null
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
-          telephone_secondaire_whatsapp?: boolean
           type_lead?: string
           type_personne?: string
           updated_at?: string
           village_id?: string | null
           whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
         }
         Relationships: [
           {
@@ -9478,6 +10385,82 @@ export type Database = {
           },
         ]
       }
+      mail_auto_reply_log: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          id: string
+          mailbox_id: string
+          owner_user_id: string
+          processed_at: string | null
+          sender_email: string
+          sender_key: string
+          status: string
+          subject: string
+          subject_key: string
+          uid: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          mailbox_id: string
+          owner_user_id: string
+          processed_at?: string | null
+          sender_email?: string
+          sender_key: string
+          status: string
+          subject?: string
+          subject_key: string
+          uid: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          mailbox_id?: string
+          owner_user_id?: string
+          processed_at?: string | null
+          sender_email?: string
+          sender_key?: string
+          status?: string
+          subject?: string
+          subject_key?: string
+          uid?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_auto_reply_log_mailbox_id_fkey"
+            columns: ["mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "mailbox_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_auto_reply_state: {
+        Row: {
+          locked_until: string | null
+          singleton: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          locked_until?: string | null
+          singleton?: boolean
+          updated_at?: string
+        }
+        Update: {
+          locked_until?: string | null
+          singleton?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       mail_direction_forward_log: {
         Row: {
           error_message: string | null
@@ -9740,7 +10723,13 @@ export type Database = {
       }
       mailbox_connections: {
         Row: {
+          auto_reply_body: string
+          auto_reply_enabled: boolean
+          auto_reply_enabled_at: string | null
+          auto_reply_last_uid: number
+          auto_reply_subject: string
           created_at: string
+          credential_key_version: number
           display_name: string
           email_address: string
           id: string
@@ -9749,6 +10738,7 @@ export type Database = {
           is_default: boolean
           last_error: string | null
           last_sync_at: string | null
+          mailbox_photo_path: string | null
           owner_profile_id: string | null
           owner_user_id: string
           password_ciphertext: string
@@ -9766,7 +10756,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          auto_reply_body?: string
+          auto_reply_enabled?: boolean
+          auto_reply_enabled_at?: string | null
+          auto_reply_last_uid?: number
+          auto_reply_subject?: string
           created_at?: string
+          credential_key_version?: number
           display_name?: string
           email_address: string
           id?: string
@@ -9775,6 +10771,7 @@ export type Database = {
           is_default?: boolean
           last_error?: string | null
           last_sync_at?: string | null
+          mailbox_photo_path?: string | null
           owner_profile_id?: string | null
           owner_user_id: string
           password_ciphertext: string
@@ -9791,7 +10788,13 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          auto_reply_body?: string
+          auto_reply_enabled?: boolean
+          auto_reply_enabled_at?: string | null
+          auto_reply_last_uid?: number
+          auto_reply_subject?: string
           created_at?: string
+          credential_key_version?: number
           display_name?: string
           email_address?: string
           id?: string
@@ -9800,6 +10803,7 @@ export type Database = {
           is_default?: boolean
           last_error?: string | null
           last_sync_at?: string | null
+          mailbox_photo_path?: string | null
           owner_profile_id?: string | null
           owner_user_id?: string
           password_ciphertext?: string
@@ -10313,6 +11317,9 @@ export type Database = {
           canal_finalisation: string
           canal_rappel: string
           client_id: string
+          email_consent_at: string | null
+          email_consent_source: string | null
+          email_notifications_enabled: boolean
           updated_at: string
           updated_by: string | null
         }
@@ -10321,6 +11328,9 @@ export type Database = {
           canal_finalisation?: string
           canal_rappel?: string
           client_id: string
+          email_consent_at?: string | null
+          email_consent_source?: string | null
+          email_notifications_enabled?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -10328,6 +11338,9 @@ export type Database = {
           canal_finalisation?: string
           canal_rappel?: string
           client_id?: string
+          email_consent_at?: string | null
+          email_consent_source?: string | null
+          email_notifications_enabled?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -10955,6 +11968,13 @@ export type Database = {
             referencedRelation: "offres"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "offre_formulaire_contrats_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "v_public_offre_prix"
+            referencedColumns: ["id"]
+          },
         ]
       }
       offre_formulaire_documents: {
@@ -11015,6 +12035,13 @@ export type Database = {
             referencedRelation: "offres"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "offre_formulaire_documents_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "v_public_offre_prix"
+            referencedColumns: ["id"]
+          },
         ]
       }
       offre_formulaire_etapes: {
@@ -11064,6 +12091,13 @@ export type Database = {
             columns: ["offre_id"]
             isOneToOne: false
             referencedRelation: "offres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offre_formulaire_etapes_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "v_public_offre_prix"
             referencedColumns: ["id"]
           },
         ]
@@ -11486,8 +12520,36 @@ export type Database = {
           },
         ]
       }
+      parametres_bonus_referencement: {
+        Row: {
+          actif: boolean
+          id: boolean
+          pourcentage_par_ha: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actif?: boolean
+          id?: boolean
+          pourcentage_par_ha?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          actif?: boolean
+          id?: boolean
+          pourcentage_par_ha?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       parcelles: {
         Row: {
+          archive_reason: string | null
+          archived_at: string | null
+          archived_by: string | null
           code_parc: string | null
           convention_id: string | null
           created_at: string | null
@@ -11527,6 +12589,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archive_reason?: string | null
+          archived_at?: string | null
+          archived_by?: string | null
           code_parc?: string | null
           convention_id?: string | null
           created_at?: string | null
@@ -11565,6 +12630,9 @@ export type Database = {
           village_id?: string | null
         }
         Update: {
+          archive_reason?: string | null
+          archived_at?: string | null
+          archived_by?: string | null
           code_parc?: string | null
           convention_id?: string | null
           created_at?: string | null
@@ -12306,6 +13374,8 @@ export type Database = {
           auteur_user_id: string | null
           client_id: string
           created_at: string
+          deleted_at: string | null
+          edited_at: string | null
           id: string
           lu: boolean
           lu_at: string | null
@@ -12325,6 +13395,8 @@ export type Database = {
           auteur_user_id?: string | null
           client_id: string
           created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
           id?: string
           lu?: boolean
           lu_at?: string | null
@@ -12343,6 +13415,8 @@ export type Database = {
           auteur_user_id?: string | null
           client_id?: string
           created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
           id?: string
           lu?: boolean
           lu_at?: string | null
@@ -12900,12 +13974,15 @@ export type Database = {
           contact_urgence_telephone2_indicatif: string | null
           contact_urgence_telephone2_local: string | null
           created_at: string | null
+          date_delivrance_piece_identite: string | null
+          date_naissance: string | null
           departement: string | null
           district_id: string | null
           email: string | null
           equipe_id: string | null
           genre: string | null
           id: string
+          lieu_naissance: string | null
           mail_reply_body: string | null
           mail_reply_subject: string | null
           mail_signature_email: string | null
@@ -12915,6 +13992,7 @@ export type Database = {
           nom: string | null
           nom_complet: string
           numero_piece_identite: string | null
+          ocr_identity_data: NonNullable<Json>
           password_change_required: boolean
           photo_url: string | null
           piece_identite_page_principale_url: string | null
@@ -12924,6 +14002,7 @@ export type Database = {
           poste: string | null
           prenoms: string | null
           quartier: string | null
+          recruteur_user_id: string | null
           region_id: string | null
           relation_rh: string | null
           salaire_base: number | null
@@ -12963,12 +14042,15 @@ export type Database = {
           contact_urgence_telephone2_indicatif?: string | null
           contact_urgence_telephone2_local?: string | null
           created_at?: string | null
+          date_delivrance_piece_identite?: string | null
+          date_naissance?: string | null
           departement?: string | null
           district_id?: string | null
           email?: string | null
           equipe_id?: string | null
           genre?: string | null
           id?: string
+          lieu_naissance?: string | null
           mail_reply_body?: string | null
           mail_reply_subject?: string | null
           mail_signature_email?: string | null
@@ -12978,6 +14060,7 @@ export type Database = {
           nom?: string | null
           nom_complet: string
           numero_piece_identite?: string | null
+          ocr_identity_data?: NonNullable<Json>
           password_change_required?: boolean
           photo_url?: string | null
           piece_identite_page_principale_url?: string | null
@@ -12987,6 +14070,7 @@ export type Database = {
           poste?: string | null
           prenoms?: string | null
           quartier?: string | null
+          recruteur_user_id?: string | null
           region_id?: string | null
           relation_rh?: string | null
           salaire_base?: number | null
@@ -13025,12 +14109,15 @@ export type Database = {
           contact_urgence_telephone2_indicatif?: string | null
           contact_urgence_telephone2_local?: string | null
           created_at?: string | null
+          date_delivrance_piece_identite?: string | null
+          date_naissance?: string | null
           departement?: string | null
           district_id?: string | null
           email?: string | null
           equipe_id?: string | null
           genre?: string | null
           id?: string
+          lieu_naissance?: string | null
           mail_reply_body?: string | null
           mail_reply_subject?: string | null
           mail_signature_email?: string | null
@@ -13040,6 +14127,7 @@ export type Database = {
           nom?: string | null
           nom_complet?: string
           numero_piece_identite?: string | null
+          ocr_identity_data?: NonNullable<Json>
           password_change_required?: boolean
           photo_url?: string | null
           piece_identite_page_principale_url?: string | null
@@ -13049,6 +14137,7 @@ export type Database = {
           poste?: string | null
           prenoms?: string | null
           quartier?: string | null
+          recruteur_user_id?: string | null
           region_id?: string | null
           relation_rh?: string | null
           salaire_base?: number | null
@@ -13253,11 +14342,9 @@ export type Database = {
           telephone: string | null
           telephone_indicatif: string | null
           telephone_local: string | null
-          telephone_principal_whatsapp: boolean
           telephone_secondaire: string | null
           telephone_secondaire_indicatif: string | null
           telephone_secondaire_local: string | null
-          telephone_secondaire_whatsapp: boolean
           temoin_2_nom: string | null
           temoin_2_qualite: string | null
           temoin_proprietaire_nom: string | null
@@ -13359,11 +14446,9 @@ export type Database = {
           telephone?: string | null
           telephone_indicatif?: string | null
           telephone_local?: string | null
-          telephone_principal_whatsapp?: boolean
           telephone_secondaire?: string | null
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
-          telephone_secondaire_whatsapp?: boolean
           temoin_2_nom?: string | null
           temoin_2_qualite?: string | null
           temoin_proprietaire_nom?: string | null
@@ -13464,11 +14549,9 @@ export type Database = {
           telephone?: string | null
           telephone_indicatif?: string | null
           telephone_local?: string | null
-          telephone_principal_whatsapp?: boolean
           telephone_secondaire?: string | null
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
-          telephone_secondaire_whatsapp?: boolean
           temoin_2_nom?: string | null
           temoin_2_qualite?: string | null
           temoin_proprietaire_nom?: string | null
@@ -13632,16 +14715,18 @@ export type Database = {
           superficie_disponible_ha: number | null
           superficie_souhaitee_ha: number | null
           telephone: string
-          telephone_principal_whatsapp: boolean
+          telephone_indicatif: string | null
+          telephone_local: string | null
           telephone_secondaire: string | null
           telephone_secondaire_indicatif: string | null
           telephone_secondaire_local: string | null
-          telephone_secondaire_whatsapp: boolean
           type_lead: string
           type_personne: string
           updated_at: string
           village_id: string | null
           whatsapp: string | null
+          whatsapp_indicatif: string | null
+          whatsapp_local: string | null
         }
         ComputedFields: never
         Insert: {
@@ -13692,16 +14777,18 @@ export type Database = {
           superficie_disponible_ha?: number | null
           superficie_souhaitee_ha?: number | null
           telephone: string
-          telephone_principal_whatsapp?: boolean
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
           telephone_secondaire?: string | null
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
-          telephone_secondaire_whatsapp?: boolean
           type_lead?: string
           type_personne?: string
           updated_at?: string
           village_id?: string | null
           whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
         }
         Update: {
           assigned_to?: string | null
@@ -13751,16 +14838,18 @@ export type Database = {
           superficie_disponible_ha?: number | null
           superficie_souhaitee_ha?: number | null
           telephone?: string
-          telephone_principal_whatsapp?: boolean
+          telephone_indicatif?: string | null
+          telephone_local?: string | null
           telephone_secondaire?: string | null
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
-          telephone_secondaire_whatsapp?: boolean
           type_lead?: string
           type_personne?: string
           updated_at?: string
           village_id?: string | null
           whatsapp?: string | null
+          whatsapp_indicatif?: string | null
+          whatsapp_local?: string | null
         }
         Relationships: [
           {
@@ -13799,6 +14888,129 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      public_client_intakes: {
+        Row: {
+          client_payload: NonNullable<Json>
+          commercial_id: string | null
+          commercial_phone: string
+          commercial_resolution_status: string
+          converted_client_id: string | null
+          created_at: string
+          id: string
+          metadata: NonNullable<Json>
+          reference: string
+          referrer_client_id: string | null
+          referrer_snapshot: NonNullable<Json>
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_payload?: NonNullable<Json>
+          commercial_id?: string | null
+          commercial_phone: string
+          commercial_resolution_status?: string
+          converted_client_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          reference?: string
+          referrer_client_id?: string | null
+          referrer_snapshot?: NonNullable<Json>
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Update: {
+          client_payload?: NonNullable<Json>
+          commercial_id?: string | null
+          commercial_phone?: string
+          commercial_resolution_status?: string
+          converted_client_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          reference?: string
+          referrer_client_id?: string | null
+          referrer_snapshot?: NonNullable<Json>
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_client_intakes_converted_client_id_fkey"
+            columns: ["converted_client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_client_intakes_converted_client_id_fkey"
+            columns: ["converted_client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "public_client_intakes_converted_client_id_fkey"
+            columns: ["converted_client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "public_client_intakes_referrer_client_id_fkey"
+            columns: ["referrer_client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_client_intakes_referrer_client_id_fkey"
+            columns: ["referrer_client_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_synthese"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "public_client_intakes_referrer_client_id_fkey"
+            columns: ["referrer_client_id"]
+            isOneToOne: false
+            referencedRelation: "v_monnaie_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      public_intake_system_user: {
+        Row: {
+          created_at: string
+          singleton: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          singleton?: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          singleton?: boolean
+          user_id?: string
+        }
+        Relationships: []
       }
       push_subscriptions: {
         Row: {
@@ -15865,6 +17077,7 @@ export type Database = {
           created_at: string
           document_type: string
           file_name: string | null
+          folder_path: string
           id: string
           mime_type: string | null
           owner_profile_id: string
@@ -15878,6 +17091,7 @@ export type Database = {
           created_at?: string
           document_type?: string
           file_name?: string | null
+          folder_path?: string
           id?: string
           mime_type?: string | null
           owner_profile_id: string
@@ -15890,6 +17104,7 @@ export type Database = {
           created_at?: string
           document_type?: string
           file_name?: string | null
+          folder_path?: string
           id?: string
           mime_type?: string | null
           owner_profile_id?: string
@@ -18316,6 +19531,13 @@ export type Database = {
             referencedRelation: "offres"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "clients_offre_id_fkey"
+            columns: ["offre_id"]
+            isOneToOne: false
+            referencedRelation: "v_public_offre_prix"
+            referencedColumns: ["id"]
+          },
         ]
       }
       v_clients_par_superficie: {
@@ -18589,6 +19811,7 @@ export type Database = {
           telephone_secondaire_indicatif: string | null
           telephone_secondaire_local: string | null
           telephone_secondaire_whatsapp: boolean | null
+          telephone_whatsapp: boolean | null
           type_compte: string | null
           type_piece_identite: string | null
           updated_at: string | null
@@ -18644,6 +19867,7 @@ export type Database = {
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
           telephone_secondaire_whatsapp?: boolean | null
+          telephone_whatsapp?: boolean | null
           type_compte?: string | null
           type_piece_identite?: string | null
           updated_at?: string | null
@@ -18698,6 +19922,7 @@ export type Database = {
           telephone_secondaire_indicatif?: string | null
           telephone_secondaire_local?: string | null
           telephone_secondaire_whatsapp?: boolean | null
+          telephone_whatsapp?: boolean | null
           type_compte?: string | null
           type_piece_identite?: string | null
           updated_at?: string | null
@@ -18993,6 +20218,46 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_public_offre_prix: {
+        Row: {
+          code: string | null
+          duree_paiement_mois: number | null
+          famille_offre: string | null
+          formules_prix: Json | null
+          id: string | null
+          mensualite_par_ha: number | null
+          montant_cash_par_ha: number | null
+          montant_pi_par_ha: number | null
+          montant_total_par_ha: number | null
+          nom: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code?: string | null
+          duree_paiement_mois?: number | null
+          famille_offre?: string | null
+          formules_prix?: never
+          id?: string | null
+          mensualite_par_ha?: number | null
+          montant_cash_par_ha?: number | null
+          montant_pi_par_ha?: number | null
+          montant_total_par_ha?: number | null
+          nom?: string | null
+        }
+        Update: {
+          code?: string | null
+          duree_paiement_mois?: number | null
+          famille_offre?: string | null
+          formules_prix?: never
+          id?: string | null
+          mensualite_par_ha?: number | null
+          montant_cash_par_ha?: number | null
+          montant_pi_par_ha?: number | null
+          montant_total_par_ha?: number | null
+          nom?: string | null
+        }
+        Relationships: []
+      }
       v_public_remuneration: {
         Row: {
           actif: boolean | null
@@ -19007,30 +20272,6 @@ export type Database = {
           updated_at: string | null
         }
         ComputedFields: never
-        Insert: {
-          actif?: boolean | null
-          annee_application?: number | null
-          code_regle?: string | null
-          description?: string | null
-          montant?: number | null
-          offre_code?: string | null
-          role_cible?: string | null
-          taux_pourcentage?: number | null
-          type_remuneration?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          actif?: boolean | null
-          annee_application?: number | null
-          code_regle?: string | null
-          description?: string | null
-          montant?: number | null
-          offre_code?: string | null
-          role_cible?: string | null
-          taux_pourcentage?: number | null
-          type_remuneration?: string | null
-          updated_at?: string | null
-        }
         Relationships: []
       }
       v_public_signup_roles: {
@@ -19302,6 +20543,15 @@ export type Database = {
         Args: { p_actor_user_id: string; p_request_id: string }
         Returns: string
       }
+      admin_update_login_identity_authorized: {
+        Args: {
+          p_actor_user_id: string
+          p_email: string
+          p_user_id: string
+          p_username: string
+        }
+        Returns: undefined
+      }
       admin_update_profile_from_account_request: {
         Args: {
           p_actor_user_id: string
@@ -19318,9 +20568,26 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_update_user_profile_authorized: {
+        Args: {
+          p_actor_user_id: string
+          p_primary_role?: string
+          p_profile_data: Json
+          p_profile_id: string
+          p_sync_zone?: boolean
+          p_update_roles?: boolean
+          p_zone_id?: string
+          p_zone_type?: string
+        }
+        Returns: Json
+      }
       admin_update_username_authorized: {
         Args: { p_actor_user_id: string; p_user_id: string; p_username: string }
         Returns: undefined
+      }
+      agricapital_maintenance_cleanup: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       allocate_acquisition_lot: {
         Args: {
@@ -19385,6 +20652,14 @@ export type Database = {
       compute_commission_for_paiement: {
         Args: { p_paiement_id: string }
         Returns: undefined
+      }
+      consume_contract_share_otp: {
+        Args: { p_email: string; p_otp_hash: string; p_token_hash: string }
+        Returns: Json
+      }
+      contract_workflow_can_access_client: {
+        Args: { p_client_id: string; p_user_id: string }
+        Returns: boolean
       }
       convert_independent_service_quote_to_invoice: {
         Args: { p_quote_id: string }
@@ -19451,6 +20726,10 @@ export type Database = {
         Returns: string[]
       }
       crm_dashboard_kpis: { Args: Record<PropertyKey, never>; Returns: Json }
+      crm_is_current_user_contract_client: {
+        Args: { p_contract_id: string }
+        Returns: boolean
+      }
       crm_normalize_phone_e164: {
         Args: { p_dial_code?: string; p_value: string }
         Returns: string
@@ -19480,6 +20759,10 @@ export type Database = {
         Args: { _required_code: string; _user_id: string }
         Returns: boolean
       }
+      crm_user_is_client_portal_user: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       current_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_user_has_app_permission: {
         Args: { required_code: string }
@@ -19504,6 +20787,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      delete_portal_staff_message: {
+        Args: { p_message_id: string }
+        Returns: boolean
+      }
+      edit_portal_staff_message: {
+        Args: { p_body: string; p_message_id: string }
+        Returns: boolean
+      }
       ensure_client_contracts: {
         Args: { _client_id: string }
         Returns: undefined
@@ -19511,6 +20802,37 @@ export type Database = {
       ensure_technical_preceding_steps: {
         Args: { p_plantation_id: string; p_reference_date?: string }
         Returns: number
+      }
+      finalize_contract_approval: {
+        Args: {
+          p_actor_id: string
+          p_comment?: string
+          p_contract_id: string
+          p_decision: string
+        }
+        Returns: Json
+      }
+      finalize_contract_approval_with_artifact: {
+        Args: {
+          p_actor_id: string
+          p_comment?: string
+          p_contract_id: string
+          p_decision: string
+          p_document_sha256?: string
+          p_finalized_document_path?: string
+          p_verification_code?: string
+        }
+        Returns: Json
+      }
+      finalize_contract_approval_with_digest: {
+        Args: {
+          p_actor_id: string
+          p_comment?: string
+          p_contract_id: string
+          p_decision: string
+          p_document_sha256?: string
+        }
+        Returns: Json
       }
       finalize_independent_service_payment: {
         Args: {
@@ -19548,6 +20870,15 @@ export type Database = {
           _provider_amount?: number
           _transaction_id?: string
           _validated_at?: string
+        }
+        Returns: Json
+      }
+      finalize_public_acquisition: {
+        Args: {
+          p_client_id: string
+          p_contract_id: string
+          p_files: Json
+          p_system_user: string
         }
         Returns: Json
       }
@@ -20005,6 +21336,19 @@ export type Database = {
         }
         Returns: string
       }
+      finance_update_expense_payment: {
+        Args: {
+          p_amount: number
+          p_fee_applied?: boolean
+          p_paid_at: string
+          p_payment_id: string
+          p_payment_method: string
+          p_proof_name?: string
+          p_proof_path?: string
+          p_reference?: string
+        }
+        Returns: Json
+      }
       finance_update_manual_entry: {
         Args: {
           p_amount: number
@@ -20088,6 +21432,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_database_schema: { Args: Record<PropertyKey, never>; Returns: Json }
       get_default_commercial_for_client: {
         Args: { _current_user?: string }
         Returns: string
@@ -20214,6 +21559,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      internal_delete_message: {
+        Args: { p_message_id: string }
+        Returns: boolean
+      }
+      internal_edit_message: {
+        Args: { p_body: string; p_message_id: string }
+        Returns: boolean
+      }
       internal_is_conversation_creator: {
         Args: { p_conversation_id: string }
         Returns: boolean
@@ -20294,6 +21647,19 @@ export type Database = {
           user_id: string
         }[]
       }
+      list_public_recruiters: {
+        Args: {
+          p_departement_id?: string
+          p_district_id?: string
+          p_region_id?: string
+          p_sous_prefecture_id?: string
+        }
+        Returns: {
+          nom_complet: string
+          poste: string
+          user_id: string
+        }[]
+      }
       list_visible_portfolio_profiles: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -20308,6 +21674,52 @@ export type Database = {
           team_memberships: Json
           telephone: string
           user_id: string
+        }[]
+      }
+      mail_auto_reply_claim_uid: {
+        Args: {
+          p_mailbox_id: string
+          p_owner_user_id: string
+          p_secret: string
+          p_sender_email?: string
+          p_subject?: string
+          p_uid: number
+        }
+        Returns: string
+      }
+      mail_auto_reply_finish_uid: {
+        Args: {
+          p_error?: string
+          p_mailbox_id: string
+          p_secret: string
+          p_status: string
+          p_uid: number
+        }
+        Returns: undefined
+      }
+      mail_auto_reply_release: {
+        Args: { p_secret: string }
+        Returns: undefined
+      }
+      mail_claim_auto_reply_mailboxes: {
+        Args: { p_secret: string }
+        Returns: {
+          auto_reply_body: string
+          auto_reply_enabled_at: string
+          auto_reply_last_uid: number
+          auto_reply_subject: string
+          display_name: string
+          email_address: string
+          id: string
+          imap_host: string
+          imap_port: number
+          owner_user_id: string
+          password_ciphertext: string
+          password_iv: string
+          password_tag: string
+          signature_html: string
+          smtp_port: number
+          smtp_secure: boolean
         }[]
       }
       mail_claim_direction_forward_mailbox: {
@@ -20671,6 +22083,10 @@ export type Database = {
         Args: { _client_id: string }
         Returns: undefined
       }
+      refresh_client_arrears: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       register_additional_client_lot: {
         Args: { p_client_id: string; p_lot_id: string; p_notes?: string }
         Returns: Json
@@ -20752,6 +22168,20 @@ export type Database = {
           phase: string
           taux_journalier: number
         }[]
+      }
+      submit_contract_for_approval: {
+        Args: { p_contract_id: string; p_steps: Json }
+        Returns: Json
+      }
+      submit_public_acquisition: { Args: { p_form: Json }; Returns: Json }
+      submit_public_client_intake: {
+        Args: {
+          p_client_payload: Json
+          p_commercial_phone: string
+          p_referrer?: Json
+          p_representant?: Json
+        }
+        Returns: Json
       }
       sync_anstat_admin_2021: {
         Args: Record<PropertyKey, never>
@@ -20867,6 +22297,10 @@ export type Database = {
           type_contrat: string
           valide: boolean
         }[]
+      }
+      verify_contract_template_seed_secret: {
+        Args: { p_secret: string }
+        Returns: boolean
       }
       workspace_can_edit_document: {
         Args: { p_document_id: string }
@@ -20993,6 +22427,10 @@ export type Database = {
       workspace_validate_commission: {
         Args: { p_commission_id: string }
         Returns: undefined
+      }
+      workspace_validate_external_meeting_turn_access: {
+        Args: { p_meeting_id: string; p_token_hash: string }
+        Returns: boolean
       }
       zone_assignment_expected_type: {
         Args: { _user_id: string }
