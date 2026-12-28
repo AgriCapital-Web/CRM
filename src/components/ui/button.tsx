@@ -87,8 +87,10 @@ const responsiveButtonChildren=(children:React.ReactNode)=>React.Children.map(ch
 );
 const replaceGenericPlus=(node:React.ReactNode,Icon:React.ElementType):React.ReactNode=>{
  if(Array.isArray(node))return node.map(child=>replaceGenericPlus(child,Icon));
+ if(typeof node==="string"&&/^\s*[+＋]\s*$/.test(node))return React.createElement(Icon,{"aria-hidden":true,className:"h-4 w-4 shrink-0"});
  if(!React.isValidElement(node))return node;
- if(node.type===Plus)return React.createElement(Icon,node.props as any);
+ const iconName=typeof node.type==="function"||typeof node.type==="object"?(node.type as any).displayName||(node.type as any).name:"";
+ if(node.type===Plus||node.type===PlusCircle||node.type===PlusSquare||/^Plus(?:Icon|Circle|Square|CircleIcon|SquareIcon)$/.test(iconName))return React.createElement(Icon,node.props as any);
  const childProps=node.props as {children?:React.ReactNode};
  return childProps.children
   ?React.cloneElement(node as React.ReactElement<any>,{},replaceGenericPlus(childProps.children,Icon))
