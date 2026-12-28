@@ -6,6 +6,8 @@ import { simpleParser } from "mailparser";
 import { resolveMx, resolve4, resolve6 } from "node:dns/promises";
 import { sanitizeMailHtml } from "./sanitize-mail-html.js";
 import { decryptMailPassword } from "./mail-credentials.js";
+import { classifyAutoReplyCandidate } from "./mail-auto-reply-guard.js";
+
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://rfzfsmpsuempafhkqhra.supabase.co";
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -56,26 +58,6 @@ const hasDeliverableMailDomain = async (address: string) => {
   } finally { if (timer) clearTimeout(timer); }
 };
 
-const classifyAutoReplyCandidate = (parsed: any, sender: string) => {
-  const localPart = sender.split("@")[0] || "";
-  const subject = String(parsed.subject || "").toLowerCase();
-  const autoSubmitted = String(parsed.headers.get("auto-submitted") || "no").trim().toLowerCase();
-  const precedence = String(parsed.headers.get("precedence") || "").toLowerCase();
-  const automated = autoSubmitted !== "no"
-    || /bulk|list|junk/.test(precedence)
-    || parsed.headers.has("list-id")
-    || parsed.headers.has("x-auto-response-suppress")
-    || parsed.headers.has("x-loop")
-    || parsed.headers.has("feedback-id")
-    || /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce|notifications?|newsletter|marketing|updates?|alerts?)([+@._-]|$)/i.test(localPart)
-    || /mailer-daemon|postmaster|delivery status|undeliverable|delivery failure|returned mail|message not delivered|échec de livraison|non distribué/i.test(subject);
-  if (automated) return "automated";
-  if (parsed.headers.has("list-unsubscribe") || /bulk|list|junk/.test(precedence)
-    || /promotion|promo|offre spéciale|newsletter|désinscription|soldes|réduction|marketing|campagne commerciale/i.test(subject)) return "promotions";
-  if (/notification|alert|alerte|rapport automatique|confirmation automatique|code de vérification|verification code|receipt|reçu de paiement|facture disponible|rappel automatique/i.test(subject)
-    || parsed.headers.has("x-notification-type")) return "notifications";
-  return "primary";
-};
 const summarizeDispatchError = (error: any) => {
   const raw = String(error?.message || error || "Erreur de traitement");
   const htmlTitle = raw.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim();
