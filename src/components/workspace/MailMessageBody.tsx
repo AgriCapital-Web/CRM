@@ -217,6 +217,7 @@ export default function MailMessageBody({ html, text = "", title, sender = "", o
       return '<section class="message-card" data-message-index="' + index + '" style="--message-bg:' + background + ';--message-fg:' + foreground + '">' +
         '<header class="message-header"><strong>' + escapeHtml(label) + '</strong>' +
         (segment.email ? '<span>' + escapeHtml(segment.email) + '</span>' : '') +
+        (segment.meta ? '<small class="message-date">' + escapeHtml(segment.meta) + '</small>' : '') +
         (isOwn ? '<small>Boîte connectée</small>' : '') + '</header>' +
         '<div class="message-content">' + segment.html + '</div></section>';
     }).join("");
