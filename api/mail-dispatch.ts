@@ -244,7 +244,11 @@ const processAutomaticReplies = async (client: any, secret: string) => {
           // Les messages automatiques, listes, promotions et notifications sont
           // classés mais ne déclenchent jamais le répondeur.
           if (receivedAt < enabledAt || category !== "primary" || isInternal || !validAddress) {
-            await client.rpc("mail_auto_reply_finish_uid", { p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "ignored", p_error: null });
+            const reason = receivedAt < enabledAt ? "Message antérieur à l’activation du répondeur."
+              : category !== "primary" ? "Réponse bloquée par le filtre intelligent : " + category + "."
+              : isInternal ? "Message interne AgriCapital ou boucle potentielle."
+              : "Adresse expéditeur invalide ou non fiable.";
+            await client.rpc("mail_auto_reply_finish_uid", { p_secret: secret, p_mailbox_id: mailbox.id, p_uid: uid, p_status: "ignored", p_error: reason });
             ignored++; continue;
           }
           if (!(await hasDeliverableMailDomain(sender))) {
