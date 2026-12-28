@@ -48,9 +48,9 @@ const buttonIconFor = (label: string) => {
  if(/agenda|événement|evenement|réunion|reunion|planifier|calendrier|plan\b|plan annuel/.test(v))return CalendarPlus;
  if(/mail|message|conversation|discussion/.test(v))return MessageSquarePlus;
  if(/document|fichier|contrat|pièce jointe|piece jointe/.test(v))return FilePlus;
- if(/proposition|décision|decision|validation|revue|approbation/.test(v))return ClipboardPlus;
+ if(/proposer|proposition|décision|decision|validation|revue|approbation/.test(v))return ClipboardPlus;
  if(/offre|produit|tarif|catalogue/.test(v))return PackagePlus;
- if(/taux|source bancaire|banque/.test(v))return Landmark;
+ if(/taux|source|banque/.test(v))return Landmark;
  if(/enregistr|sauvegard/.test(v))return Save;
  if(/modifier|éditer|editer|changer/.test(v))return Pencil;
  if(/supprim|effacer|retirer/.test(v))return Trash2;
