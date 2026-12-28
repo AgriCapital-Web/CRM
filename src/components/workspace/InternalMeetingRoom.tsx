@@ -335,7 +335,6 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     }
   }, [meetingId, profileId, makePeer, sendSignal, flushIce, participants, publishMediaState, canModerate, loadSharedFiles, drawAnnotation]);
 
-  useEffect(() => { void prefetchIceServers(); }, []);
   useEffect(() => { void loadSharedFiles(); }, [loadSharedFiles]);
 
   useEffect(() => {

@@ -147,7 +147,6 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     });
   }, []);
 
-  useEffect(() => { void prefetchIceServers(); }, []);
   useEffect(() => {
     if (!connectedAt) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
