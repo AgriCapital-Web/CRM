@@ -1,3 +1,12 @@
+## 3.8.0 — Conversations Mail autonomes et versionnement PWA
+
+- Chaque message d’un fil Mail est présenté dans un bloc indépendant, sans chevauchement, avec son expéditeur et sa date.
+- Les messages cités sont séparés et réordonnés pour restituer la conversation de la plus ancienne à la plus récente.
+- Une couleur stable est associée à chaque adresse expéditrice ; les réponses d’une même personne conservent leur couleur.
+- Les messages de la boîte connectée, y compris les anciens messages cités, utilisent toujours le fond vert AgriCapital.
+- Mise en page des conversations adaptée aux écrans mobiles et ordinateurs.
+- Version du paquet, manifeste PWA, cache Service Worker et ressources versionnées alignés sur 3.8.0.
+
 ## 3.7.0 — Demande de compte fiable et maintenance générale
 
 - Le formulaire de demande affiche désormais le motif réel de refus de validation au lieu d’un message générique.
