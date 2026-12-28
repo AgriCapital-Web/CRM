@@ -10,8 +10,8 @@ const headerValue = (headers: HeaderBag | undefined, name: string) =>
 const hasHeader = (headers: HeaderBag | undefined, name: string) =>
   Boolean(headers?.has?.(name)) || Boolean(headerValue(headers, name));
 
-const AUTOMATED_LOCAL_PART = /^(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|postmaster|bounce(?:s)?|notifications?|notify|alerts?|newsletter|marketing|campaigns?|mailer|automated|auto(?:matic)?|updates?|news|promo(?:tion)?|billing-notice|receipts?)(?:[+._-].*)?$/i;
-const AUTOMATED_LOCAL_TOKEN = /(?:^|[._+-])(?:no-?reply|donotreply|notification|notifications|newsletter|marketing|campaign|mailer-daemon|bounce|automated|autoresponder|promo|alert)(?:$|[._+-])/i;
+const AUTOMATED_LOCAL_PART = /^(?:no[._ -]?reply|do-?not-?reply|donotreply|mailer-daemon|postmaster|bounce(?:s)?|notifications?|notify|alerts?|newsletter|marketing|campaigns?|mailer|automated|auto(?:matic)?|updates?|news|promo(?:tion)?|billing-notice|receipts?)(?:[+._-].*)?$/i;
+const AUTOMATED_LOCAL_TOKEN = /(?:^|[._+-])(?:no[._ -]?reply|donotreply|notification|notifications|newsletter|marketing|campaign|mailer-daemon|bounce|automated|autoresponder|promo|alert)(?:$|[._+-])/i;
 const AUTOMATED_DOMAIN = /(?:^|[.-])(?:mailing|mailer|marketing|newsletter|notifications?|notify|campaign|bulk|promo|automation|sendgrid|amazonses|mailchimp|constantcontact|hubspot|sendinblue|brevo)(?:[.-]|$)/i;
 const AUTOMATED_SUBJECT = /(?:delivery status|undeliverable|delivery failure|returned mail|message not delivered|mail delivery subsystem|échec de livraison|non distribué|notification automatique|alerte automatique|rapport automatique|confirmation automatique|code de vérification|verification code|one[- ]time password|mot de passe à usage unique|reçu de paiement|facture disponible|désinscription|unsubscribe|newsletter|campagne emailing)/i;
 const CAMPAIGN_SUBJECT = /(?:promotion|promotional|offre spéciale|offre exclusive|promo(?:tion)?|soldes|réduction|discount|marketing|campagne|newsletter|nouveautés|new arrivals|webinar invitation|invitation à un webinaire)/i;
