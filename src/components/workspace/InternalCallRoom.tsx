@@ -17,7 +17,7 @@ type Remote = { id: string; name: string; photo: string | null; stream: MediaStr
 type PeerState = { pc: RTCPeerConnection; polite: boolean; makingOffer: boolean; ignoreOffer: boolean; pendingIce: RTCIceCandidateInit[]; disconnectTimer?: number };
 
 /**
- * Serveurs ICE : STUN public + relais TURN. Sans relais, un appel entre deux réseaux mobiles
+ * Serveurs ICE : uniquement le relais TURN/STUN interne AgriCapital (aucun service public). Sans relais, un appel entre deux réseaux mobiles
  * ou derrière un pare-feu d'entreprise échoue « une fois sur deux ». Le média reste chiffré
  * de bout en bout (DTLS-SRTP) : le relais ne voit que des paquets chiffrés.
  * Configurable : VITE_TURN_URLS (séparées par des virgules), VITE_TURN_USERNAME, VITE_TURN_CREDENTIAL.
@@ -33,16 +33,10 @@ export async function prefetchIceServers(): Promise<void> {
 }
 
 export function buildIceServers(): RTCIceServer[] {
+  if (remoteTurn?.servers?.length) return [...remoteTurn.servers];
   const env = (import.meta as any).env || {};
-  const servers: RTCIceServer[] = [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-  ];
-  if (remoteTurn?.servers?.length) { servers.push(...remoteTurn.servers); return servers; }
   const urls = String(env.VITE_TURN_URLS || "").split(",").map((u: string) => u.trim()).filter(Boolean);
-  if (urls.length) servers.push({ urls, username: env.VITE_TURN_USERNAME, credential: env.VITE_TURN_CREDENTIAL });
-  else servers.push({ urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" });
-  return servers;
+  return urls.length ? [{ urls, username: env.VITE_TURN_USERNAME, credential: env.VITE_TURN_CREDENTIAL }] : [];
 }
 
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";

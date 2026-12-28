@@ -1,5 +1,9 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 28/12 (midi, suite) — Appels sans service externe, WhatsApp client
+- Retrait du STUN Google et du relais public openrelay dans `buildIceServers` : seuls les serveurs internes (`turn-credentials` → coturn AgriCapital) sont utilisés. Le relais reste à démarrer sur un VPS (voir `docs/INTERNAL_TURN_INFRASTRUCTURE.md`) : sans lui, appels et réunions ne passent qu'en connexion directe.
+- Yao Konan Emmanuel : WhatsApp aligné sur le numéro principal 0708804321 (2 fiches).
+
 ## 28/12 (midi) — OCR interne vérifié et branché partout
 - Moteur `src/lib/localIdOcr.ts` (Tesseract embarqué dans `public/ocr/`, aucune clé ni service externe) testé en Chromium sur une carte d'identité de test : nom, prénoms, date et lieu de naissance, numéro de pièce, date de délivrance lus.
 - Lieu de naissance : lecture de la mention « Né(e) le … à … ».
