@@ -121,3 +121,10 @@
  .new-year-experience.phase-wishes .new-year-copy{font-size:.78rem;line-height:1.32}
  .new-year-experience.phase-wishes .new-year-signature{margin:7px 0;font-size:.95rem}
 }
+
+/* Mobile : le lanceur festif conserve uniquement son icône cadeau. */
+@media(max-width:560px){
+  .seasonal-launcher{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;justify-content:center;gap:0;border-radius:50%}
+  .seasonal-launcher>span:not(.seasonal-launcher-icon),.seasonal-launcher>svg{display:none}
+  .seasonal-launcher-icon{width:32px;height:32px;flex-basis:32px}
+}

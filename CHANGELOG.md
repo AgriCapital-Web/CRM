@@ -1,3 +1,10 @@
+## 3.8.3 — Lanceur festif compact sur mobile
+
+- Sur mobile, le lanceur flottant de célébration affiche uniquement l’icône cadeau déjà présente ; le texte et les icônes secondaires sont masqués.
+- Bouton circulaire compact de 44 px ; déplacement tactile et ouverture conservés.
+- Affichage desktop inchangé.
+- Version applicative et cache PWA renouvelés : 3.8.3 / Service Worker v143.
+
 ## 3.8.2 — Messages Mail indépendants et citations nettoyées
 
 - Chaque réponse reste un bloc autonome, même lorsque le même expéditeur intervient plusieurs fois dans le fil (A, B, A, C, A).

@@ -1,3 +1,11 @@
+# Livraison 3.8.3 — Lanceur festif mobile compact
+
+- [x] Sur mobile, conserver uniquement l’icône cadeau existante du lanceur flottant.
+- [x] Masquer le libellé et les icônes secondaires sur mobile.
+- [x] Bouton circulaire compact de 44 px ; déplacement et ouverture conservés.
+- [x] Affichage desktop inchangé.
+- [x] Version 3.8.3 ; manifeste 20261228-v383 ; cache PWA agricapital-crm-v143.
+
 # Livraison 3.8.2 — Messages Mail autonomes et citations nettoyées
 
 - [x] Un bloc distinct pour chaque message, même si un expéditeur intervient plusieurs fois (A, B, A, C, A).
