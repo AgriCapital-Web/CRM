@@ -506,9 +506,9 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
 
   return (
     <div className="fixed inset-0 z-[120] flex h-[100dvh] w-screen flex-col overflow-hidden bg-slate-950 text-white" onClick={needsTap ? unlockSound : undefined}>
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2" role="status">
-        <p className="min-w-0 flex-1 truncate text-sm text-white/80">{status}</p>
-        {connectedAt && <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs tabular-nums">{formatDuration(duration)}</span>}
+      <div className="relative flex shrink-0 items-center justify-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2" role="status">
+        <p className={`w-full max-w-[calc(100%-5rem)] truncate text-center text-sm font-medium ${isCaller ? "text-emerald-400" : "text-white/90"}`}>{status}</p>
+        {connectedAt && <span className="absolute right-4 rounded-full bg-white/10 px-2.5 py-1 text-xs tabular-nums">{formatDuration(duration)}</span>}
       </div>
 
       {needsTap && <button type="button" onClick={unlockSound} className="mx-4 mb-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-medium text-slate-950">Touchez ici pour activer le son</button>}
