@@ -892,12 +892,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             const currentFolder = listedFolders.find((entry: any) => String(entry.path || "") === folder);
             const specialUse = String(currentFolder?.specialUse || "").replace(/^\\+/, "").toLowerCase();
             const isSentFolder = specialUse === "sent" || /sent|sent items|sent messages|sent mail|éléments envoyés|envoyés/i.test(folder);
-            const fetchQuery: any = { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { headers: ["subject"] } : {}) };
+            const fetchQuery: any = { uid: true, envelope: true, flags: true, internalDate: true, ...(isSentFolder ? { headers: ["subject"], source: true } : {}) };
             const appendListItem = async (item: any) => {
               if (!item) return;
-              const snippet = "";
+              let snippet = "";
               let parsedSubject = "";
-              if (isSentFolder && item.headers) {
+              let parsedFrom = "";
+              let parsedTo = "";
+              let parsedCc = "";
+              if (isSentFolder && item.source) {
+                try {
+                  const parsed = await simpleParser(item.source, MAILPARSER_SAFE_OPTIONS);
+                  parsedSubject = String(parsed.subject || "").trim();
+                  parsedFrom = addressText(parsed.from);
+                  parsedTo = addressText(parsed.to);
+                  parsedCc = addressText(parsed.cc);
+                  const bodyText = String(parsed.text || parsed.textAsHtml || "")
+                    .replace(/<[^>]*>/g, " ")
+                    .replace(/&nbsp;/gi, " ")
+                    .replace(/&amp;/gi, "&")
+                    .replace(/&lt;/gi, "<")
+                    .replace(/&gt;/gi, ">")
+                    .replace(/\s+/g, " ")
+                    .trim();
+                  snippet = bodyText.slice(0, 240);
+                } catch (parseError) {
+                  console.warn("[api/mail] aperçu du message envoyé non décodé", String((parseError as any)?.message || parseError).slice(0, 160));
+                }
+              }
+              if (isSentFolder && !parsedSubject && item.headers) {
                 try {
                   const headerValue = item.headers instanceof Map
                     ? (item.headers.get("subject") ?? item.headers.get("Subject"))
@@ -923,7 +946,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               messages.push({
                 uid: item.uid,
                 subject: parsedSubject || String(item.envelope?.subject || "").trim() || "(Sans objet)",
-                from: addressText(item.envelope?.from), to: addressText(item.envelope?.to), cc: addressText(item.envelope?.cc),
+                from: parsedFrom || addressText(item.envelope?.from), to: parsedTo || addressText(item.envelope?.to), cc: parsedCc || addressText(item.envelope?.cc),
                 date: Number.isNaN(messageDate.getTime()) ? new Date().toISOString() : messageDate.toISOString(),
                 snippet, seen: Array.from(item.flags || []).includes("\\Seen"), flags: Array.from(item.flags || []),
               });
