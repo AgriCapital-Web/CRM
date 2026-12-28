@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import TableSearchInput from "@/components/common/TableSearchInput";
 import SignaturePad from "@/components/common/SignaturePad";
 import { QRCodeSVG } from "qrcode.react";
-import { FileCheck2, FileUp, RefreshCw, ShieldCheck, Send, CheckCircle2, XCircle, ExternalLink, Plus, Share2, Copy } from "lucide-react";
+import { FileCheck2, FileUp, RefreshCw, ShieldCheck, Send, CheckCircle2, XCircle, ExternalLink, Share2, Copy, FilePlus } from "lucide-react";
 import { toast } from "sonner";
 
 type ContractRecord = {
@@ -571,7 +571,7 @@ export default function Contracts() {
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
           {canManage && <Button type="button" variant="outline" onClick={() => setTemplateUploadOpen(true)}><FileUp className="mr-2 h-4 w-4"/>Ajouter un modèle</Button>}
-          <Button type="button" onClick={() => setCreateOpen(true)}><Plus className="mr-2 h-4 w-4"/>Nouveau dossier</Button>
+          <Button type="button" onClick={() => setCreateOpen(true)}><FilePlus className="mr-2 h-4 w-4"/>Nouveau dossier</Button>
         </div>
       </header>
 

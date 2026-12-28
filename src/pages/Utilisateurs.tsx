@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
-import { Users, Plus, Search, Edit, Shield, MoreHorizontal, UserCheck, UserX, KeyRound, AtSign, Trash2, Eye, EyeOff } from "lucide-react";
+import { Users, Search, Edit, Shield, MoreHorizontal, UserCheck, UserX, KeyRound, AtSign, Trash2, Eye, EyeOff, UserPlus } from "lucide-react";
 import UtilisateurFormNew from "@/components/forms/UtilisateurFormNew";
 import { GenderAvatar } from "@/components/common/GenderAvatar";
 import { getSafeErrorMessage } from "@/lib/safeError";
@@ -354,7 +354,7 @@ const Utilisateurs = () => {
               title="Nouvel utilisateur"
               aria-label="Nouvel utilisateur"
             >
-              <Plus className="h-5 w-5 sm:mr-2" />
+              <UserPlus className="h-5 w-5 sm:mr-2" />
               <span className="hidden sm:inline">Nouvel utilisateur</span>
             </Button>
 

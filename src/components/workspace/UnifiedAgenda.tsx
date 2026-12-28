@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
-import { Bell, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, RefreshCw, Trash2, UserX, Video, CheckCircle2, Copy } from "lucide-react";
+import { Bell, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Clock3, MapPin, RefreshCw, Trash2, UserX, Video, CheckCircle2, Copy, CalendarPlus } from "lucide-react";
 import { toast } from "sonner";
 
 type MeetingItem = { id: string; title: string; description: string | null; agenda: string | null; starts_at: string; ends_at: string; status: string; provider: string; join_url: string | null; created_by_profile_id?: string; participants?: { profile_id: string; participant_role: string | null }[]; attachments?: { id: string; file_name: string; url?: string | null }[] };
@@ -582,7 +582,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-1.5 text-[11px] text-muted-foreground" aria-label="Légende de l’agenda">{AGENDA_LEGEND.map(item=><span key={item.label} className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${item.color}`} />{item.label}</span>)}</div>
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
       <div className="sticky top-0 z-20 flex min-w-0 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-lg border bg-card p-1 sm:gap-2">
-        <Button size="icon" className="h-7 w-7 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-2.5" onClick={() => openCreate("event")} aria-label="Créer"><Plus className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">Créer</span></Button>
+        <Button size="icon" className="h-7 w-7 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-2.5" onClick={() => openCreate("event")} aria-label="Créer"><CalendarPlus className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">Créer</span></Button>
         <Button variant="outline" size="sm" className="h-7 shrink-0 px-2 text-xs sm:h-8 sm:px-2.5" onClick={() => setCursor(new Date())}>Aujourd’hui</Button>
         <Select value={view} onValueChange={v => { userSelectedView.current = true; setView(v as ViewMode); }}>
           <SelectTrigger className="h-7 w-[5.6rem] shrink-0 px-1.5 text-[10px] sm:h-8 sm:w-36 sm:text-xs"><SelectValue /></SelectTrigger>

@@ -15,7 +15,7 @@ import SearchableSelect from "@/components/common/SearchableSelect";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Search, Users, Plus, Edit, MoreHorizontal, CheckCircle, XCircle, UserPlus, UserMinus, Briefcase, Wrench, ImagePlus, X } from "lucide-react";
+import { Search, Users, Edit, MoreHorizontal, CheckCircle, XCircle, UserPlus, UserMinus, Briefcase, Wrench, ImagePlus, X } from "lucide-react";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { useResponsivePageSize } from "@/hooks/useResponsivePageSize";
 import { roleLabel } from "@/lib/roles";
@@ -428,7 +428,7 @@ const Equipes = () => {
               setLogoFile(null);
               setLogoPreview("");
             }}>
-              <Plus className="mr-1 h-4 w-4 sm:mr-2" />
+              <UserPlus className="mr-1 h-4 w-4 sm:mr-2" />
               Nouvelle Équipe
             </Button>
           </DialogTrigger>}

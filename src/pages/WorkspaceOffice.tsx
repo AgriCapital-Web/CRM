@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import OfficeFormatTools, { type OfficeDocumentType } from "@/components/workspace/OfficeFormatTools";
 import { toast } from "sonner";
 import { sanitizeWorkspaceHtml } from "@/lib/sanitizeWorkspaceHtml";
-import { FileText, FileSpreadsheet, Presentation, Files, Plus, Save, Trash2, RefreshCw, Search, ShieldCheck, LoaderCircle, Download, Pencil, X, Table2 } from "lucide-react";
+import { FileText, FileSpreadsheet, Presentation, Files, Save, Trash2, RefreshCw, Search, ShieldCheck, LoaderCircle, Download, Pencil, X, Table2, FilePlus } from "lucide-react";
 
 type WorkspaceDocument = {
   id: string; title: string; document_type: OfficeDocumentType; content_text: string; folder_path?: string | null;
@@ -94,7 +94,7 @@ function SpreadsheetEditor({ value, onChange }: { value: string; onChange: (valu
   const update = (ri: number, ci: number, cell: string) => { const next = rows.map((row: string[]) => [...row]); while (next[ri].length < width) next[ri].push(""); next[ri][ci] = cell; serialize(next); };
   return <div className="office-grid-editor min-w-0 w-full overflow-hidden rounded-lg border">
     <div className="flex items-center gap-1 border-b bg-muted/40 p-1">
-      <Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une ligne" aria-label="Ajouter une ligne" onClick={() => serialize([...rows, Array(width).fill("")])}><Plus className="h-4 w-4"/></Button>
+      <Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une ligne" aria-label="Ajouter une ligne" onClick={() => serialize([...rows, Array(width).fill("")])}><Table2 className="h-4 w-4"/></Button>
       <Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une colonne" aria-label="Ajouter une colonne" onClick={() => serialize(rows.map(row => [...row, ""]))}><Table2 className="h-4 w-4"/></Button>
       {sheets.length > 1 && <select aria-label="Feuille active" value={sheetIndex} onChange={event => setActiveSheet(Number(event.target.value))} className="h-7 max-w-28 rounded border bg-background px-1 text-[10px]">{sheets.map((sheet: any, index: number) => <option key={index} value={index}>{sheet.name || "Feuille " + (index + 1)}</option>)}</select>}<span className="ml-auto text-[10px] text-muted-foreground">{rows.length} × {width}</span>
     </div>
@@ -106,7 +106,7 @@ function PresentationEditor({ value, onChange }: { value: string; onChange: (val
   const slides = (value || "").split(/\n\s*---+\s*\n/);
   const update = (index: number, next: string) => onChange(slides.map((slide, i) => i === index ? next : slide).join("\n\n---\n\n"));
   return <div className="min-w-0 space-y-2">
-    <div className="flex items-center gap-1"><Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une diapositive" aria-label="Ajouter une diapositive" onClick={() => onChange([...slides, ""].join("\n\n---\n\n"))}><Plus className="h-4 w-4"/></Button><span className="text-[10px] text-muted-foreground">{slides.length} diapositive(s)</span></div>
+    <div className="flex items-center gap-1"><Button type="button" size="icon" variant="outline" className="h-7 w-7" title="Ajouter une diapositive" aria-label="Ajouter une diapositive" onClick={() => onChange([...slides, ""].join("\n\n---\n\n"))}><Presentation className="h-4 w-4"/></Button><span className="text-[10px] text-muted-foreground">{slides.length} diapositive(s)</span></div>
     {slides.map((slide, index) => <section key={index} className="min-w-0 rounded-lg border p-2"><div className="mb-1 flex items-center gap-2 text-xs font-medium"><Presentation className="h-3.5 w-3.5"/>{index + 1}</div><Textarea value={slide} onChange={event => update(index, event.target.value)} rows={5} className="min-h-28 w-full min-w-0 resize-y overflow-x-hidden break-words text-sm" aria-label={"Contenu de la diapositive " + (index + 1)}/></section>)}
   </div>;
 }
@@ -286,7 +286,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
             <div className="flex flex-nowrap items-center gap-1">
               {editorMode && <Button size="icon" variant="outline" title="Fermer" aria-label="Fermer" className="h-8 w-8" onClick={() => window.close()}><X className="h-4 w-4"/></Button>}
               <Button size="icon" variant="outline" title="Actualiser" aria-label="Actualiser" className="h-8 w-8" onClick={() => void loadDocuments(selectedId)} disabled={loading || saving}><RefreshCw className={"h-4 w-4 " + (loading ? "animate-spin" : "")}/></Button>
-              <Button size="icon" title="Nouveau document" aria-label="Nouveau document" className="h-8 w-8" onClick={newDocument}><Plus className="h-4 w-4"/></Button>
+              <Button size="icon" title="Nouveau document" aria-label="Nouveau document" className="h-8 w-8" onClick={newDocument}><FilePlus className="h-4 w-4"/></Button>
             </div>
           </header>
           {!editorMode && <div className="space-y-4">

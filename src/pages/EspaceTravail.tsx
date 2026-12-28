@@ -12,7 +12,7 @@ import RichTextComposer from "@/components/ui/RichTextComposer";
 import RichMessageContent from "@/components/ui/RichMessageContent";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { FileText, FileSpreadsheet, Presentation, FolderOpen, Plus, Save, Users, MessageSquare, History, ExternalLink, Paperclip, Send, RefreshCw, Search, Copy, Trash2, Download, Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, Undo2, Redo2, Link as LinkIcon, Printer, Heading2, Eraser } from "lucide-react";
+import { FileText, FileSpreadsheet, Presentation, FolderOpen, Save, Users, MessageSquare, History, ExternalLink, Paperclip, Send, RefreshCw, Search, Copy, Trash2, Download, Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, Undo2, Redo2, Link as LinkIcon, Printer, Heading2, Eraser, FilePlus } from "lucide-react";
 import { toast } from "sonner";
 import OfficeFormatTools, { type OfficeDocumentType } from "@/components/workspace/OfficeFormatTools";
 import ExcelJS from "exceljs-community";
@@ -519,7 +519,7 @@ function WorkspaceSlidesEditor({ value, onChange, disabled }: { value: string; o
         <Button type="button" variant="outline" size="sm" disabled={disabled || index === 0} onClick={() => move(-1)}>Monter</Button>
         <Button type="button" variant="outline" size="sm" disabled={disabled || index === slides.length - 1} onClick={() => move(1)}>Descendre</Button>
         <Button type="button" variant="outline" size="sm" disabled={disabled || slides.length <= 1} onClick={remove}><Trash2 className="mr-1 h-4 w-4" />Supprimer</Button>
-        <Button type="button" size="sm" disabled={disabled} onClick={add}><Plus className="mr-1 h-4 w-4" />Ajouter une diapositive</Button>
+        <Button type="button" size="sm" disabled={disabled} onClick={add}><Presentation className="mr-1 h-4 w-4" />Ajouter une diapositive</Button>
       </div>
     </div>
     <div className="grid gap-3 lg:grid-cols-[190px_minmax(0,1fr)]">
@@ -886,7 +886,7 @@ export default function EspaceTravail({ embedded = false }: { embedded?: boolean
         <div className="min-w-0"><h1 className="text-xl font-bold sm:text-2xl">Espace de travail</h1></div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void loadDocuments()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button>
-          <Button className="min-w-0 flex-1 sm:flex-none" onClick={() => void createDocument()} disabled={saving}><Plus className="mr-2 h-4 w-4" />Nouveau document</Button>
+          <Button className="min-w-0 flex-1 sm:flex-none" onClick={() => void createDocument()} disabled={saving}><FilePlus className="mr-2 h-4 w-4" />Nouveau document</Button>
         </div>
       </div>
       
@@ -965,7 +965,7 @@ export default function EspaceTravail({ embedded = false }: { embedded?: boolean
                 <div className="flex flex-col gap-2"><RichTextComposer value={commentDraft} onChange={setCommentDraft} placeholder="Écrire un commentaire…" disabled={saving} /><div className="flex justify-end"><Button onClick={() => void addComment()} disabled={saving || !commentDraft.replace(/<[^>]*>/g, "").trim()}><Send className="mr-2 h-4 w-4" />Envoyer</Button></div></div>
               </CardContent>
             </Card>
-          </> : <Card><CardContent className="flex min-h-[260px] flex-col items-center justify-center gap-3 text-center"><History className="h-10 w-10 text-muted-foreground" /><h2 className="font-semibold">Votre espace de travail</h2><Button onClick={() => void createDocument()} disabled={saving}><Plus className="mr-2 h-4 w-4" />Créer le premier document</Button></CardContent></Card>}
+          </> : <Card><CardContent className="flex min-h-[260px] flex-col items-center justify-center gap-3 text-center"><History className="h-10 w-10 text-muted-foreground" /><h2 className="font-semibold">Votre espace de travail</h2><Button onClick={() => void createDocument()} disabled={saving}><Presentation className="mr-2 h-4 w-4" />Créer le premier document</Button></CardContent></Card>}
         </div>
       </div>
     </div>;

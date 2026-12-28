@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { ChevronsUpDown, Check, Paperclip, Upload, CheckCircle2, Clock, Plus, RefreshCw, XCircle, UserRound, History } from "lucide-react";
+import { ChevronsUpDown, Check, Paperclip, Upload, CheckCircle2, Clock, RefreshCw, XCircle, UserRound, History, Receipt } from "lucide-react";
 import { FINANCE_EXPENSE_CATEGORIES, FINANCE_EXPENSE_CATEGORY_GROUPS } from "@/lib/finance-categories";
 
 type ExpenseApprovalsMode = "mine" | "approvals" | "accounting";
@@ -282,7 +282,7 @@ export default function ExpenseApprovals({ mode = "mine" }: Props) {
       <div><h2 className="font-semibold">{title}</h2><p className="text-xs text-muted-foreground">{subtitle}</p></div>
       <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
         <Button variant="outline" size="sm" className="h-9 px-2 sm:px-3" title="Actualiser" aria-label="Actualiser" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Actualiser</span></Button>
-        {mode === "mine" && <Button size="sm" className="h-9 px-2 sm:px-3" title="Soumettre une dépense" aria-label="Soumettre une dépense" onClick={() => {setForm({category:"AUTRE",amount:"",date:new Date().toISOString().slice(0,10),description:"",profileId:"",paymentMethod:"mobile_money",reference:"",referenceAsFile:false,direct:false,withFees:false});setProofs([]);setRejectId(null);setOpen(true);}}><Plus className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Soumettre une dépense</span></Button>}
+        {mode === "mine" && <Button size="sm" className="h-9 px-2 sm:px-3" title="Soumettre une dépense" aria-label="Soumettre une dépense" onClick={() => {setForm({category:"AUTRE",amount:"",date:new Date().toISOString().slice(0,10),description:"",profileId:"",paymentMethod:"mobile_money",reference:"",referenceAsFile:false,direct:false,withFees:false});setProofs([]);setRejectId(null);setOpen(true);}}><Receipt className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Soumettre une dépense</span></Button>}
       </div>
     </div>
 

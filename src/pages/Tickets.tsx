@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertCircle, Plus, Eye } from "lucide-react";
+import { AlertCircle, Eye, ClipboardPlus } from "lucide-react";
 import TicketForm from "@/components/forms/TicketForm";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -97,7 +97,7 @@ const Tickets = () => {
               {canCreate && (
                 <DialogTrigger asChild>
                   <Button onClick={() => setSelectedTicket(null)}>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <ClipboardPlus className="h-4 w-4 mr-2" />
                     Nouvelle demande
                   </Button>
                 </DialogTrigger>
