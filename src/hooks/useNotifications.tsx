@@ -143,17 +143,17 @@ export const useNotifications = () => {
 
   const markAsRead = async (notificationId: string) => {
     if (!user) return;
-    const { data, error } = await (supabase as any)
+    const wasUnread = notifications.some(item => item.id === notificationId && !item.read);
+    // Mise à jour immédiate de la cloche et de la ligne, sans attendre le réseau.
+    setNotifications(prev => prev.map(item => item.id === notificationId ? { ...item, read: true } : item));
+    if (wasUnread) setUnreadCount(prev => Math.max(0, prev - 1));
+    const { error } = await (supabase as any)
       .rpc('mark_notification_read', { p_notification_id: notificationId });
-
     if (error) {
       console.error('Error marking notification as read:', error);
-      return;
+      // Re-synchroniser l'état serveur en cas d'échec.
+      void fetchNotifications();
     }
-
-    setNotifications(prev => prev.map(n => n.id === notificationId ? { ...n, read: true } : n));
-    if (Number(data || 0) > 0) setUnreadCount(prev => Math.max(0, prev - 1));
-    else void fetchNotifications();
   };
 
   // Sync the database read state when a native push notification is clicked.
