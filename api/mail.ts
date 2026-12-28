@@ -632,7 +632,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (sentFolder) break;
         }
       }
-      if (!inboxFolder || !sentFolder) return res.status(409).json({ error: "Le serveur IMAP ne fournit pas de dossier Envoyés et n'a pas permis sa création." });
+      if (!inboxFolder) return res.status(409).json({ error: "Le serveur IMAP ne fournit pas de dossier de réception (INBOX)." });
+      // Le dossier Envoyés est facultatif : certains hébergeurs interdisent sa création.
+      // L'historique des envois reste disponible dans mail_scheduled_messages.
       const ownAddress = String(mailbox.email_address || "").toLowerCase();
       const getAddresses = (value: any) => (Array.isArray(value) ? value : value ? [value] : [])
         .map((entry: any) => String(entry?.address || "").trim().toLowerCase()).filter(Boolean);
@@ -659,11 +661,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return keys;
       };
       const inboxKeys = await collectFolderKeys(inboxFolder.path);
-      const sentKeys = await collectFolderKeys(sentFolder.path);
+      const sentKeys = sentFolder ? await collectFolderKeys(sentFolder.path) : new Set<string>();
       const archiveFolders = boxes.filter((entry: any) => {
         const path = String(entry.path || "");
         const use = normalizeUse(entry.specialUse);
-        if (!path || path === inboxFolder.path || path === sentFolder.path) return false;
+        if (!path || path === inboxFolder.path || (sentFolder && path === sentFolder.path)) return false;
         if (["trash","junk","spam","drafts","outbox"].includes(use) || /trash|corbeille|junk|spam|draft|outbox|éléments supprimés/i.test(path)) return false;
         return use === "all" || /archive|archives|all[ ._-]?mail|tous[ ._-]?les[ ._-]?(messages|mails)|messages[ ._-]?archivés/i.test(path + " " + String(entry.name || ""));
       });
@@ -687,7 +689,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               const incoming = !outgoing && recipients.includes(ownAddress);
               if (!outgoing && !incoming) continue;
               const key = itemKey(item);
-              const target = outgoing ? sentFolder.path : inboxFolder.path;
+              // Sans dossier Envoyés, ne pas copier artificiellement les messages sortants.
+              if (outgoing && !sentFolder) continue;
+              const target = outgoing ? sentFolder!.path : inboxFolder.path;
               const known = outgoing ? sentKeys : inboxKeys;
               if (known.has(key)) continue;
               const copied = await imap.messageCopy(Number(item.uid), target, { uid: true });
@@ -705,34 +709,41 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .eq("owner_user_id", user.id).eq("mailbox_id", mailbox.id).eq("status", "sent")
         .order("sent_at", { ascending: false }).limit(500);
       if (sentRowsError) throw sentRowsError;
-      const sentLock = await imap.getMailboxLock(sentFolder.path);
-      try {
-        for (const row of sentRows || []) {
-          const messageId = String(row.provider_message_id || "<" + row.id + "@agricapital.ci>");
-          const key = "id:" + messageId.replace(/[<>]/g, "").trim().toLowerCase();
-          if (sentKeys.has(key)) continue;
-          const prepared = await prepareAttachments(client, user.id, Array.isArray(row.attachments) ? row.attachments : [], true, mailbox.id);
-          const attachments = prepared.filter((entry: any) => entry.contentBase64).map((entry: any) => ({
-            filename: String(entry.filename || "piece-jointe").replace(/[\r\n]/g, "").slice(0, 180),
-            content: Buffer.from(String(entry.contentBase64), "base64"),
-            contentType: entry.contentType || "application/octet-stream",
-            ...(entry.cid ? { cid: entry.cid, contentDisposition: "inline" } : {}),
-          }));
-          const transport = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" } as any);
-          try {
-            const built: any = await transport.sendMail({
-              from: { name: mailbox.display_name || "AgriCapital", address: mailbox.email_address },
-              to: row.to_addresses || [], cc: row.cc_addresses || [], bcc: row.bcc_addresses || [],
-              subject: row.subject || "(Sans objet)", html: sanitize(String(row.html_body || "")),
-              text: row.text_body || undefined, attachments, messageId,
-            });
-            await imap.append(sentFolder.path, built.message, ["\\Seen"], new Date(row.sent_at || row.created_at || Date.now()));
-            sentKeys.add(key);
-            restoredFromHistory++;
-          } finally { transport.close(); }
-        }
-      } finally { sentLock.release(); }
-      return res.status(200).json({ ok: true, scannedFolders: archiveFolders.map((entry: any) => entry.path), restoredIncoming, restoredOutgoing, restoredFromHistory });
+      if (sentFolder) {
+        const sentLock = await imap.getMailboxLock(sentFolder.path);
+        try {
+          for (const row of sentRows || []) {
+            const messageId = String(row.provider_message_id || "<" + row.id + "@agricapital.ci>");
+            const key = "id:" + messageId.replace(/[<>]/g, "").trim().toLowerCase();
+            if (sentKeys.has(key)) continue;
+            const prepared = await prepareAttachments(client, user.id, Array.isArray(row.attachments) ? row.attachments : [], true, mailbox.id);
+            const attachments = prepared.filter((entry: any) => entry.contentBase64).map((entry: any) => ({
+              filename: String(entry.filename || "piece-jointe").replace(/[\\r\\n]/g, "").slice(0, 180),
+              content: Buffer.from(String(entry.contentBase64), "base64"),
+              contentType: entry.contentType || "application/octet-stream",
+              ...(entry.cid ? { cid: entry.cid, contentDisposition: "inline" } : {}),
+            }));
+            const transport = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" } as any);
+            try {
+              const built: any = await transport.sendMail({
+                from: { name: mailbox.display_name || "AgriCapital", address: mailbox.email_address },
+                to: row.to_addresses || [], cc: row.cc_addresses || [], bcc: row.bcc_addresses || [],
+                subject: row.subject || "(Sans objet)", html: sanitize(String(row.html_body || "")),
+                text: row.text_body || undefined, attachments, messageId,
+              });
+              await imap.append(sentFolder.path, built.message, ["\\\\Seen"], new Date(row.sent_at || row.created_at || Date.now()));
+              sentKeys.add(key);
+              restoredFromHistory++;
+            } finally { transport.close(); }
+          }
+        } finally { sentLock.release(); }
+      }
+      return res.status(200).json({
+        ok: true, scannedFolders: archiveFolders.map((entry: any) => entry.path),
+        restoredIncoming, restoredOutgoing, restoredFromHistory,
+        sentFolderAvailable: Boolean(sentFolder),
+        ...(sentFolder ? {} : { warning: "Le serveur IMAP ne propose pas de dossier Envoyés. Les messages envoyés restent consultables dans l’historique Mail." }),
+      });
     }
     if (action === "share") {
       if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
