@@ -34,6 +34,7 @@ export async function prefetchIceServers(): Promise<void> {
     const userId = authData.user?.id;
     if (authError || !userId) {
       remoteTurn = null;
+      console.warn("Relais TURN interne indisponible : session utilisateur absente ou invalide.", authError);
       return;
     }
     if (remoteTurn?.userId === userId && Date.now() < remoteTurn.expiresAt - 60_000) return;
@@ -45,8 +46,9 @@ export async function prefetchIceServers(): Promise<void> {
       return;
     }
     remoteTurn = { userId, servers: data.iceServers as RTCIceServer[], expiresAt };
-  } catch {
+  } catch (error) {
     remoteTurn = null;
+    console.error("Échec de récupération des identifiants du relais TURN interne.", error);
   }
 }
 
@@ -237,11 +239,18 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
               state.iceRestarted = true;
               setStatus("Réseau difficile : nouvelle tentative de connexion…");
               try { pc.restartIce(); } catch (error) { console.warn("Redémarrage ICE impossible", error); }
+              state.iceTimeout = window.setTimeout(() => {
+                if (alive && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed") {
+                  setStatus("Connexion impossible : le relais TURN interne ou les ports réseau sont injoignables.");
+                }
+              }, 15000);
             } else {
               setStatus("Connexion impossible : le relais TURN interne ou les ports réseau sont injoignables.");
             }
           }, 18000);
         } else if (ice === "failed") {
+          if (state.iceTimeout) window.clearTimeout(state.iceTimeout);
+          state.iceTimeout = undefined;
           if (!state.iceRestarted) {
             state.iceRestarted = true;
             setStatus("Échec du réseau audio : nouvelle tentative…");
@@ -392,6 +401,10 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
         await prefetchIceServers();
         if (!alive) return;
         iceServers = buildIceServers();
+        if (!iceServers.length && !isGuestCaller) {
+          console.error("Aucun serveur ICE TURN n'a été fourni. Les appels inter-réseaux ne pourront pas aboutir sans le relais interne.");
+          toast.warning("Relais TURN interne indisponible : tentative directe, susceptible d’échouer selon le réseau.");
+        }
         setStatus("Initialisation…");
         if (isCaller && !isGuestCaller) {
           let stream: MediaStream;
