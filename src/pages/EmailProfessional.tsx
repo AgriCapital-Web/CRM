@@ -354,11 +354,6 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeMinimized, setComposeMinimized] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  useEffect(() => {
-    if (!embedded || !onHeaderActionsChange) return;
-    onHeaderActionsChange({ refresh: () => { void loadInbox(); void loadFolders(); void loadQueues(); }, configure: () => setSettingsOpen(true) });
-    return () => onHeaderActionsChange(null);
-  }, [embedded, onHeaderActionsChange, loadInbox, loadFolders, loadQueues]);
   const [to, setTo] = useState("");
   const [cc, setCc] = useState("");
   const [bcc, setBcc] = useState("");
@@ -642,6 +637,12 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
       setSentHistory(h.messages || []);
     } catch (error: any) { toast.error(error.message); }
   }, [api, mailboxId]);
+
+  useEffect(() => {
+    if (!embedded || !onHeaderActionsChange) return;
+    onHeaderActionsChange({ refresh: () => { void loadInbox(); void loadFolders(); void loadQueues(); }, configure: () => setSettingsOpen(true) });
+    return () => onHeaderActionsChange(null);
+  }, [embedded, onHeaderActionsChange, loadInbox, loadFolders, loadQueues]);
 
   const repairMailboxFolders = useCallback(async () => {
     if (!mailboxId || repairingMailbox) return;
