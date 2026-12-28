@@ -652,7 +652,11 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
       const incoming = Number(result.restoredIncoming || 0);
       const outgoing = Number(result.restoredOutgoing || 0);
       const saved = Number(result.restoredFromHistory || 0);
-      toast.success("Réconciliation terminée : " + incoming + " reçu(s), " + outgoing + " envoyé(s) restauré(s) depuis les archives ; " + saved + " envoi(s) CRM récupéré(s).");
+      if (result.sentFolderAvailable === false) {
+        toast.warning("Réception réconciliée (" + incoming + " message(s)). Ce serveur ne propose pas de dossier Envoyés ; vos envois restent disponibles dans l’historique Mail.");
+      } else {
+        toast.success("Réconciliation terminée : " + incoming + " reçu(s), " + outgoing + " envoyé(s) restauré(s) depuis les archives ; " + saved + " envoi(s) CRM récupéré(s).");
+      }
       await Promise.all([loadFolders(), loadInbox(), loadQueues()]);
     } catch (error: any) {
       toast.error(error?.message || "La réconciliation des dossiers a échoué.");
