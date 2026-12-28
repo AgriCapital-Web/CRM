@@ -45,7 +45,7 @@ const buttonIconFor = (label: string) => {
  if(/tâche|tache|action|indicateur/.test(v))return ListTodo;
  if(/projet/.test(v))return FolderPlus;
  if(/budget|financ|paiement|dépense|depense|écriture|ecriture|trésorerie|tresorerie/.test(v))return Wallet;
- if(/agenda|événement|evenement|réunion|reunion|planifier|calendrier|plan\b|plan annuel/.test(v))return CalendarPlus;
+ if(/agenda|événement|evenement|réunion|reunion|rendez[- ]vous|planifier|calendrier|plan\b|plan annuel/.test(v))return CalendarPlus;
  if(/mail|message|conversation|discussion/.test(v))return MessageSquarePlus;
  if(/document|fichier|contrat|pièce jointe|piece jointe/.test(v))return FilePlus;
  if(/proposer|proposition|décision|decision|validation|revue|approbation/.test(v))return ClipboardPlus;
@@ -105,7 +105,7 @@ const Button=React.forwardRef<HTMLButtonElement,ButtonProps>(
    className={cn(buttonVariants({variant,size,className}))} ref={ref}
    {...(asChild?props:{...props,type:props.type??"button"})}
    aria-label={accessibleLabel} title={props.title||accessibleLabel}>
-   {asChild?children:<>
+   {asChild?normalizedChildren:<>
     {!hasExplicitIcon&&label&&<Icon aria-hidden="true" className="button-auto-icon h-4 w-4 shrink-0"/>}
     {responsiveButtonChildren(normalizedChildren)}
    </>}
