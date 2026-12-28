@@ -1,3 +1,12 @@
+# Livraison 3.8.1 — Conversations Mail fiabilisées
+
+- [x] Correction des erreurs de compilation TypeScript du composant de conversation.
+- [x] Messages cités présentés en blocs autonomes et ordre chronologique conservé.
+- [x] Couleurs déterministes par adresse e-mail, identiques entre appareils et navigateurs.
+- [x] Fond vert réservé aux messages de la boîte AgriCapital.
+- [x] Date du message correctement prise en compte dans le rendu.
+- [x] Version 3.8.1 ; manifeste 20261228-v381 ; cache PWA agricapital-crm-v141.
+
 # Livraison 3.7.0 — Fiabilité des demandes de compte et maintenance
 
 - [x] Affichage du motif exact de rejet au lieu d’un message générique.

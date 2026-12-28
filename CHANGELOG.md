@@ -1,3 +1,12 @@
+## 3.8.1 — Fiabilisation des conversations Mail
+
+- Correction des erreurs TypeScript qui bloquaient la compilation et empêchaient la mise en production de la refonte Mail.
+- Chaque message cité conserve ses informations d’expéditeur et sa date ; le rendu reste en blocs séparés, sans chevauchement.
+- Couleurs des expéditeurs calculées de façon déterministe depuis leur adresse e-mail : même couleur sur tous les appareils et navigateurs, sans dépendance au stockage local.
+- La boîte AgriCapital conserve son fond vert, y compris dans les messages historiques identifiés par son adresse.
+- Actualisation de la date d’affichage lorsque le message change.
+- Version du paquet, manifeste, Service Worker, cache PWA et documentation alignés sur 3.8.1.
+
 ## 3.8.0 — Conversations Mail autonomes et versionnement PWA
 
 - Chaque message d’un fil Mail est présenté dans un bloc indépendant, sans chevauchement, avec son expéditeur et sa date.

@@ -82,15 +82,6 @@ const normalizeThreadHtml = (html: string, text: string) => {
   return parsed.body.innerHTML;
 };
 
-const THREAD_PALETTE = [
-  ["#E5EEFF", "#345A9A"], ["#FCE8DC", "#96552F"], ["#F0E5FA", "#76509A"],
-  ["#DDF3EF", "#286D61"], ["#FFF0C9", "#876316"], ["#FBE2EC", "#994568"],
-  ["#E4EAF0", "#45596D"], ["#E8F0D8", "#58702B"], ["#FCE5D8", "#9A4F32"],
-  ["#DDEBFA", "#315D83"], ["#F3E4E0", "#895047"], ["#E5E3FA", "#55529A"],
-  ["#DFF0E5", "#326B48"], ["#F7E8C9", "#8A6427"], ["#E5EDF0", "#41616C"],
-  ["#F3E3F2", "#864B80"], ["#E8E8D8", "#62623B"], ["#E2E8FA", "#4A5E9A"],
-] as const;
-const MAIL_COLOR_STORAGE = "agricapital-mail-sender-colors-v1";
 const normalizedAddress = (value: string) => {
   const match = String(value || "").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
   return match?.[0]?.toLocaleLowerCase("fr-FR") || "";
@@ -104,35 +95,25 @@ const attributionInfo = (value: string) => {
   const meta = raw.replace(/<[^>]+>/g, "").replace(/\s*(?:a écrit|wrote)\s*:?\s*$/i, "").trim();
   return { email, name: cleaned || email || "Expéditeur précédent", meta };
 };
-const senderColorAssignments = (senders: Array<{ key: string; email: string }>, ownAddress: string) => {
-  let stored: Record<string, number> = {};
-  try {
-    const raw = localStorage.getItem(MAIL_COLOR_STORAGE);
-    const parsed = raw ? JSON.parse(raw) : {};
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) stored = parsed;
-  } catch { stored = {}; }
-  const used = new Set<number>();
-  const result = new Map<string, number>();
-  for (const sender of senders) {
-    if (!sender.key || (sender.email && sender.email === ownAddress)) continue;
-    const saved = Number(stored[sender.key]);
-    if (Number.isInteger(saved) && saved >= 0 && saved < THREAD_PALETTE.length && !used.has(saved)) {
-      result.set(sender.key, saved);
-      used.add(saved);
-    }
+/**
+ * Couleur calculée uniquement depuis l'adresse e-mail normalisée.
+ * Le résultat ne dépend ni du navigateur, ni du compte, ni du stockage local.
+ */
+export const mailSenderColor = (address: string): readonly [string, string] => {
+  const key = normalizedAddress(address) || String(address || "").trim().toLocaleLowerCase("fr-FR");
+  let hash = 2166136261;
+  for (let index = 0; index < key.length; index++) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 16777619) >>> 0;
   }
-  for (const sender of senders) {
-    if (!sender.key || result.has(sender.key) || (sender.email && sender.email === ownAddress)) continue;
-    let hash = 0;
-    for (let i = 0; i < sender.key.length; i++) hash = (hash * 31 + sender.key.charCodeAt(i)) >>> 0;
-    let index = hash % THREAD_PALETTE.length;
-    for (let attempt = 0; attempt < THREAD_PALETTE.length && used.has(index); attempt++) index = (index + 1) % THREAD_PALETTE.length;
-    result.set(sender.key, index);
-    used.add(index);
-    stored[sender.key] = index;
-  }
-  try { localStorage.setItem(MAIL_COLOR_STORAGE, JSON.stringify(stored)); } catch { /* stockage indisponible : la couleur reste déterministe */ }
-  return result;
+  const hue = hash % 360;
+  const saturation = 46 + ((hash >>> 9) % 18);
+  const backgroundLightness = 92 + ((hash >>> 17) % 5);
+  const foregroundLightness = 25 + ((hash >>> 23) % 10);
+  return [
+    `hsl(${hue} ${saturation}% ${backgroundLightness}%)`,
+    `hsl(${hue} ${Math.min(68, saturation + 5)}% ${foregroundLightness}%)`,
+  ];
 };
 type ThreadSegment = { html: string; author: string; email: string; key: string; current: boolean; meta?: string };
 const buildThreadSegments = (source: string, currentSender: string, ownAddress: string, currentDate: string) => {
@@ -145,7 +126,7 @@ const buildThreadSegments = (source: string, currentSender: string, ownAddress: 
     holder.appendChild(node.cloneNode(true));
     return holder.innerHTML;
   }).join("");
-  const collect = (container: ParentNode, inherited: { name: string; email: string } | null = null) => {
+  const collect = (container: ParentNode, inherited: { name: string; email: string; meta?: string } | null = null) => {
     let currentNodes: Node[] = [];
     const flush = () => {
       const html = serialize(currentNodes).trim();
@@ -167,7 +148,7 @@ const buildThreadSegments = (source: string, currentSender: string, ownAddress: 
         flush();
         const info = attributionInfo(attribution || (node.textContent || "").slice(0, 240));
         const author = attribution ? info : inherited || info;
-        collect(node, author);
+        collect(node as Element, author);
       } else if (node.nodeType === Node.ELEMENT_NODE && (node as Element).querySelector(selector)) {
         const element = node as Element;
         const nestedQuotes = Array.from(element.querySelectorAll(selector));
@@ -211,12 +192,9 @@ export default function MailMessageBody({ html, text = "", title, sender = "", o
   const documentHtml = useMemo(() => {
     const segments = buildThreadSegments(normalizedHtml, sender, ownAddress, date);
     const own = normalizedAddress(ownAddress);
-    const colorSenders = segments.filter(segment => !(own && segment.email === own)).map(segment => ({ key: segment.key, email: segment.email }));
-    const colors = senderColorAssignments(colorSenders, own);
     const cards = segments.map((segment, index) => {
       const isOwn = Boolean(own && segment.email === own);
-      const colorIndex = colors.get(segment.key) ?? 0;
-      const [background, foreground] = isOwn ? ["#E2F3E8", "#245B38"] : THREAD_PALETTE[colorIndex];
+      const [background, foreground] = isOwn ? ["#E2F3E8", "#245B38"] : mailSenderColor(segment.email || segment.key);
       const label = segment.author || (isOwn ? "Boîte connectée" : "Expéditeur");
       return '<section class="message-card" data-message-index="' + index + '" style="--message-bg:' + background + ';--message-fg:' + foreground + '">' +
         '<header class="message-header"><strong>' + escapeHtml(label) + '</strong>' +
@@ -242,7 +220,7 @@ export default function MailMessageBody({ html, text = "", title, sender = "", o
       "@media(prefers-color-scheme:dark){.message-card{color:#e5e7eb;filter:saturate(.82) brightness(.82)}.message-content blockquote,.message-content [data-mail-quote]{background:rgba(15,23,42,.28)!important;color:#d1d5db!important}}",
     ].join("");
     return '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>' + styles + '</style></head><body>' + cards + '</body></html>';
-  }, [normalizedHtml, sender, ownAddress]);
+  }, [normalizedHtml, sender, ownAddress, date]);
   useEffect(() => () => observer.current?.disconnect(), []);
   const resize = () => {
     const doc = frame.current?.contentDocument;
