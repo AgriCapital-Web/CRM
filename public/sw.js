@@ -1,9 +1,9 @@
-const CACHE_NAME = "agricapital-crm-v139";
+const CACHE_NAME = "agricapital-crm-v140";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
 const HTTP_QUEUE_STORE = "http_mutations";
-const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261227-v370", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261227-v370", "/apple-touch-icon.png?v=20261227-v370"];
+const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261228-v380", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261228-v380", "/apple-touch-icon.png?v=20261228-v380"];
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", (event) => {
@@ -161,7 +161,7 @@ self.addEventListener("push", (event) => {
     const presentation = compactPushPresentation(payload);
     await self.registration.showNotification(presentation.title, {
       body: presentation.body,
-      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261227-v370",
+      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261228-v380",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
       tag: isIncomingCall ? "agricapital-incoming-call-" + (payload.data?.call_room_id || id) : "agricapital-notification-" + id,
       renotify: isIncomingCall,
