@@ -14,7 +14,7 @@ type Signal = {
 };
 export type CallCandidate = { id: string; name: string };
 type Remote = { id: string; name: string; photo: string | null; stream: MediaStream | null; muted: boolean; cameraOff: boolean; connected: boolean };
-type PeerState = { pc: RTCPeerConnection; polite: boolean; makingOffer: boolean; ignoreOffer: boolean; pendingIce: RTCIceCandidateInit[]; disconnectTimer?: number };
+type PeerState = { pc: RTCPeerConnection; polite: boolean; makingOffer: boolean; ignoreOffer: boolean; pendingIce: RTCIceCandidateInit[]; disconnectTimer?: number; iceTimeout?: number; iceRestarted?: boolean };
 
 /**
  * Serveurs ICE : uniquement le relais TURN/STUN interne AgriCapital (aucun service public). Sans relais, un appel entre deux réseaux mobiles
@@ -178,7 +178,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     const label = () => live.current.peerName || (isGuestCaller ? "AgriCapital" : "votre correspondant");
     const stopLocal = () => { streamRef.current?.getTracks().forEach(t => t.stop()); streamRef.current = null; };
     const closeAll = () => {
-      peers.current.forEach(p => { if (p.disconnectTimer) window.clearTimeout(p.disconnectTimer); try { p.pc.close(); } catch { /* déjà fermé */ } });
+      peers.current.forEach(p => { if (p.disconnectTimer) window.clearTimeout(p.disconnectTimer); if (p.iceTimeout) window.clearTimeout(p.iceTimeout); try { p.pc.close(); } catch { /* déjà fermé */ } });
       peers.current.clear();
     };
     const announceMediaState = (to?: string) => send({ from: profileId, to, kind: "media", state: { muted: mutedRef.current, cameraOff: cameraOffRef.current } });
@@ -199,7 +199,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     };
     const removePeer = (id: string) => {
       const p = peers.current.get(id);
-      if (p) { if (p.disconnectTimer) window.clearTimeout(p.disconnectTimer); try { p.pc.close(); } catch { /* ignoré */ } peers.current.delete(id); }
+      if (p) { if (p.disconnectTimer) window.clearTimeout(p.disconnectTimer); if (p.iceTimeout) window.clearTimeout(p.iceTimeout); try { p.pc.close(); } catch { /* ignoré */ } peers.current.delete(id); }
       setRemotes(list => list.filter(r => r.id !== id));
     };
 
@@ -213,7 +213,44 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       const stream = streamRef.current;
       if (stream && stream.getTracks().length) stream.getTracks().forEach(track => pc.addTrack(track, stream));
       else { pc.addTransceiver("audio", { direction: "recvonly" }); if (live.current.callType === "video") pc.addTransceiver("video", { direction: "recvonly" }); }
-      pc.onicecandidate = e => { if (e.candidate) send({ from: profileId, to: remoteId, kind: "ice", candidate: e.candidate.toJSON() }); };
+      pc.onicecandidate = e => {
+        // Transmettre aussi la fin de collecte ICE : sans ce marqueur, le pair distant peut rester
+        // indéfiniment en « checking » lorsqu'aucune paire de candidats ne réussit.
+        const candidate = e.candidate ? e.candidate.toJSON() : { candidate: "" };
+        send({ from: profileId, to: remoteId, kind: "ice", candidate });
+      };
+      pc.onicecandidateerror = event => {
+        console.warn("Erreur de collecte ICE", { address: event.address, port: event.port, url: event.url, errorCode: event.errorCode, errorText: event.errorText });
+      };
+      pc.oniceconnectionstatechange = () => {
+        const ice = pc.iceConnectionState;
+        console.info("État ICE de l'appel", { remoteId, ice, gathering: pc.iceGatheringState, signaling: pc.signalingState });
+        if (ice === "connected" || ice === "completed") {
+          if (state.iceTimeout) window.clearTimeout(state.iceTimeout);
+          state.iceTimeout = undefined;
+          state.iceRestarted = false;
+        } else if (ice === "checking") {
+          if (state.iceTimeout) window.clearTimeout(state.iceTimeout);
+          state.iceTimeout = window.setTimeout(() => {
+            if (!alive || pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") return;
+            if (!state.iceRestarted) {
+              state.iceRestarted = true;
+              setStatus("Réseau difficile : nouvelle tentative de connexion…");
+              try { pc.restartIce(); } catch (error) { console.warn("Redémarrage ICE impossible", error); }
+            } else {
+              setStatus("Connexion impossible : le relais TURN interne ou les ports réseau sont injoignables.");
+            }
+          }, 18000);
+        } else if (ice === "failed") {
+          if (!state.iceRestarted) {
+            state.iceRestarted = true;
+            setStatus("Échec du réseau audio : nouvelle tentative…");
+            try { pc.restartIce(); } catch (error) { console.warn("Redémarrage ICE impossible", error); }
+          } else {
+            setStatus("Connexion impossible : vérifiez le relais TURN interne et ses ports réseau.");
+          }
+        }
+      };
       pc.onnegotiationneeded = async () => {
         try {
           state.makingOffer = true;
@@ -229,6 +266,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
       pc.onconnectionstatechange = () => {
         if (pc.connectionState === "connected") {
           if (state.disconnectTimer) window.clearTimeout(state.disconnectTimer);
+          if (state.iceTimeout) window.clearTimeout(state.iceTimeout);
           if (!anyConnected) { anyConnected = true; setConnectedAt(Date.now()); stopHello(); if (loneTimer) window.clearTimeout(loneTimer); }
           patchRemote(remoteId, { connected: true });
           setStatus("En communication");
@@ -238,8 +276,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
           state.disconnectTimer = window.setTimeout(() => { try { pc.restartIce(); } catch { /* ignoré */ } }, 4000);
         } else if (pc.connectionState === "failed") {
           patchRemote(remoteId, { connected: false });
-          setStatus("Connexion perdue — nouvelle tentative…");
-          try { pc.restartIce(); } catch { /* ignoré */ }
+          setStatus("Connexion perdue — vérification du relais réseau…");
         }
       };
       return state;
