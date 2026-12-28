@@ -271,10 +271,10 @@ export default function AgriCapitalPay({ canManage, onRegisterCreate }: { canMan
       </div>
 
       <Tabs defaultValue="operations">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3">
-          <TabsTrigger value="operations">Opérations</TabsTrigger>
-          <TabsTrigger value="historique">Historique</TabsTrigger>
-          <TabsTrigger value="beneficiaires">Bénéficiaires</TabsTrigger>
+        <TabsList className="flex h-11 w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsTrigger value="operations" title="Opérations" className="min-w-0 flex-1 gap-1.5 px-2"><Wallet className="h-4 w-4 shrink-0"/><span className="hidden sm:inline">Opérations</span></TabsTrigger>
+          <TabsTrigger value="historique" title="Historique" className="min-w-0 flex-1 gap-1.5 px-2"><RefreshCw className="h-4 w-4 shrink-0"/><span className="hidden sm:inline">Historique</span></TabsTrigger>
+          <TabsTrigger value="beneficiaires" title="Bénéficiaires" className="min-w-0 flex-1 gap-1.5 px-2"><Users className="h-4 w-4 shrink-0"/><span className="hidden sm:inline">Bénéficiaires</span></TabsTrigger>
         </TabsList>
 
         <TabsContent value="operations" className="mt-3">
