@@ -37,7 +37,8 @@ Deno.serve(async (req) => {
     const parsed = Schema.safeParse(await req.json());
     if (!parsed.success) return response({ error: "Image invalide." }, 400);
     const key = Deno.env.get("LOVABLE_API_KEY");
-    if (!key) return response({ error: "Service IA non configuré." }, 503);
+    const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!key && !anthropicKey) return response({ error: "Service IA non configuré." }, 503);
 
     const prompt = `Lis cette pièce d'identité et retourne UNIQUEMENT un objet JSON valide avec les clés :
 type_piece, nom, prenoms, date_naissance, lieu_naissance, numero_piece, confiance.
@@ -47,25 +48,48 @@ Ne déduis et n'invente aucune donnée. Pour tout champ absent, illisible ou amb
 nom et prenoms doivent être séparés si possible. confiance est un nombre entre 0 et 1 représentant la confiance globale de lecture.
 Type annoncé par le formulaire : ${parsed.data.documentType || "non précisé"}.`;
 
-    const upstream = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [{ role: "user", content: [
-          { type: "text", text: prompt },
-          { type: "image_url", image_url: { url: parsed.data.imageDataUrl } },
-        ] }],
-        temperature: 0,
-        response_format: { type: "json_object" },
-      }),
-    });
-    if (!upstream.ok) return response({ error: "Analyse IA indisponible." }, 502);
-
-    const payload = await upstream.json();
-    const raw = payload?.choices?.[0]?.message?.content;
     let result: Record<string, unknown> = {};
-    try { result = JSON.parse(typeof raw === "string" ? raw : "{}"); } catch { /* champs vides */ }
+    const extractJson = (raw: unknown) => {
+      const text = typeof raw === "string" ? raw : "{}";
+      const match = text.match(/\{[\s\S]*\}/);
+      try { return JSON.parse(match ? match[0] : "{}") as Record<string, unknown>; } catch { return {}; }
+    };
+    if (anthropicKey) {
+      const dataUrl = parsed.data.imageDataUrl;
+      const media = dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/);
+      if (!media) return response({ error: "Format d'image non pris en charge." }, 400);
+      const upstream = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": anthropicKey, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify({
+          model: "claude-sonnet-5-5", max_tokens: 600, temperature: 0,
+          messages: [{ role: "user", content: [
+            { type: "image", source: { type: "base64", media_type: media[1], data: media[2] } },
+            { type: "text", text: prompt },
+          ] }],
+        }),
+      });
+      if (!upstream.ok) return response({ error: "Analyse IA indisponible." }, 502);
+      const payload = await upstream.json();
+      result = extractJson(payload?.content?.find((part: { type?: string }) => part.type === "text")?.text);
+    } else {
+      const upstream = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Lovable-API-Key": String(key) },
+        body: JSON.stringify({
+          model: "google/gemini-3-flash-preview",
+          messages: [{ role: "user", content: [
+            { type: "text", text: prompt },
+            { type: "image_url", image_url: { url: parsed.data.imageDataUrl } },
+          ] }],
+          temperature: 0,
+          response_format: { type: "json_object" },
+        }),
+      });
+      if (!upstream.ok) return response({ error: "Analyse IA indisponible." }, 502);
+      const payload = await upstream.json();
+      result = extractJson(payload?.choices?.[0]?.message?.content);
+    }
 
     const confidence = Number(result.confiance);
     return response({

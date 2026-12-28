@@ -1275,14 +1275,14 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
                    || String(item.html_body || "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/\s+/g, " ").trim();
                  const preview = previewSource.slice(0, 220);
                  const date = item.sent_at || item.date || item.created_at;
-                 return <button type="button" key={databaseItem ? "db-" + item.id : "imap-" + item.uid} onClick={() => openSentHistory(item)} className="flex w-full min-w-0 items-center justify-between gap-3 border-b p-3 text-left hover:bg-muted/50">
-                   <span className="min-w-0 flex-1">
-                     <strong className="line-clamp-2 break-words text-sm leading-snug">{String(item.subject || "").trim() || "(Sans objet)"}</strong>
-                     <span className="block truncate text-xs text-muted-foreground">À : {recipients || "—"}</span>
-                     <span className="block truncate text-xs text-muted-foreground">{preview || "Aucun aperçu du contenu."}</span>
-                     {databaseItem && <span className="mt-1 inline-flex"><Badge variant={item.delivery_status === "bounced" || item.status !== "sent" ? "destructive" : "outline"}>{item.delivery_status === "delivered" ? "Distribué" : item.delivery_status === "bounced" ? "Non distribué" : "Envoyé"}</Badge></span>}
-                   </span>
-                   <span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(date)}</span>
+                 return <button type="button" key={databaseItem ? "db-" + item.id : "imap-" + item.uid} onClick={() => openSentHistory(item)} className="block w-full min-w-0 border-b p-2 text-left transition-colors hover:bg-muted/50">
+                   <div className="flex min-w-0 items-baseline gap-2">
+                     <p className="min-w-0 flex-1 whitespace-normal break-words text-sm font-semibold leading-snug">{String(item.subject || "").trim() || "(Sans objet)"}</p>
+                     <span className="shrink-0 whitespace-nowrap text-[10px] text-muted-foreground">{formatDate(date)}</span>
+                   </div>
+                   <p className="truncate text-xs text-muted-foreground">À : {recipients ? senderDisplayName(recipients) : "—"}</p>
+                   {preview && <p className="truncate text-xs text-muted-foreground">{preview}</p>}
+                   {databaseItem && <span className="mt-1 inline-flex"><Badge variant={item.delivery_status === "bounced" || item.status !== "sent" ? "destructive" : "outline"}>{item.delivery_status === "delivered" ? "Distribué" : item.delivery_status === "bounced" ? "Non distribué" : "Envoyé"}</Badge></span>}
                  </button>;
                })}{!visibleSentHistory.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement…" : "Aucun message envoyé trouvé."}</p>}</div>
                : tab === "failed" ? <div className="divide-y">{serverFailureMessages.filter(item => [item.from, item.subject, item.snippet].join(" ").toLowerCase().includes(search.toLowerCase())).map(item => <button type="button" key={item.uid} onClick={() => void openMessage(item)} className="flex w-full min-w-0 items-center justify-between gap-3 p-3 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.subject || "(Sans objet)"}</strong><span className="block truncate text-xs text-muted-foreground">{item.from || "Serveur de messagerie"} · {item.snippet}</span></span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(item.date)}</span></button>)}{!serverFailureMessages.length && <p className="p-5 text-sm text-muted-foreground">{loading ? "Chargement des rapports du serveur…" : "Aucun rapport d’échec reçu dans la boîte du serveur."}</p>}</div>

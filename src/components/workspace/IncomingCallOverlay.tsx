@@ -110,9 +110,10 @@ export default function IncomingCallOverlay() {
   return (
     <div role="alertdialog" aria-label={"Appel de " + call.callerName} className="fixed inset-0 z-[100] flex flex-col items-center justify-between bg-foreground/95 px-6 py-16 text-background">
       <div className="flex flex-col items-center gap-4 text-center">
-        <p className="text-sm uppercase tracking-widest opacity-70">Appel {call.callType === "video" ? "vidéo" : "audio"} entrant</p>
+        <p className="text-lg font-medium opacity-80">Appel de</p>
         <div className="flex h-32 w-32 animate-pulse items-center justify-center overflow-hidden rounded-full bg-primary text-4xl font-semibold text-primary-foreground ring-4 ring-white/20">{callerPhotoUrl ? <img src={callerPhotoUrl} alt={call.callerName} className="h-full w-full object-cover" /> : initials}</div>
         <p className="text-3xl font-semibold">{call.callerName}</p>
+        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm">{call.callType === "video" ? <Video className="h-4 w-4" /> : <Phone className="h-4 w-4" />}{call.callType === "video" ? "Vidéo" : "Audio"}</span>
       </div>
       <div className="flex w-full max-w-xs items-center justify-between">
         <div className="flex flex-col items-center gap-2"><Button type="button" size="icon" variant="destructive" className="h-16 w-16 rounded-full" onClick={reject} aria-label="Refuser"><PhoneOff className="h-7 w-7" /></Button><span className="text-sm">Refuser</span></div>

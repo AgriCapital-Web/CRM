@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { History, RefreshCw, Info, ShieldAlert, RotateCcw, Search } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -72,13 +71,29 @@ const LABELS: Record<string, string> = {
   prochaine_intervention: "Prochaine intervention", contenu_client: "Information communiquée au client",
   reference: "Référence", numero_h: "Numéro du lot", part_type: "Type de part",
   type_morcellement: "Type de morcellement",
+  total_hectares: "Superficie totale (ha)", superficie_ha: "Superficie (ha)", gestion_type: "Mode de gestion",
+  montant_pi_total: "Paiement initial total (F CFA)", paiement_initial_montant: "Paiement initial (F CFA)",
+  mensualite_montant: "Mensualité (F CFA)", montant_total_contrat: "Montant total du contrat (F CFA)",
+  taux_journalier_ha: "Montant par jour et par hectare (F CFA)", montant: "Montant (F CFA)", statut_paiement: "Statut du paiement",
+  nom_complet_client: "Client", titre: "Titre", title: "Titre", description: "Description", actif: "Actif",
 };
+const MONEY_KEYS = new Set(["montant_pi_total", "paiement_initial_montant", "mensualite_montant", "montant_total_contrat", "taux_journalier_ha", "montant"]);
 const valueLabel = (value: unknown) => {
   if (value === null || value === undefined || value === "") return "Non renseigné";
   if (typeof value === "boolean") return value ? "Oui" : "Non";
-  if (typeof value === "object") return "Information structurée";
-  return String(value);
+  if (typeof value === "number") return value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  if (typeof value === "object") return "Plusieurs informations";
+  const text = String(value);
+  if (/^\d{4}-\d{2}-\d{2}(T|$)/.test(text)) { const d = new Date(text); if (!Number.isNaN(d.getTime())) return format(d, "dd/MM/yyyy", { locale: fr }); }
+  return text.replace(/_/g, " ");
 };
+const initials = (name: string) => (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "?";
+const MODULE_TONE: Record<string, string> = {
+  Clients: "bg-emerald-100 text-emerald-800", Prospection: "bg-sky-100 text-sky-800", Foncier: "bg-amber-100 text-amber-800",
+  "Plantations & suivi technique": "bg-lime-100 text-lime-800", Finances: "bg-violet-100 text-violet-800",
+  Administration: "bg-slate-200 text-slate-800", Messagerie: "bg-blue-100 text-blue-800", "AgriCapital 360": "bg-teal-100 text-teal-800",
+};
+const dayKey = (iso: string) => format(new Date(iso), "EEEE d MMMM yyyy", { locale: fr });
 
 export default function JournalAudit() {
   const { can } = usePermissions();
@@ -126,8 +141,8 @@ export default function JournalAudit() {
     const before = selected?.detail?.avant || {};
     const after = selected?.detail?.apres || {};
     return Array.from(new Set([...Object.keys(before), ...Object.keys(after)]))
-      .filter(key => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
-      .map(key => ({ key, label: LABELS[key] || key.replace(/_/g, " "), before: before[key], after: after[key] }));
+      .filter(key => LABELS[key] && JSON.stringify(before[key]) !== JSON.stringify(after[key]))
+      .map(key => ({ key, label: LABELS[key], before: before[key], after: after[key] }));
   }, [selected]);
 
   const canRestoreSelected = !!selected && canRestore &&
@@ -154,74 +169,78 @@ export default function JournalAudit() {
     <p className="max-w-sm text-sm text-muted-foreground">La consultation de la traçabilité est réservée aux personnes autorisées.</p>
   </CardContent></Card>;
 
-  return <div className="space-y-4 sm:space-y-6">
-    <Card>
-      <CardHeader>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div><CardTitle className="flex items-center gap-2"><History className="h-5 w-5" />Traçabilité des actions</CardTitle><CardDescription>Qui a fait quoi, sur quel élément et à quel moment.</CardDescription></div>
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />Actualiser</Button>
+  const groups = rows.reduce<Array<{ day: string; items: AuditRow[] }>>((acc, row) => {
+    const day = dayKey(row.occurred_at);
+    const last = acc[acc.length - 1];
+    if (last && last.day === day) last.items.push(row); else acc.push({ day, items: [row] });
+    return acc;
+  }, []);
+
+  return <div className="space-y-4">
+    <Card className="overflow-hidden">
+      <CardHeader className="border-b bg-gradient-to-r from-primary/10 to-transparent">
+        <div className="flex items-center justify-between gap-3">
+          <CardTitle className="flex items-center gap-2"><History className="h-5 w-5 text-primary" />Traçabilité</CardTitle>
+          <Button variant="outline" size="icon" aria-label="Actualiser" onClick={() => void load()} disabled={loading}><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /></Button>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
-          <div className="relative xl:col-span-2"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Rechercher une action ou un élément…" className="pl-9" /></div>
-          <Input value={actor} onChange={e => { setActor(e.target.value); setPage(0); }} placeholder="Utilisateur" />
-          <select aria-label="Filtrer par module" value={module} onChange={e => { setModule(e.target.value); setPage(0); }} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-            <option value="">Tous les modules</option><option value="Clients">Clients</option><option value="Prospection">Prospection</option><option value="Foncier">Foncier</option><option value="Plantations & suivi technique">Plantations & suivi technique</option><option value="Finances">Finances</option><option value="Administration">Administration</option><option value="Messagerie">Messagerie</option><option value="AgriCapital 360">AgriCapital 360</option><option value="Autres opérations">Autres opérations</option>
+      <CardContent className="space-y-4 p-3 sm:p-6">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="relative xl:col-span-2"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Rechercher" className="pl-9" /></div>
+          <Input value={actor} onChange={e => { setActor(e.target.value); setPage(0); }} placeholder="Personne" />
+          <select aria-label="Module" value={module} onChange={e => { setModule(e.target.value); setPage(0); }} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+            <option value="">Tous les modules</option>{Object.keys(MODULE_TONE).map(name => <option key={name} value={name}>{name}</option>)}
           </select>
           <div className="grid grid-cols-2 gap-2"><Input type="date" aria-label="Depuis le" value={from} onChange={e => { setFrom(e.target.value); setPage(0); }} /><Input type="date" aria-label="Jusqu'au" value={to} onChange={e => { setTo(e.target.value); setPage(0); }} /></div>
         </div>
-        <div className="overflow-x-auto rounded-lg border">
-          <Table>
-            <TableHeader><TableRow><TableHead>Date et heure</TableHead><TableHead>Utilisateur</TableHead><TableHead>Module</TableHead><TableHead>Action réalisée</TableHead><TableHead className="text-right">Détail</TableHead></TableRow></TableHeader>
-            <TableBody>
-              {rows.map(row => <TableRow key={row.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelected(row)}>
-                <TableCell className="whitespace-nowrap text-sm">{format(new Date(row.occurred_at), "dd/MM/yyyy HH:mm", { locale: fr })}</TableCell>
-                <TableCell className="min-w-[150px] text-sm">{row.actor_label || "Utilisateur"}</TableCell>
-                <TableCell><Badge variant="outline">{row.module_label}</Badge></TableCell>
-                <TableCell className="min-w-[220px] text-sm">{row.summary || row.action_label}</TableCell>
-                <TableCell className="text-right"><Button size="icon" variant="ghost" aria-label="Afficher le détail" onClick={e => { e.stopPropagation(); setSelected(row); }}><Info className="h-4 w-4" /></Button></TableCell>
-              </TableRow>)}
-              {!loading && rows.length === 0 && <TableRow><TableCell colSpan={5} className="py-10 text-center text-muted-foreground">Aucune action ne correspond à ces filtres.</TableCell></TableRow>}
-              {loading && <TableRow><TableCell colSpan={5} className="py-10 text-center text-muted-foreground">Chargement des actions…</TableCell></TableRow>}
-            </TableBody>
-          </Table>
-        </div>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">{total.toLocaleString("fr-FR")} action(s) · Page {page + 1} · {rows.length} affichée(s)</p>
-          <div className="flex gap-2"><Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => setPage(v => Math.max(0, v - 1))} disabled={loading || page === 0}>Précédent</Button><Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => setPage(v => v + 1)} disabled={loading || (page + 1) * pageSize >= total}>Suivant</Button></div>
+        {loading && rows.length === 0 && <div className="space-y-2">{[0, 1, 2, 3].map(i => <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />)}</div>}
+        {!loading && rows.length === 0 && <div className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">Aucune action</div>}
+        {groups.map(group => <section key={group.day} className="space-y-2">
+          <h3 className="sticky top-0 z-10 bg-background/90 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground backdrop-blur">{group.day}</h3>
+          <ul className="space-y-2">{group.items.map(row => <li key={row.id}>
+            <button type="button" onClick={() => setSelected(row)} className="flex w-full min-w-0 items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-sm transition hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{initials(row.actor_label)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block break-words text-sm font-medium leading-snug">{row.summary || row.action_label}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground"><span>{row.actor_label || "Utilisateur"}</span><span>·</span><span>{format(new Date(row.occurred_at), "HH:mm", { locale: fr })}</span></span>
+              </span>
+              <Badge className={`hidden shrink-0 border-0 sm:inline-flex ${MODULE_TONE[row.module_label] || "bg-muted text-foreground"}`}>{row.module_label}</Badge>
+              <Info className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </button>
+          </li>)}</ul>
+        </section>)}
+        <div className="flex items-center justify-between gap-3 border-t pt-3">
+          <p className="text-sm text-muted-foreground">{total.toLocaleString("fr-FR")} action(s)</p>
+          <div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => setPage(v => Math.max(0, v - 1))} disabled={loading || page === 0}>Précédent</Button><Button variant="outline" size="sm" onClick={() => setPage(v => v + 1)} disabled={loading || (page + 1) * pageSize >= total}>Suivant</Button></div>
         </div>
       </CardContent>
     </Card>
 
     <Dialog open={!!selected} onOpenChange={open => !open && setSelected(null)}>
       <DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain p-3 sm:p-6">
-        <DialogHeader><DialogTitle>{selected?.summary || "Détail de l'action"}</DialogTitle><DialogDescription>Informations lisibles sur l'action enregistrée dans AgriCapital 360.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{selected?.summary || "Action"}</DialogTitle></DialogHeader>
         {selected && <div className="space-y-4 text-sm">
-          <div className="grid grid-cols-1 gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-2">
-            <div><p className="text-xs text-muted-foreground">Date et heure</p><p className="font-medium">{format(new Date(selected.occurred_at), "dd MMMM yyyy 'à' HH:mm:ss", { locale: fr })}</p></div>
-            <div><p className="text-xs text-muted-foreground">Utilisateur</p><p className="font-medium">{selected.actor_label}</p></div>
+          <div className="grid grid-cols-1 gap-3 rounded-xl bg-muted/40 p-3 sm:grid-cols-3">
+            <div><p className="text-xs text-muted-foreground">Quand</p><p className="font-medium">{format(new Date(selected.occurred_at), "dd MMMM yyyy 'à' HH:mm", { locale: fr })}</p></div>
+            <div><p className="text-xs text-muted-foreground">Qui</p><p className="font-medium">{selected.actor_label}</p></div>
             <div><p className="text-xs text-muted-foreground">Module</p><p className="font-medium">{selected.module_label}</p></div>
-            <div><p className="text-xs text-muted-foreground">Action</p><p className="font-medium">{selected.action_label}</p></div>
           </div>
-          {selected.detail?.description && <div><p className="mb-1 text-xs text-muted-foreground">Précision</p><p>{selected.detail.description}</p></div>}
-          {changes.length ? <section className="space-y-3"><div><h3 className="font-semibold">Ce qui a changé</h3><p className="text-xs text-muted-foreground">Comparaison des informations avant et après l'action.</p></div>
-            {changes.map(change => <div key={change.key} className="grid grid-cols-1 gap-2 rounded-lg border p-3 sm:grid-cols-2">
-              <div><p className="mb-1 text-xs text-muted-foreground">{change.label} · Avant</p><p className="break-words">{valueLabel(change.before)}</p></div>
-              <div><p className="mb-1 text-xs text-muted-foreground">{change.label} · Après</p><p className="break-words font-medium">{valueLabel(change.after)}</p></div>
+          {changes.length > 0 && <section className="space-y-2"><h3 className="font-semibold">Ce qui a changé</h3>
+            {changes.map(change => <div key={change.key} className="rounded-xl border p-3">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">{change.label}</p>
+              <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-rose-50 px-2 py-1 text-rose-800 line-through decoration-rose-300">{valueLabel(change.before)}</span><span aria-hidden className="text-muted-foreground">→</span><span className="rounded-md bg-emerald-50 px-2 py-1 font-medium text-emerald-800">{valueLabel(change.after)}</span></div>
             </div>)}
-          </section> : <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{selected.detail?.audit_log_id ? "La comparaison détaillée n’est pas activée pour cette catégorie de donnée." : "Les anciennes valeurs n’ont pas été conservées pour cette action historique."}</div>}
-          {selected.detail?.table_name && <p className="text-xs text-muted-foreground">Élément concerné : {selected.detail.cible || selected.detail.record_id}</p>}
-          {canRestoreSelected && <div className="border-t pt-4"><p className="mb-2 text-xs text-muted-foreground">La restauration crée une nouvelle entrée dans l'historique. Elle ne supprime aucune trace antérieure.</p><Button variant="outline" className="w-full sm:w-auto" onClick={() => setRestoreCandidate(selected)}><RotateCcw className="mr-2 h-4 w-4" />Restaurer cette version</Button></div>}
+          </section>}
+          {canRestoreSelected && changes.length > 0 && <div className="border-t pt-4"><Button variant="outline" className="w-full sm:w-auto" onClick={() => setRestoreCandidate(selected)}><RotateCcw className="mr-2 h-4 w-4" />Restaurer cette version</Button></div>}
         </div>}
       </DialogContent>
     </Dialog>
 
     <Dialog open={!!restoreCandidate} onOpenChange={open => !open && !restoring && setRestoreCandidate(null)}>
       <DialogContent className="w-[calc(100vw-1rem)] max-w-md">
-        <DialogHeader><DialogTitle>Confirmer la restauration</DialogTitle><DialogDescription>Les informations concernées seront rétablies avec les valeurs de cette version. Les changements intervenus depuis seront vérifiés avant toute modification.</DialogDescription></DialogHeader>
-        <div className="rounded-lg bg-muted/40 p-3 text-sm"><p className="font-medium">{restoreCandidate?.summary}</p><p className="mt-1 text-muted-foreground">{restoreCandidate ? format(new Date(restoreCandidate.occurred_at), "dd/MM/yyyy à HH:mm", { locale: fr }) : ""}</p></div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row"><Button variant="outline" onClick={() => setRestoreCandidate(null)} disabled={restoring}>Annuler</Button><Button onClick={() => void restore()} disabled={restoring}>{restoring ? "Restauration…" : "Confirmer la restauration"}</Button></DialogFooter>
+        <DialogHeader><DialogTitle>Restaurer cette version</DialogTitle></DialogHeader>
+        <div className="rounded-xl bg-muted/40 p-3 text-sm"><p className="font-medium">{restoreCandidate?.summary}</p><p className="mt-1 text-muted-foreground">{restoreCandidate ? format(new Date(restoreCandidate.occurred_at), "dd/MM/yyyy à HH:mm", { locale: fr }) : ""}</p></div>
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row"><Button variant="outline" onClick={() => setRestoreCandidate(null)} disabled={restoring}>Annuler</Button><Button onClick={() => void restore()} disabled={restoring}>{restoring ? "Restauration…" : "Restaurer"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </div>;

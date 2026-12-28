@@ -258,7 +258,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
           case "ring":
             if (!isCaller && !acceptedRef.current) {
               send({ from: profileId, to: signal.from, kind: "ring-ack" });
-              if (!live.current.autoAccept) { setIncomingCall(true); setStatus("Appel entrant de " + label()); }
+              if (!live.current.autoAccept) { setIncomingCall(true); setStatus("Appel entrant"); }
             }
             break;
           case "accept":
@@ -363,7 +363,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
           if (state === "SUBSCRIBED") {
             setReady(true);
             if (isCaller) {
-              setStatus("Appel de " + label() + "…");
+              setStatus("Sonnerie…");
               recipientAcknowledged = false;
               startOutgoingCallAlert();
               unreachableTimer = window.setTimeout(() => {
@@ -376,7 +376,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
             } else if (live.current.autoAccept) {
               setStatus("Connexion avec " + label() + "…");
               void acceptRef.current();
-            } else setStatus("Appel entrant de " + label());
+            } else setStatus("Appel entrant");
           } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
             setReady(false); setStatus("Réseau indisponible. Touchez « Réessayer ».");
           }

@@ -1,5 +1,13 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 28/12 — Traçabilité lisible, schéma réel, Envoyés, appels, réunion, OCR
+- Traçabilité : colonne activity_journal.est_technique (messages internes, participants, 17 000 lignes de mises à jour en masse du 07-09/12 masquées, rien supprimé) ; phrases métier (« Modification du client X ») via trigger BEFORE INSERT ; correctif audit_row_change (l'identifiant et le nom de la fiche étaient perdus à chaque modification) ; page en chronologie par jour, détail avant → après sans noms de colonnes techniques.
+- Schéma de base de données : explorateur réel (RPC crm_schema_overview, tables, colonnes, clés étrangères, graphe des liaisons de la table choisie) dans Paramètres > Base de données > Schéma.
+- Mail Envoyés : lignes alignées sur celles de la réception (objet, « À : », aperçu) ; regex de l'objet corrigée pour les objets sur plusieurs lignes.
+- Appels : écran d'appel entrant « Appel de » + nom + photo + type ; statuts sans doublon avec le titre (« Appel vers / Appel de »).
+- Réunion : le document partagé s'ouvre chez tous les participants, écran divisé uniquement quand un document est affiché.
+- OCR : analyze-id-document accepte ANTHROPIC_API_KEY (prioritaire) ou LOVABLE_API_KEY ; secret à configurer côté Supabase si absent.
+
 ## 27/12 (soir) — Convention foncière : mode de signature, PV familial rectifié
 - PV de consentement familial (annexe 2) : exigé UNIQUEMENT pour famille / groupement (correction d'une erreur).
 - conventions_foncieres.mode_signature (physique | électronique), sélecteur « Mode de signature » dans l'onglet Parcelle ; (facultatif) sur les champs optionnels du formulaire propriétaire.

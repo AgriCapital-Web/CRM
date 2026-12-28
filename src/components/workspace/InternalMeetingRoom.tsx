@@ -176,12 +176,14 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       }
       setSharedFiles((current) => [...current, data]);
       sendSignal("file_shared", { fileId: data.id });
-      toast.success("Document partagé avec les participants.");
+      void openSharedFile(data);
+      toast.success("Document partagé");
     } catch (error: any) {
       console.error("Partage de document", error);
       toast.error(error?.message || "Le document n'a pas pu être partagé.");
     }
   };
+  const openSharedFileRef = useRef<(file: any) => Promise<void>>(async () => undefined);
   const openSharedFile = async (file: any) => {
     setSelectedSharedFile(file);
     setSelectedSharedFileUrl("");
@@ -197,6 +199,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       setDocumentPreviewLoading(false);
     }
   };
+  openSharedFileRef.current = openSharedFile;
 
   const publishMediaState = useCallback((next?: Partial<MediaState>) => {
     mediaStateRef.current = { ...mediaStateRef.current, ...next };
@@ -278,7 +281,14 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       return;
     }
     if (signal.kind === "media") { setRemoteStates((current) => ({ ...current, [remoteId]: signal.state || {} })); return; }
-    if (signal.kind === "file_shared") { await loadSharedFiles(); return; }
+    if (signal.kind === "file_shared") {
+      await loadSharedFiles();
+      if (signal.fileId) {
+        const { data: sharedFile } = await (supabase as any).from("internal_meeting_files").select("id,file_name,storage_path,content_type,file_size,uploader_profile_id,created_at").eq("id", signal.fileId).maybeSingle();
+        if (sharedFile) void openSharedFileRef.current(sharedFile);
+      }
+      return;
+    }
     if (signal.kind === "annotation") { drawAnnotation(signal.points || []); return; }
     if (signal.kind === "annotation_clear") { const canvas = annotationCanvasRef.current; if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height); return; }
     if (signal.kind === "screen_request") {
@@ -508,7 +518,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     </header>
     {incomingCall && <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4"><div><p className="font-semibold text-white">Appel entrant d’un invité</p><p className="text-sm text-white/70">Un invité souhaite démarrer un échange audio/vidéo.</p></div><div className="flex gap-3"><MeetingButton label="Refuser" tone="red" onClick={rejectIncomingCall}><PhoneOff className="h-5 w-5" /></MeetingButton><MeetingButton label="Accepter" active tone="green" onClick={acceptIncomingCall}><Video className="h-5 w-5" /></MeetingButton></div></div>}
     {ended ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><PhoneOff className="h-12 w-12 text-rose-300" /><h2 className="text-xl font-semibold">La réunion est terminée</h2><Button onClick={onClose}>Fermer</Button></div> : <>
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)] lg:overflow-hidden">
+      <div className={`grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:overflow-hidden ${selectedSharedFile ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
         <section className="relative min-h-[300px] min-w-0 overflow-y-auto lg:min-h-0">
           <div className="relative grid min-h-full grid-cols-1 content-center gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div className="relative min-w-0"><VideoTile name={self?.name || "Vous"} stream={localPreviewStream || localStream} local state={{ muted: micMuted, cameraOff, screenSharing, handRaised }} reaction={reactions[profileId]} /></div>
@@ -520,14 +530,13 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       
           </div>
         </section>
-        <aside className="flex min-h-[280px] min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-900 lg:min-h-0">
+        {selectedSharedFile && <aside className="flex min-h-[320px] min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-900 shadow-lg lg:min-h-0">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
-            <div className="min-w-0"><p className="text-sm font-semibold">Document partagé</p><p className="truncate text-xs text-white/60">{selectedSharedFile?.file_name || "Aucun document sélectionné"}</p></div>
+            <div className="min-w-0"><p className="text-sm font-semibold">Document partagé</p><p className="truncate text-xs text-white/60">{selectedSharedFile?.file_name}</p></div>
             {selectedSharedFile && <Button type="button" size="sm" variant="ghost" className="shrink-0 text-white hover:bg-white/10 hover:text-white" onClick={() => { setSelectedSharedFile(null); setSelectedSharedFileUrl(""); }}>Fermer</Button>}
           </div>
           <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2">
             {documentPreviewLoading ? <p className="text-sm text-white/60">Ouverture du document…</p>
-              : !selectedSharedFile ? <p className="px-4 text-center text-sm text-white/50">Sélectionnez un fichier partagé pour l’afficher ici, sans quitter la réunion.</p>
               : !selectedSharedFileUrl ? <p className="text-sm text-rose-300">Aperçu indisponible.</p>
               : previewType.startsWith("image/") ? <img src={selectedSharedFileUrl} alt={previewName} className="h-full max-h-full w-full object-contain"/>
               : previewType === "application/pdf" || /\.pdf$/i.test(previewName) ? <iframe title={previewName} src={selectedSharedFileUrl} className="h-full min-h-[260px] w-full rounded-md bg-white lg:min-h-0"/>
@@ -535,10 +544,10 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
               : previewType.startsWith("audio/") ? <audio src={selectedSharedFileUrl} controls className="w-full"/>
               : previewType.startsWith("text/") || /\.(txt|csv|json|xml|html?)$/i.test(previewName) ? <iframe title={previewName} src={selectedSharedFileUrl} className="h-full min-h-[260px] w-full rounded-md bg-white lg:min-h-0"/>
               : isOfficeDocument ? <iframe title={previewName} src={officeViewerUrl} className="h-full min-h-[260px] w-full rounded-md bg-white lg:min-h-0"/>
-              : <div className="flex flex-col items-center gap-3 text-center"><FileText className="h-10 w-10 text-white/50"/><p className="text-sm text-white/70">Ce format ne peut pas être prévisualisé directement dans le navigateur.</p></div>}
+              : <div className="flex flex-col items-center gap-3 text-center"><FileText className="h-10 w-10 text-white/50"/><a href={selectedSharedFileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-emerald-300 underline">Ouvrir le document</a></div>}
           </div>
           {selectedSharedFileUrl && <div className="shrink-0 border-t border-white/10 p-2 text-right"><a href={selectedSharedFileUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-emerald-300 underline underline-offset-2">Ouvrir / télécharger le document</a></div>}
-        </aside>
+        </aside>}
       </div>
       {invitePanelOpen && isHost && <div className="max-h-56 overflow-y-auto border-t border-white/10 bg-slate-900 p-3">
         <div className="mb-2 flex items-center justify-between gap-2"><p className="text-sm font-semibold">Inviter des collaborateurs</p><Button size="sm" variant="ghost" className="text-white" onClick={() => setInvitePanelOpen(false)}>Fermer</Button></div>
