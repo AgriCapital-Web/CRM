@@ -96,9 +96,13 @@ const normalizedAddress = (value: string) => {
   return match?.[0]?.toLocaleLowerCase("fr-FR") || "";
 };
 const attributionInfo = (value: string) => {
-  const email = normalizedAddress(value);
-  const cleaned = String(value || "").replace(/^\s*(?:le\s+|on\s+|de\s*:|from\s*:)?/i, "").replace(/<[^>]+>/g, "").replace(/[<>]/g, "").replace(/\s*(?:a écrit|wrote)\s*:?\s*$/i, "").trim();
-  return { email, name: cleaned || email || "Expéditeur précédent", meta: String(value || "").trim() };
+  const raw = String(value || "").trim();
+  const email = normalizedAddress(raw);
+  const explicitName = raw.match(/(?:^|,\s*)([^,<]+?)\s*<[^>]+>/)?.[1]
+    || raw.match(/(?:de|from)\s*:\s*([^<]+?)\s*</i)?.[1];
+  const cleaned = (explicitName || raw).replace(/^\s*(?:le\s+|on\s+|de\s*:|from\s*:)?/i, "").replace(/<[^>]+>/g, "").replace(/[<>]/g, "").replace(/\s*(?:a écrit|wrote)\s*:?\s*$/i, "").trim();
+  const meta = raw.replace(/<[^>]+>/g, "").replace(/\s*(?:a écrit|wrote)\s*:?\s*$/i, "").trim();
+  return { email, name: cleaned || email || "Expéditeur précédent", meta };
 };
 const senderColorAssignments = (senders: Array<{ key: string; email: string }>, ownAddress: string) => {
   let stored: Record<string, number> = {};
