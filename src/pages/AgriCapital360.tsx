@@ -631,14 +631,16 @@ export default function AgriCapital360({ standaloneModule }: { standaloneModule?
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <Tabs value={tab} onValueChange={changeTab} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <div className="z-20 flex min-w-0 shrink-0 flex-col gap-2 border-b bg-background/95 px-2 py-2 backdrop-blur sm:flex-row sm:items-center sm:gap-3 sm:px-4">
-              <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">360</span>
-                <span className="truncate">AgriCapital 360</span>
-              </span>
-              {tab === "mail" && mailHeaderActions && <div className="flex shrink-0 items-center gap-1 md:hidden">
-                <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="Actualiser Mail" aria-label="Actualiser Mail" onClick={mailHeaderActions.refresh}><RefreshCw className="h-4 w-4" /></Button>
-                <Button type="button" size="icon" variant="outline" className="h-8 w-8" title="Configuration Mail" aria-label="Configuration Mail" onClick={mailHeaderActions.configure}><Settings className="h-4 w-4" /></Button>
-              </div>}
+              <div className="flex w-full min-w-0 shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-start">
+                <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">360</span>
+                  <span className="truncate">AgriCapital 360</span>
+                </span>
+                {tab === "mail" && mailHeaderActions && <div className="ml-auto flex shrink-0 items-center justify-end gap-1 md:hidden">
+                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="Actualiser Mail" aria-label="Actualiser Mail" onClick={mailHeaderActions.refresh}><RefreshCw className="h-4 w-4" /></Button>
+                  <Button type="button" size="icon" variant="outline" className="h-8 w-8" title="Configuration Mail" aria-label="Configuration Mail" onClick={mailHeaderActions.configure}><Settings className="h-4 w-4" /></Button>
+                </div>}
+              </div>
               <div className="flex min-w-0 flex-1 items-center gap-2">
               <TabsList aria-label="Modules AgriCapital 360" className="flex h-auto min-w-0 max-w-full flex-1 touch-pan-x flex-nowrap justify-start gap-1 overflow-x-auto overscroll-x-contain whitespace-nowrap bg-transparent p-0 [scrollbar-width:none]">
               
