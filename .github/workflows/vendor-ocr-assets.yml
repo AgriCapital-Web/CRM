@@ -1,0 +1,44 @@
+name: Installer le moteur de lecture des pièces (OCR interne)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Télécharger les paquets du moteur OCR
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ocr && cd /tmp/ocr
+          npm pack tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/fra@1.0.0
+          for f in *.tgz; do mkdir -p "x-${f%.tgz}" && tar -xzf "$f" -C "x-${f%.tgz}"; done
+          ls -R | head -60
+      - name: Copier les fichiers dans public/ocr
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/public/ocr"
+          mkdir -p "$out/lang"
+          cd /tmp/ocr
+          cp x-tesseract.js-5.1.1/package/dist/tesseract.min.js "$out/"
+          cp x-tesseract.js-5.1.1/package/dist/worker.min.js "$out/"
+          cp x-tesseract.js-core-5.1.1/package/tesseract-core*.js "$out/"
+          cp x-tesseract.js-core-5.1.1/package/tesseract-core*.wasm "$out/" 2>/dev/null || true
+          cp x-tesseract.js-data-fra-1.0.0/package/4.0.0_best_int/fra.traineddata.gz "$out/lang/"
+          du -sh "$out"; ls -la "$out" "$out/lang"
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/ocr
+          git commit -m "Ajouter le moteur de lecture des pièces d'identité hébergé par AgriCapital" || exit 0
+          git push origin HEAD:main

@@ -1,3 +1,4 @@
+import { analyzeIdentityImage } from "@/lib/localIdOcr";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveStorageUrl } from "@/utils/storage";
@@ -108,11 +109,9 @@ export const FileUploadVisual = ({
       setOcrLoading(true);
       setOcrMessage("Lecture automatique de la pièce…");
       void fileToDataUrl(file).then(async (imageDataUrl) => {
-        const { data, error } = await supabase.functions.invoke("analyze-id-document", {
-          body: { imageDataUrl, documentType: identityDocumentType },
-        });
+        const data: any = await analyzeIdentityImage(imageDataUrl, identityDocumentType);
         if (sequence !== readSequenceRef.current) return;
-        if (!error && data?.success) {
+        if (data?.success) {
           onIdentityDataDetected?.(data);
           if (data?.numero_piece) onIdentityNumberDetected?.(String(data.numero_piece));
           setOcrMessage(data?.numero_piece ? "Informations détectées automatiquement." : "Informations détectées. Vérifiez les champs complétés.");

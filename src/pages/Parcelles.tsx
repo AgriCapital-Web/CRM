@@ -39,7 +39,7 @@ const Parcelles = () => {
     try {
       const [{ data: p, error: pe }, { data: c, error: ce }, { data: l, error: le }, { data: plant, error: ple }] = await Promise.all([
         (supabase as any).from("parcelles")
-          .select("*, proprietaires_terres(id,id_unique,nom_complet,nom,prenoms,type_proprietaire,denomination_sociale), districts(nom), regions(nom), departements(nom), sous_prefectures(nom)")
+          .select("*, proprietaires_terres(id,id_unique,nom_complet,nom,prenoms,type_proprietaire,denomination_sociale), client_proprietaire:clients!client_proprietaire_id(id,nom_complet,nom,prenoms), associe_proprietaire:finance_associates!associe_proprietaire_id(id,full_name), districts(nom), regions(nom), departements(nom), sous_prefectures(nom)")
           .order("created_at", { ascending: false }),
         (supabase as any).from("clients")
           .select("id,id_unique,nom_complet,nom,prenoms,parcelle_id,formule_code,formule_nom,famille_offre,offre_code,total_hectares,statut,validation_statut")
@@ -100,7 +100,7 @@ const Parcelles = () => {
   }, [plantations]);
 
   const filtered = parcelles.filter((p) => {
-    const owner = displayOwnerName(p.proprietaires_terres);
+    const owner = p.proprietaires_terres ? displayOwnerName(p.proprietaires_terres) : (p.client_proprietaire?.nom_complet || p.associe_proprietaire?.full_name || "");
     const parcelClients = clientsByParcel.get(p.id) || [];
     const haystack = [
       p.id_unique, p.nom, owner, p.village,
@@ -127,7 +127,7 @@ const Parcelles = () => {
       const { data, error } = await (supabase as any).from("parcelles").update({
         nom: parcelForm.nom.trim() || null, village: parcelForm.village.trim() || null,
         surface_totale_ha: total, statut: parcelForm.statut,
-      }).eq("id", selectedParcel.id).select("*, proprietaires_terres(id,id_unique,nom_complet), districts(nom), regions(nom), departements(nom), sous_prefectures(nom)").single();
+      }).eq("id", selectedParcel.id).select("*, proprietaires_terres(id,id_unique,nom_complet), client_proprietaire:clients!client_proprietaire_id(id,nom_complet,nom,prenoms), associe_proprietaire:finance_associates!associe_proprietaire_id(id,full_name), districts(nom), regions(nom), departements(nom), sous_prefectures(nom)").single();
       if (error) throw error;
       setParcelles(current => current.map(row => row.id === data.id ? data : row));
       setSelectedParcel(data); setEditParcel(false); toast({ title: "Parcelle modifiée" });
@@ -201,7 +201,7 @@ const Parcelles = () => {
                     <TableCell className="font-medium">{p.nom || p.village || "Parcelle"}</TableCell>
                     <TableCell><Badge variant={ownClient ? "secondary" : "default"} className={ownClient ? "border-[#22a45d]/35 bg-[#22a45d]/12 text-[#168348] dark:bg-[#22a45d]/20 dark:text-[#7be0a2]" : ""}>{ownClient ? "Propriété client" : "Foncier / partagé"}</Badge></TableCell>
                     <TableCell>{Number(p.surface_totale_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</TableCell>
-                    <TableCell>{p.proprietaires_terres?.nom_complet ? (p.proprietaires_terres?.type_proprietaire === "personne_physique" ? formatTableRecipientName(p.proprietaires_terres.nom_complet, "client", p.proprietaires_terres.nom, p.proprietaires_terres.prenoms) : formatTablePersonName(p.proprietaires_terres.denomination_sociale || p.proprietaires_terres.nom_complet)) : (ownClient ? formatTableRecipientName(parcelClients[0]?.nom_complet, "client", parcelClients[0]?.nom, parcelClients[0]?.prenoms) : "—")}</TableCell>
+                    <TableCell>{p.proprietaires_terres?.nom_complet ? (p.proprietaires_terres?.type_proprietaire === "personne_physique" ? formatTableRecipientName(p.proprietaires_terres.nom_complet, "client", p.proprietaires_terres.nom, p.proprietaires_terres.prenoms) : formatTablePersonName(p.proprietaires_terres.denomination_sociale || p.proprietaires_terres.nom_complet)) : (p.client_proprietaire?.nom_complet ? formatTableRecipientName(p.client_proprietaire.nom_complet, "client", p.client_proprietaire.nom, p.client_proprietaire.prenoms) : p.associe_proprietaire?.full_name ? formatTablePersonName(p.associe_proprietaire.full_name) : (ownClient ? formatTableRecipientName(parcelClients[0]?.nom_complet, "client", parcelClients[0]?.nom, parcelClients[0]?.prenoms) : "—"))}</TableCell>
                     <TableCell>{parcelLots.length || "—"}</TableCell>
                     <TableCell className="max-w-[280px] text-xs">
                       {parcelPlantations.length ? [...new Map(parcelPlantations.map((plantation: any) => clients.find((client: any) => client.id === plantation.client_id)).filter(Boolean).map((client: any) => [client.id, client])).values()].map((client: any) => <div key={client.id} className="font-medium text-foreground">{formatTableRecipientName(client.nom_complet, "client", client.nom, client.prenoms)} <span className="font-normal text-muted-foreground">· {client.total_hectares} ha</span></div>) : "—"}
@@ -225,7 +225,7 @@ const Parcelles = () => {
                   <div className="space-y-1 sm:col-span-2"><Label>Statut</Label><Select value={parcelForm.statut} onValueChange={statut => setParcelForm(v => ({ ...v, statut }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="disponible">Disponible</SelectItem><SelectItem value="partiellement_attribuee">Partiellement attribuée</SelectItem><SelectItem value="saturee">Saturée</SelectItem><SelectItem value="validee">Validée</SelectItem><SelectItem value="a_valider">À valider</SelectItem></SelectContent></Select></div>
                 </div> : <div className="grid gap-3 sm:grid-cols-2">
                   <div><Label>Identifiant</Label><p className="font-medium">{selectedParcel.id_unique || "—"}</p></div>
-                  <div><Label>Propriétaire</Label><p className="font-medium">{displayOwnerName(selectedParcel.proprietaires_terres)}</p></div>
+                  <div><Label>Propriétaire</Label><p className="font-medium">{selectedParcel.proprietaires_terres ? displayOwnerName(selectedParcel.proprietaires_terres) : (selectedParcel.client_proprietaire?.nom_complet || selectedParcel.associe_proprietaire?.full_name || "—")}</p></div>
                   <div><Label>Village</Label><p className="font-medium">{selectedParcel.village || "—"}</p></div>
                   <div><Label>Localisation</Label><p className="font-medium">{[selectedParcel.departements?.nom, selectedParcel.sous_prefectures?.nom, selectedParcel.districts?.nom, selectedParcel.regions?.nom].filter(Boolean).join(" · ") || "—"}</p></div>
                   <div><Label>Superficie totale</Label><p className="font-medium">{Number(selectedParcel.surface_totale_ha || 0).toLocaleString("fr-FR")} ha</p></div>

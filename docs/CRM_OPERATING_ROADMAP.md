@@ -1,5 +1,12 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 28/12 (matin) — Données, propriétaires de parcelles, OCR interne
+- Doublon de téléphone : Yao Konan Emmanuel a deux fiches légitimes (profil bénéficiaire propriétaire + client PalmInvest/terrain propre) avec le même numéro : conforme à la règle ; rien modifié. Un même client peut porter le même numéro en principal et WhatsApp.
+- Clients sans offre : Bolou Jean-Jacques Zagblé, Boukary Zongo, Yao Konan Emmanuel (profil) sont des bénéficiaires particuliers : sans offre par règle (voir §3). Aucun changement.
+- 10 parcelles « sans propriétaire » : 9 sont des terrains propres de clients (mode_surface=propriete_client), 1 est la propriété directe de l'associé Jacques Kouakou KOUAME. Nouvelles colonnes parcelles.client_proprietaire_id et parcelles.associe_proprietaire_id, rattachement des 10 parcelles, trigger qui rattache automatiquement le client aux futures parcelles en propriété client. Parcelles.tsx affiche ce propriétaire.
+- Dadegoulehé Darius et Vanié Bi Bertin : superficie_ha renseignée = total_hectares (1 ha), valeur inchangée. Yao Konan Emmanuel 0,4698 ha déclaré / 0,5 ha souscrit : volontaire (souscription personnalisée), inchangé.
+- OCR interne : plus aucune clé ni service externe. Moteur Tesseract hébergé dans public/ocr (workflow manuel « Installer le moteur de lecture des pièces »), lecture dans le navigateur (src/lib/localIdOcr.ts), CSP : 'wasm-unsafe-eval'. La fonction analyze-id-document n'est plus appelée.
+
 ## 28/12 — Traçabilité lisible, schéma réel, Envoyés, appels, réunion, OCR
 - Traçabilité : colonne activity_journal.est_technique (messages internes, participants, 17 000 lignes de mises à jour en masse du 07-09/12 masquées, rien supprimé) ; phrases métier (« Modification du client X ») via trigger BEFORE INSERT ; correctif audit_row_change (l'identifiant et le nom de la fiche étaient perdus à chaque modification) ; page en chronologie par jour, détail avant → après sans noms de colonnes techniques.
 - Schéma de base de données : explorateur réel (RPC crm_schema_overview, tables, colonnes, clés étrangères, graphe des liaisons de la table choisie) dans Paramètres > Base de données > Schéma.

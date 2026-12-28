@@ -1,3 +1,4 @@
+import { analyzeIdentityImage } from "@/lib/localIdOcr";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -192,10 +193,8 @@ const AccountRequest = () => {
   const runIdentityOcr = async (imageDataUrl: string, side: "front" | "back") => {
     setOcrLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("analyze-id-document", {
-        body: { imageDataUrl, documentType: formData.type_piece_identite || undefined },
-      });
-      if (error || data?.error || data?.success !== true) throw new Error(data?.error || error?.message || "Analyse OCR indisponible");
+      const data: any = await analyzeIdentityImage(imageDataUrl, formData.type_piece_identite || undefined);
+      if (data?.success !== true) throw new Error(data?.error || "Analyse OCR indisponible");
       setOcrResult((previous: any) => ({ ...(previous || {}), ...(data || {}), faces_analysees: [...new Set([...(previous?.faces_analysees || []), side])] }));
       setFormData((prev) => ({
         ...prev,
