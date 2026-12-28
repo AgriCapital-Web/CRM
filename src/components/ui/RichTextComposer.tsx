@@ -43,24 +43,36 @@ export default function RichTextComposer({ value, onChange, placeholder = "Écri
   const addLink = () => {
     restore();
     const selection = window.getSelection();
-    const selectedText = selection?.toString().trim() || "";
+    const activeRange = selection?.rangeCount ? selection.getRangeAt(0) : savedRange.current;
+    const range = activeRange && editor.current?.contains(activeRange.commonAncestorContainer) ? activeRange.cloneRange() : null;
+    const selectedText = range?.toString().trim() || "";
     const url = window.prompt("Adresse du lien (ex. https://wa.me/2250759566087)");
-    if (!url) return;
-    const normalized = /^(https?:|mailto:|tel:)/i.test(url) ? url : `https://${url}`;
+    if (!url || !range || !editor.current) return;
+    const normalized = /^(https?:|mailto:|tel:)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
+    let href = "";
     try {
       const parsed = new URL(normalized);
       if (!["http:", "https:", "mailto:", "tel:"].includes(parsed.protocol)) return;
+      href = parsed.href;
     } catch { return; }
-    if (!selectedText) {
-      const label = window.prompt("Texte à afficher pour ce lien", normalized);
+    let label = selectedText;
+    if (!label) {
+      label = window.prompt("Texte à afficher pour ce lien", href)?.trim() || "";
       if (!label) return;
-      document.execCommand("insertHTML", false, `<a href="${normalized.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">${label.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</a>`);
-    } else {
-      document.execCommand("createLink", false, normalized);
-      editor.current?.querySelectorAll<HTMLAnchorElement>("a").forEach(a => {
-        if (a.href === normalized || a.getAttribute("href") === normalized) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
-      });
     }
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    if (selectedText) anchor.appendChild(range.extractContents());
+    else anchor.textContent = label;
+    range.insertNode(anchor);
+    const nextRange = document.createRange();
+    nextRange.setStartAfter(anchor);
+    nextRange.collapse(true);
+    selection?.removeAllRanges();
+    selection?.addRange(nextRange);
+    editor.current.focus();
     sync();
     remember();
   };
