@@ -527,9 +527,9 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
     const start = startOfWeek(first);
     const days = Array.from({ length: 42 }, (_, i) => plusDays(start, i));
-    return <div className="overflow-hidden rounded-lg border">
-      <div className="grid grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-0.5 text-center text-[8px] font-semibold uppercase leading-none text-muted-foreground sm:py-1 sm:text-[10px]">{d}</div>)}</div>
-      <div className="grid h-[calc(100dvh-19rem)] min-h-[12rem] max-h-[26rem] grid-cols-7 sm:h-[calc(100dvh-17rem)] sm:min-h-[14rem] sm:max-h-[34rem]" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
+    return <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border">
+      <div className="grid shrink-0 grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-0.5 text-center text-[8px] font-semibold uppercase leading-none text-muted-foreground sm:py-1 sm:text-[10px]">{d}</div>)}</div>
+      <div className="grid min-h-0 flex-1 grid-cols-7 sm:h-[calc(100dvh-17rem)] sm:min-h-[14rem] sm:max-h-[34rem] sm:flex-none" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
         const list = itemsOn(d); const inMonth = d.getMonth() === cursor.getMonth();
         return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
           className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-px hover:bg-muted/30 sm:px-1 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
@@ -593,7 +593,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
         <h3 className="hidden min-w-0 flex-1 truncate text-sm font-semibold capitalize sm:block sm:text-base">{label}</h3>
         <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 p-0 sm:h-8 sm:w-8" onClick={() => void load()} aria-label="Actualiser"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button>
       </div>
-      <div className={`min-h-0 flex-1 ${view === "day" || view === "week" ? "overflow-hidden" : "overflow-y-auto overscroll-contain"}`}>
+      <div className={`min-h-0 flex-1 ${view === "day" || view === "week" || view === "month" ? "overflow-hidden" : "overflow-y-auto overscroll-contain"}`}>
         {loading && rows.length === 0 ? <div className="flex items-center justify-center py-16 text-sm text-muted-foreground"><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Chargement de l'agenda…</div>
           : view === "day" ? <TimeGrid days={[startOfDay(cursor)]} />
           : view === "week" ? <TimeGrid days={Array.from({ length: 7 }, (_, i) => plusDays(startOfWeek(cursor), i))} />
