@@ -688,6 +688,7 @@ export default function Finance(){
   if(!canView&&!canPayroll)return null;
 
   return <ProtectedRoute><MainLayout><div className="finance-page min-w-0 space-y-3 overflow-x-hidden">
+    <div className="sticky top-[7.25rem] z-20 -mx-2 space-y-2 bg-background/95 px-2 pb-2 pt-1 backdrop-blur sm:-mx-3 sm:px-3 lg:-mx-4 lg:px-4 md:top-[6.25rem]">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
       <div className="min-w-0"><h1 className="text-lg font-bold leading-tight sm:text-2xl">{canView?"Finance & Comptabilité":canAccountingQueue?"Traitement comptable":"Gestion de la paie"}</h1></div>
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
@@ -699,7 +700,7 @@ export default function Finance(){
         {activeFinanceTab==="agricapital-pay" && canManage && payoutCreateHandler && <Button size="sm" className="h-9" onClick={()=>payoutCreateHandler()}><Banknote className="mr-1.5 h-4 w-4"/>Nouveau décaissement</Button>}
       </div>
     </div>
-    {canView && <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" aria-label="Synthèse financière">
+    {canView && <div className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2 xl:grid-cols-6" aria-label="Synthèse financière">
       {[
         {label:"Entrées",value:totals.income,Icon:ArrowDownLeft,tone:"text-emerald-700 bg-emerald-500/10"},
         {label:"Sorties",value:totals.out,Icon:ArrowUpRight,tone:"text-amber-700 bg-amber-500/10"},
@@ -721,6 +722,7 @@ export default function Finance(){
         {canView && <TabsTrigger value="agricapital-pay" title="AgriCapital Pay" aria-label="AgriCapital Pay" className="min-w-[34px] flex-1 shrink-0 flex-col rounded-lg border border-transparent px-1 py-1.5 text-center text-[10px] font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:min-w-0 sm:px-1.5 sm:py-1.5 sm:text-xs"><CreditCard className="mb-0 h-4 w-4 shrink-0 sm:mb-1" /><span className="hidden sm:inline">A.C. Pay</span></TabsTrigger>}
         {canView && <TabsTrigger value="rapports" title="Rapports & Analytique" aria-label="Rapports & Analytique" className="min-w-[34px] flex-1 shrink-0 flex-col rounded-lg border border-transparent px-1 py-1.5 text-center text-[10px] font-semibold leading-tight data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm sm:min-w-0 sm:px-1.5 sm:py-1.5 sm:text-xs"><RefreshCw className="mb-0 h-4 w-4 shrink-0 sm:mb-1" /><span className="hidden sm:inline">Rapports</span></TabsTrigger>}
       </TabsList>
+    </div>
       {canView && <TabsContent value="entrees" className="mt-3 min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Entrées financières</h2>{canManage&&<Button onClick={()=>setEntryFormOpen(true)}><ArrowDownLeft className="mr-2 h-4 w-4"/>Nouvelle entrée</Button>}</div>
         <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
