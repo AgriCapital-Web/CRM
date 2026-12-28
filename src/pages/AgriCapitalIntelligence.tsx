@@ -40,6 +40,7 @@ function IntelligenceContent({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
   const [accessChecked, setAccessChecked] = useState(false);
   const [accessAllowed, setAccessAllowed] = useState(false);
+  const [isPdg, setIsPdg] = useState(false);
   const [canManageDecisionCenter, setCanManageDecisionCenter] = useState(false);
   const [canManageGovernance, setCanManageGovernance] = useState(false);
   const [canApproveDecisions, setCanApproveDecisions] = useState(false);
@@ -128,15 +129,17 @@ function IntelligenceContent({ embedded = false }: { embedded?: boolean }) {
     let active = true;
     const checkAccess = async () => {
       if (!user?.id) return;
-      const [viewResult, manageResult, adminResult, approveResult] = await Promise.all([
+      const [viewResult, manageResult, adminResult, approveResult, pdgResult] = await Promise.all([
         db.rpc("can_access_decision_center", { required_permission: "view" }),
         db.rpc("can_access_decision_center", { required_permission: "manage" }),
         db.rpc("can_access_decision_center", { required_permission: "admin" }),
         db.rpc("can_access_decision_center", { required_permission: "approve" }),
+        db.rpc("decision_center_is_pdg"),
       ]);
       const allowed = !viewResult.error && viewResult.data === true;
       if (active) {
         setAccessAllowed(allowed);
+        setIsPdg(!pdgResult.error && pdgResult.data === true);
         setCanManageDecisionCenter(!manageResult.error && manageResult.data === true);
         setCanManageGovernance(!adminResult.error && adminResult.data === true);
         setCanApproveDecisions(!approveResult.error && approveResult.data === true);
@@ -296,7 +299,7 @@ function IntelligenceContent({ embedded = false }: { embedded?: boolean }) {
 
   const fluxMax = Math.max(Math.abs(Number(metrics.inflow) || 0), Math.abs(Number(metrics.outflow) || 0), 1);
   const fluxWidth = (value: number) => `${Math.min(100, Math.round((Math.abs(value) / fluxMax) * 100))}%`;
-  const metricsReady = !error;
+  const metricsReady = !error && isPdg;
   const content = <div className={`mx-auto w-full min-w-0 ${embedded ? "max-w-none p-0" : "max-w-[1500px] p-3 md:p-6"} space-y-3 sm:space-y-4`}>
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><div className="flex items-center gap-2"><Activity className="h-6 w-6 text-primary"/><h1 className="text-2xl font-bold">AgriCapital Intelligence</h1></div></div><Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}/>Actualiser</Button></div>
     {error && <Alert variant="destructive"><AlertTriangle className="h-4 w-4"/><AlertTitle>Sources indisponibles</AlertTitle><AlertDescription>{error}. Les indicateurs sont suspendus jusqu’au rétablissement des sources.</AlertDescription></Alert>}
