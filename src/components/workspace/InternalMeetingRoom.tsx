@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildIceServers, prefetchIceServers } from "@/components/workspace/InternalCallRoom";
+import { buildIceServers } from "@/components/workspace/InternalCallRoom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -242,7 +242,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
             }
           })();
         } else if (iceRestartedRef.current.has(remoteId)) {
-          toast.error("Connexion audio/vidéo impossible avec un participant. Le relais TURN AgriCapital doit être accessible.");
+          toast.error("Connexion directe impossible avec un participant sur ce réseau. Vérifiez la connexion Internet ou essayez un autre réseau.");
         }
       }
     };
@@ -423,8 +423,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     let active = true;
     const start = async () => {
       try {
-        // Attendre la récupération des identifiants avant toute création de RTCPeerConnection.
-        await prefetchIceServers();
+        // Utiliser directement la configuration STUN historique : aucun relais TURN externe.
         if (!active) return;
         let stream: MediaStream;
         try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }

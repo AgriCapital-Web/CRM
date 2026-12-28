@@ -17,47 +17,16 @@ type Remote = { id: string; name: string; photo: string | null; stream: MediaStr
 type PeerState = { pc: RTCPeerConnection; polite: boolean; makingOffer: boolean; ignoreOffer: boolean; pendingIce: RTCIceCandidateInit[]; disconnectTimer?: number; iceTimeout?: number; iceRestarted?: boolean };
 
 /**
- * Serveurs ICE : uniquement le relais TURN/STUN interne AgriCapital (aucun service public). Sans relais, un appel entre deux réseaux mobiles
- * ou derrière un pare-feu d'entreprise échoue « une fois sur deux ». Le média reste chiffré
- * de bout en bout (DTLS-SRTP) : le relais ne voit que des paquets chiffrés.
- * Configurable : VITE_TURN_URLS (séparées par des virgules), VITE_TURN_USERNAME, VITE_TURN_CREDENTIAL.
+ * Configuration ICE directe historique AgriCapital.
+ * Ces serveurs STUN aident les navigateurs à découvrir une route P2P ; aucun média
+ * n'est relayé par Google. Aucun VPS, TURN ou OpenRelay n'est requis.
  */
-let remoteTurn: { userId: string; servers: RTCIceServer[]; expiresAt: number } | null = null;
-/**
- * Récupère des identifiants TURN temporaires pour le compte actuellement authentifié.
- * Aucun secret ou identifiant statique n'est lu depuis VITE_* ou livré dans le bundle.
- * Les invités non authentifiés restent en connexion directe, sans relais public.
- */
-export async function prefetchIceServers(): Promise<void> {
-  try {
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    const userId = authData.user?.id;
-    if (authError || !userId) {
-      remoteTurn = null;
-      console.warn("Relais TURN interne indisponible : session utilisateur absente ou invalide.", authError);
-      return;
-    }
-    if (remoteTurn?.userId === userId && Date.now() < remoteTurn.expiresAt - 60_000) return;
-
-    const { data, error } = await supabase.functions.invoke("turn-credentials", { body: {} });
-    const expiresAt = typeof data?.expiresAt === "string" ? Date.parse(data.expiresAt) : NaN;
-    if (error || !data?.ok || !Array.isArray(data.iceServers) || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-      remoteTurn = null;
-      return;
-    }
-    remoteTurn = { userId, servers: data.iceServers as RTCIceServer[], expiresAt };
-  } catch (error) {
-    remoteTurn = null;
-    console.error("Échec de récupération des identifiants du relais TURN interne.", error);
-  }
-}
-
 export function buildIceServers(): RTCIceServer[] {
-  // STUN ne relaie aucun média : il aide uniquement les deux navigateurs à découvrir
-  // une route directe quand le relais TURN interne n'est pas encore configuré.
-  // Le TURN AgriCapital reste prioritaire dès que ses identifiants sont disponibles.
-  const fallback: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
-  return remoteTurn?.servers?.length ? [...remoteTurn.servers] : fallback;
+  return [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun2.l.google.com:19302" },
+  ];
 }
 
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";
@@ -245,11 +214,11 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
               try { pc.restartIce(); } catch (error) { console.warn("Redémarrage ICE impossible", error); }
               state.iceTimeout = window.setTimeout(() => {
                 if (alive && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed") {
-                  setStatus("Connexion impossible : le relais TURN interne ou les ports réseau sont injoignables.");
+                  setStatus("Connexion directe impossible sur ce réseau. Vérifiez la connexion Internet ou essayez un autre réseau.");
                 }
               }, 15000);
             } else {
-              setStatus("Connexion impossible : le relais TURN interne ou les ports réseau sont injoignables.");
+              setStatus("Connexion directe impossible sur ce réseau. Vérifiez la connexion Internet ou essayez un autre réseau.");
             }
           }, 18000);
         } else if (ice === "failed") {
@@ -260,7 +229,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
             setStatus("Échec du réseau audio : nouvelle tentative…");
             try { pc.restartIce(); } catch (error) { console.warn("Redémarrage ICE impossible", error); }
           } else {
-            setStatus("Connexion impossible : vérifiez le relais TURN interne et ses ports réseau.");
+            setStatus("Connexion directe impossible sur ce réseau. Vérifiez la connexion Internet ou essayez un autre réseau.");
           }
         }
       };
@@ -401,15 +370,8 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     const start = async () => {
       setReady(false);
       try {
-        setStatus("Initialisation sécurisée du relais…");
-        await prefetchIceServers();
-        if (!alive) return;
+        setStatus("Initialisation de la connexion audio/vidéo…");
         iceServers = buildIceServers();
-        if (!iceServers.length && !isGuestCaller) {
-          console.error("Aucun serveur ICE TURN n'a été fourni. Les appels inter-réseaux ne pourront pas aboutir sans le relais interne.");
-          toast.warning("Relais TURN interne indisponible : tentative directe, susceptible d’échouer selon le réseau.");
-        }
-        setStatus("Initialisation…");
         if (isCaller && !isGuestCaller) {
           let stream: MediaStream;
           try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: live.current.callType === "video" }); }
