@@ -378,13 +378,13 @@ const GestionBaseDonnees = () => {
               <p className="text-sm text-muted-foreground">Les {EXCLUDED_SECURITY_TABLES.length} tables de sécurité contenant des clés API, codes d’accès, OTP, jetons de session ou abonnements push sont volontairement exclues de l’export.</p>
               
               <div className="space-y-4">
-                <div className="flex justify-between items-center">
+                <div className="space-y-2">
                   <Label>Tables à exporter</Label>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={selectAllTables}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={selectAllTables}>
                       Tout sélectionner
                     </Button>
-                    <Button variant="outline" size="sm" onClick={deselectAllTables}>
+                    <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={deselectAllTables}>
                       Tout désélectionner
                     </Button>
                   </div>

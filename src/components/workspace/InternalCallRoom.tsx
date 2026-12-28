@@ -53,7 +53,11 @@ export async function prefetchIceServers(): Promise<void> {
 }
 
 export function buildIceServers(): RTCIceServer[] {
-  return remoteTurn?.servers?.length ? [...remoteTurn.servers] : [];
+  // STUN ne relaie aucun média : il aide uniquement les deux navigateurs à découvrir
+  // une route directe quand le relais TURN interne n'est pas encore configuré.
+  // Le TURN AgriCapital reste prioritaire dès que ses identifiants sont disponibles.
+  const fallback: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
+  return remoteTurn?.servers?.length ? [...remoteTurn.servers] : fallback;
 }
 
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";

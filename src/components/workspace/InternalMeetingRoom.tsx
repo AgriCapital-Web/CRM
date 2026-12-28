@@ -62,6 +62,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
   const screenStreamRef = useRef<MediaStream | null>(null);
   const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
+  const iceRestartedRef = useRef<Set<string>>(new Set());
   const channelRef = useRef<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const annotationCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -214,13 +215,42 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     const videoTrack = screenStreamRef.current?.getVideoTracks()[0] || localStreamRef.current?.getVideoTracks()[0];
     const outgoing = new MediaStream([...audioTracks, ...(videoTrack ? [videoTrack] : [])]);
     outgoing.getTracks().forEach((track) => pc.addTrack(track, outgoing));
-    pc.onicecandidate = (event) => { if (event.candidate) sendSignal("ice", { candidate: event.candidate.toJSON() }, remoteId); };
+    pc.onicecandidate = (event) => {
+      // Le candidat vide signale la fin de collecte ICE au pair distant.
+      sendSignal("ice", { candidate: event.candidate ? event.candidate.toJSON() : { candidate: "" } }, remoteId);
+    };
+    pc.onicecandidateerror = (event) => {
+      console.warn("Erreur de collecte ICE en réunion", { remoteId, url: event.url, errorCode: event.errorCode, errorText: event.errorText });
+    };
+    pc.oniceconnectionstatechange = () => {
+      const state = pc.iceConnectionState;
+      console.info("État ICE de la réunion", { remoteId, state, gathering: pc.iceGatheringState, signaling: pc.signalingState });
+      if (state === "connected" || state === "completed") {
+        iceRestartedRef.current.delete(remoteId);
+      } else if (state === "failed") {
+        if (!iceRestartedRef.current.has(remoteId)) {
+          iceRestartedRef.current.add(remoteId);
+          toast.warning("Réseau instable : nouvelle tentative de connexion à un participant…");
+          void (async () => {
+            try {
+              const offer = await pc.createOffer({ iceRestart: true });
+              await pc.setLocalDescription(offer);
+              sendSignal("offer", { sdp: pc.localDescription }, remoteId);
+            } catch (error) {
+              console.error("Relance ICE de la réunion impossible", error);
+            }
+          })();
+        } else {
+          toast.error("Connexion audio/vidéo impossible avec un participant. Le relais TURN AgriCapital doit être accessible.");
+        }
+      }
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "failed") console.error("Connexion WebRTC de réunion échouée", { remoteId, ice: pc.iceConnectionState });
+    };
     pc.ontrack = (event) => {
       const stream = event.streams?.[0] || new MediaStream([event.track]);
       setRemoteStreams((current) => ({ ...current, [remoteId]: stream }));
-    };
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "failed") toast.error("La connexion vidéo avec un participant a échoué. Vérifiez le réseau.");
     };
     peersRef.current.set(remoteId, pc);
     return pc;
@@ -252,11 +282,24 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       if (remoteId.startsWith("guest-")) {
         setRemoteStates((current) => ({ ...current, [remoteId]: current[remoteId] || {} }));
       }
+      // Un participant déjà présent renvoie son annonce au nouvel arrivant.
+      // Sans cet accusé, l'ordre déterministe des UUID pouvait laisser un pair attendre
+      // une annonce qu'il ne recevrait jamais et empêcher toute offre WebRTC.
+      if (!signal.reply) {
+        sendSignal("hello", {
+          name: selfRef.current?.name || "Collaborateur",
+          role: selfRef.current?.role || "participant",
+          avatarUrl: selfRef.current?.avatarUrl || null,
+          reply: true,
+        }, remoteId);
+      }
       if (profileId.localeCompare(remoteId) < 0) {
         const pc = makePeer(remoteId);
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        sendSignal("offer", { sdp: pc.localDescription }, remoteId);
+        if (pc.signalingState === "stable" && !pc.localDescription) {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          sendSignal("offer", { sdp: pc.localDescription }, remoteId);
+        }
       }
       return;
     }
@@ -402,7 +445,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
           if (status === "SUBSCRIBED" && active) {
             setConnected(true);
             await channel.track({ profileId, name: selfRef.current?.name || "Collaborateur", role: selfRef.current?.role || "participant", joinedAt: new Date().toISOString() });
-            sendSignalRef.current("hello", { name: selfRef.current?.name || "Collaborateur", role: selfRef.current?.role || "participant", avatarUrl: selfRef.current?.avatarUrl || null });
+            sendSignalRef.current("hello", { name: selfRef.current?.name || "Collaborateur", role: selfRef.current?.role || "participant", avatarUrl: selfRef.current?.avatarUrl || null, reply: false });
             publishMediaStateRef.current({ muted: !stream.getAudioTracks().length, cameraOff: !stream.getVideoTracks().length });
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             toast.error("Impossible de rejoindre la salle privée. Vérifiez votre invitation.");
