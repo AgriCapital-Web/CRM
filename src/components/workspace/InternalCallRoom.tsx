@@ -122,7 +122,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
 
   const [ready, setReady] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
-  const [status, setStatus] = useState("Connexion…");
+  const [status, setStatus] = useState(role === "caller" || profileId.startsWith("guest-") ? `Appel vers ${peerName || "votre correspondant"}…` : `Appel de ${peerName || "votre correspondant"}…`);
   const [incomingCall, setIncomingCall] = useState(incomingCallInitially && !autoAccept);
   const [remotes, setRemotes] = useState<Remote[]>([]);
   const [muted, setMuted] = useState(false);
@@ -260,13 +260,13 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
               if (unreachableTimer) window.clearTimeout(unreachableTimer);
               unreachableTimer = undefined;
               startOutgoingCallAlert();
-              setStatus("Ça sonne chez " + label() + "…");
+              setStatus("Appel vers " + label() + "…");
             }
             break;
           case "ring":
             if (!isCaller && !acceptedRef.current) {
               send({ from: profileId, to: signal.from, kind: "ring-ack" });
-              if (!live.current.autoAccept) { setIncomingCall(true); setStatus("Appel entrant"); }
+              if (!live.current.autoAccept) { setIncomingCall(true); setStatus("Appel de " + label()); }
             }
             break;
           case "accept":
@@ -375,7 +375,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
           if (state === "SUBSCRIBED") {
             setReady(true);
             if (isCaller) {
-              setStatus("Sonnerie…");
+              setStatus("Appel vers " + label() + "…");
               recipientAcknowledged = false;
               startOutgoingCallAlert();
               unreachableTimer = window.setTimeout(() => {
@@ -388,7 +388,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
             } else if (live.current.autoAccept) {
               setStatus("Connexion avec " + label() + "…");
               void acceptRef.current();
-            } else setStatus("Appel entrant");
+            } else setStatus("Appel de " + label());
           } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
             setReady(false); setStatus("Réseau indisponible. Touchez « Réessayer ».");
           }
@@ -519,7 +519,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
             <div className="flex h-32 w-32 animate-pulse items-center justify-center overflow-hidden rounded-full bg-[#176B45] text-4xl font-semibold text-white ring-4 ring-white/10">
               {waitingPhotoUrl ? <img src={waitingPhotoUrl} alt="" className="h-full w-full object-cover" /> : initialsOf(waitingName)}
             </div>
-            <p className="text-xl font-semibold">{waitingName}</p>
+            <div className="flex flex-col items-center gap-1 text-center">\n              <p className={`text-sm font-semibold uppercase tracking-wide ${isCaller ? "text-emerald-400" : "text-white/80"}`}>{isCaller ? "Appel vers" : "Appel de"}</p>\n              <p className="max-w-[min(85vw,28rem)] break-words text-center text-xl font-semibold">{waitingName}</p>\n            </div>
           </div>
         ) : (
           <div className={`grid h-full min-h-0 auto-rows-fr gap-2 ${gridClass}`}>
