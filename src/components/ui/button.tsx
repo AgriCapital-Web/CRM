@@ -45,7 +45,7 @@ const buttonIconFor = (label: string) => {
  if(/tâche|tache|action|indicateur/.test(v))return ListTodo;
  if(/projet/.test(v))return FolderPlus;
  if(/budget|financ|paiement|dépense|depense|écriture|ecriture|trésorerie|tresorerie/.test(v))return Wallet;
- if(/agenda|événement|evenement|réunion|reunion|planifier|calendrier|plan annuel/.test(v))return CalendarPlus;
+ if(/agenda|événement|evenement|réunion|reunion|planifier|calendrier|plan\b|plan annuel/.test(v))return CalendarPlus;
  if(/mail|message|conversation|discussion/.test(v))return MessageSquarePlus;
  if(/document|fichier|contrat|pièce jointe|piece jointe/.test(v))return FilePlus;
  if(/proposition|décision|decision|validation|revue|approbation/.test(v))return ClipboardPlus;
@@ -85,7 +85,7 @@ const hasButtonIcon=(node:React.ReactNode):boolean=>{
 const responsiveButtonChildren=(children:React.ReactNode)=>React.Children.map(children,child=>
  typeof child==="string"||typeof child==="number"?<span className="button-label">{child}</span>:child
 );
-const replaceGenericPlus=(node:React.ReactNode,Icon:React.ComponentType<any>):React.ReactNode=>{
+const replaceGenericPlus=(node:React.ReactNode,Icon:React.ElementType):React.ReactNode=>{
  if(Array.isArray(node))return node.map(child=>replaceGenericPlus(child,Icon));
  if(!React.isValidElement(node))return node;
  if(node.type===Plus)return React.createElement(Icon,node.props as any);
