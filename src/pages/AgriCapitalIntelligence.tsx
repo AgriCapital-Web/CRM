@@ -299,7 +299,7 @@ function IntelligenceContent({ embedded = false }: { embedded?: boolean }) {
 
   const fluxMax = Math.max(Math.abs(Number(metrics.inflow) || 0), Math.abs(Number(metrics.outflow) || 0), 1);
   const fluxWidth = (value: number) => `${Math.min(100, Math.round((Math.abs(value) / fluxMax) * 100))}%`;
-  const metricsReady = !error && isPdg;
+  const metricsReady = !loading && !error && isPdg;
   const content = <div className={`mx-auto w-full min-w-0 ${embedded ? "max-w-none p-0" : "max-w-[1500px] p-3 md:p-6"} space-y-3 sm:space-y-4`}>
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><div className="flex items-center gap-2"><Activity className="h-6 w-6 text-primary"/><h1 className="text-2xl font-bold">AgriCapital Intelligence</h1></div></div><Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}/>Actualiser</Button></div>
     {error && <Alert variant="destructive"><AlertTriangle className="h-4 w-4"/><AlertTitle>Sources indisponibles</AlertTitle><AlertDescription>{error}. Les indicateurs sont suspendus jusqu’au rétablissement des sources.</AlertDescription></Alert>}
