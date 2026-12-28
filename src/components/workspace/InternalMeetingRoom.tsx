@@ -228,7 +228,8 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
       if (state === "connected" || state === "completed") {
         iceRestartedRef.current.delete(remoteId);
       } else if (state === "failed") {
-        if (!iceRestartedRef.current.has(remoteId)) {
+        if (profileId.localeCompare(remoteId) < 0 && !iceRestartedRef.current.has(remoteId)) {
+          // Un seul pair (UUID le plus petit) relance ICE afin d'éviter deux offres concurrentes.
           iceRestartedRef.current.add(remoteId);
           toast.warning("Réseau instable : nouvelle tentative de connexion à un participant…");
           void (async () => {
@@ -240,7 +241,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
               console.error("Relance ICE de la réunion impossible", error);
             }
           })();
-        } else {
+        } else if (iceRestartedRef.current.has(remoteId)) {
           toast.error("Connexion audio/vidéo impossible avec un participant. Le relais TURN AgriCapital doit être accessible.");
         }
       }
