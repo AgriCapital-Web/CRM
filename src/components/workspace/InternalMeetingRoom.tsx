@@ -584,7 +584,7 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     </>}
   <AlertDialog open={confirmEndOpen} onOpenChange={setConfirmEndOpen}>
       <AlertDialogContent className="z-[160] w-[calc(100vw-2rem)] max-w-md">
-        <AlertDialogHeader><AlertDialogTitle>Terminer cette réunion pour tous les participants ?</AlertDialogTitle><AlertDialogDescription>La réunion sera fermée pour chaque participant connecté. Cette action ne peut pas être annulée.</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogHeader><AlertDialogTitle>Terminer cette réunion pour tous les participants ?</AlertDialogTitle><AlertDialogDescription className="sr-only">La réunion sera fermée pour chaque participant connecté. Cette action ne peut pas être annulée.</AlertDialogDescription></AlertDialogHeader>
         <AlertDialogFooter><AlertDialogCancel>Continuer la réunion</AlertDialogCancel><AlertDialogAction className="bg-red-600 text-white hover:bg-red-700" onClick={() => void endForAll()}>Terminer la réunion</AlertDialogAction></AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

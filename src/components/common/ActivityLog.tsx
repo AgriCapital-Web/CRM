@@ -107,7 +107,7 @@ export const ActivityLog = ({ entityType, entityId, showAddNote = true }: Activi
           <Clock className="h-5 w-5" />
           Historique & Traçabilité
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="sr-only">
           Toutes les actions effectuées sur cet élément
         </CardDescription>
       </CardHeader>

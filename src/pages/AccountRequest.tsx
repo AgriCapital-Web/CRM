@@ -567,7 +567,7 @@ const AccountRequest = () => {
           <DialogHeader className="text-left">
             <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary"><CheckCircle2 className="h-6 w-6"/></div>
             <DialogTitle>Demande transmise</DialogTitle>
-            <DialogDescription>Votre dossier est en cours d’examen. Vous recevrez une notification dès qu’une décision sera prise. Après validation, votre accès sera activé.</DialogDescription>
+            <DialogDescription className="sr-only">Votre dossier est en cours d’examen. Vous recevrez une notification dès qu’une décision sera prise. Après validation, votre accès sera activé.</DialogDescription>
           </DialogHeader>
           <DialogFooter><Button className="w-full" onClick={() => { setSuccessDialogOpen(false); navigate("/login"); }}>Retour à la connexion</Button></DialogFooter>
         </DialogContent>

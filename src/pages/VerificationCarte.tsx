@@ -197,7 +197,7 @@ const VerificationCarte = () => {
               </div>}
               {carte.valide && <div className="flex flex-col gap-2 border-t p-4 sm:flex-row sm:items-center sm:justify-between">
                 <Button onClick={() => void saveContact()} className="w-full sm:w-auto"><Download className="mr-2 h-4 w-4" />Enregistrer le contact</Button>
-                <p className="text-xs text-muted-foreground">Votre téléphone vous demandera de confirmer l’ajout au répertoire.</p>
+                
               </div>}
               <div className="flex items-start gap-2 border-t bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:px-5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

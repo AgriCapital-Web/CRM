@@ -566,7 +566,7 @@ export default function Contracts() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <FileCheck2 className="h-6 w-6 text-primary"/>
-          <div><h1 className="text-xl font-semibold sm:text-2xl">Contrats et documents</h1><p className="text-xs text-muted-foreground">Préparation, pièces contractuelles et circuit de validation.</p></div>
+          <div><h1 className="text-xl font-semibold sm:text-2xl">Contrats et documents</h1></div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
@@ -576,7 +576,7 @@ export default function Contracts() {
       </header>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Dossiers contractuels</CardTitle><CardDescription>{filtered.length} dossier(s)</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="text-base">Dossiers contractuels</CardTitle><CardDescription className="sr-only">{filtered.length} dossier(s)</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-[220px] flex-1"><TableSearchInput value={search} onChange={setSearch} placeholder="Référence, nom, e-mail…"/></div>
@@ -597,7 +597,7 @@ export default function Contracts() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Bibliothèque des modèles officiels</CardTitle><CardDescription>{templates.length} version(s) active(s) conservée(s) dans le stockage privé.</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="text-base">Bibliothèque des modèles officiels</CardTitle><CardDescription className="sr-only">{templates.length} version(s) active(s) conservée(s) dans le stockage privé.</CardDescription></CardHeader>
         <CardContent className="space-y-2">
           {templates.length ? templates.map(template => <div key={template.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"><div className="min-w-0"><p className="font-medium">{template.label} · v{template.version}</p><p className="truncate text-xs text-muted-foreground">{template.source_file_name}</p></div><Button size="sm" variant="outline" onClick={() => void openTemplate(template)}><ExternalLink className="mr-2 h-4 w-4"/>Ouvrir</Button></div>) : <p className="text-sm text-muted-foreground">Aucun modèle enregistré. Importez les PDF officiels pour activer la préparation contractuelle.</p>}
         </CardContent>
@@ -611,7 +611,7 @@ export default function Contracts() {
             <div className="space-y-1"><Label>Libellé</Label><Input value={newTemplateLabel} onChange={event => setNewTemplateLabel(event.target.value)}/></div>
             <div className="space-y-1"><Label>Version</Label><Input value={newTemplateVersion} onChange={event => setNewTemplateVersion(event.target.value)}/></div>
             <div className="space-y-1"><Label>Fichier PDF officiel</Label><Input type="file" accept="application/pdf,.pdf" disabled={saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadTemplate(file); event.currentTarget.value = ""; }}/></div>
-            <p className="text-xs text-muted-foreground">Le fichier est conservé dans le stockage privé. Les versions antérieures restent associées aux dossiers qui les utilisent.</p>
+            
           </div>
         </DialogContent>
       </Dialog>
@@ -692,7 +692,7 @@ export default function Contracts() {
           {!shareResult ? <div className="space-y-3">
             <div className="space-y-1"><Label>E-mail du destinataire autorisé</Label><Input type="email" value={shareEmail} onChange={event => setShareEmail(event.target.value)} placeholder="destinataire@exemple.ci"/></div>
             <div className="space-y-1"><Label>Durée du lien</Label><Select value={shareExpires} onValueChange={setShareExpires}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="1">24 heures</SelectItem><SelectItem value="7">7 jours</SelectItem><SelectItem value="15">15 jours</SelectItem><SelectItem value="30">30 jours</SelectItem></SelectContent></Select></div>
-            <p className="text-xs text-muted-foreground">Le lien est remis ici et le code à usage unique est envoyé séparément à l’adresse du destinataire.</p>
+            
             <div className="flex justify-end"><Button disabled={saving || !shareEmail.trim()} onClick={() => void createShare()}>{saving ? "Génération…" : "Générer le lien et le code"}</Button></div>
           </div> : <div className="space-y-3">
             <div className="rounded-lg border p-3"><Label>Lien privé</Label><p className="mt-1 break-all text-xs">{shareResult.share_url}</p><Button className="mt-2" size="sm" variant="outline" onClick={() => void copyValue(shareResult.share_url)}><Copy className="mr-2 h-4 w-4"/>Copier le lien</Button></div>

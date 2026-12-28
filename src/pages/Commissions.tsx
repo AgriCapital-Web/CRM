@@ -259,7 +259,7 @@ export default function Commissions() {
               {label:"Payées",value:stats.payees,Icon:CheckCircle,tone:"text-emerald-700 bg-emerald-500/10"},
             ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm md:flex-1"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-2.5 py-2.5 sm:px-3"><span className="flex min-w-0 items-center gap-1.5"><span className={"grid h-6 w-6 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-xs font-extrabold tabular-nums sm:text-sm">{compactCommissionMoney(value)}</strong></CardContent></Card>)}
           </div>
-          <p className="text-xs text-muted-foreground">La validation d’une vente valide également son paiement initial enregistré comme payé. La commission d’acquisition est alors calculée automatiquement selon l’offre et la superficie.</p>
+          
 
           <Card><CardContent className="p-3"><div className="relative max-w-xl"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un commercial, un client ou une offre" className="pl-10" /></div></CardContent></Card>
 
@@ -344,7 +344,7 @@ export default function Commissions() {
             <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
               <DialogHeader><DialogTitle>Enregistrer un paiement de commission</DialogTitle></DialogHeader>
               <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">Le paiement sera inscrit une seule fois en comptabilité et réparti sur les soldes sélectionnés.</p>
+                
                 <div className="max-h-56 space-y-2 overflow-y-auto rounded-xl border p-2">
                   {(selected?.details || []).filter((d: any) => Number(d.remainingAmount || 0) > 0 && ["validee", "payee"].includes(d.statut)).map((d: any) => (
                     <label key={d.id} className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-muted/50">

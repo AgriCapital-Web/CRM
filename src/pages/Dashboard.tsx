@@ -1463,7 +1463,7 @@ const Dashboard = () => {
 
               <Dialog open={Boolean(selectedZoneDetail)} onOpenChange={(open) => { if (!open) setSelectedZoneDetail(null); }}>
                 <DialogContent className="max-w-md">
-                  <DialogHeader><DialogTitle>{selectedZoneDetail?.row?.name}</DialogTitle><DialogDescription>{selectedZoneDetail?.title} · Détails de performance de la zone</DialogDescription></DialogHeader>
+                  <DialogHeader><DialogTitle>{selectedZoneDetail?.row?.name}</DialogTitle><DialogDescription className="sr-only">{selectedZoneDetail?.title} · Détails de performance de la zone</DialogDescription></DialogHeader>
                   {selectedZoneDetail?.group === "commercial" && <div className="grid grid-cols-2 gap-3 text-sm"><div><p className="text-muted-foreground">Ventes</p><strong>{selectedZoneDetail.row.sales}</strong></div><div><p className="text-muted-foreground">Superficie vendue</p><strong>{num(selectedZoneDetail.row.hectares)} ha</strong></div></div>}
                   {selectedZoneDetail?.group === "technical" && <div className="grid grid-cols-2 gap-3 text-sm">
                     <div><p className="text-muted-foreground">Score technique</p><strong>{selectedZoneDetail.row.score}%</strong></div>

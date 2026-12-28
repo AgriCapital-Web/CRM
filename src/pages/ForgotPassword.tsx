@@ -58,7 +58,7 @@ const ForgotPassword = () => {
           <CardTitle className="text-2xl font-bold text-primary">
             Mot de passe oublié ?
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="sr-only">
             {emailSent 
               ? "Un email de réinitialisation a été envoyé"
               : "Entrez votre identifiant ou votre email pour réinitialiser votre mot de passe"

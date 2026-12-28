@@ -50,7 +50,7 @@ export default function DocumentShare() {
             <Button className="w-full" disabled={loading || otp.length !== 6}><LockKeyhole className="mr-2 h-4 w-4"/>{loading ? "Vérification…" : "Vérifier et ouvrir le document"}</Button>
           </form>}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <p className="text-xs text-muted-foreground">Le lien et le code sont contrôlés séparément. Les tentatives et ouvertures sont journalisées. L'accès au fichier est temporaire.</p>
+          
         </CardContent>
       </Card>
       {url && <Card>

@@ -666,7 +666,7 @@ const GestionRoles = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Shield className="h-5 w-5" />Postes non pourvus et postes prévisionnels</CardTitle>
-          <CardDescription>Ces postes figurent dans le référentiel avec leur matrice de permissions. Ils ne sont pas attribués actuellement. Avant toute affectation, vérifiez la fiche de poste, le périmètre d’intervention et les droits associés.</CardDescription>
+          <CardDescription className="sr-only">Ces postes figurent dans le référentiel avec leur matrice de permissions. Ils ne sont pas attribués actuellement. Avant toute affectation, vérifiez la fiche de poste, le périmètre d’intervention et les droits associés.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto rounded-lg border">
@@ -694,7 +694,7 @@ const GestionRoles = () => {
             <Database className="h-5 w-5" />
             Contrôle de cohérence
           </CardTitle>
-          <CardDescription>Divergences entre rôles attribués, référentiel officiel et départements</CardDescription>
+          <CardDescription className="sr-only">Divergences entre rôles attribués, référentiel officiel et départements</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="flex flex-wrap gap-2">
@@ -730,7 +730,7 @@ const GestionRoles = () => {
         <DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6 sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Créer une permission</DialogTitle>
-            <DialogDescription>Ajoutez un code à la matrice, puis utilisez-le pour protéger l’action concernée.</DialogDescription>
+            <DialogDescription className="sr-only">Ajoutez un code à la matrice, puis utilisez-le pour protéger l’action concernée.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1"><Label>Code unique (module.action) *</Label><Input value={permissionDraft.code} onChange={(e) => setPermissionDraft({ ...permissionDraft, code: e.target.value })} placeholder="ex. plantations.exporter" /></div>
@@ -810,7 +810,7 @@ const GestionRoles = () => {
               <Checkbox checked={roleDraft.public_signup_independent === true} onCheckedChange={(checked) => setRoleDraft({ ...roleDraft, public_signup_independent: checked === true })} />
               <div className="space-y-1">
                 <Label>Proposer dans le formulaire de demande de compte prestataire</Label>
-                <p className="text-xs text-muted-foreground">À activer uniquement pour les postes de prestataires indépendants. Le poste apparaîtra automatiquement dans le formulaire public.</p>
+                
               </div>
             </div>
             <div className="space-y-2">
@@ -868,7 +868,7 @@ const GestionRoles = () => {
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Permissions — {permDialogRole?.nom}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Les permissions cochées sont immédiatement appliquées dans toute l'application après enregistrement.
             </DialogDescription>
           </DialogHeader>

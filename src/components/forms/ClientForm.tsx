@@ -736,7 +736,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
               : {nom:"",prenoms:"",nom_complet:"",civilite:"",statut_marital:"",date_naissance:"",lieu_naissance:"",has_representant:true,has_cotitulaire:true,
                  representant_type:v==="personne_morale"?"representant_legal":"representant_principal",
                  ...(v==="personne_morale"?{nombre_membres:null}:{forme_juridique_code:"",numero_enregistrement:""})})}))}>
-            <SelectTrigger className="h-8"><SelectValue placeholder="Type de client"/></SelectTrigger>
+            <SelectTrigger><SelectValue placeholder="Type de client"/></SelectTrigger>
             <SelectContent>{(refs("type_personne") as any[]).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent>
           </Select>
         </CardContent>
@@ -745,11 +745,11 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
       <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité de l’organisation</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
-          <div className="min-w-0"><Label className="text-xs">Dénomination sociale *</Label><Input className="h-8" value={form.denomination_sociale||""} onChange={e=>{const v=e.target.value.trimStart();setForm((x:any)=>({...x,denomination_sociale:v,nom:v.toLocaleUpperCase("fr-FR"),nom_complet:v.toLocaleUpperCase("fr-FR")}));}} placeholder="Nom officiel"/></div>
+          <div className="min-w-0"><Label className="text-xs">Dénomination sociale *</Label><Input value={form.denomination_sociale||""} onChange={e=>{const v=e.target.value.trimStart();setForm((x:any)=>({...x,denomination_sociale:v,nom:v.toLocaleUpperCase("fr-FR"),nom_complet:v.toLocaleUpperCase("fr-FR")}));}} placeholder="Nom officiel"/></div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="min-w-0"><Label className="text-xs">Nature *</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).filter((r:any)=>r.code!=="communaute").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
-            <div className="min-w-0"><Label className="text-xs">Forme juridique</Label><Select value={form.forme_juridique_code||""} onValueChange={v=>setField("forme_juridique_code",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{[["SARL","SARL"],["SAS","SAS"],["Association","Association"],["Fondation","Fondation"],["Religieuse","Communauté religieuse"],["Groupement","Groupement"],["Autre","Autre"]].map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
-            <div className="min-w-0"><Label className="text-xs">RCCM / numéro d’enregistrement</Label><Input className="h-8" value={form.numero_enregistrement||""} onChange={e=>setField("numero_enregistrement",e.target.value)}/></div>
+            <div className="min-w-0"><Label className="text-xs">Nature *</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).filter((r:any)=>r.code!=="communaute").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
+            <div className="min-w-0"><Label className="text-xs">Forme juridique</Label><Select value={form.forme_juridique_code||""} onValueChange={v=>setField("forme_juridique_code",v)}><SelectTrigger><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{[["SARL","SARL"],["SAS","SAS"],["Association","Association"],["Fondation","Fondation"],["Religieuse","Communauté religieuse"],["Groupement","Groupement"],["Autre","Autre"]].map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
+            <div className="min-w-0"><Label className="text-xs">RCCM / numéro d’enregistrement</Label><Input value={form.numero_enregistrement||""} onChange={e=>setField("numero_enregistrement",e.target.value)}/></div>
           </div>
         </CardContent>
       </Card>)}
@@ -758,24 +758,24 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Famille ou groupement informel</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="min-w-0 sm:col-span-2"><Label className="text-xs">Nom du groupe ou de la famille *</Label><Input className="h-8" value={form.denomination_sociale||""} onChange={e=>{const v=e.target.value.trimStart();setForm((x:any)=>({...x,denomination_sociale:v,nom:v.toLocaleUpperCase("fr-FR"),nom_complet:v.toLocaleUpperCase("fr-FR")}));}}/></div>
-            <div className="min-w-0"><Label className="text-xs">Nombre de membres</Label><Input className="h-8" type="number" min="2" value={form.nombre_membres??""} onChange={e=>setField("nombre_membres",e.target.value?Number(e.target.value):null)}/></div>
+            <div className="min-w-0 sm:col-span-2"><Label className="text-xs">Nom du groupe ou de la famille *</Label><Input value={form.denomination_sociale||""} onChange={e=>{const v=e.target.value.trimStart();setForm((x:any)=>({...x,denomination_sociale:v,nom:v.toLocaleUpperCase("fr-FR"),nom_complet:v.toLocaleUpperCase("fr-FR")}));}}/></div>
+            <div className="min-w-0"><Label className="text-xs">Nombre de membres</Label><Input type="number" min="2" value={form.nombre_membres??""} onChange={e=>setField("nombre_membres",e.target.value?Number(e.target.value):null)}/></div>
           </div>
-          <div className="min-w-0"><Label className="text-xs">Nature du groupement</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).filter((r:any)=>["communaute","autre"].includes(r.code)).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
+          <div className="min-w-0"><Label className="text-xs">Nature du groupement</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).filter((r:any)=>["communaute","autre"].includes(r.code)).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
         </CardContent>
       </Card>)}
       {isPhysical && <Card className="overflow-hidden">
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Identité</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
           <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-[minmax(76px,.65fr)_minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
-            <div className="min-w-0"><Label className="text-xs">Civilité</Label><Select value={form.civilite || ""} onValueChange={v=>setField("civilite",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Choisir"/></SelectTrigger><SelectContent>{refs("civilite").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
-            <div className="min-w-0"><Label className="text-xs">Nom</Label><Input className="h-8" value={form.nom || ""} onChange={e=>{setField("nom",e.target.value);setField("nom_complet",[e.target.value,form.prenoms].filter(Boolean).join(" "));}}/></div>
-            <div className="min-w-0"><Label className="text-xs">Prénom</Label><Input className="h-8" value={form.prenoms || ""} onChange={e=>{setField("prenoms",e.target.value);setField("nom_complet",[form.nom,e.target.value].filter(Boolean).join(" "));}}/></div>
-            <div className="min-w-0"><Label className="text-xs">Situation matrimoniale</Label><Select value={form.statut_marital || ""} onValueChange={v=>setField("statut_marital",v)}><SelectTrigger className="h-8"><SelectValue placeholder="Choisir"/></SelectTrigger><SelectContent>{refs("statut_marital").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}<SelectItem value="concubinage">Concubinage</SelectItem></SelectContent></Select></div>
+            <div className="min-w-0"><Label className="text-xs">Civilité</Label><Select value={form.civilite || ""} onValueChange={v=>setField("civilite",v)}><SelectTrigger><SelectValue placeholder="Choisir"/></SelectTrigger><SelectContent>{refs("civilite").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
+            <div className="min-w-0"><Label className="text-xs">Nom</Label><Input value={form.nom || ""} onChange={e=>{setField("nom",e.target.value);setField("nom_complet",[e.target.value,form.prenoms].filter(Boolean).join(" "));}}/></div>
+            <div className="min-w-0"><Label className="text-xs">Prénom</Label><Input value={form.prenoms || ""} onChange={e=>{setField("prenoms",e.target.value);setField("nom_complet",[form.nom,e.target.value].filter(Boolean).join(" "));}}/></div>
+            <div className="min-w-0"><Label className="text-xs">Situation matrimoniale</Label><Select value={form.statut_marital || ""} onValueChange={v=>setField("statut_marital",v)}><SelectTrigger><SelectValue placeholder="Choisir"/></SelectTrigger><SelectContent>{refs("statut_marital").map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}<SelectItem value="concubinage">Concubinage</SelectItem></SelectContent></Select></div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            <div className="min-w-0"><Label className="text-xs">Naissance</Label><Input className="h-8" type="date" value={form.date_naissance || ""} onChange={e=>setField("date_naissance",e.target.value)}/></div>
-            <div className="min-w-0"><Label className="text-xs">Lieu de naissance</Label><Input className="h-8" value={form.lieu_naissance || ""} onChange={e=>setField("lieu_naissance",e.target.value)}/></div>
+            <div className="min-w-0"><Label className="text-xs">Naissance</Label><Input type="date" value={form.date_naissance || ""} onChange={e=>setField("date_naissance",e.target.value)}/></div>
+            <div className="min-w-0"><Label className="text-xs">Lieu de naissance</Label><Input value={form.lieu_naissance || ""} onChange={e=>setField("lieu_naissance",e.target.value)}/></div>
             <div className="min-w-0"><CountryNationalitySelect value={form.nationalite} onChange={v=>setField("nationalite",v)} compact /></div>
           </div>
         </CardContent>
@@ -789,16 +789,16 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
             <div className="min-w-0"><CountryPhoneInput compact label="WhatsApp" countryCode={form.whatsapp_indicatif || undefined} localValue={form.whatsapp_local || form.whatsapp || ""} onChange={v=>{setField("whatsapp_indicatif",v.callingCode);setField("whatsapp_local",v.localValue);setField("whatsapp",v.internationalValue)}}/></div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-          <div className="min-w-0"><Label className="text-xs">Email</Label><Input className="h-8" type="email" value={form.email || ""} onChange={e=>setField("email",e.target.value)}/></div>
+          <div className="min-w-0"><Label className="text-xs">Email</Label><Input type="email" value={form.email || ""} onChange={e=>setField("email",e.target.value)}/></div>
           <GeographieCascade className="grid grid-cols-1 gap-2" districtId={form.district_id} regionId={form.region_id} showRegion={false} showDepartement={false} showSousPrefecture={false} showVillage={false} required onChange={(g)=>setForm((x:any)=>({...x,district_id:g.districtId||null,region_id:g.regionId||null,departement_id:null,sous_prefecture_id:null,village_id:null}))}/>
-          <div className="min-w-0"><Label className="text-xs">Adresse complète</Label><Input className="h-8" value={form.domicile_residence || form.domicile || ""} onChange={e=>{setField("domicile_residence",e.target.value);setField("domicile",e.target.value);}} /></div>
+          <div className="min-w-0"><Label className="text-xs">Adresse complète</Label><Input value={form.domicile_residence || form.domicile || ""} onChange={e=>{setField("domicile_residence",e.target.value);setField("domicile",e.target.value);}} /></div>
           </div>
           <GeographieCascade className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2" showDistrict={false} districtId={form.district_id} regionId={form.region_id} departementId={form.departement_id} sousPrefectureId={form.sous_prefecture_id} villageId={form.village_id} required onChange={(g)=>setForm((x:any)=>({...x,district_id:g.districtId||x.district_id||null,region_id:g.regionId||null,departement_id:g.departementId||null,sous_prefecture_id:g.sousPrefectureId||null,village_id:g.villageId||null,...(Object.prototype.hasOwnProperty.call(g,"villageName")?{localite:g.villageName??x.localite??""}:{})}))}/>
           <div className="md:col-span-2 rounded-md border p-3 space-y-2">
             <p className="text-xs font-semibold">Coordonnées GPS du site client</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div><Label className="text-xs">Latitude</Label><Input className="h-8" type="number" step="any" value={form.latitude ?? ""} onChange={e=>setField("latitude",e.target.value === "" ? null : Number(e.target.value))} placeholder="Ex. -6.2107333" /></div>
-              <div><Label className="text-xs">Longitude</Label><Input className="h-8" type="number" step="any" value={form.longitude ?? ""} onChange={e=>setField("longitude",e.target.value === "" ? null : Number(e.target.value))} placeholder="Ex. 6.925555" /></div>
+              <div><Label className="text-xs">Latitude</Label><Input type="number" step="any" value={form.latitude ?? ""} onChange={e=>setField("latitude",e.target.value === "" ? null : Number(e.target.value))} placeholder="Ex. -6.2107333" /></div>
+              <div><Label className="text-xs">Longitude</Label><Input type="number" step="any" value={form.longitude ?? ""} onChange={e=>setField("longitude",e.target.value === "" ? null : Number(e.target.value))} placeholder="Ex. 6.925555" /></div>
             </div>
             <p className="text-[11px] text-muted-foreground">Coordonnées utilisées sur la carte et dans l’espace client.</p>
           </div>
@@ -809,8 +809,8 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Pièce d’identité</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-1 gap-2 px-4 pb-3 pt-0 sm:grid-cols-2 lg:grid-cols-3">
           <div className="min-w-0"><Label className="text-xs">Type de pièce</Label><PieceTypeSelect compact value={form.type_piece||""} onChange={v=>setField("type_piece",v)}/></div>
-          <div className="min-w-0"><Label className="text-xs">Numéro de pièce</Label><Input className="h-8" value={form.numero_piece || ""} onChange={e=>setField("numero_piece",e.target.value)}/></div>
-          <div className="min-w-0"><Label className="text-xs">Date de délivrance</Label><Input className="h-8" type="date" value={form.date_delivrance_piece || ""} onChange={e=>setField("date_delivrance_piece",e.target.value)}/></div>
+          <div className="min-w-0"><Label className="text-xs">Numéro de pièce</Label><Input value={form.numero_piece || ""} onChange={e=>setField("numero_piece",e.target.value)}/></div>
+          <div className="min-w-0"><Label className="text-xs">Date de délivrance</Label><Input type="date" value={form.date_delivrance_piece || ""} onChange={e=>setField("date_delivrance_piece",e.target.value)}/></div>
         </CardContent>
       </Card>}
       {!isBeneficiary && (
@@ -826,10 +826,10 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         <CardHeader className="px-4 py-2"><CardTitle className="text-sm">Offre et parcours</CardTitle></CardHeader>
         <CardContent className="space-y-2 px-4 pb-3 pt-0">
           <div className="grid md:grid-cols-3 gap-2">
-            <div><Label className="text-xs">Type de dossier</Label><Input className="h-8" value={isBeneficiary ? "Bénéficiaire particulier" : "Client officiel"} disabled /></div>
+            <div><Label className="text-xs">Type de dossier</Label><Input value={isBeneficiary ? "Bénéficiaire particulier" : "Client officiel"} disabled /></div>
             <div>
               <Label className="text-xs">Offre enregistrée</Label>
-              <Input className="h-8" value={offer?.nom || "Offre personnalisée"} disabled readOnly />
+              <Input value={offer?.nom || "Offre personnalisée"} disabled readOnly />
               <p className="mt-1 text-[10px] text-muted-foreground">L’offre d’origine est conservée. Seules la formule et la superficie peuvent être modifiées.</p>
             </div>
             <div>
@@ -841,17 +841,17 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
                   setField("formule_code", code);
                   setField("formule_nom", nextFormula.nom || code);
                 }}>
-                  <SelectTrigger className="h-8"><SelectValue placeholder="Choisir une formule" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Choisir une formule" /></SelectTrigger>
                   <SelectContent>{availableFormulas.map((item: any) => <SelectItem key={item.code} value={item.code}>{item.nom || item.code}</SelectItem>)}</SelectContent>
                 </Select>
-              ) : <Input className="h-8" value={selectedFormula?.nom || form.formule_nom || form.formule_code || "Personnalisée"} disabled readOnly />}
+              ) : <Input value={selectedFormula?.nom || form.formule_nom || form.formule_code || "Personnalisée"} disabled readOnly />}
             </div>
           </div>
           {!isBeneficiary && offer && (
             <div className="grid grid-cols-1 gap-2 rounded-lg border bg-background p-3 sm:grid-cols-[minmax(150px,0.8fr)_1.2fr]">
               <div className="space-y-1">
                 <Label className="text-xs">Superficie contractuelle (ha)</Label>
-                <Input className="h-9" type="number" min="0.01" step="0.01"
+                <Input type="number" min="0.01" step="0.01"
                   value={form.total_hectares ?? form.superficie_ha ?? hectares}
                   onChange={(e) => {
                     const value = e.target.value === "" ? "" : Number(e.target.value);

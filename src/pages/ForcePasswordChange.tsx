@@ -64,7 +64,7 @@ const ForcePasswordChange = () => {
           <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital" className="h-16 w-auto max-w-full" />
           <div className="rounded-full bg-primary/10 p-3 text-primary"><ShieldCheck className="h-7 w-7" /></div>
           <CardTitle className="text-2xl">Modification obligatoire du mot de passe</CardTitle>
-          <CardDescription>
+          <CardDescription className="sr-only">
             Le PDG ou l’administration a modifié votre mot de passe. Choisissez maintenant votre mot de passe personnel pour continuer.
           </CardDescription>
         </CardHeader>

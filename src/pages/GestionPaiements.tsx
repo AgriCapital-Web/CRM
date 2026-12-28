@@ -500,7 +500,7 @@ const GestionPaiements = () => {
             {canValidatePayments && <TabsContent value="validation" className="space-y-3">
               <div className="rounded-lg border bg-muted/30 p-3">
                 <p className="text-sm font-semibold">Contrôle des paiements reçus</p>
-                <p className="mt-1 text-sm text-muted-foreground">Le comptable vérifie l’encaissement et le justificatif. Le PDG effectue ensuite la validation finale avant la prise en compte du paiement.</p>
+                
               </div>
               <PaiementsAValider />
             </TabsContent>}
@@ -564,7 +564,7 @@ const GestionPaiements = () => {
             <DialogContent className="max-w-sm">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2"><Coins className="h-5 w-5 text-amber-600" />Convertir la monnaie en jours</DialogTitle>
-                <DialogDescription>{formatStructuredPersonName(moneyConversionClient?.nom, moneyConversionClient?.prenoms)}</DialogDescription>
+                <DialogDescription className="sr-only">{formatStructuredPersonName(moneyConversionClient?.nom, moneyConversionClient?.prenoms)}</DialogDescription>
               </DialogHeader>
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">Monnaie disponible : <strong>{formatMontant(Number(moneyConversionClient?.monnaie_client || 0))} F CFA</strong></p>

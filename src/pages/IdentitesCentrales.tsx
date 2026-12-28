@@ -83,7 +83,7 @@ export default function IdentitesCentrales() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="text-2xl font-bold">Identités centrales</h1>
-              <p className="text-sm text-muted-foreground">Répertoire transversal relié aux leads, prospects, clients et propriétaires fonciers.</p>
+              
             </div>
             <Badge variant="outline">{parties.length} fiche(s)</Badge>
           </div>
@@ -104,7 +104,7 @@ export default function IdentitesCentrales() {
               {duplicateRows.map((d:any)=><div key={d.party_id_a+d.party_id_b} className="grid gap-2 rounded-md border p-3 sm:grid-cols-2">
                 <div><p className="font-medium">{d.nom_a || "Identité sans nom"}</p><p className="text-xs text-muted-foreground">{d.telephone_a || d.email_a || "Aucun contact"}</p></div>
                 <div><p className="font-medium">{d.nom_b || "Identité sans nom"}</p><p className="text-xs text-muted-foreground">{d.telephone_b || d.email_b || "Aucun contact"}</p></div>
-                <div className="sm:col-span-2"><Badge variant="outline">{d.motif}</Badge><p className="mt-1 text-xs text-muted-foreground">Cette paire est une suggestion de contrôle, pas une fusion automatique.</p></div>
+                <div className="sm:col-span-2"><Badge variant="outline">{d.motif}</Badge></div>
               </div>)}
             </CardContent></Card>}
             <Card><CardHeader><CardTitle className="text-base">Répertoire des identités</CardTitle></CardHeader><CardContent className="space-y-2">

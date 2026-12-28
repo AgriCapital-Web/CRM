@@ -71,7 +71,7 @@ export default function ReinitialiserCodesAcces() {
     <div className="mx-auto w-full max-w-3xl space-y-6">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><KeyRound className="h-7 w-7" /> Réinitialiser les codes d'accès</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Remettez le portail d'un client à zéro sans modifier son dossier, ses plantations ou ses paiements.</p>
+            
           </div>
 
           <div className="flex justify-end"><Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}><DialogTrigger asChild><Button><RotateCcw className="mr-2 h-4 w-4"/>Ouvrir la réinitialisation</Button></DialogTrigger><DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:max-w-2xl sm:p-6"><Card>

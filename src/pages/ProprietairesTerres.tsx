@@ -913,7 +913,7 @@ const ProprietairesTerres = () => {
                         {formData.type_convention !== "achat" && <div className="space-y-2">
                           <Label>Superficie de la campagne de mise en valeur (ha) *</Label>
                           <Input type="number" min="0.01" step="any" max={formData.surface_totale_declaree_ha || undefined} value={formData.surface_campagne_ha || ""} onChange={e => update('surface_campagne_ha', e.target.value)} required />
-                          <p className="text-xs text-muted-foreground">La superficie de la campagne ne peut pas dépasser celle de la parcelle.</p>
+                          
                         </div>}
                         <div className="space-y-2">
                           <Label>Part AgriCapital (%)</Label>
@@ -922,7 +922,7 @@ const ProprietairesTerres = () => {
                         <div className="space-y-2">
                           <Label>Lots AgriCapital (1 lot = 1 ha)</Label>
                           <Input type="number" min="0" step="0.01" disabled value={formData.surface_totale_declaree_ha ? (Number(formData.surface_totale_declaree_ha) * (formData.type_convention === "achat" ? 1 : 0.5)).toFixed(2) : "0"} />
-                          <p className="text-xs text-muted-foreground">Calcul automatique selon la part contractuelle, fractions comprises.</p>
+                          
                         </div>
                         <div className="space-y-2">
                           <Label>Mode de signature *</Label>

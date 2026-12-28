@@ -1,5 +1,11 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 28/12 (soir) — Audit transversal : sécurité base, textes d'aide, hauteurs de champs
+- Sécurité : accès anonyme retiré sur deux fonctions de déclencheur ; 9 index sur clés étrangères. Restent à décider (non modifiés, risque de casser le portail public) : 3 vues publiques SECURITY DEFINER, 4 fonctions publiques voulues (inscription, recruteurs, invitations réunion), protection des mots de passe divulgués à activer dans la console, 422 politiques permissives multiples.
+- Interface : 63 textes d'aide retirés dans 40 fichiers (erreurs, statuts et avertissements juridiques conservés) ; descriptions de boîtes de dialogue masquées visuellement (accessibilité conservée).
+- Champs : ClientForm et Profil alignés sur la hauteur standard des champs (h-10) ; plus de h-8/h-9 résiduels dans ces deux formulaires.
+- Reste à auditer : pages à fort volume (EmailProfessional, NouvelleAcquisition, Leads, Finance) ligne par ligne.
+
 ## 28/12 (après-midi) — Base allégée, écritures inutiles supprimées
 - Mesure : historique cron 25 Mo, réponses HTTP 24 Mo, journal 13 Mo, audit 13 Mo. Après purge et compactage : 0,7 Mo / 0,4 Mo / 0,2 Mo / 3,5 Mo.
 - `actualiser_statut_client` réécrivait chaque client toutes les heures (≈40 triggers par fiche, 132 000 mises à jour cumulées) : l'UPDATE n'a plus lieu que si une valeur change.

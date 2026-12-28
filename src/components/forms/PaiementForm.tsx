@@ -708,7 +708,7 @@ const PaiementForm = ({ paiement, initialClientId, lockClient = false, onSuccess
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">Superficie</span><strong>{Number(selectedAcquisition.superficie_ha || 0).toLocaleString("fr-FR")} ha</strong></div>
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">Coût du contrat</span><strong>{Number(selectedAcquisition.montant_total_contrat || 0).toLocaleString("fr-FR")} F</strong></div>
               <div className="flex justify-between gap-3 border-t pt-2"><span className="font-semibold">Paiement initial</span><strong className="text-primary">{Number(selectedAcquisition.montant_pi_total || 0).toLocaleString("fr-FR")} F</strong></div>
-              <p className="text-xs text-muted-foreground">Ce paiement sera rattaché uniquement à cette acquisition, sans modifier le premier contrat du client.</p>
+              
             </CardContent>
           </Card>
         )}

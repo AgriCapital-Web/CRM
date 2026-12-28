@@ -773,7 +773,7 @@ const Clients = () => {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
-              <AlertDialogDescription>
+              <AlertDialogDescription className="sr-only">
                 Êtes-vous sûr de vouloir supprimer le client "{clientToDelete?.nom_complet || clientToDelete?.nom}"? 
                 Cette action est irréversible et supprimera également toutes les plantations associées.
               </AlertDialogDescription>

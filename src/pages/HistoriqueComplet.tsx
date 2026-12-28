@@ -98,11 +98,11 @@ const HistoriqueComplet = () => {
   return <ProtectedRoute>
     <MainLayout>
       <div className="space-y-4 sm:space-y-6">
-        <div><h1 className="text-2xl font-bold sm:text-3xl">Historique du client</h1><p className="text-sm text-muted-foreground">Actions réalisées sur cette fiche et les éléments qui lui sont rattachés.</p></div>
+        <div><h1 className="text-2xl font-bold sm:text-3xl">Historique du client</h1></div>
         <Card>
           <CardHeader>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div><CardTitle className="flex items-center gap-2"><History className="h-5 w-5" />Historique des actions</CardTitle><CardDescription>Les actions sont présentées par date, utilisateur et module concerné.</CardDescription></div>
+              <div><CardTitle className="flex items-center gap-2"><History className="h-5 w-5" />Historique des actions</CardTitle><CardDescription className="sr-only">Les actions sont présentées par date, utilisateur et module concerné.</CardDescription></div>
               <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => void loadHistory()} disabled={loading}><RefreshCw className={loading ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />Actualiser</Button>
             </div>
           </CardHeader>
@@ -142,12 +142,12 @@ const HistoriqueComplet = () => {
               <p className="text-sm text-muted-foreground">{total.toLocaleString("fr-FR")} action(s) · Page {page + 1}</p>
               <div className="flex gap-2"><Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => setPage(v => Math.max(0, v - 1))} disabled={loading || page === 0}>Précédent</Button><Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => setPage(v => v + 1)} disabled={loading || (page + 1) * pageSize >= total}>Suivant</Button></div>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">La restauration des versions antérieures est disponible dans Paramètres → Traçabilité pour les utilisateurs qui disposent du droit correspondant.</p>
+            
           </CardContent>
         </Card>
         <Dialog open={!!selected} onOpenChange={open => !open && setSelected(null)}>
           <DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain p-3 sm:p-6">
-            <DialogHeader><DialogTitle>{selected?.summary || "Détail de l'action"}</DialogTitle><DialogDescription>Informations enregistrées dans l'historique du client.</DialogDescription></DialogHeader>
+            <DialogHeader><DialogTitle>{selected?.summary || "Détail de l'action"}</DialogTitle><DialogDescription className="sr-only">Informations enregistrées dans l'historique du client.</DialogDescription></DialogHeader>
             {selected && <div className="space-y-4 text-sm">
               <div className="grid grid-cols-1 gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-2">
                 <div><p className="text-xs text-muted-foreground">Date et heure</p><p className="font-medium">{format(new Date(selected.occurred_at), "dd MMMM yyyy 'à' HH:mm:ss", { locale: fr })}</p></div>

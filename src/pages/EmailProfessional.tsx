@@ -1374,7 +1374,7 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
       <Dialog open={shareOpen} onOpenChange={open => { setShareOpen(open); if (!open) setShareTo(""); }}>
         <DialogContent className="w-[calc(100%-2rem)] sm:max-w-md">
           <DialogHeader><DialogTitle>Partager ce message</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">La copie partira depuis votre boîte e-mail. Les nouvelles adresses seront ajoutées en Cc, sans renvoyer le message aux destinataires initiaux.</p>
+          
           <RecipientField label="à" value={shareTo} onChange={setShareTo} contacts={directory} placeholder="Saisir une ou plusieurs adresses" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setShareOpen(false)}>Annuler</Button>

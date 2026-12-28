@@ -266,7 +266,7 @@ const GestionZones = () => {
                   <div className="space-y-2">
                     <Label>{ZONE_TYPE_LABELS[roleZoneMap[selectedRole]] || "Zone"}{roleZoneMap[selectedRole] === "departement" ? "s à couvrir" : ""}</Label>
                     {roleZoneMap[selectedRole] === "departement" ? (
-                      !selectedUser ? <p className="text-xs text-muted-foreground">Sélectionnez d’abord l’utilisateur pour afficher les départements de sa région.</p> :
+                      !selectedUser ?  :
                       !users.find((item: any) => item.user_id === selectedUser)?.region_id ? <p className="text-xs text-amber-700">Aucune région n’est renseignée dans le profil de cet utilisateur. Complétez son affectation régionale avant de choisir ses départements.</p> :
                       zones.length ? <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border bg-muted/20 p-2">
                         {zones.map((zone) => <label key={zone.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-background">

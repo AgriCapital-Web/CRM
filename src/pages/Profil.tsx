@@ -279,16 +279,16 @@ const Profil = () => {
           <Card>
             <CardHeader><CardTitle>Informations personnelles</CardTitle></CardHeader>
             <CardContent className="grid min-w-0 grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 sm:gap-y-5">
-              <div><Label>Nom</Label><Input className="h-9 text-sm" value={profile.nom || String(profile.nom_complet || "").trim().split(/\\s+/)[0] || ""} onChange={(e) => set("nom", e.target.value)} /></div>
-              <div><Label>Prénom(s)</Label><Input className="h-9 text-sm" value={profile.prenoms || String(profile.nom_complet || "").trim().split(/\\s+/).slice(1).join(" ") || ""} onChange={(e) => set("prenoms", e.target.value)} /></div>
-              <div className="min-w-0 space-y-1.5"><Label>Genre</Label><Select value={profile.genre || ""} onValueChange={(value) => set("genre", value)}><SelectTrigger className="h-9 w-full min-w-0"><SelectValue placeholder="Sélectionner le genre" /></SelectTrigger><SelectContent><SelectItem value="F">Féminin (F)</SelectItem><SelectItem value="M">Masculin (M)</SelectItem></SelectContent></Select></div>
-              <div><Label>Nom d'utilisateur</Label><Input className="h-9 text-sm" value={profile.username || ""} disabled={!isAdmin} title={lockHint} onChange={(e) => set("username", e.target.value)} /></div>
-              <div><Label>Email principal</Label><Input className="h-9 text-sm" type="email" value={profile.email || user?.email || ""} disabled={!isAdmin} title={lockHint} onChange={(e) => set("email", e.target.value)} /></div>
+              <div><Label>Nom</Label><Input className="text-sm" value={profile.nom || String(profile.nom_complet || "").trim().split(/\\s+/)[0] || ""} onChange={(e) => set("nom", e.target.value)} /></div>
+              <div><Label>Prénom(s)</Label><Input className="text-sm" value={profile.prenoms || String(profile.nom_complet || "").trim().split(/\\s+/).slice(1).join(" ") || ""} onChange={(e) => set("prenoms", e.target.value)} /></div>
+              <div className="min-w-0 space-y-1.5"><Label>Genre</Label><Select value={profile.genre || ""} onValueChange={(value) => set("genre", value)}><SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Sélectionner le genre" /></SelectTrigger><SelectContent><SelectItem value="F">Féminin (F)</SelectItem><SelectItem value="M">Masculin (M)</SelectItem></SelectContent></Select></div>
+              <div><Label>Nom d'utilisateur</Label><Input className="text-sm" value={profile.username || ""} disabled={!isAdmin} title={lockHint} onChange={(e) => set("username", e.target.value)} /></div>
+              <div><Label>Email principal</Label><Input className="text-sm" type="email" value={profile.email || user?.email || ""} disabled={!isAdmin} title={lockHint} onChange={(e) => set("email", e.target.value)} /></div>
               <div className="min-w-0 w-full space-y-2">
                 <CountryPhoneInput label="Téléphone principal" compact countryCode={profile.telephone_indicatif || undefined} localValue={profile.telephone_local || profile.telephone || ""} onChange={(v) => { set("telephone_indicatif", v.callingCode); set("telephone_local", v.localValue); set("telephone", v.internationalValue); }} />
                 <label className="flex items-center gap-2 text-xs"><Checkbox checked={!!profile.telephone_principal_whatsapp} onCheckedChange={(v) => set("telephone_principal_whatsapp",v===true)} />Dispose d'un compte WhatsApp !</label>
               </div>
-              <div><Label>Email secondaire</Label><Input className="h-9 text-sm" type="email" value={profile.adresse_mail_secondaire || ""} onChange={(e) => set("adresse_mail_secondaire", e.target.value)} /></div>
+              <div><Label>Email secondaire</Label><Input className="text-sm" type="email" value={profile.adresse_mail_secondaire || ""} onChange={(e) => set("adresse_mail_secondaire", e.target.value)} /></div>
               <div className="min-w-0 w-full space-y-2">
                 <CountryPhoneInput
                   label="Téléphone secondaire"
@@ -300,8 +300,8 @@ const Profil = () => {
                 <label className="flex items-center gap-2 text-xs"><Checkbox checked={!!profile.telephone_secondaire_whatsapp} onCheckedChange={(v) => set("telephone_secondaire_whatsapp",v===true)} />Dispose d'un compte WhatsApp !</label>
               </div>
               <div className="col-span-1 grid min-w-0 grid-cols-2 gap-2">
-                <div className="min-w-0"><Label>Ville</Label><Input className="h-9 min-w-0 text-sm" value={profile.ville || ""} onChange={(e) => set("ville", e.target.value)} /></div>
-                <div className="min-w-0"><Label>Quartier</Label><Input className="h-9 min-w-0 text-sm" value={profile.quartier || ""} onChange={(e) => set("quartier", e.target.value)} /></div>
+                <div className="min-w-0"><Label>Ville</Label><Input className="min-w-0 text-sm" value={profile.ville || ""} onChange={(e) => set("ville", e.target.value)} /></div>
+                <div className="min-w-0"><Label>Quartier</Label><Input className="min-w-0 text-sm" value={profile.quartier || ""} onChange={(e) => set("quartier", e.target.value)} /></div>
               </div>
             </CardContent>
           </Card>
@@ -311,7 +311,7 @@ const Profil = () => {
             <CardContent className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
               <div className="col-span-1 grid min-w-0 grid-cols-[0.8fr_1.2fr] gap-2 sm:col-span-2">
                 <div className="min-w-0 [&_button]:h-9 [&_button]:text-sm"><Label>Type de pièce</Label><PieceTypeSelect value={profile.type_piece_identite || ""} onChange={(v) => set("type_piece_identite", v)} /></div>
-                <div className="min-w-0"><Label>Numéro de pièce</Label><Input className="h-9 min-w-0 text-sm" value={profile.numero_piece_identite || ""} onChange={(e) => set("numero_piece_identite", e.target.value)} /></div>
+                <div className="min-w-0"><Label>Numéro de pièce</Label><Input className="min-w-0 text-sm" value={profile.numero_piece_identite || ""} onChange={(e) => set("numero_piece_identite", e.target.value)} /></div>
               </div>
               <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-3 sm:gap-3">
                 <div className="min-w-0 rounded-md border p-2"><FileField label="Recto" current={profile.piece_identite_recto_url} onPick={(f) => upload("piece_identite_recto_url", "pieces-identite", f)} bucket="pieces-identite" /></div>
@@ -332,7 +332,7 @@ const Profil = () => {
                   <input id="emergency-photo-picker" type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => { const file=e.currentTarget.files?.[0]; if(file) void upload("contact_urgence_photo_url","photos-profils",file); e.currentTarget.value=""; }} />
                 </div>
               </div>
-              <div className="col-span-1 min-w-0 w-full sm:col-span-1"><Label>Nom et prénom</Label><Input className="h-9 text-sm" value={profile.contact_urgence_nom || ""} onChange={(e) => set("contact_urgence_nom", e.target.value)} /></div>
+              <div className="col-span-1 min-w-0 w-full sm:col-span-1"><Label>Nom et prénom</Label><Input className="text-sm" value={profile.contact_urgence_nom || ""} onChange={(e) => set("contact_urgence_nom", e.target.value)} /></div>
               <div className="col-span-2 min-w-0 w-full sm:col-span-1">
               <CountryPhoneInput
                 label="Téléphone 1"
@@ -351,7 +351,7 @@ const Profil = () => {
                 onChange={(v) => { set("contact_urgence_telephone2_indicatif", v.callingCode); set("contact_urgence_telephone2_local", v.localValue); set("contact_urgence_telephone2", v.internationalValue); }}
               />
               </div>
-              <div className="col-span-2 min-w-0 w-full sm:col-span-2"><Label>Email (facultatif)</Label><Input className="h-9 text-sm" type="email" value={profile.contact_urgence_email || ""} onChange={(e) => set("contact_urgence_email", e.target.value)} /></div>
+              <div className="col-span-2 min-w-0 w-full sm:col-span-2"><Label>Email (facultatif)</Label><Input className="text-sm" type="email" value={profile.contact_urgence_email || ""} onChange={(e) => set("contact_urgence_email", e.target.value)} /></div>
             </CardContent>
           </Card>
 
@@ -363,7 +363,7 @@ const Profil = () => {
             <CardHeader><CardTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5" />Sécurité</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <Label>Nouveau mot de passe</Label>
-              <Input className="h-9 text-sm" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+              <Input className="text-sm" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
               <Button onClick={changePassword} disabled={passwordSaving || !newPassword}><KeyRound className="mr-2 h-4 w-4" />{passwordSaving ? "Modification…" : "Modifier le mot de passe"}</Button>
             </CardContent>
           </Card>

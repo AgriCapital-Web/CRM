@@ -288,7 +288,7 @@ export default function ExpenseApprovals({ mode = "mine" }: Props) {
 
     {mode !== "mine" && isDgReadOnly && <div className="rounded-md border px-3 py-2 text-xs text-muted-foreground">Accès en consultation : les actions de validation sont désactivées pour le DG.</div>}
     {mode === "approvals" && isPdg && <div className="rounded-md border px-3 py-2 text-xs text-muted-foreground">Accès PDG : consultation et validation globale à toutes les étapes.</div>}
-    {mode === "accounting" && !isPdg && !isDgReadOnly && <div className="rounded-md border px-3 py-2 text-xs text-muted-foreground">Cette file regroupe les demandes transmises au traitement comptable ainsi que leur historique de validation.</div>}
+    {mode === "accounting" && !isPdg && !isDgReadOnly && }
 
     {mode !== "mine" && selectedPending.length > 0 && <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3"><span className="text-sm">{selectedPending.length} dépense(s) sélectionnée(s)</span><Button size="sm" onClick={() => void decide(selectedPending.map((r) => r.id), "approve")} disabled={saving}>Valider la sélection</Button></div>}
     {loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : visibleRows.length === 0 ? <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">{mode === "approvals" ? "Aucune dépense à valider dans votre périmètre." : mode === "accounting" ? "Aucune dépense soumise au traitement comptable." : "Aucune dépense transmise pour le moment."}</CardContent></Card> : <div className="grid gap-3">

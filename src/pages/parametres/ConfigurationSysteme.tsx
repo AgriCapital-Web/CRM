@@ -224,7 +224,7 @@ const ConfigurationSysteme = () => {
   if (isLoading) return <div className="flex items-center justify-center p-8"><Loader2 className="h-8 w-8 animate-spin" /><span className="ml-3 text-sm text-muted-foreground">Chargement des réglages…</span></div>;
 
   if (isError) return (
-    <Card><CardHeader><CardTitle>Impossible de charger la configuration</CardTitle><CardDescription>{error instanceof Error ? error.message : "La table de configuration est inaccessible ou votre compte n’a pas les droits nécessaires."}</CardDescription></CardHeader><CardContent><Button variant="outline" onClick={() => void refetch()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></CardContent></Card>
+    <Card><CardHeader><CardTitle>Impossible de charger la configuration</CardTitle><CardDescription className="sr-only">{error instanceof Error ? error.message : "La table de configuration est inaccessible ou votre compte n’a pas les droits nécessaires."}</CardDescription></CardHeader><CardContent><Button variant="outline" onClick={() => void refetch()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></CardContent></Card>
   );
 
   return (
@@ -232,7 +232,7 @@ const ConfigurationSysteme = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Globe className="h-5 w-5" />Configuration système</CardTitle>
-          <CardDescription>Réglages du CRM AgriCapital.</CardDescription>
+          <CardDescription className="sr-only">Réglages du CRM AgriCapital.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Réglages recensés</p><p className="text-2xl font-semibold">{configurations?.length ?? 0}</p></div>
@@ -284,7 +284,7 @@ const ConfigurationSysteme = () => {
             });
             return <TabsContent key={category} value={category}>
               <Card>
-                <CardHeader><CardTitle className="flex items-center gap-2"><Icon className="h-5 w-5" />{meta.label}</CardTitle><CardDescription>{meta.help}</CardDescription><div className="text-xs text-muted-foreground">{shown.length} réglage(s) affiché(s) sur {configs.length}</div></CardHeader>
+                <CardHeader><CardTitle className="flex items-center gap-2"><Icon className="h-5 w-5" />{meta.label}</CardTitle><CardDescription className="sr-only">{meta.help}</CardDescription><div className="text-xs text-muted-foreground">{shown.length} réglage(s) affiché(s) sur {configs.length}</div></CardHeader>
                 <CardContent className="space-y-3">
                   {shown.length ? shown.map((config) => <div key={config.id}>{renderInput(config)}</div>) : <div className="py-8 text-center text-sm text-muted-foreground"><SlidersHorizontal className="mx-auto mb-2 h-7 w-7" />Aucun réglage ne correspond à cette recherche.</div>}
                 </CardContent>
