@@ -1,3 +1,11 @@
+# Livraison 3.8.2 — Messages Mail autonomes et citations nettoyées
+
+- [x] Un bloc distinct pour chaque message, même si un expéditeur intervient plusieurs fois (A, B, A, C, A).
+- [x] Dernier message du fil sans fond coloré, quel que soit son expéditeur.
+- [x] Couleurs stables appliquées aux messages précédents, y compris ceux de la boîte AgriCapital.
+- [x] Suppression des préfixes de citation répétés sans supprimer le contenu cité.
+- [x] Version 3.8.2 ; manifeste 20261228-v382 ; cache PWA agricapital-crm-v142.
+
 # Livraison 3.8.1 — Conversations Mail fiabilisées
 
 - [x] Correction des erreurs de compilation TypeScript du composant de conversation.

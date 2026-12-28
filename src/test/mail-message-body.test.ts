@@ -22,11 +22,11 @@ describe("structure des conversations Mail", () => {
   it("conserve chaque message séparément même lorsque le même expéditeur revient", () => {
     const html = [
       "<div>Dernière réponse de A</div>",
-      "<div>On Sat, Dec 26, 2026, B <b@example.com> wrote:</div>",
+      "<div>On Sat, Dec 26, 2026, B &lt;b@example.com&gt; wrote:</div>",
       "<blockquote><div>Réponse de B</div>",
-      "<div>On Fri, Dec 25, 2026, A <a@example.com> wrote:</div>",
+      "<div>On Fri, Dec 25, 2026, A &lt;a@example.com&gt; wrote:</div>",
       "<blockquote><div>Ancien message de A</div>",
-      "<div>On Thu, Dec 24, 2026, C <c@example.com> wrote:</div>",
+      "<div>On Thu, Dec 24, 2026, C &lt;c@example.com&gt; wrote:</div>",
       "<blockquote><div>Message de C</div></blockquote>",
       "</blockquote></blockquote>",
     ].join("");
