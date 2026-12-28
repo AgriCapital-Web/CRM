@@ -59,7 +59,15 @@ export const parseIdentityText = (raw: string, documentType?: string): IdentityR
   };
   const nom = after(/\bNOM\b\s*[:.]?/i);
   const prenoms = after(/\bPR[EÉ]NOMS?\b\s*[:.]?/i);
-  const lieu = after(/(?:LIEU\s+DE\s+NAISSANCE|N[EÉ]\(?E?\)?\s+[AÀ]|\b[AÀ]\b)\s*[:.]?/i);
+  const lieuLabel = after(/LIEU\s+DE\s+NAISSANCE\s*[:.]?/i);
+  const lieuInline = (() => {
+    for (const line of lines) {
+      const m = line.match(/\d{4}\s*(?:[AÀ]|AU|A)\s+([A-Za-zÀ-ÿ'’\- ]{2,})$/i) || line.match(/N[EÉ]\(?E?\)?\s+LE.*?\s[AÀ]\s+([A-Za-zÀ-ÿ'’\- ]{2,})$/i);
+      if (m) return clean(m[1]);
+    }
+    return "";
+  })();
+  const lieu = lieuLabel || lieuInline;
   const birthLine = lines.find((line) => /N[EÉ]\(?E?\)?\s+LE|DATE\s+DE\s+NAISSANCE/i.test(line)) || "";
   const date_naissance = toIso(birthLine) || toIso(text);
   const delivLine = lines.find((line) => /D[EÉ]LIVR|[EÉ]MIS|EXPIR/i.test(line)) || "";

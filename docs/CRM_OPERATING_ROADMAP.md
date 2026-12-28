@@ -1,5 +1,11 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 28/12 (midi) — OCR interne vérifié et branché partout
+- Moteur `src/lib/localIdOcr.ts` (Tesseract embarqué dans `public/ocr/`, aucune clé ni service externe) testé en Chromium sur une carte d'identité de test : nom, prénoms, date et lieu de naissance, numéro de pièce, date de délivrance lus.
+- Lieu de naissance : lecture de la mention « Né(e) le … à … ».
+- Remplissage automatique complet (nom, prénoms, naissance, lieu, numéro) ajouté aux formulaires Propriétaire de terres et Bénéficiaire particulier, en plus de Client, Représentant, Documents du contrat et Demande de compte. Les champs déjà saisis ne sont jamais écrasés.
+- Doublon téléphone : seul cas = Yao Konan Emmanuel (profil bénéficiaire + profil client), conforme à la règle ; aucune donnée modifiée. Fiches sans offre = bénéficiaires particuliers, conformes à la règle.
+
 ## 28/12 (matin) — Données, propriétaires de parcelles, OCR interne
 - Doublon de téléphone : Yao Konan Emmanuel a deux fiches légitimes (profil bénéficiaire propriétaire + client PalmInvest/terrain propre) avec le même numéro : conforme à la règle ; rien modifié. Un même client peut porter le même numéro en principal et WhatsApp.
 - Clients sans offre : Bolou Jean-Jacques Zagblé, Boukary Zongo, Yao Konan Emmanuel (profil) sont des bénéficiaires particuliers : sans offre par règle (voir §3). Aucun changement.

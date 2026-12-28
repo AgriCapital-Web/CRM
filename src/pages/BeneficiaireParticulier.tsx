@@ -372,7 +372,7 @@ const BeneficiaireParticulier = () => {
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><FileCheck2 className="h-5 w-5" /> Documents disponibles</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <FileUploadVisual label="CNI — recto" field="cni_recto" accept="image/jpeg,image/png" currentFile={files.cni_recto.file} currentPreview={files.cni_recto.preview} onFileChange={setFile} onIdentityNumberDetected={n=>setBeneficiaire(x=>({...x,numero_piece:n}))} identityDocumentType={beneficiaire.type_piece}/>
+            <FileUploadVisual label="CNI — recto" field="cni_recto" accept="image/jpeg,image/png" currentFile={files.cni_recto.file} currentPreview={files.cni_recto.preview} onFileChange={setFile} onIdentityDataDetected={d=>setBeneficiaire(x=>({...x,...Object.fromEntries((["nom","prenoms","date_naissance","lieu_naissance","numero_piece"] as const).filter(k=>d[k]&&!String((x as any)[k]||"").trim()).map(k=>[k,d[k]]))}))} identityDocumentType={beneficiaire.type_piece}/>
             <FileUploadVisual label="CNI — verso" field="cni_verso" accept="image/jpeg,image/png" currentFile={files.cni_verso.file} currentPreview={files.cni_verso.preview} onFileChange={setFile}/>
             <FileUploadVisual label="Photo officielle" field="photo_officielle" accept="image/jpeg,image/png" currentFile={files.photo_officielle.file} currentPreview={files.photo_officielle.preview} onFileChange={setFile}/>
             <FileUploadVisual label="Acte de remise" field="acte_remise" accept="application/pdf,image/jpeg,image/png" currentFile={files.acte_remise.file} currentPreview={files.acte_remise.preview} onFileChange={setFile}/>
