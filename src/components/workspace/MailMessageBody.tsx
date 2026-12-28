@@ -98,7 +98,7 @@ const normalizedAddress = (value: string) => {
 const attributionInfo = (value: string) => {
   const email = normalizedAddress(value);
   const cleaned = String(value || "").replace(/^\s*(?:le\s+|on\s+|de\s*:|from\s*:)?/i, "").replace(/<[^>]+>/g, "").replace(/[<>]/g, "").replace(/\s*(?:a écrit|wrote)\s*:?\s*$/i, "").trim();
-  return { email, name: cleaned || email || "Expéditeur précédent" };
+  return { email, name: cleaned || email || "Expéditeur précédent", meta: String(value || "").trim() };
 };
 const senderColorAssignments = (senders: Array<{ key: string; email: string }>, ownAddress: string) => {
   let stored: Record<string, number> = {};
@@ -130,9 +130,9 @@ const senderColorAssignments = (senders: Array<{ key: string; email: string }>, 
   try { localStorage.setItem(MAIL_COLOR_STORAGE, JSON.stringify(stored)); } catch { /* stockage indisponible : la couleur reste déterministe */ }
   return result;
 };
-type ThreadSegment = { html: string; author: string; email: string; key: string; current: boolean };
-const buildThreadSegments = (source: string, currentSender: string, ownAddress: string) => {
-  if (typeof DOMParser === "undefined") return [{ html: source, author: currentSender || "Message", email: normalizedAddress(currentSender), key: normalizedAddress(currentSender) || currentSender || "current", current: true }] as ThreadSegment[];
+type ThreadSegment = { html: string; author: string; email: string; key: string; current: boolean; meta?: string };
+const buildThreadSegments = (source: string, currentSender: string, ownAddress: string, currentDate: string) => {
+  if (typeof DOMParser === "undefined") return [{ html: source, author: currentSender || "Message", email: normalizedAddress(currentSender), key: normalizedAddress(currentSender) || currentSender || "current", current: true, meta: currentDate }] as ThreadSegment[];
   const parsed = new DOMParser().parseFromString(source || "<p>Ce message ne contient pas de contenu affichable.</p>", "text/html");
   const selector = 'blockquote,.gmail_quote,.yahoo_quoted,.moz-cite-prefix,#divRplyFwdMsg,[data-mail-quote="true"]';
   const segments: ThreadSegment[] = [];
@@ -148,7 +148,7 @@ const buildThreadSegments = (source: string, currentSender: string, ownAddress: 
       if (html) {
         const name = inherited?.name || currentSender || "Message";
         const email = inherited?.email || normalizedAddress(currentSender);
-        segments.push({ html, author: name, email, key: email || name.toLocaleLowerCase("fr-FR"), current: !inherited });
+        segments.push({ html, author: name, email, key: email || name.toLocaleLowerCase("fr-FR"), current: !inherited, meta: inherited?.meta || currentDate });
       }
       currentNodes = [];
     };
@@ -186,7 +186,7 @@ const buildThreadSegments = (source: string, currentSender: string, ownAddress: 
   if (!segments.length) {
     const html = parsed.body.innerHTML || "<p>Ce message ne contient pas de contenu affichable.</p>";
     const email = normalizedAddress(currentSender);
-    segments.push({ html, author: currentSender || "Message", email, key: email || currentSender || "current", current: true });
+    segments.push({ html, author: currentSender || "Message", email, key: email || currentSender || "current", current: true, meta: currentDate });
   }
   // Les citations sont généralement imbriquées de la plus récente à la plus ancienne.
   // L'inversion restitue une conversation lisible dans l'ordre chronologique.
@@ -194,18 +194,18 @@ const buildThreadSegments = (source: string, currentSender: string, ownAddress: 
   const own = normalizedAddress(ownAddress);
   return segments.map(segment => {
     const isOwn = Boolean(own && segment.email && segment.email === own);
-    return { ...segment, current: isOwn || segment.current };
+    return { ...segment, current: isOwn || segment.current, meta: segment.current ? currentDate : segment.meta };
   });
 };
 
 /** Chaque message cité devient un bloc autonome, ordonné chronologiquement et coloré par expéditeur. */
-export default function MailMessageBody({ html, text = "", title, sender = "", ownAddress = "" }: { html: string; text?: string; title: string; sender?: string; ownAddress?: string }) {
+export default function MailMessageBody({ html, text = "", title, sender = "", ownAddress = "", date = "" }: { html: string; text?: string; title: string; sender?: string; ownAddress?: string; date?: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const observer = useRef<ResizeObserver | null>(null);
   const [height, setHeight] = useState(240);
   const normalizedHtml = useMemo(() => normalizeThreadHtml(html, text), [html, text]);
   const documentHtml = useMemo(() => {
-    const segments = buildThreadSegments(normalizedHtml, sender, ownAddress);
+    const segments = buildThreadSegments(normalizedHtml, sender, ownAddress, date);
     const own = normalizedAddress(ownAddress);
     const colorSenders = segments.filter(segment => !(own && segment.email === own)).map(segment => ({ key: segment.key, email: segment.email }));
     const colors = senderColorAssignments(colorSenders, own);
@@ -226,7 +226,7 @@ export default function MailMessageBody({ html, text = "", title, sender = "", o
       "body{padding:clamp(7px,1.8vw,14px);font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#26352d;background:transparent}",
       ".message-card{display:block;width:100%;min-width:0;margin:0 0 14px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--message-fg) 20%,transparent);border-left:4px solid var(--message-fg);border-radius:11px;background:var(--message-bg);color:#26352d;box-shadow:0 1px 2px rgba(15,23,42,.045);overflow:hidden}",
       ".message-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 9px;margin:0 0 9px;padding:0 0 8px;border-bottom:1px solid color-mix(in srgb,var(--message-fg) 22%,transparent);color:var(--message-fg);font-size:12px;line-height:1.35}",
-      ".message-header strong{font-size:13px;font-weight:700}.message-header span{font-size:11px;opacity:.82;overflow-wrap:anywhere}.message-header small{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.02em}",
+      ".message-header strong{font-size:13px;font-weight:700}.message-header span{font-size:11px;opacity:.82;overflow-wrap:anywhere}.message-header small{font-size:10px;font-weight:600;letter-spacing:.01em}.message-header .message-date{margin-left:auto;opacity:.78;font-weight:400}",
       ".message-content{min-width:0;overflow-wrap:anywhere;word-break:normal}.message-content>div:first-child,.message-content>p:first-child{margin-top:0}",
       ".message-content p{margin:0 0 .8em}.message-content p:last-child{margin-bottom:0}ul,ol{display:block;margin:.5em 0 1em;padding-inline-start:2em;list-style-position:outside}ul{list-style-type:disc}ul ul{list-style-type:circle}ul ul ul{list-style-type:square}ol{list-style-type:decimal}ol ol{list-style-type:lower-alpha}li{display:list-item;margin:.2em 0;padding-inline-start:.15em}",
       "strong,b{font-weight:700}em,i{font-style:italic}u{text-decoration:underline}del,s,strike{text-decoration:line-through}h1,h2,h3,h4{font-weight:700;line-height:1.25;margin:.9em 0 .45em}hr{border:0;border-top:1px solid #cbd5e1;margin:1.25em 0}",
