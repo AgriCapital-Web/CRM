@@ -24,7 +24,7 @@ export function ActivityJournal() {
     if (profile?.type_compte !== "interne") return;
     // La table reste volontairement inaccessible en lecture directe (RLS).
     // Le RPC autorisé fournit les cinq dernières actions sans exposer les détails sensibles.
-    const interval = window.setInterval(() => { void load(); }, 15000);
+    const interval = window.setInterval(() => { if (!document.hidden) void load(); }, 60000);
     return () => { window.clearInterval(interval); };
   }, [load, profile?.type_compte]);
   if (profile?.type_compte !== "interne") return null;

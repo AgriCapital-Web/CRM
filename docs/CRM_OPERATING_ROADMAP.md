@@ -1,5 +1,12 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 28/12 (après-midi) — Base allégée, écritures inutiles supprimées
+- Mesure : historique cron 25 Mo, réponses HTTP 24 Mo, journal 13 Mo, audit 13 Mo. Après purge et compactage : 0,7 Mo / 0,4 Mo / 0,2 Mo / 3,5 Mo.
+- `actualiser_statut_client` réécrivait chaque client toutes les heures (≈40 triggers par fiche, 132 000 mises à jour cumulées) : l'UPDATE n'a plus lieu que si une valeur change.
+- Audit : plus de ligne quand seul `updated_at` change ; lignes de bruit supprimées ; journal technique supprimé.
+- Nettoyage planifié toutes les 6 h (historique cron 12 h, réponses HTTP 1 jour).
+- Front : insertion inutile `inspiration_display_history` retirée ; journal d'activité actualisé toutes les 60 s onglet visible seulement.
+
 ## 28/12 (midi, suite) — Appels sans service externe, WhatsApp client
 - Retrait du STUN Google et du relais public openrelay dans `buildIceServers` : seuls les serveurs internes (`turn-credentials` → coturn AgriCapital) sont utilisés. Le relais reste à démarrer sur un VPS (voir `docs/INTERNAL_TURN_INFRASTRUCTURE.md`) : sans lui, appels et réunions ne passent qu'en connexion directe.
 - Yao Konan Emmanuel : WhatsApp aligné sur le numéro principal 0708804321 (2 fiches).

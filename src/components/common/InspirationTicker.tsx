@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 
 type Message={id:string;category:string;content:string;attribution:string;source_reference:string|null;source_url:string|null;content_kind:string;is_verified:boolean;starts_at:string|null;ends_at:string|null;pinned_until:string|null};
 const FALLBACK:Message[]=[
@@ -36,7 +35,6 @@ const FALLBACK:Message[]=[
 ];
 const isApprovedMessage=(message:Message)=>message.content_kind==="scripture"?message.is_verified:message.content_kind==="editorial"&&/^(agricapital|inocent[ ]+koffi)$/i.test(String(message.attribution||"").trim());
 export default function InspirationTicker({compact=false}:{compact?:boolean}){
- const {user}=useAuth();
  const [items,setItems]=useState<Message[]>(FALLBACK);
  const [index,setIndex]=useState(0);
  const [cycle,setCycle]=useState(0);
@@ -73,7 +71,6 @@ export default function InspirationTicker({compact=false}:{compact?:boolean}){
  useEffect(()=>{nextRef.current=next;},[next]);
  useEffect(()=>{const timer=window.setInterval(()=>nextRef.current(),300000);return()=>window.clearInterval(timer);},[]);
  const item=items[index]||FALLBACK[0];
- useEffect(()=>{if(!item?.id||item.id.startsWith("fallback-")||!user?.id)return;void (supabase as any).from("inspiration_display_history").insert({message_id:item.id,displayed_to:user.id});},[item?.id,user?.id,cycle]);
  const isScripture=item.content_kind==="scripture";
  const reference=isScripture&&item.source_reference ? " • "+item.source_reference.trim().replace(/\s*[:：]\s*/g," : ").replace(/\s*-\s*/g," - ") : "";
  const attribution=!isScripture&&item.attribution?.trim()?" — "+item.attribution.trim():"";
