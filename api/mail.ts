@@ -731,7 +731,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 subject: row.subject || "(Sans objet)", html: sanitize(String(row.html_body || "")),
                 text: row.text_body || undefined, attachments, messageId,
               });
-              await imap.append(sentFolder.path, built.message, ["\\\\Seen"], new Date(row.sent_at || row.created_at || Date.now()));
+              await imap.append(sentFolder.path, built.message, ["\\Seen"], new Date(row.sent_at || row.created_at || Date.now()));
               sentKeys.add(key);
               restoredFromHistory++;
             } finally { transport.close(); }
