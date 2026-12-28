@@ -507,7 +507,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
   return (
     <div className="fixed inset-0 z-[120] flex h-[100dvh] w-screen flex-col overflow-hidden bg-slate-950 text-white" onClick={needsTap ? unlockSound : undefined}>
       <div className="relative flex shrink-0 items-center justify-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2" role="status">
-        <p className={`w-full max-w-[calc(100%-5rem)] truncate text-center text-sm font-medium ${isCaller ? "text-emerald-400" : "text-white/90"}`}>{status}</p>
+        <p className="w-full max-w-[calc(100%-5rem)] truncate text-center text-sm font-medium text-current">{status}</p>
         {connectedAt && <span className="absolute right-4 rounded-full bg-white/10 px-2.5 py-1 text-xs tabular-nums">{formatDuration(duration)}</span>}
       </div>
 
@@ -520,7 +520,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
               {waitingPhotoUrl ? <img src={waitingPhotoUrl} alt="" className="h-full w-full object-cover" /> : initialsOf(waitingName)}
             </div>
             <div className="flex flex-col items-center gap-1 text-center">
-              <p className={`text-sm font-semibold uppercase tracking-wide ${isCaller ? "text-emerald-400" : "text-white/80"}`}>{isCaller ? "Appel vers" : "Appel de"}</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-current">{isCaller ? "Appel vers" : "Appel de"}</p>
               <p className="max-w-[min(85vw,28rem)] break-words text-center text-xl font-semibold">{waitingName}</p>
             </div>
           </div>
