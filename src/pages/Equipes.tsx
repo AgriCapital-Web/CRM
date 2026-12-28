@@ -477,7 +477,7 @@ const Equipes = () => {
               <div className="space-y-2">
                 <Label>Départements couverts</Label>
                 {!formData.region_id ? (
-                  
+                  null
                 ) : coverageDepartments.length ? (
                   <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-lg border p-3">
                     {coverageDepartments.map((department) => (

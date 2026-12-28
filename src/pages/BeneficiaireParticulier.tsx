@@ -337,7 +337,6 @@ const BeneficiaireParticulier = () => {
 
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><LandPlot className="h-5 w-5" /> Propriétaire foncier</CardTitle></CardHeader>
-          {isEditing && }
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <fieldset disabled={isEditing} className="contents">
             <div><Label>Nom</Label><Input value={proprietaire.nom} onChange={e=>setProprietaire({...proprietaire,nom:e.target.value.toLocaleUpperCase("fr-FR")})}/></div>
