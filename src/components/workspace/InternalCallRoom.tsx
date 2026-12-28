@@ -519,7 +519,10 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
             <div className="flex h-32 w-32 animate-pulse items-center justify-center overflow-hidden rounded-full bg-[#176B45] text-4xl font-semibold text-white ring-4 ring-white/10">
               {waitingPhotoUrl ? <img src={waitingPhotoUrl} alt="" className="h-full w-full object-cover" /> : initialsOf(waitingName)}
             </div>
-            <div className="flex flex-col items-center gap-1 text-center">\n              <p className={`text-sm font-semibold uppercase tracking-wide ${isCaller ? "text-emerald-400" : "text-white/80"}`}>{isCaller ? "Appel vers" : "Appel de"}</p>\n              <p className="max-w-[min(85vw,28rem)] break-words text-center text-xl font-semibold">{waitingName}</p>\n            </div>
+            <div className="flex flex-col items-center gap-1 text-center">
+              <p className={`text-sm font-semibold uppercase tracking-wide ${isCaller ? "text-emerald-400" : "text-white/80"}`}>{isCaller ? "Appel vers" : "Appel de"}</p>
+              <p className="max-w-[min(85vw,28rem)] break-words text-center text-xl font-semibold">{waitingName}</p>
+            </div>
           </div>
         ) : (
           <div className={`grid h-full min-h-0 auto-rows-fr gap-2 ${gridClass}`}>
