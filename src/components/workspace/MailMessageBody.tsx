@@ -7,6 +7,8 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
 const quoteAttribution = /^\s*(?:le\s+.+a écrit\s*:|on\s+.+wrote\s*:|de\s*:\s*.+|from\s*:\s*.+|-{2,}\s*(?:message d[’']origine|original message)\s*-{2,})/i;
 const hasQuoteText = (value: string) => /(?:^|\n)\s*(?:>{1,}|le\s+.+a écrit\s*:|on\s+.+wrote\s*:|-{2,}\s*(?:message d[’']origine|original message)\s*-{2,})/im.test(value);
 
+export const stripQuotePrefixes = (value: string) => String(value || "").replace(/(^|\n)[\t ]*(?:>[\t ]*)+/g, "$1");
+
 const plainTextThreadHtml = (value: string) => {
   const lines = String(value || "").replace(/\r\n?/g, "\n").split("\n");
   const blocks: { quoted: boolean; lines: string[] }[] = [];
@@ -17,11 +19,11 @@ const plainTextThreadHtml = (value: string) => {
   };
   for (const line of lines) {
     const attribution = quoteAttribution.test(line);
-    const prefixed = /^\s*>+\s?/.test(line);
+    const prefixed = /^\s*(?:>\s*)+/.test(line);
     if (attribution && current.lines.length) flush();
     if (prefixed && !current.quoted && current.lines.length) flush();
     if (attribution || prefixed) current.quoted = true;
-    current.lines.push(prefixed ? line.replace(/^\s*>+\s?/, "") : line);
+    current.lines.push(prefixed ? line.replace(/^\s*(?:>\s*)+/, "") : line);
   }
   flush();
   return blocks.map(block => {
@@ -43,6 +45,14 @@ const normalizeThreadHtml = (html: string, text: string) => {
     parsed.body.innerHTML = source;
     quoteNodes = Array.from(parsed.body.querySelectorAll(quoteSelector));
   }
+  const stripPrefixes = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE && node.nodeValue) {
+      node.nodeValue = stripQuotePrefixes(node.nodeValue);
+      return;
+    }
+    Array.from(node.childNodes).forEach(stripPrefixes);
+  };
+  stripPrefixes(parsed.body);
   quoteNodes.forEach(node => {
     node.setAttribute("data-mail-quote", "true");
     const previous = node.previousElementSibling;
@@ -116,7 +126,7 @@ export const mailSenderColor = (address: string): readonly [string, string] => {
   ];
 };
 type ThreadSegment = { html: string; author: string; email: string; key: string; current: boolean; meta?: string };
-const buildThreadSegments = (source: string, currentSender: string, ownAddress: string, currentDate: string) => {
+export const buildThreadSegments = (source: string, currentSender: string, currentDate: string) => {
   if (typeof DOMParser === "undefined") return [{ html: source, author: currentSender || "Message", email: normalizedAddress(currentSender), key: normalizedAddress(currentSender) || currentSender || "current", current: true, meta: currentDate }] as ThreadSegment[];
   const parsed = new DOMParser().parseFromString(source || "<p>Ce message ne contient pas de contenu affichable.</p>", "text/html");
   const selector = 'blockquote,.gmail_quote,.yahoo_quoted,.moz-cite-prefix,#divRplyFwdMsg,[data-mail-quote="true"]';
@@ -128,29 +138,39 @@ const buildThreadSegments = (source: string, currentSender: string, ownAddress: 
   }).join("");
   const collect = (container: ParentNode, inherited: { name: string; email: string; meta?: string } | null = null) => {
     let currentNodes: Node[] = [];
+    let pendingAuthor: { name: string; email: string; meta?: string } | null = null;
     const flush = () => {
       const html = serialize(currentNodes).trim();
       if (html) {
-        const name = inherited?.name || currentSender || "Message";
-        const email = inherited?.email || normalizedAddress(currentSender);
-        segments.push({ html, author: name, email, key: email || name.toLocaleLowerCase("fr-FR"), current: !inherited, meta: inherited?.meta || currentDate });
+        const author = pendingAuthor || inherited;
+        const name = author?.name || currentSender || "Message";
+        const email = author?.email || normalizedAddress(currentSender);
+        segments.push({ html, author: name, email, key: email || name.toLocaleLowerCase("fr-FR"), current: !author, meta: author?.meta || currentDate });
       }
       currentNodes = [];
+      pendingAuthor = null;
     };
     Array.from(container.childNodes).forEach(node => {
-      if (node.nodeType === Node.ELEMENT_NODE && (node as Element).matches(selector)) {
+      const element = node.nodeType === Node.ELEMENT_NODE ? node as Element : null;
+      const nodeText = (node.textContent || "").trim();
+      if (element && !element.matches(selector) && nodeText.length > 0 && nodeText.length < 500 && quoteAttribution.test(nodeText)) {
+        flush();
+        pendingAuthor = attributionInfo(nodeText);
+        return;
+      }
+      if (element && element.matches(selector)) {
         const previous = currentNodes[currentNodes.length - 1];
         let attribution = "";
         if (previous?.textContent && quoteAttribution.test(previous.textContent.trim())) {
           attribution = previous.textContent.trim();
           currentNodes.pop();
         }
+        const attributedAuthor = pendingAuthor;
         flush();
         const info = attributionInfo(attribution || (node.textContent || "").slice(0, 240));
-        const author = attribution ? info : inherited || info;
-        collect(node as Element, author);
-      } else if (node.nodeType === Node.ELEMENT_NODE && (node as Element).querySelector(selector)) {
-        const element = node as Element;
+        const author = attributedAuthor || (attribution ? info : inherited || info);
+        collect(element, author);
+      } else if (element && element.querySelector(selector)) {
         const nestedQuotes = Array.from(element.querySelectorAll(selector));
         if (nestedQuotes.length === 1 && element.matches("div,p,section,article")) {
           const clone = element.cloneNode(true) as Element;
@@ -159,7 +179,8 @@ const buildThreadSegments = (source: string, currentSender: string, ownAddress: 
           flush();
           nestedQuotes.forEach(quote => {
             const previous = quote.previousElementSibling;
-            const info = attributionInfo(previous?.textContent || quote.textContent || "");
+            const info = pendingAuthor || attributionInfo(previous?.textContent || quote.textContent || "");
+            pendingAuthor = null;
             collect(quote, info);
           });
         } else currentNodes.push(node.cloneNode(true));
@@ -176,11 +197,7 @@ const buildThreadSegments = (source: string, currentSender: string, ownAddress: 
   // Les citations sont généralement imbriquées de la plus récente à la plus ancienne.
   // L'inversion restitue une conversation lisible dans l'ordre chronologique.
   segments.reverse();
-  const own = normalizedAddress(ownAddress);
-  return segments.map(segment => {
-    const isOwn = Boolean(own && segment.email && segment.email === own);
-    return { ...segment, current: isOwn || segment.current, meta: segment.current ? currentDate : segment.meta };
-  });
+  return segments;
 };
 
 /** Chaque message cité devient un bloc autonome, ordonné chronologiquement et coloré par expéditeur. */
@@ -190,13 +207,15 @@ export default function MailMessageBody({ html, text = "", title, sender = "", o
   const [height, setHeight] = useState(240);
   const normalizedHtml = useMemo(() => normalizeThreadHtml(html, text), [html, text]);
   const documentHtml = useMemo(() => {
-    const segments = buildThreadSegments(normalizedHtml, sender, ownAddress, date);
+    const segments = buildThreadSegments(normalizedHtml, sender, date);
     const own = normalizedAddress(ownAddress);
     const cards = segments.map((segment, index) => {
       const isOwn = Boolean(own && segment.email === own);
-      const [background, foreground] = isOwn ? ["#E2F3E8", "#245B38"] : mailSenderColor(segment.email || segment.key);
+      const isLatest = index === segments.length - 1;
+      const [senderBackground, foreground] = isOwn ? ["#E2F3E8", "#245B38"] : mailSenderColor(segment.email || segment.key);
+      const background = isLatest ? "transparent" : senderBackground;
       const label = segment.author || (isOwn ? "Boîte connectée" : "Expéditeur");
-      return '<section class="message-card" data-message-index="' + index + '" style="--message-bg:' + background + ';--message-fg:' + foreground + '">' +
+      return '<section class="message-card" data-message-index="' + index + '"' + (isLatest ? ' data-message-latest="true"' : '') + ' style="--message-bg:' + background + ';--message-fg:' + foreground + '">' +
         '<header class="message-header"><strong>' + escapeHtml(label) + '</strong>' +
         (segment.email ? '<span>' + escapeHtml(segment.email) + '</span>' : '') +
         (segment.meta ? '<small class="message-date">' + escapeHtml(segment.meta) + '</small>' : '') +

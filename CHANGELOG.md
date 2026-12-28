@@ -1,3 +1,11 @@
+## 3.8.2 — Messages Mail indépendants et citations nettoyées
+
+- Chaque réponse reste un bloc autonome, même lorsque le même expéditeur intervient plusieurs fois dans le fil (A, B, A, C, A).
+- Le dernier message du fil reste sans fond coloré, quel que soit son expéditeur ; les messages précédents reprennent leur couleur stable, y compris les messages AgriCapital.
+- Les préfixes de citation répétés (`>`, `>>`, `>>>>>`) sont retirés du contenu affiché sans supprimer le texte cité.
+- Les lignes d’attribution séparent les messages cités afin d’éviter toute fusion de réponses successives.
+- Version applicative et cache PWA renouvelés : 3.8.2 / Service Worker v142.
+
 ## 3.8.1 — Fiabilisation des conversations Mail
 
 - Correction des erreurs TypeScript qui bloquaient la compilation et empêchaient la mise en production de la refonte Mail.
