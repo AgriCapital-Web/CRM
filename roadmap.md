@@ -1,3 +1,12 @@
+# Livraison 3.8.4 — Tarification 2027 programmée
+
+- [x] Grille 2027 préparée pour activation automatique au 01/01/2027 à 00:00 UTC.
+- [x] Versions tarifaires 2026/2027 conservées dans l’historique interne.
+- [x] Historique des promotions protégé contre les modifications et suppressions.
+- [x] Chaque dossier client est lié à sa version tarifaire de souscription.
+- [x] Aucun changement des commissions ; Essentielle reste sans commission de recouvrement.
+- [x] Version 3.8.4 ; manifeste 20261228-v384 ; cache PWA agricapital-crm-v144.
+
 # Livraison 3.8.3 — Lanceur festif mobile compact
 
 - [x] Sur mobile, conserver uniquement l’icône cadeau existante du lanceur flottant.

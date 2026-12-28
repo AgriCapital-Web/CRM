@@ -1,3 +1,11 @@
+## 3.8.4 — Tarification 2027 programmée et historique immuable
+
+- Préparation des tarifs PalmInvest, TerraPalm et PalmTerroir pour activation automatique au 1er janvier 2027 à 00 h 00 UTC.
+- Conservation des versions tarifaires et des promotions, y compris après modification ou suppression.
+- Liaison de chaque nouveau dossier client à la version tarifaire valable à sa date de création ; les contrats existants conservent leurs instantanés.
+- Aucun changement des règles de rémunération ; PalmTerroir Essentielle reste sans commission de recouvrement.
+- Version applicative et cache PWA renouvelés : 3.8.4 / Service Worker v144.
+
 ## 3.8.3 — Lanceur festif compact sur mobile
 
 - Sur mobile, le lanceur flottant de célébration affiche uniquement l’icône cadeau déjà présente ; le texte et les icônes secondaires sont masqués.
