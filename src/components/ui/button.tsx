@@ -3,7 +3,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
-import { ArrowLeft, Check, Download, Eye, FileText, MoreHorizontal, Pencil, Plus, Printer, RefreshCw, Save, Search, Send, Settings, Trash2, Upload, X, XCircle } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Check, ClipboardPlus, Download, Eye, FilePlus, FileText, FolderPlus, Landmark, ListTodo, MapPin, MessageSquarePlus, MoreHorizontal, PackagePlus, Pencil, Plus, Printer, RefreshCw, Save, Search, Send, Settings, Trash2, Upload, UserPlus, Wallet, X, XCircle } from "lucide-react";
 
 const buttonVariants = cva(
   "inline-flex min-w-0 max-w-full items-center justify-center gap-2 whitespace-normal break-words rounded-md text-sm font-medium leading-tight ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
@@ -40,7 +40,17 @@ export interface ButtonProps
 
 const buttonIconFor = (label: string) => {
  const v=label.toLocaleLowerCase("fr");
- if(/ajout|créer|creer|nouveau|nouvelle/.test(v))return Plus;
+ if(/client|prospect|bénéficiaire|beneficiaire|contact|propriétaire|proprietaire|collaborateur|utilisateur|profil|équipe|equipe/.test(v))return UserPlus;
+ if(/parcelle|foncier|terrain|plantation|terre/.test(v))return MapPin;
+ if(/tâche|tache|action|indicateur/.test(v))return ListTodo;
+ if(/projet/.test(v))return FolderPlus;
+ if(/budget|financ|paiement|dépense|depense|écriture|ecriture|trésorerie|tresorerie/.test(v))return Wallet;
+ if(/agenda|événement|evenement|réunion|reunion|planifier|calendrier|plan annuel/.test(v))return CalendarPlus;
+ if(/mail|message|conversation|discussion/.test(v))return MessageSquarePlus;
+ if(/document|fichier|contrat|pièce jointe|piece jointe/.test(v))return FilePlus;
+ if(/proposition|décision|decision|validation|revue|approbation/.test(v))return ClipboardPlus;
+ if(/offre|produit|tarif|catalogue/.test(v))return PackagePlus;
+ if(/taux|source bancaire|banque/.test(v))return Landmark;
  if(/enregistr|sauvegard/.test(v))return Save;
  if(/modifier|éditer|editer|changer/.test(v))return Pencil;
  if(/supprim|effacer|retirer/.test(v))return Trash2;
@@ -57,6 +67,7 @@ const buttonIconFor = (label: string) => {
  if(/imprimer/.test(v))return Printer;
  if(/paramètre|parametre|configuration|réglage|reglage/.test(v))return Settings;
  if(/plus|options|menu/.test(v))return MoreHorizontal;
+ if(/ajout|créer|creer|nouveau|nouvelle/.test(v))return FilePlus;
  return FileText;
 };
 const buttonText=(node:React.ReactNode):string=>{
@@ -74,18 +85,29 @@ const hasButtonIcon=(node:React.ReactNode):boolean=>{
 const responsiveButtonChildren=(children:React.ReactNode)=>React.Children.map(children,child=>
  typeof child==="string"||typeof child==="number"?<span className="button-label">{child}</span>:child
 );
+const replaceGenericPlus=(node:React.ReactNode,Icon:React.ComponentType<any>):React.ReactNode=>{
+ if(Array.isArray(node))return node.map(child=>replaceGenericPlus(child,Icon));
+ if(!React.isValidElement(node))return node;
+ if(node.type===Plus)return React.createElement(Icon,node.props as any);
+ const childProps=node.props as {children?:React.ReactNode};
+ return childProps.children
+  ?React.cloneElement(node as React.ReactElement<any>,{},replaceGenericPlus(childProps.children,Icon))
+  :node;
+};
 const Button=React.forwardRef<HTMLButtonElement,ButtonProps>(
  ({className,variant,size,asChild=false,children,...props},ref)=>{
   const Comp=asChild?Slot:"button",label=buttonText(children).replace(/\s+/g," ").trim();
-  const Icon=hasButtonIcon(children)||!label?null:buttonIconFor(label);
   const accessibleLabel=props["aria-label"]||label||props.title||"Action";
+  const Icon=buttonIconFor(label||accessibleLabel);
+  const hasExplicitIcon=hasButtonIcon(children);
+  const normalizedChildren=hasExplicitIcon?replaceGenericPlus(children,Icon):children;
   return <Comp data-responsive-button="true"
    className={cn(buttonVariants({variant,size,className}))} ref={ref}
    {...(asChild?props:{...props,type:props.type??"button"})}
    aria-label={accessibleLabel} title={props.title||accessibleLabel}>
    {asChild?children:<>
-    {Icon&&<Icon aria-hidden="true" className="button-auto-icon h-4 w-4 shrink-0"/>}
-    {responsiveButtonChildren(children)}
+    {!hasExplicitIcon&&label&&<Icon aria-hidden="true" className="button-auto-icon h-4 w-4 shrink-0"/>}
+    {responsiveButtonChildren(normalizedChildren)}
    </>}
   </Comp>;
  },
