@@ -380,6 +380,9 @@ export default function InternalMeetingRoom({ meetingId, title, profileId, parti
     let active = true;
     const start = async () => {
       try {
+        // Attendre la récupération des identifiants avant toute création de RTCPeerConnection.
+        await prefetchIceServers();
+        if (!active) return;
         let stream: MediaStream;
         try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
         catch {

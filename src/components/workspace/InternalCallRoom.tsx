@@ -22,21 +22,36 @@ type PeerState = { pc: RTCPeerConnection; polite: boolean; makingOffer: boolean;
  * de bout en bout (DTLS-SRTP) : le relais ne voit que des paquets chiffrés.
  * Configurable : VITE_TURN_URLS (séparées par des virgules), VITE_TURN_USERNAME, VITE_TURN_CREDENTIAL.
  */
-let remoteTurn: { servers: RTCIceServer[] | null; at: number } | null = null;
-/** Relais TURN interne (fonction « turn-credentials », identifiants temporaires). Au mieux : sans réponse, repli sur la configuration locale. */
+let remoteTurn: { userId: string; servers: RTCIceServer[]; expiresAt: number } | null = null;
+/**
+ * Récupère des identifiants TURN temporaires pour le compte actuellement authentifié.
+ * Aucun secret ou identifiant statique n'est lu depuis VITE_* ou livré dans le bundle.
+ * Les invités non authentifiés restent en connexion directe, sans relais public.
+ */
 export async function prefetchIceServers(): Promise<void> {
-  if (remoteTurn && Date.now() - remoteTurn.at < 5 * 60_000) return;
   try {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const userId = authData.user?.id;
+    if (authError || !userId) {
+      remoteTurn = null;
+      return;
+    }
+    if (remoteTurn?.userId === userId && Date.now() < remoteTurn.expiresAt - 60_000) return;
+
     const { data, error } = await supabase.functions.invoke("turn-credentials", { body: {} });
-    remoteTurn = { servers: !error && data?.ok && Array.isArray(data.iceServers) ? (data.iceServers as RTCIceServer[]) : null, at: Date.now() };
-  } catch { remoteTurn = { servers: null, at: Date.now() }; }
+    const expiresAt = typeof data?.expiresAt === "string" ? Date.parse(data.expiresAt) : NaN;
+    if (error || !data?.ok || !Array.isArray(data.iceServers) || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      remoteTurn = null;
+      return;
+    }
+    remoteTurn = { userId, servers: data.iceServers as RTCIceServer[], expiresAt };
+  } catch {
+    remoteTurn = null;
+  }
 }
 
 export function buildIceServers(): RTCIceServer[] {
-  if (remoteTurn?.servers?.length) return [...remoteTurn.servers];
-  const env = (import.meta as any).env || {};
-  const urls = String(env.VITE_TURN_URLS || "").split(",").map((u: string) => u.trim()).filter(Boolean);
-  return urls.length ? [{ urls, username: env.VITE_TURN_USERNAME, credential: env.VITE_TURN_CREDENTIAL }] : [];
+  return remoteTurn?.servers?.length ? [...remoteTurn.servers] : [];
 }
 
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";
@@ -151,7 +166,7 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     let loneTimer: number | undefined;
     let recipientAcknowledged = false;
     let anyConnected = false;
-    const iceServers = buildIceServers();
+    let iceServers: RTCIceServer[] = [];
 
     const stopOutgoing = () => {
       if (ringTimer) window.clearInterval(ringTimer);
@@ -337,6 +352,10 @@ export default function InternalCallRoom({ roomId, profileId, onClose, incomingC
     const start = async () => {
       setReady(false);
       try {
+        setStatus("Initialisation sécurisée du relais…");
+        await prefetchIceServers();
+        if (!alive) return;
+        iceServers = buildIceServers();
         setStatus("Initialisation…");
         if (isCaller && !isGuestCaller) {
           let stream: MediaStream;
