@@ -1,5 +1,10 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 29/12 — Contrôle statique mobile et hauteurs de champs
+- Rendu mobile réel impossible depuis l'environnement de travail (hôte de l'application bloqué, aucune dépendance installée) : contrôle par analyse du code. Tables brutes (8 fichiers) toutes dans un conteneur à défilement horizontal ; largeurs fixes ≥ 360 px uniquement derrière un point de rupture ou dans un tableau ; boîtes de dialogue limitées à 90 dvh avec défilement.
+- Champs h-8/h-9 alignés sur h-10 dans AgriCapital 360 (réunion), Budget personnel, Agenda ; conservés dans les barres d'outils denses (Mail, cellules de tableau).
+- À faire : remplacer les tables brutes restantes par le composant Table partagé ; audit ligne par ligne des grandes pages par sous-agents (limite d'usage atteinte jusqu'à 12 h 50 UTC) ; test visuel mobile sur appareil.
+
 ## 28/12 (soir) — Audit transversal : sécurité base, textes d'aide, hauteurs de champs
 - Sécurité : accès anonyme retiré sur deux fonctions de déclencheur ; 9 index sur clés étrangères. Restent à décider (non modifiés, risque de casser le portail public) : 3 vues publiques SECURITY DEFINER, 4 fonctions publiques voulues (inscription, recruteurs, invitations réunion), protection des mots de passe divulgués à activer dans la console, 422 politiques permissives multiples.
 - Interface : 63 textes d'aide retirés dans 40 fichiers (erreurs, statuts et avertissements juridiques conservés) ; descriptions de boîtes de dialogue masquées visuellement (accessibilité conservée).
