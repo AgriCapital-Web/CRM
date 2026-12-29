@@ -1,3 +1,9 @@
+## 3.8.8 — Restauration de la disposition Opérations / Classement
+
+- Retour à la grille responsive précédente : « Opérations & suivi technique » et « Classement du mois » se partagent la largeur disponible sur ordinateur, sans colonne vide ni bloc forcé en pleine ligne.
+- Restauration de la disposition intérieure précédente du classement (distinctions et zones en deux colonnes adaptées à la largeur du bloc).
+- Sur mobile, les deux sections restent empilées. Version applicative, manifeste et cache PWA alignés sur 3.8.8 / v148.
+
 ## 3.8.7 — Répartition correcte de l’espace Opérations
 
 - La zone « Opérations » utilise désormais deux colonnes sur ordinateur lorsque le parcours de plantation est affiché : le suivi technique conserve sa largeur à gauche et le « Classement du mois » occupe toute la surface restante à droite, comme sur la zone indiquée dans la capture.

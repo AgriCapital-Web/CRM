@@ -1,3 +1,10 @@
+# Livraison 3.8.8 — Disposition équilibrée des sections Opérations
+
+- [x] Restaurer la grille précédente et partager toute la largeur disponible entre les deux sections sur ordinateur.
+- [x] Restaurer la disposition intérieure du classement mensuel.
+- [x] Conserver l’empilement responsive sur mobile et tablette.
+- [x] Version 3.8.8 ; manifeste 20261229-v388 ; cache PWA agricapital-crm-v148.
+
 # Livraison 3.8.7 — Utilisation complète de la zone Opérations
 
 - [x] Grille desktop limitée à deux colonnes lorsque le suivi technique est présent.
