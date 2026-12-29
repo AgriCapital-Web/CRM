@@ -1,3 +1,10 @@
+# Livraison 3.8.9 — Ajustement automatique des cartes du classement
+
+- [x] Adapter automatiquement la largeur des cartes aux textes et à l'espace disponible.
+- [x] Supprimer les textes tronqués dans les distinctions et les zones en tête.
+- [x] Garder les intitulés et indicateurs sur une seule ligne.
+- [x] Version 3.8.9 ; manifeste 20261229-v389 ; cache PWA agricapital-crm-v149.
+
 # Livraison 3.8.8 — Disposition équilibrée des sections Opérations
 
 - [x] Restaurer la grille précédente et partager toute la largeur disponible entre les deux sections sur ordinateur.

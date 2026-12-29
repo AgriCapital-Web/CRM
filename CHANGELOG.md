@@ -1,3 +1,9 @@
+## 3.8.9 — Cartes du classement sans texte tronqué
+
+- Les cartes des distinctions et des zones calculent désormais leur largeur à partir du contenu disponible, au lieu d'imposer des colonnes trop étroites.
+- Suppression des troncatures de noms et maintien sur une seule ligne des intitulés et indicateurs ; la grille s'adapte automatiquement à l'espace réellement disponible.
+- Version applicative, manifeste et cache PWA alignés sur 3.8.9 / v149.
+
 ## 3.8.8 — Restauration de la disposition Opérations / Classement
 
 - Retour à la grille responsive précédente : « Opérations & suivi technique » et « Classement du mois » se partagent la largeur disponible sur ordinateur, sans colonne vide ni bloc forcé en pleine ligne.
