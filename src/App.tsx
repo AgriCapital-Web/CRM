@@ -72,7 +72,6 @@ const PrestationsIndependantes = lazyPage(() => import("./pages/PrestationsIndep
 const Parametres = lazyPage(() => import("./pages/Parametres"), true);
 const Profil = lazyPage(() => import("./pages/Profil"), true);
 const HistoriqueComplet = lazyPage(() => import("./pages/HistoriqueComplet"));
-const AccountRequest = lazyPage(() => import("./pages/AccountRequest"));
 const Tickets = lazyPage(() => import("./pages/Tickets"), true);
 const ProprietairesTerres = lazyPage(() => import("./pages/ProprietairesTerres"), true);
 const ProprietaireTerreDetail = lazyPage(() => import("./pages/ProprietaireTerreDetail"));
