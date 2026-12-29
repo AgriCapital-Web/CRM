@@ -69,7 +69,7 @@ const compressPhoto = async (file: File): Promise<{ data: string; mime: string }
   }
 };
 
-const AccountRequest = () => {
+const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onClose?: () => void }) => {
   const [roles, setRoles] = useState<AccountRole[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
   const [formData, setFormData] = useState({
@@ -417,17 +417,19 @@ const AccountRequest = () => {
     }
   };
 
+  const closeForm = () => { if (onClose) onClose(); else navigate("/login"); };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary to-primary-hover p-3 sm:p-4">
-      <Card className="w-full max-w-[95%] sm:max-w-2xl shadow-strong my-4 min-w-0">
-        <CardHeader className="text-center px-4 sm:px-6 pb-4">
+    <div className={embedded ? "w-full min-w-0 bg-background" : "min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary to-primary-hover p-3 sm:p-4"}>
+      <Card className={embedded ? "my-0 w-full min-w-0 rounded-none border-0 shadow-none sm:rounded-2xl" : "my-4 w-full max-w-[95%] min-w-0 shadow-strong sm:max-w-2xl"}>
+        <CardHeader className="px-4 pb-3 text-center sm:px-6">
           <div className="flex justify-center mb-2 sm:mb-4">
             <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital Logo" className="h-16 sm:h-24 w-auto max-w-full" />
           </div>
           <CardTitle className="text-xl sm:text-2xl">Demande de compte</CardTitle>
         </CardHeader>
 
-        <CardContent className="px-4 sm:px-6">
+        <CardContent className="min-w-0 px-4 pb-5 sm:px-6">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-3"><h3 className="text-sm font-semibold">Étape 1 — Identité</h3><div className="rounded-xl border-2 border-primary/20 bg-primary/5 p-4">
               <input ref={photoInputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => { void handlePhoto(e.target.files?.[0]); e.currentTarget.value = ""; }} />
@@ -556,20 +558,20 @@ const AccountRequest = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => navigate("/login")} className="w-full">Annuler</Button>
+              <Button type="button" variant="outline" onClick={closeForm} className="w-full">Annuler</Button>
               <Button type="submit" disabled={isSubmitting || photoUploading || identityFrontUploading || identityBackUploading} className="w-full">{isSubmitting ? "Envoi…" : "Envoyer"}</Button>
             </div>
           </form>
         </CardContent>
       </Card>
-      <Dialog open={successDialogOpen} onOpenChange={(open) => { if (!open) { setSuccessDialogOpen(false); navigate("/login"); } }}>
+      <Dialog open={successDialogOpen} onOpenChange={(open) => { if (!open) { setSuccessDialogOpen(false); closeForm(); } }}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-2xl p-5">
           <DialogHeader className="text-left">
             <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary"><CheckCircle2 className="h-6 w-6"/></div>
             <DialogTitle>Demande transmise</DialogTitle>
             <DialogDescription className="sr-only">Votre dossier est en cours d’examen. Vous recevrez une notification dès qu’une décision sera prise. Après validation, votre accès sera activé.</DialogDescription>
           </DialogHeader>
-          <DialogFooter><Button className="w-full" onClick={() => { setSuccessDialogOpen(false); navigate("/login"); }}>Retour à la connexion</Button></DialogFooter>
+          <DialogFooter><Button className="w-full" onClick={() => { setSuccessDialogOpen(false); closeForm(); }}>Retour à la connexion</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

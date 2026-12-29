@@ -5,11 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
+import AccountRequest from "@/pages/AccountRequest";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import logoAgriCapital from "@/assets/logo-agricapital-v2.png";
 import { APP_BUILD_VERSION } from "@/lib/appVersion";
 
-const Login = () => {
+const Login = ({ initialAccountRequestOpen = false }: { initialAccountRequestOpen?: boolean }) => {
+  const [accountRequestOpen, setAccountRequestOpen] = useState(initialAccountRequestOpen);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -181,7 +184,7 @@ const Login = () => {
             <Button
               type="button"
               variant="link"
-              onClick={() => navigate('/account-request')}
+              onClick={() => setAccountRequestOpen(true)}
               className="max-w-full whitespace-normal text-center text-primary text-base lg:text-lg gap-2"
             >
               <UserPlus className="h-3.5 w-3.5" />
@@ -198,6 +201,11 @@ const Login = () => {
           </p>
         </div>
       </div>
+      <Dialog open={accountRequestOpen} onOpenChange={setAccountRequestOpen}>
+        <DialogContent className="w-[min(96vw,64rem)] max-w-none max-h-[92dvh] overflow-y-auto overscroll-contain p-0 sm:rounded-2xl">
+          <AccountRequest embedded onClose={() => setAccountRequestOpen(false)} />
+        </DialogContent>
+      </Dialog>
 </div>
   );
 };

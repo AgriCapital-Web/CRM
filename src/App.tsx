@@ -142,7 +142,7 @@ const DomainRouter = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/change-password-required" element={<ProtectedRoute><ForcePasswordChange /></ProtectedRoute>} />
-      <Route path="/account-request" element={<AccountRequest />} />
+      <Route path="/account-request" element={<Login initialAccountRequestOpen />} />
       <Route path="/client" element={<NouvelleAcquisition publicMode />} />
 
       {/* Formulaire public prospects */}

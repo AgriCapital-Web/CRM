@@ -1,3 +1,11 @@
+# Livraison 3.9.0 — Formulaire de demande de compte en modal
+
+- [x] Conserver la page de connexion comme arrière-plan.
+- [x] Ouvrir le formulaire au-dessus de la connexion dans une fenêtre modale responsive.
+- [x] Limiter largeur et hauteur ; défilement interne du formulaire sans débordement horizontal.
+- [x] Conserver les champs et le traitement de demande existants.
+- [x] Version 3.9.0 ; manifeste 20261229-v390 ; cache PWA agricapital-crm-v150.
+
 # Livraison 3.8.9 — Ajustement automatique des cartes du classement
 
 - [x] Adapter automatiquement la largeur des cartes aux textes et à l'espace disponible.

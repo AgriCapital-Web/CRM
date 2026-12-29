@@ -1,3 +1,10 @@
+## 3.9.0 — Demande de compte en fenêtre superposée
+
+- « Demander un compte » ouvre désormais le formulaire dans une fenêtre modale au-dessus de la page de connexion existante, sans remplacer l'écran ni créer une page pleine largeur.
+- Fenêtre compacte, largeur plafonnée, hauteur limitée avec défilement interne ; formulaire conservé et adapté aux écrans mobiles.
+- L'URL /account-request ouvre également la connexion avec le formulaire superposé. Annulation et confirmation ramènent à l'écran de connexion.
+- Version applicative, manifeste et cache PWA alignés sur 3.9.0 / v150.
+
 ## 3.8.9 — Cartes du classement sans texte tronqué
 
 - Les cartes des distinctions et des zones calculent désormais leur largeur à partir du contenu disponible, au lieu d'imposer des colonnes trop étroites.
