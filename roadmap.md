@@ -1,3 +1,10 @@
+# Livraison 3.9.1 — Largeur de la section Classement du mois
+
+- [x] Faire occuper à la section entière toute la largeur disponible de la grille Opérations.
+- [x] Dimensionner les cartes sur leur contenu et les laisser passer à la rangée suivante sans tronquer les textes.
+- [x] Donner à « Zones en tête » une largeur dédiée et responsive.
+- [x] Version 3.9.1 ; manifeste 20261229-v391 ; cache PWA agricapital-crm-v151.
+
 # Livraison 3.9.0 — Formulaire de demande de compte en modal
 
 - [x] Conserver la page de connexion comme arrière-plan.

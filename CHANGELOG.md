@@ -1,3 +1,10 @@
+## 3.9.1 — Section du classement dimensionnée selon son contenu
+
+- La section « Classement du mois » occupe désormais toute la largeur disponible de la grille Opérations, au lieu de rester enfermée dans une seule colonne.
+- Les cartes des distinctions et des zones conservent leur largeur de contenu ; elles se répartissent sur plusieurs rangées sans couper les intitulés ni les indicateurs.
+- La zone « Zones en tête » dispose d'un espace dédié plus large sur écran XL et passe sous les distinctions sur les écrans plus étroits.
+- Version applicative et manifeste alignés sur 3.9.1 ; cache PWA renouvelé en v151.
+
 ## 3.9.0 — Demande de compte en fenêtre superposée
 
 - « Demander un compte » ouvre désormais le formulaire dans une fenêtre modale au-dessus de la page de connexion existante, sans remplacer l'écran ni créer une page pleine largeur.
