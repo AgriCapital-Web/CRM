@@ -1,5 +1,10 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 29/12 (après-midi) — Boîtes de dialogue centrées partout, tables partagées
+- Boîtes de dialogue et alertes : le décalage dû au menu latéral n'est plus codé en dur (8 rem) mais lu dans la variable `--app-sidebar-w` posée par `MainLayout` (16 rem menu épinglé, 4 rem réduit, 0 sans menu). Pages publiques et connexion : boîtes centrées.
+- Tables brutes remplacées par le composant partagé `@/components/ui/table` (recherche et pagination désactivées pour garder le comportement) : Budget personnel, Prestations indépendantes (technique), Confirmation de dossier, Analyses financières, Technicien terrain, Explorateur de schéma. Conservées : tableur d'Espace de travail et modèles HTML de mail/PDF.
+- Audit ligne par ligne par sous-agents (EmailProfessional, NouvelleAcquisition, Leads, Finance, ClientDetail) toujours bloqué par la limite d'usage jusqu'à 17 h 50 UTC.
+
 ## 29/12 — Contrôle statique mobile et hauteurs de champs
 - Rendu mobile réel impossible depuis l'environnement de travail (hôte de l'application bloqué, aucune dépendance installée) : contrôle par analyse du code. Tables brutes (8 fichiers) toutes dans un conteneur à défilement horizontal ; largeurs fixes ≥ 360 px uniquement derrière un point de rupture ou dans un tableau ; boîtes de dialogue limitées à 90 dvh avec défilement.
 - Champs h-8/h-9 alignés sur h-10 dans AgriCapital 360 (réunion), Budget personnel, Agenda ; conservés dans les barres d'outils denses (Mail, cellules de tableau).

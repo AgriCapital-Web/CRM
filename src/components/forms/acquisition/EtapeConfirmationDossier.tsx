@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, FileText, MapPin, UserRound, UsersRound, Sprout, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 interface Props { formData: any; updateFormData: (data: any) => void; }
 const value=(v:any,empty="Non renseigné")=>v!==undefined&&v!==null&&String(v).trim()!==""?String(v):empty;
 const money=(n:any)=>`${Math.round(Number(n||0)).toLocaleString("fr-FR")} FCFA`;
@@ -64,13 +65,13 @@ function FinancePanel({clientId}:{clientId:string}){
       <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Opérations</p><p className="font-semibold">{rows.length}{attente>0&&<span className="text-muted-foreground font-normal"> · {attente} en attente</span>}</p></div>
     </div>
     {rows.length===0?<p className="text-sm text-muted-foreground">Aucune opération enregistrée.</p>:
-    <div className="overflow-x-auto rounded-lg border"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left"><th className="p-2">Date</th><th className="p-2">Référence</th><th className="p-2">Type</th><th className="p-2">Mode</th><th className="p-2 text-right">Montant</th><th className="p-2">Statut</th><th className="p-2">Reçu</th></tr></thead><tbody>
-      {rows.map(r=>{const s=STATUT[String(r.statut)]||{label:value(r.statut,"—"),variant:"outline" as const};const proof=r.preuve_paiement_url||r.fichier_preuve_url;return <tr key={r.id} className="border-t">
-        <td className="p-2 whitespace-nowrap">{fmtDate(r.date_paiement||r.date_echeance)}</td><td className="p-2">{value(r.reference,"—")}</td>
-        <td className="p-2">{r.est_paiement_initial?"Paiement initial":value(r.type_paiement,"Mensualité")}</td><td className="p-2">{value(r.mode_paiement,"—")}</td>
-        <td className="p-2 text-right money-value">{money(r.montant_paye??r.montant)}</td><td className="p-2"><Badge variant={s.variant}>{s.label}</Badge></td>
-        <td className="p-2">{proof?<a className="text-primary underline" href={proof} target="_blank" rel="noreferrer">Voir</a>:"—"}</td></tr>;})}
-    </tbody></table></div>}
+    <div className="overflow-x-auto rounded-lg border"><Table paginate={false} searchable={false} className="w-full text-sm"><TableHeader className="bg-muted/50"><TableRow className="text-left"><TableHead className="p-2">Date</TableHead><TableHead className="p-2">Référence</TableHead><TableHead className="p-2">Type</TableHead><TableHead className="p-2">Mode</TableHead><TableHead className="p-2 text-right">Montant</TableHead><TableHead className="p-2">Statut</TableHead><TableHead className="p-2">Reçu</TableHead></TableRow></TableHeader><TableBody>
+      {rows.map(r=>{const s=STATUT[String(r.statut)]||{label:value(r.statut,"—"),variant:"outline" as const};const proof=r.preuve_paiement_url||r.fichier_preuve_url;return <TableRow key={r.id} className="border-t">
+        <TableCell className="p-2 whitespace-nowrap">{fmtDate(r.date_paiement||r.date_echeance)}</TableCell><TableCell className="p-2">{value(r.reference,"—")}</TableCell>
+        <TableCell className="p-2">{r.est_paiement_initial?"Paiement initial":value(r.type_paiement,"Mensualité")}</TableCell><TableCell className="p-2">{value(r.mode_paiement,"—")}</TableCell>
+        <TableCell className="p-2 text-right money-value">{money(r.montant_paye??r.montant)}</TableCell><TableCell className="p-2"><Badge variant={s.variant}>{s.label}</Badge></TableCell>
+        <TableCell className="p-2">{proof?<a className="text-primary underline" href={proof} target="_blank" rel="noreferrer">Voir</a>:"—"}</TableCell></TableRow>;})}
+    </TableBody></Table></div>}
   </div>;
 }
 

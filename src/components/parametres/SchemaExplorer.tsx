@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Key, Link2, Search, Table2, RefreshCw } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Column = { name: string; type: string; nullable: boolean; pk: boolean };
 type TableInfo = { name: string; rows: number; columns: Column[] };
@@ -114,8 +115,8 @@ export default function SchemaExplorer() {
         </div>
         <section className="rounded-2xl border bg-card">
           <div className="flex items-center justify-between gap-2 border-b p-3"><h3 className="font-semibold">{current.name}</h3><Badge variant="outline">{current.rows.toLocaleString("fr-FR")} ligne(s)</Badge></div>
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th className="p-2.5">Colonne</th><th className="p-2.5">Type</th><th className="p-2.5">Obligatoire</th></tr></thead>
-            <tbody>{current.columns.map(c => <tr key={c.name} className="border-t"><td className="p-2.5 font-medium">{c.pk && <Key className="mr-1 inline h-3.5 w-3.5 text-amber-500" />}{c.name}</td><td className="p-2.5 text-muted-foreground">{c.type}</td><td className="p-2.5">{c.nullable ? "" : "Oui"}</td></tr>)}</tbody></table></div>
+          <div className="overflow-x-auto"><Table paginate={false} searchable={false} className="w-full text-sm"><TableHeader><TableRow className="text-left text-xs text-muted-foreground"><TableHead className="p-2.5">Colonne</TableHead><TableHead className="p-2.5">Type</TableHead><TableHead className="p-2.5">Obligatoire</TableHead></TableRow></TableHeader>
+            <TableBody>{current.columns.map(c => <TableRow key={c.name} className="border-t"><TableCell className="p-2.5 font-medium">{c.pk && <Key className="mr-1 inline h-3.5 w-3.5 text-amber-500" />}{c.name}</TableCell><TableCell className="p-2.5 text-muted-foreground">{c.type}</TableCell><TableCell className="p-2.5">{c.nullable ? "" : "Oui"}</TableCell></TableRow>)}</TableBody></Table></div>
         </section>
       </>}
     </div>

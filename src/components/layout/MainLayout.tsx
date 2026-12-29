@@ -46,6 +46,11 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
     catch { /* Le CRM reste utilisable si le stockage local est désactivé. */ }
   }, [sidebarPinned]);
   useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--app-sidebar-w", sidebarPinned ? "16rem" : "4rem");
+    return () => { root.style.removeProperty("--app-sidebar-w"); };
+  }, [sidebarPinned]);
+  useEffect(() => {
     document.body.classList.add("agricapital-has-sidebar");
     const previousRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = "manual";
