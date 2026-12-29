@@ -1508,7 +1508,7 @@ const Dashboard = () => {
               </section>
 
 
-              <section aria-labelledby="dashboard-ops-performance" className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-3 rounded-2xl border border-border bg-muted/20 p-3 shadow-sm sm:p-4">
+              <section aria-labelledby="dashboard-ops-performance" className={`grid min-w-0 grid-cols-1 ${canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) ? "lg:grid-cols-[minmax(20rem,1fr)_minmax(0,2fr)]" : "lg:grid-cols-1"} items-start gap-3 rounded-2xl border border-border bg-muted/20 p-3 shadow-sm sm:p-4`}>
                 <div className="col-span-full"><h2 id="dashboard-ops-performance" className="text-base font-extrabold uppercase tracking-wide sm:text-lg">Opérations</h2></div>
               {canPlantations && stats.plantations > 0 && cycle.some((c: any) => c.total > 0) && (
                 <section aria-labelledby="dashboard-operations" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
@@ -1531,7 +1531,7 @@ const Dashboard = () => {
               )}
 
                             {!isClientOnly && (
-                <section aria-labelledby="dashboard-monthly-leaders" className="col-span-full w-full min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
+                <section aria-labelledby="dashboard-monthly-leaders" className="w-full min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 id="dashboard-monthly-leaders" className="text-sm font-bold">Classement du mois</h3>
                     <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{monthlyHighlights.periodLabel}</Badge>

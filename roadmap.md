@@ -1,3 +1,10 @@
+# Livraison 3.8.7 — Utilisation complète de la zone Opérations
+
+- [x] Grille desktop limitée à deux colonnes lorsque le suivi technique est présent.
+- [x] Bloc « Classement du mois » étendu sur toute la colonne droite disponible.
+- [x] Suppression de la colonne vide ; disposition mobile et tablette conservée.
+- [x] Version 3.8.7 ; manifeste 20261229-v387 ; cache PWA agricapital-crm-v147.
+
 # Livraison 3.8.6 — Classement mensuel pleine largeur
 
 - [x] Le bloc « Classement du mois » occupe toute la largeur disponible sur ordinateur.

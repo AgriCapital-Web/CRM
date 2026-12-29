@@ -1,3 +1,9 @@
+## 3.8.7 — Répartition correcte de l’espace Opérations
+
+- La zone « Opérations » utilise désormais deux colonnes sur ordinateur lorsque le parcours de plantation est affiché : le suivi technique conserve sa largeur à gauche et le « Classement du mois » occupe toute la surface restante à droite, comme sur la zone indiquée dans la capture.
+- Suppression de la troisième colonne vide créée par la grille automatique. Le classement n’est plus forcé à passer sur une ligne séparée ; sur mobile et tablette, les blocs restent empilés.
+- Version applicative et cache PWA renouvelés : 3.8.7 / Service Worker v147.
+
 ## 3.8.6 — Classement mensuel en pleine largeur
 
 - Le bloc « Classement du mois » s'étend désormais sur toute la largeur disponible du tableau de bord sur ordinateur, au lieu de rester coincé dans une colonne de la grille Opérations.
