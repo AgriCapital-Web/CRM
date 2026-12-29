@@ -1,3 +1,11 @@
+# Livraison 3.9.2 — Harmonisation responsive des boutons et formulaires
+
+- [x] Remplacer l'empilement vertical systématique des actions de dialogue par une ligne flexible avec retour à la ligne uniquement si nécessaire.
+- [x] Uniformiser le dimensionnement des boutons dans les pieds de dialogues et de confirmations, y compris les boutons auparavant forcés en pleine largeur.
+- [x] Raccourcir les libellés des actions financières les plus encombrants sans perdre leur sens.
+- [x] Harmoniser les icônes automatiques des actions de mouvement et de décaissement.
+- [x] Version 3.9.2 ; manifeste 20261229-v392 ; cache PWA agricapital-crm-v152.
+
 # Livraison 3.9.1 — Largeur de la section Classement du mois
 
 - [x] Faire occuper à la section entière toute la largeur disponible de la grille Opérations.

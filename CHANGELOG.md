@@ -1,3 +1,11 @@
+## 3.9.2 — Harmonisation responsive des boutons et formulaires
+
+- Les pieds de fenêtres de dialogue et de confirmation présentent désormais les actions sur une même ligne lorsque la largeur disponible le permet ; elles passent à la ligne uniquement si nécessaire.
+- Les boutons d’action des dialogues gardent une largeur adaptée à leur libellé et ne sont plus forcés en pleine largeur sur mobile.
+- Les boutons financiers « Décaissement », « Mouvement » et « Dépense à payer » utilisent des libellés plus courts, tout en conservant leur sens dans leur contexte.
+- Les boutons de mouvement et de décaissement reçoivent une icône cohérente lorsqu'aucune icône n'est fournie.
+- Version applicative et manifeste alignés sur 3.9.2 ; cache PWA renouvelé en v152.
+
 ## 3.9.1 — Section du classement dimensionnée selon son contenu
 
 - La section « Classement du mois » occupe désormais toute la largeur disponible de la grille Opérations, au lieu de rester enfermée dans une seule colonne.

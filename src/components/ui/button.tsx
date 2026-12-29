@@ -44,7 +44,7 @@ const buttonIconFor = (label: string) => {
  if(/parcelle|foncier|terrain|plantation|terre/.test(v))return MapPin;
  if(/tâche|tache|action|indicateur/.test(v))return ListTodo;
  if(/projet/.test(v))return FolderPlus;
- if(/budget|financ|paiement|dépense|depense|écriture|ecriture|trésorerie|tresorerie/.test(v))return Wallet;
+ if(/budget|financ|paiement|dépense|depense|décaissement|decaissement|mouvement|écriture|ecriture|trésorerie|tresorerie/.test(v))return Wallet;
  if(/agenda|événement|evenement|réunion|reunion|rendez[- ]vous|planifier|calendrier|plan\b|plan annuel/.test(v))return CalendarPlus;
  if(/mail|message|conversation|discussion/.test(v))return MessageSquarePlus;
  if(/document|fichier|contrat|pièce jointe|piece jointe/.test(v))return FilePlus;
