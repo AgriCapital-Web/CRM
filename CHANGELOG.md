@@ -1,3 +1,9 @@
+## 3.8.5 — Correction de l’en-tête Finance & Comptabilité
+
+- Suppression du positionnement sticky du bloc titre et synthèse de Finance : le titre reste dans le flux normal sous l’en-tête global et ne recouvre plus le contenu.
+- Conservation de la barre des onglets sticky, alignée sous l’en-tête global sur mobile et ordinateur.
+- Version applicative et cache PWA renouvelés : 3.8.5 / Service Worker v145.
+
 ## 3.8.4 — Tarification 2027 programmée et historique immuable
 
 - Préparation des tarifs PalmInvest, TerraPalm et PalmTerroir pour activation automatique au 1er janvier 2027 à 00 h 00 UTC.

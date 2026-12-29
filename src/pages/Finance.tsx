@@ -688,7 +688,7 @@ export default function Finance(){
   if(!canView&&!canPayroll)return null;
 
   return <ProtectedRoute><MainLayout><div className="finance-page min-w-0 space-y-3 overflow-x-hidden">
-    <div className="sticky top-[7.25rem] z-20 -mx-2 space-y-2 bg-background/95 px-2 pb-2 pt-1 backdrop-blur sm:-mx-3 sm:px-3 lg:-mx-4 lg:px-4 md:top-[6.25rem]">
+    <div className="relative z-10 -mx-2 space-y-2 bg-background/95 px-2 pb-2 pt-1 backdrop-blur sm:-mx-3 sm:px-3 lg:-mx-4 lg:px-4">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
       <div className="min-w-0"><h1 className="text-lg font-bold leading-tight sm:text-2xl">{canView?"Finance & Comptabilité":canAccountingQueue?"Traitement comptable":"Gestion de la paie"}</h1></div>
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">

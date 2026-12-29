@@ -1,3 +1,10 @@
+# Livraison 3.8.5 — Alignement de l’en-tête Finance
+
+- [x] Le titre Finance & Comptabilité reste dans le flux normal, immédiatement sous l’en-tête global.
+- [x] Suppression du chevauchement du bloc titre/synthèse avec le contenu en arrière-plan.
+- [x] Conservation de la barre des onglets épinglée sous l’en-tête, sur mobile et ordinateur.
+- [x] Version 3.8.5 ; manifeste 20261229-v385 ; cache PWA agricapital-crm-v145.
+
 # Livraison 3.8.4 — Tarification 2027 programmée
 
 - [x] Grille 2027 préparée pour activation automatique au 01/01/2027 à 00:00 UTC.
