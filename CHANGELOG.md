@@ -1,3 +1,9 @@
+## 3.8.6 — Classement mensuel en pleine largeur
+
+- Le bloc « Classement du mois » s'étend désormais sur toute la largeur disponible du tableau de bord sur ordinateur, au lieu de rester coincé dans une colonne de la grille Opérations.
+- Les quatre distinctions (commercial, technicien, équipe commerciale et équipe technique) sont alignées sur une même rangée sur grand écran ; les zones en tête occupent une colonne dédiée. Sur mobile et tablette, la disposition reste responsive.
+- Version applicative et cache PWA renouvelés : 3.8.6 / Service Worker v146.
+
 ## 3.8.5 — Correction de l’en-tête Finance & Comptabilité
 
 - Suppression du positionnement sticky du bloc titre et synthèse de Finance : le titre reste dans le flux normal sous l’en-tête global et ne recouvre plus le contenu.

@@ -1,3 +1,10 @@
+# Livraison 3.8.6 — Classement mensuel pleine largeur
+
+- [x] Le bloc « Classement du mois » occupe toute la largeur disponible sur ordinateur.
+- [x] Les quatre distinctions sont réparties sur une ligne à grand écran ; le panneau des zones conserve une colonne dédiée.
+- [x] La disposition mobile et tablette reste responsive.
+- [x] Version 3.8.6 ; manifeste 20261229-v386 ; cache PWA agricapital-crm-v146.
+
 # Livraison 3.8.5 — Alignement de l’en-tête Finance
 
 - [x] Le titre Finance & Comptabilité reste dans le flux normal, immédiatement sous l’en-tête global.
