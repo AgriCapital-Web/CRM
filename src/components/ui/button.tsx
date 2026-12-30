@@ -113,15 +113,43 @@ const conciseMobileButtonLabel=(label:string):string=>{
   "Masquer le mot de passe":"Masquer",
   "Rechercher un client":"Rechercher",
   "Appliquer les filtres":"Filtrer",
-  "Effacer les filtres":"Effacer filtres",
+  "Effacer les filtres":"Effacer",
+  "Se connecter":"Connexion",
+  "Se déconnecter":"Déconnexion",
+  "Créer un compte":"Créer compte",
+  "Créer une demande":"Nouvelle demande",
+  "Soumettre la demande":"Soumettre",
+  "Valider la demande":"Valider",
+  "Approuver la demande":"Approuver",
+  "Refuser la demande":"Refuser",
+  "Ajouter une pièce jointe":"Joindre fichier",
+  "Téléverser un document":"Téléverser",
+  "Choisir un fichier":"Choisir fichier",
+  "Importer les données":"Importer",
+  "Exporter les données":"Exporter",
+  "Actualiser la page":"Actualiser",
+  "Afficher plus":"Voir plus",
+  "Voir moins":"Réduire",
+  "Voir le contrat":"Voir contrat",
+  "Mon contrat":"Mon contrat",
  };
  if(exact[v])return exact[v];
- return v
-  .replace(/^(Ajouter|Créer)\s+(?:un|une|le|la|les|des)\s+(?:nouveau|nouvelle)\s+/i,"$1 ")
-  .replace(/^(Ajouter|Créer|Modifier|Supprimer|Consulter|Télécharger|Téléverser|Afficher|Rechercher|Envoyer|Valider|Enregistrer|Annuler|Confirmer)\s+(?:un|une|des|le|la|les|du|de la|de l'|de|à|au|aux)\s+/i,"$1 ")
-  .replace(/\s+(dans|sur) AgriCapital 360$/i,"")
+ const compact=v
+  .replace(/\\s+/g," ")
+  .replace(/^(Ajouter|Créer)\\s+(?:un|une|le|la|les|des)\\s+(?:nouveau|nouvelle)\\s+/i,"$1 ")
+  .replace(/^(Ajouter|Créer|Modifier|Supprimer|Consulter|Télécharger|Téléverser|Afficher|Rechercher|Envoyer|Valider|Enregistrer|Annuler|Confirmer|Approuver|Refuser)\\s+(?:un|une|des|le|la|les|du|de la|de l'|de|à|au|aux)\\s+/i,"$1 ")
+  .replace(/\\s+(dans|sur) AgriCapital 360$/i,"")
+  .replace(/\\b(nouveau|nouvelle|actuellement|maintenant|veuillez)\\b/gi,"")
+  .replace(/\\s+/g," ")
   .trim();
-};
+ if(compact.length<=24)return compact;
+ const verb=compact.match(/^(Ajouter|Créer|Modifier|Supprimer|Consulter|Télécharger|Téléverser|Afficher|Rechercher|Envoyer|Valider|Enregistrer|Annuler|Confirmer|Approuver|Refuser)\\s+(.+)$/i);
+ if(verb){
+  const subject=verb[2].replace(/\\b(le|la|les|un|une|des|du|de|de la|de l')\\b/gi,"").replace(/\\s+/g," ").trim();
+  const candidate=(verb[1]+" "+subject).trim();
+  if(candidate.length<=24)return candidate;
+ }
+ return compact;
 const responsiveButtonChildren=(children:React.ReactNode,compactLabel:string)=>(
  <span className="button-label">
   <span className="button-label-full">{children}</span>
