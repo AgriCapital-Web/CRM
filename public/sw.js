@@ -1,4 +1,4 @@
-const CACHE_NAME = "agricapital-crm-v161";
+const CACHE_NAME = "agricapital-crm-v162";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
@@ -19,7 +19,7 @@ const OFFLINE_DOCUMENTS = [
   "/ocr/tesseract-core-lstm.wasm",
   "/ocr/lang/fra.traineddata.gz",
 ];
-const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261230-v400", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261230-v400", "/apple-touch-icon.png?v=20261230-v400"];
+const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261230-v401", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261230-v401", "/apple-touch-icon.png?v=20261230-v401"];
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", (event) => {
@@ -185,7 +185,7 @@ self.addEventListener("push", (event) => {
     const presentation = compactPushPresentation(payload);
     await self.registration.showNotification(presentation.title, {
       body: presentation.body,
-      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261230-v400",
+      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261230-v401",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
       tag: isIncomingCall ? "agricapital-incoming-call-" + (payload.data?.call_room_id || id) : "agricapital-notification-" + id,
       renotify: isIncomingCall,
@@ -225,6 +225,16 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "CLOSE_NOTIFICATION") {
+    const notificationId = String(event.data.notificationId || "");
+    if (notificationId) event.waitUntil((async () => {
+      const shown = await self.registration.getNotifications();
+      for (const notification of shown) {
+        const storedId = String(notification.data?.notificationId || notification.data?.notification_id || "");
+        if (storedId === notificationId || notification.tag === "agricapital-notification-" + notificationId) notification.close();
+      }
+    })());
+  }
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
   if (event.data?.type === "RUN_OFFLINE_SYNC") event.waitUntil(runBackgroundHttpSync());
 });

@@ -212,6 +212,10 @@ export const useNotifications = () => {
           const matched = new Set(matchedIds);
           setNotifications(prev => prev.map(item => matched.has(item.id) ? { ...item, read: true } : item));
           setUnreadCount(prev => Math.max(0, prev - changed));
+          if ("serviceWorker" in navigator) {
+            const close = (id: string) => navigator.serviceWorker.controller?.postMessage({ type: "CLOSE_NOTIFICATION", notificationId: id });
+            matchedIds.forEach(close);
+          }
         }
       }
       const { data: profile } = await (supabase as any).from("profiles").select("id").eq("user_id", user.id).maybeSingle();
@@ -224,6 +228,7 @@ export const useNotifications = () => {
         const { error: updateError } = await (supabase as any).from("workspace_notifications")
           .update({ read_at: new Date().toISOString() }).in("id", workspaceIds);
         if (updateError) console.error("Erreur de lecture automatique des notifications de l'espace", updateError);
+        else if ("serviceWorker" in navigator) workspaceIds.forEach((id: string) => navigator.serviceWorker.controller?.postMessage({ type: "CLOSE_NOTIFICATION", notificationId: id }));
       }
     })().catch(error => console.error("Lecture automatique des notifications", error));
     return () => { active = false; };

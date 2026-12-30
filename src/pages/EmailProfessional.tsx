@@ -713,6 +713,21 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
     setDetailLoading(true);
     try {
       const result = await api("read", undefined, { mailboxId, folder, uid: String(item.uid) });
+      if (folder.toUpperCase() === "INBOX" && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+        const { data: sessionData } = await supabase.auth.getUser();
+        if (sessionData.user?.id) {
+          const { data: mailNotification } = await supabase.from("notifications").select("id")
+            .eq("user_id", sessionData.user.id).eq("type", "mail_received")
+            .filter("data->>mailbox_id", "eq", mailboxId)
+            .filter("data->>mail_uid", "eq", String(item.uid))
+            .maybeSingle();
+          if (mailNotification?.id) {
+            const message = { type: "CLOSE_NOTIFICATION", notificationId: mailNotification.id };
+            if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage(message);
+            else void navigator.serviceWorker.ready.then(registration => registration.active?.postMessage(message));
+          }
+        }
+      }
       if (requestId !== openMessageRequestRef.current) return;
       setMessageDetail(result.message);
       setMessages((current) => current.map((m) => m.uid === item.uid ? { ...m, seen: true } : m));
