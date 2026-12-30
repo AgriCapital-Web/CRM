@@ -1,3 +1,11 @@
+## 3.9.7 — Rattachement des comptes issus de la signature électronique
+
+- Corrige l'approbation des demandes dont le compte Auth a été créé avant la validation administrative.
+- Le compte Auth vérifié est rattaché à la demande encore en attente avant la synchronisation du profil.
+- Le rattachement ne vaut pas approbation : rôle, zone et activation restent soumis à l'action explicite de l'administrateur.
+- Refuse le rattachement si la demande n'est plus en attente ou si le compte lui est déjà associé différemment.
+- Version, manifeste et cache PWA alignés sur 3.9.7.
+
 ## 3.9.6 — Confirmation d'identité et approbation des comptes
 
 - La confirmation d'identité est placée après les champs nom et prénom ; elle reste cochée pendant la saisie des coordonnées et des informations non liées à l'identité.

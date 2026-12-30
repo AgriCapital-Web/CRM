@@ -1,3 +1,11 @@
+# Livraison 3.9.7
+
+- [x] Identifier dans les traces la cause réelle : demande sans auth_user_id malgré un compte Auth déjà créé et vérifié.
+- [x] Rattacher le compte Auth vérifié à la demande encore en attente avant la synchronisation du profil.
+- [x] Maintenir l'approbation, l'attribution du rôle et l'activation sous validation explicite de l'administrateur.
+- [x] Refuser un rattachement si la demande n'est plus en attente ou si un autre compte est déjà lié.
+- [x] Version 3.9.7 ; manifeste 20261230-v397 ; cache PWA agricapital-crm-v158.
+
 # Livraison 3.9.6 — Confirmation et approbation des comptes
 
 - [x] Déplacer la confirmation d'identité après les champs nom et prénom.

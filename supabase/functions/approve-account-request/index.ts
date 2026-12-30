@@ -288,6 +288,29 @@ serve(async (req) => {
       if (credentialDeleteError) return json({ error: "Le compte est prêt, mais le nettoyage sécurisé du mot de passe doit être relancé avant de poursuivre.", step: "cleanup_password", logs }, 500);
     }
 
+    // Le compte Auth peut exister avant la validation administrative (signature électronique).
+    // Le rattacher à la demande en attente avant la synchronisation du profil.
+    // Ce rattachement ne valide pas la demande : rôle, zone et activation restent soumis
+    // à l'approbation explicite ci-dessous.
+    step = "link_request_auth_user";
+    if (!userId) {
+      return json({ error: "Identité Auth absente après vérification de la demande.", step, logs }, 500);
+    }
+    const { data: linkedRequest, error: requestLinkError } = await admin
+      .from("account_requests")
+      .update({ auth_user_id: userId })
+      .eq("id", request_id)
+      .eq("statut", "en_attente")
+      .select("id,auth_user_id")
+      .maybeSingle();
+    if (requestLinkError) {
+      return json({ error: `Rattachement du compte Auth à la demande impossible : ${requestLinkError.message}`, step, logs }, 400);
+    }
+    if (!linkedRequest || linkedRequest.auth_user_id !== userId) {
+      return json({ error: "La demande n'est plus en attente ou un autre compte lui est déjà rattaché. Aucune approbation n'a été effectuée.", step, logs }, 409);
+    }
+    log(`demande reliée au compte Auth vérifié: ${userId}`);
+
     step = "copy_identity_documents";
     const copyIdentityDocument = async (sourcePath: string | null, side: string) => {
       if (!sourcePath) return null;
