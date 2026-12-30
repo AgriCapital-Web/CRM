@@ -113,6 +113,10 @@ Deno.serve(async (req: Request) => {
         await recordEvent(admin, reference, null, reportedStatus, Number(body?.amount || 0), body, false);
         return json({ success: false, error: "Paiement AgriCapital non retrouvé pour cette référence." }, 503);
       }
+      if (payment.feexpay_reference && payment.feexpay_reference !== reference) {
+        await recordEvent(admin, reference, payment.id, "STALE_" + reportedStatus, Number(body?.amount || 0), body, true);
+        return json({ success: true, ignored: true, reason: "stale_transaction_reference" });
+      }
       const callbackChannel = String(body?.callback_info?.feexpay_channel || payment.feexpay_channel || "");
       if (payment.feexpay_reference !== reference || !payment.feexpay_channel) {
         const { error: linkError } = await admin.from("paiements").update({
@@ -133,7 +137,11 @@ Deno.serve(async (req: Request) => {
         console.error("[FeexPay] statut indisponible pendant le webhook", statusError?.message || statusError);
         return json({ success: false, error: "Vérification FeexPay temporairement indisponible." }, 503);
       }
-      const verifiedStatus = String(verified?.status || "").toUpperCase();
+      const verifiedStatusRaw = String(verified?.status || "").toUpperCase();
+      const verifiedStatus = verifiedStatusRaw === "IN PENDING STATE" ? "PENDING" : verifiedStatusRaw;
+      if (verifiedStatus === "PENDING" && ["SUCCESSFUL", "FAILED"].includes(reportedStatus)) {
+        return json({ success: false, error: "Le statut FeexPay n’est pas encore synchronisé." }, 503);
+      }
       if (verifiedStatus === "SUCCESSFUL") {
         const applied = await applySuccessfulPayment(admin, payment, reference, callbackChannel, verified);
         await recordEvent(admin, reference, payment.id, verifiedStatus, Number(verified?.amount || 0), body, applied.applied);
@@ -161,24 +169,49 @@ Deno.serve(async (req: Request) => {
       if (!payment) return json({ success: false, error: "Paiement introuvable." }, 404);
       if (!(await canAccessPayment(admin, user, payment))) return json({ success: false, error: "Accès non autorisé à ce paiement." }, 403);
       if (payment.statut === "valide") return json({ success: false, error: "Ce paiement est déjà validé." }, 409);
+      if (payment.feexpay_reference && payment.statut !== "echoue") {
+        let existing: any;
+        try { existing = await fetchStatus(String(payment.feexpay_reference)); }
+        catch { return json({ success: false, error: "Une transaction FeexPay est déjà en cours de vérification." }, 503); }
+        const existingStatusRaw = String(existing?.status || "").toUpperCase();
+        const existingStatus = existingStatusRaw === "IN PENDING STATE" ? "PENDING" : existingStatusRaw;
+        if (existingStatus === "SUCCESSFUL") {
+          const applied = await applySuccessfulPayment(admin, payment, String(payment.feexpay_reference), String(payment.feexpay_channel || ""), existing);
+          await recordEvent(admin, String(payment.feexpay_reference), payment.id, "SUCCESSFUL", Number(existing?.amount || 0), existing, applied.applied);
+          return json({ success: true, reference: payment.feexpay_reference, status: "SUCCESSFUL", applied: applied.applied, amount: Number(existing?.amount || 0) });
+        }
+        if (existingStatus === "PENDING") return json({ success: false, error: "Une transaction FeexPay est déjà en cours. Attendez sa confirmation avant de recommencer.", reference: payment.feexpay_reference }, 409);
+        if (existingStatus === "FAILED") {
+          const { error: failedError } = await admin.from("paiements").update({ statut: "echoue" }).eq("id", payment.id).neq("statut", "valide");
+          if (failedError) throw failedError;
+          payment.statut = "echoue";
+        } else return json({ success: false, error: "Statut de la transaction FeexPay non reconnu." }, 503);
+      }
       const channel = String(body?.channel || "");
       if (!["orange_ci", "wave_ci", "mtn_ci", "moov_ci", "card"].includes(channel)) return json({ success: false, error: "Canal FeexPay non pris en charge." }, 400);
       const customer = Array.isArray(payment.clients) ? payment.clients[0] : payment.clients;
-      const phone = phoneForFeexPay(body?.phoneNumber || customer?.telephone);
+      const rawPhone = String(body?.phoneNumber || customer?.telephone || "");
+      const phone = channel === "card" ? "+" + rawPhone.replace(/[^\d]/g, "") : phoneForFeexPay(rawPhone);
+      if (channel === "card" && !/^\+\d{8,15}$/.test(phone)) return json({ success: false, error: "Un numéro international valide est requis pour la carte bancaire." }, 400);
       if (channel === "moov_ci" && !phone.startsWith("2250")) return json({ success: false, error: "Moov CI exige un numéro ivoirien commençant par 2250." }, 400);
       const amount = Math.round(Number(payment.montant));
       if (!Number.isFinite(amount) || amount < 10 || amount > 1000000) return json({ success: false, error: "Le montant FeexPay doit être compris entre 10 et 1 000 000 F CFA." }, 400);
       const returnUrl = safeReturnUrl(body?.return_url), cancelUrl = safeReturnUrl(body?.cancel_url || body?.return_url);
-      const firstName = String(body?.first_name || customer?.prenoms || "Client").slice(0, 80);
-      const lastName = String(body?.last_name || customer?.nom || "").slice(0, 80);
-      const email = String(body?.email || customer?.email || "").slice(0, 160);
+      const firstName = String(body?.first_name || customer?.prenoms || "").trim().slice(0, 80);
+      const lastName = String(body?.last_name || customer?.nom || "").trim().slice(0, 80);
+      const email = String(body?.email || customer?.email || "").trim().slice(0, 160);
+      if (channel === "card" && (!firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        return json({ success: false, error: "Pour la carte bancaire, le prénom, le nom et une adresse e-mail valide du client sont obligatoires." }, 400);
+      }
       const description = String("AgriCapital " + (payment.type_paiement || "paiement") + " " + payment.reference).slice(0, 40);
       const callback_info = { paiement_id: payment.id, reference: payment.reference, client_id: payment.client_id, acquisition_id: payment.acquisition_id || null, feexpay_channel: channel };
       const endpoint = channel === "card" ? "/api/transactions/public/requesttopay/init" : "/api/transactions/public/requesttopay/" + channel;
       const requestBody: Record<string, unknown> = {
-        shop: env("FEEXPAY_SHOP_ID"), amount, phoneNumber: channel === "card" ? "+" + phone : phone,
-        description, callback_info, first_name: firstName, last_name: lastName, email,
+        shop: env("FEEXPAY_SHOP_ID"), amount, phoneNumber: phone, description, callback_info,
       };
+      if (firstName) requestBody.first_name = firstName;
+      if (lastName) requestBody.last_name = lastName;
+      if (email) requestBody.email = email;
       if (channel === "card") Object.assign(requestBody, { currency: "XOF", return_url: returnUrl, cancel_url: cancelUrl });
       else if (channel === "wave_ci" || channel === "orange_ci") Object.assign(requestBody, { return_url: returnUrl, cancel_url: cancelUrl });
       const result = await providerRequest(endpoint, "POST", requestBody);

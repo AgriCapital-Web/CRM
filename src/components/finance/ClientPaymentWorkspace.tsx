@@ -472,7 +472,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
           phoneNumber: paymentPhone || activeClient.telephone || "",
           first_name: String(activeClient.prenoms || "").trim().split(/\\s+/).at(-1) || "Client",
           last_name: activeClient.nom || "",
-          email: activeClient.email?.trim() || `paiement-${activeClient.id.replace(/-/g, "")}@agricapital.ci`,
+          email: activeClient.email?.trim() || "",
           return_url: window.location.href,
           cancel_url: window.location.href,
         },
