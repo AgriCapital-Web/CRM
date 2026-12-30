@@ -7,7 +7,7 @@ import { createContractDocumentPdf } from "./document-generator.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-agricapital-account-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (body: Record<string, unknown>, status = 200) =>
@@ -207,6 +207,171 @@ serve(async (req) => {
       if (signedError) throw signedError;
       return json({ success: true, url: signed.signedUrl, expires_in: 300 });
     }
+
+    if (action === "finalize_account_request") {
+      const internalHeader = (req.headers.get("x-agricapital-account-secret") || "").trim();
+      const { data: expectedSecret, error: secretError } = await admin.rpc("notification_get_internal_secret");
+      if (secretError || !internalHeader || internalHeader !== expectedSecret) return json({ error: "Authentification interne invalide." }, 401);
+      const requestId = String(body.request_id || "").trim();
+      const actorId = String(body.actor_user_id || "").trim();
+      if (!requestId || !actorId) return json({ error: "Demande et validateur requis." }, 400);
+      const { data: authorized, error: permissionError } = await admin.rpc("crm_user_has_app_permission", {
+        _user_id: actorId, _required_code: "parametres.manage_users",
+      });
+      if (permissionError || authorized !== true) return json({ error: "Le validateur n'est pas autorisé à finaliser ce contrat." }, 403);
+
+      const { data: request, error: requestError } = await admin.from("account_requests").select("*").eq("id", requestId).maybeSingle();
+      if (requestError) throw requestError;
+      if (!request || request.statut !== "approuve" || !request.auth_user_id) return json({ error: "La demande doit être approuvée et liée à un compte avant la finalisation contractuelle." }, 409);
+      if (request.contract_required !== true) return json({ success: true, skipped: true, reason: "no_contract_required" });
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("user_id,actif,ville,quartier,departement").eq("user_id", request.auth_user_id).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile || profile.actif !== true) return json({ error: "Le profil du demandeur n'est pas actif." }, 409);
+
+      const { data: record, error: recordError } = await admin.from("contract_records").select("*").eq("account_request_id", requestId).maybeSingle();
+      if (recordError) throw recordError;
+      if (!record) return json({ error: "Dossier contractuel initial introuvable pour cette demande." }, 404);
+      if (record.owner_auth_user_id && record.owner_auth_user_id !== request.auth_user_id) return json({ error: "Le dossier contractuel est déjà lié à un autre utilisateur." }, 409);
+      if (record.status === "approved" && record.validated_document_path) {
+        const { error: linkError } = await admin.from("contract_records").update({ owner_auth_user_id: request.auth_user_id }).eq("id", record.id);
+        if (linkError) throw linkError;
+        const { error: requestUpdateError } = await admin.from("account_requests").update({
+          contract_generation_status: "finalized", signed_contract_url: record.validated_document_path,
+        }).eq("id", requestId);
+        if (requestUpdateError) throw requestUpdateError;
+        return json({ success: true, already_finalized: true, contract_id: record.id, reference: record.reference, document_path: record.validated_document_path });
+      }
+      if (record.status !== "draft") return json({ error: "Le dossier contractuel n'est plus dans un état finalisable." }, 409);
+
+      const recordMetadata = isObject(record.metadata) ? record.metadata : {};
+      const originalContractData = isObject(record.contract_data) ? record.contract_data : {};
+      const existingClient = isObject(originalContractData.client_snapshot) ? originalContractData.client_snapshot : {};
+      const mode = String(request.contract_mode || originalContractData.signature_mode || "electronique").toLowerCase();
+      const isPhysical = mode === "physique" || Boolean(recordMetadata.signed_contract_path);
+      const clientSnapshot = {
+        ...existingClient,
+        nom: request.nom || existingClient.nom || "",
+        prenoms: request.prenoms || existingClient.prenoms || "",
+        nom_complet: request.nom_complet || existingClient.nom_complet || record.subject_name || "",
+        date_naissance: request.date_naissance || existingClient.date_naissance || null,
+        lieu_naissance: request.lieu_naissance || existingClient.lieu_naissance || null,
+        type_piece: request.type_piece_identite || existingClient.type_piece || record.identity_type || null,
+        numero_piece: request.numero_piece_identite || existingClient.numero_piece || record.identity_number || null,
+        telephone: request.telephone || existingClient.telephone || record.subject_phone || "",
+        email: request.email || existingClient.email || record.subject_email || "",
+        domicile_residence: [profile.ville, profile.quartier, request.departement || profile.departement].filter(Boolean).join(", "),
+        departement_nom: request.departement || existingClient.departement_nom || "",
+      };
+      const contractData = {
+        ...originalContractData, client_snapshot: clientSnapshot,
+        poste_code: request.role_souhaite || originalContractData.poste_code || "",
+        poste_libelle: request.poste_souhaite || originalContractData.poste_libelle || "",
+        signature_mode: isPhysical ? "physique" : "electronique",
+        signature_status: "signed_by_applicant", account_request_id: requestId,
+        date_demande: request.created_at,
+        zone_intervention: [request.departement, profile.ville, profile.quartier].filter(Boolean).join(", "),
+      };
+
+      let sourceBytes: Uint8Array;
+      let generatedPath: string;
+      if (isPhysical) {
+        const signedPath = String(recordMetadata.signed_contract_path || request.signed_contract_url || "").trim();
+        if (!signedPath) return json({ error: "Le contrat papier signé n'est pas relié au dossier." }, 409);
+        const { data: signedFile, error: signedDownloadError } = await admin.storage.from("contracts").download(signedPath);
+        if (signedDownloadError || !signedFile) throw signedDownloadError || new Error("Contrat papier signé introuvable dans le stockage privé.");
+        sourceBytes = new Uint8Array(await signedFile.arrayBuffer());
+        if (new TextDecoder().decode(sourceBytes.slice(0, 5)) !== "%PDF-") return json({ error: "Le contrat papier archivé n'est pas un PDF valide." }, 400);
+        generatedPath = signedPath;
+      } else {
+        if (!record.signature_path) return json({ error: "La signature électronique du demandeur est absente." }, 409);
+        const { data: template, error: templateError } = await admin.from("contract_templates")
+          .select("storage_path").eq("template_key", record.template_key).eq("version", record.template_version).eq("is_active", true).maybeSingle();
+        if (templateError) throw templateError;
+        if (!template) return json({ error: "Le modèle contractuel officiel correspondant à la demande est introuvable ou inactif." }, 404);
+        const { data: templateFile, error: templateDownloadError } = await admin.storage.from("contracts").download(template.storage_path);
+        if (templateDownloadError || !templateFile) throw templateDownloadError || new Error("Le modèle PDF officiel est introuvable.");
+        const { data: signatureFile, error: signatureError } = await admin.storage.from("contracts").download(record.signature_path);
+        if (signatureError || !signatureFile) throw signatureError || new Error("La signature électronique du demandeur est introuvable.");
+        const signatureBytes = new Uint8Array(await signatureFile.arrayBuffer());
+        if (signatureBytes[0] !== 0x89 || signatureBytes[1] !== 0x50 || signatureBytes[2] !== 0x4e || signatureBytes[3] !== 0x47) {
+          return json({ error: "Le fichier de signature électronique n'est pas une image PNG valide." }, 400);
+        }
+        sourceBytes = await createContractDocumentPdf(new Uint8Array(await templateFile.arrayBuffer()), {
+          reference: record.reference, contractType: record.contract_type,
+          subjectName: request.nom_complet || record.subject_name || "",
+          email: request.email || record.subject_email || "", phone: request.telephone || record.subject_phone || "",
+          identityType: request.type_piece_identite || record.identity_type || "",
+          identityNumber: request.numero_piece_identite || record.identity_number || "",
+          contractData, signatureBytes, signatureMime: "image/png",
+        });
+        generatedPath = actorId + "/" + record.id + "/contract-complete-" + crypto.randomUUID() + ".pdf";
+        const { error: generatedUploadError } = await admin.storage.from("contracts").upload(
+          generatedPath, new Blob([sourceBytes], { type: "application/pdf" }),
+          { contentType: "application/pdf", upsert: false },
+        );
+        if (generatedUploadError) throw generatedUploadError;
+      }
+
+      const sourceSha256 = await sha256Bytes(sourceBytes);
+      const approvedAt = new Date().toISOString();
+      const verificationCode = randomHex(8);
+      const finalizedBytes = await createApprovalCertificatePdf(sourceBytes, {
+        reference: record.reference, contractType: record.contract_type, approvedAt,
+        verificationCode, sourceSha256, appBaseUrl: Deno.env.get("APP_BASE_URL") || "https://app.agricapital.ci",
+      }, admin);
+      const finalizedPath = actorId + "/" + record.id + "/validated-" + crypto.randomUUID() + ".pdf";
+      const { error: finalUploadError } = await admin.storage.from("contracts").upload(
+        finalizedPath, new Blob([finalizedBytes], { type: "application/pdf" }),
+        { contentType: "application/pdf", upsert: false },
+      );
+      if (finalUploadError) {
+        if (!isPhysical) await admin.storage.from("contracts").remove([generatedPath]);
+        throw finalUploadError;
+      }
+      const finalSha256 = await sha256Bytes(finalizedBytes);
+      const finalizedMetadata = {
+        ...recordMetadata, workflow_stage: "account_approved_contract_finalized",
+        account_request_id: requestId, linked_auth_user_id: request.auth_user_id,
+        signature_mode: isPhysical ? "physique" : "electronique",
+        direction_approved_by: actorId, direction_approved_at: approvedAt,
+        source_document_path: generatedPath, final_document_path: finalizedPath,
+        verification_code: verificationCode, applicant_signature_preserved: true,
+        direction_signature_and_seal_appended: true,
+      };
+      const { error: recordUpdateError } = await admin.from("contract_records").update({
+        owner_auth_user_id: request.auth_user_id, intake_mode: isPhysical ? "paper_scan" : "online",
+        status: "approved", contract_data: contractData, generated_document_path: generatedPath,
+        validated_document_path: finalizedPath, submitted_at: request.created_at || approvedAt,
+        approved_at: approvedAt, approved_by: actorId, verification_code: verificationCode,
+        validated_document_sha256: finalSha256, document_finalized_at: approvedAt,
+        document_finalized_by: actorId, document_generation_version: 2,
+        metadata: finalizedMetadata, updated_at: approvedAt,
+      }).eq("id", record.id).eq("status", "draft");
+      if (recordUpdateError) {
+        await admin.storage.from("contracts").remove([finalizedPath]);
+        if (!isPhysical) await admin.storage.from("contracts").remove([generatedPath]);
+        throw recordUpdateError;
+      }
+      const { error: requestUpdateError } = await admin.from("account_requests").update({
+        contract_generation_status: "finalized", signed_contract_url: finalizedPath,
+      }).eq("id", requestId);
+      if (requestUpdateError) throw requestUpdateError;
+
+      const { data: existingLog, error: logLookupError } = await admin.from("contract_signature_log")
+        .select("id").eq("contract_id", record.id).eq("document_type", "account_request_final").maybeSingle();
+      if (logLookupError) throw logLookupError;
+      if (!existingLog) {
+        const { error: logError } = await admin.from("contract_signature_log").insert({
+          contract_id: record.id, version: crypto.randomUUID(), document_type: "account_request_final",
+          pdf_path: finalizedPath, sha256: finalSha256, generated_by: actorId,
+          data_snapshot: { request_id: requestId, applicant_name: request.nom_complet, signature_mode: isPhysical ? "physique" : "electronique", approved_by: actorId, verification_code: verificationCode },
+        });
+        if (logError) throw logError;
+      }
+      return json({ success: true, contract_id: record.id, reference: record.reference, document_path: finalizedPath, verification_code: verificationCode, signature_mode: isPhysical ? "physique" : "electronique" });
+    }
+
     if (!token) return json({ error: "Authentification requise." }, 401);
     const { data: authData, error: authError } = await admin.auth.getUser(token);
     const actor = authData?.user;
@@ -238,7 +403,7 @@ serve(async (req) => {
       const owner = data.owner_auth_user_id === actorId;
       if (!owner && !canManage && !canReview) throw new Error("Accès refusé.");
       if (data.client_id && !(await canClient(data.client_id))) throw new Error("Dossier hors de votre périmètre géographique.");
-      if (data.account_request_id && !(await has("parametres.manage_users"))) throw new Error("Accès réservé à la gestion des demandes de compte.");
+      if (data.account_request_id && !owner && !(await has("parametres.manage_users"))) throw new Error("Accès réservé au demandeur ou à la gestion des demandes de compte.");
       return { data, owner };
     };
 
