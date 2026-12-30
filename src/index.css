@@ -2672,7 +2672,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 
 @media (max-width: 767px) {
   /* Chaque rangée ne contient que ses boutons : elle s'étire et s'enveloppe naturellement. */
-  :is(div, section, footer, nav, .flex, .inline-flex):not(table *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
+  :is(form, div, section, footer, nav, .flex, .inline-flex):not(table *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
@@ -2721,8 +2721,8 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     min-width: 0 !important;
     white-space: normal !important;
   }
-  form > [data-responsive-button],
-  form > div:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+  form > [data-responsive-button]:only-of-type,
+  form > div:has(> [data-responsive-button]):not(:has(> [data-responsive-button] ~ [data-responsive-button])) > [data-responsive-button] {
     flex: 1 1 100% !important;
     width: 100% !important;
     max-width: 100% !important;
