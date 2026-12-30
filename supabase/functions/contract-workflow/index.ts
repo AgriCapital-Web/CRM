@@ -315,19 +315,23 @@ serve(async (req) => {
 
       const sourceSha256 = await sha256Bytes(sourceBytes);
       const approvedAt = new Date().toISOString();
-      const verificationCode = randomHex(8);
-      const finalizedBytes = await createApprovalCertificatePdf(sourceBytes, {
+      // Un PDF signé physiquement est déjà signé et cacheté : l'approbation ne doit jamais le modifier.
+      // Pour une signature électronique, le visa de Direction et le cachet sont ajoutés en annexe.
+      const verificationCode = isPhysical ? null : randomHex(8);
+      const finalizedBytes = isPhysical ? sourceBytes : await createApprovalCertificatePdf(sourceBytes, {
         reference: record.reference, contractType: record.contract_type, approvedAt,
-        verificationCode, sourceSha256, appBaseUrl: Deno.env.get("APP_BASE_URL") || "https://app.agricapital.ci",
+        verificationCode: verificationCode!, sourceSha256, appBaseUrl: Deno.env.get("APP_BASE_URL") || "https://app.agricapital.ci",
       }, admin);
-      const finalizedPath = actorId + "/" + record.id + "/validated-" + crypto.randomUUID() + ".pdf";
-      const { error: finalUploadError } = await admin.storage.from("contracts").upload(
-        finalizedPath, new Blob([finalizedBytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }),
-        { contentType: "application/pdf", upsert: false },
-      );
-      if (finalUploadError) {
-        if (!isPhysical) await admin.storage.from("contracts").remove([generatedPath]);
-        throw finalUploadError;
+      const finalizedPath = isPhysical ? generatedPath : actorId + "/" + record.id + "/validated-" + crypto.randomUUID() + ".pdf";
+      if (!isPhysical) {
+        const { error: finalUploadError } = await admin.storage.from("contracts").upload(
+          finalizedPath, new Blob([finalizedBytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }),
+          { contentType: "application/pdf", upsert: false },
+        );
+        if (finalUploadError) {
+          await admin.storage.from("contracts").remove([generatedPath]);
+          throw finalUploadError;
+        }
       }
       const finalSha256 = await sha256Bytes(finalizedBytes);
       const finalizedMetadata = {
@@ -337,7 +341,8 @@ serve(async (req) => {
         direction_approved_by: actorId, direction_approved_at: approvedAt,
         source_document_path: generatedPath, final_document_path: finalizedPath,
         verification_code: verificationCode, applicant_signature_preserved: true,
-        direction_signature_and_seal_appended: true,
+        direction_signature_and_seal_appended: !isPhysical,
+        physical_source_kept_unchanged: isPhysical,
       };
       const { error: recordUpdateError } = await admin.from("contract_records").update({
         owner_auth_user_id: request.auth_user_id, intake_mode: isPhysical ? "paper_scan" : "online",
@@ -369,7 +374,7 @@ serve(async (req) => {
         });
         if (logError) throw logError;
       }
-      return json({ success: true, contract_id: record.id, reference: record.reference, document_path: finalizedPath, verification_code: verificationCode, signature_mode: isPhysical ? "physique" : "electronique" });
+      return json({ success: true, contract_id: record.id, reference: record.reference, document_path: finalizedPath, verification_code: verificationCode, signature_mode: isPhysical ? "physique" : "electronique", source_pdf_preserved: isPhysical });
     }
 
     if (!token) return json({ error: "Authentification requise." }, 401);
