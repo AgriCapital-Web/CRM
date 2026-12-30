@@ -1,4 +1,4 @@
-# Livraison 3.9.6
+# Livraison 3.9.6 — Confirmation et approbation des comptes
 
 - [x] Déplacer la confirmation d'identité après les champs nom et prénom.
 - [x] Préserver la case cochée pendant la saisie des coordonnées et des informations non liées à l'identité.
