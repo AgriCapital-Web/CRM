@@ -117,23 +117,16 @@ const conciseMobileButtonLabel=(label:string):string=>{
  };
  if(exact[v])return exact[v];
  return v
-  .replace(/^Ajouter un(e)?\s+/i,"Ajouter ")
-  .replace(/^Créer un(e)?\s+/i,"Créer ")
-  .replace(/^Télécharger le\s+/i,"Télécharger ")
-  .replace(/^Consulter le\s+/i,"Voir ")
-  .replace(/^Afficher les\s+/i,"Voir ")
-  .replace(/^Voir les\s+/i,"Voir ")
-  .replace(/^Modifier le\s+/i,"Modifier ")
-  .replace(/^Enregistrer les\s+/i,"Enregistrer ")
-  .replace(/^Valider les\s+/i,"Valider ")
-  .replace(/^Retour à la\s+/i,"Retour ")
+  .replace(/^(Ajouter|Créer)\s+(?:un|une|le|la|les|des)\s+(?:nouveau|nouvelle)\s+/i,"$1 ")
+  .replace(/^(Ajouter|Créer|Modifier|Supprimer|Consulter|Télécharger|Téléverser|Afficher|Rechercher|Envoyer|Valider|Enregistrer|Annuler|Confirmer)\s+(?:un|une|des|le|la|les|du|de la|de l'|de|à|au|aux)\s+/i,"$1 ")
   .replace(/\s+(dans|sur) AgriCapital 360$/i,"")
   .trim();
 };
-const responsiveButtonChildren=(children:React.ReactNode,compactLabel:string)=>React.Children.map(children,child=>
- typeof child==="string"||typeof child==="number"
-  ?<span className="button-label"><span className="button-label-full">{child}</span><span className="button-label-compact">{compactLabel}</span></span>
-  :child
+const responsiveButtonChildren=(children:React.ReactNode,compactLabel:string)=>(
+ <span className="button-label">
+  <span className="button-label-full">{children}</span>
+  <span className="button-label-compact">{compactLabel}</span>
+ </span>
 );
 const replaceGenericPlus=(node:React.ReactNode,Icon:React.ElementType):React.ReactNode=>{
  if(Array.isArray(node))return node.map(child=>replaceGenericPlus(child,Icon));
