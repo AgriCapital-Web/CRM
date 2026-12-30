@@ -296,12 +296,22 @@ const Profil = () => {
           <Card>
             <CardContent className="p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row items-center gap-5">
-                <div className="relative shrink-0">
-                  <button type="button" className="relative block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Ajouter ou modifier la photo de profil" aria-label="Ajouter ou modifier la photo de profil" onClick={() => document.getElementById("profile-photo-picker")?.click()}>
-                    <GenderAvatar src={photoUrl} gender={profile.genre} alt="Photo de profil" className="h-24 w-24" />
-                    <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-700 bg-background text-emerald-800 shadow-sm"><Camera className="h-4 w-4" /></span>
-                  </button>
-                  <input id="profile-photo-picker" type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => { const file=e.currentTarget.files?.[0]; if(file) void upload("photo_url","photos-profils",file); e.currentTarget.value=""; }} />
+                <div className="flex shrink-0 items-center gap-3">
+                  <div className="relative shrink-0">
+                    <button type="button" className="relative block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" title="Ajouter ou modifier la photo de profil" aria-label="Ajouter ou modifier la photo de profil" onClick={() => document.getElementById("profile-photo-picker")?.click()}>
+                      <GenderAvatar src={photoUrl} gender={profile.genre} alt="Photo de profil" className="h-24 w-24" />
+                      <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-700 bg-background text-emerald-800 shadow-sm"><Camera className="h-4 w-4" /></span>
+                    </button>
+                    <input id="profile-photo-picker" type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => { const file=e.currentTarget.files?.[0]; if(file) void upload("photo_url","photos-profils",file); e.currentTarget.value=""; }} />
+                  </div>
+                  {myContracts.some((contract) => contract.status === "approved" && contract.validated_document_path) && (
+                    <Button type="button" size="sm" variant="outline" className="h-10 gap-2 px-3" title="Consulter mon contrat" aria-label="Consulter mon contrat" onClick={() => {
+                      const contract = myContracts.find((item) => item.status === "approved" && item.validated_document_path);
+                      if (contract) void openMyContract(contract, false);
+                    }} disabled={Boolean(contractAction)}>
+                      <FileText className="h-4 w-4" /><span className="hidden sm:inline">Mon contrat</span>
+                    </Button>
+                  )}
                 </div>
                 <div className="flex-1">
                   <h2 className="text-xl font-bold">{formatStructuredPersonName(profile.nom, profile.prenoms)}</h2>
