@@ -452,7 +452,7 @@ const Profil = () => {
             <CardContent className="space-y-3">
               <Label>Nouveau mot de passe</Label>
               <Input className="text-sm" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-              <Button onClick={changePassword} disabled={passwordSaving || !newPassword}><KeyRound className="mr-2 h-4 w-4" />{passwordSaving ? "Modification…" : "Modifier le mot de passe"}</Button>
+              <Button className="w-full" onClick={changePassword} disabled={passwordSaving || !newPassword}><KeyRound className="mr-2 h-4 w-4" />{passwordSaving ? "Modification…" : "Modifier le mot de passe"}</Button>
             </CardContent>
           </Card>
           </TabsContent>
