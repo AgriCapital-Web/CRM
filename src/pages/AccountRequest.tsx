@@ -557,9 +557,9 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
               <Textarea id="message" rows={3} value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })} placeholder="Expliquez pourquoi vous souhaitez rejoindre AgriCapital..." />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={closeForm} className="w-full">Annuler</Button>
-              <Button type="submit" disabled={isSubmitting || photoUploading || identityFrontUploading || identityBackUploading} className="w-full">{isSubmitting ? "Envoi…" : "Envoyer"}</Button>
+            <div className="form-actions pt-2">
+              <Button type="button" variant="outline" onClick={closeForm}>Annuler</Button>
+              <Button type="submit" disabled={isSubmitting || photoUploading || identityFrontUploading || identityBackUploading}>{isSubmitting ? "Envoi…" : "Envoyer"}</Button>
             </div>
           </form>
         </CardContent>

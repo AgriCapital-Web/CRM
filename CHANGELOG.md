@@ -1,3 +1,10 @@
+## 3.9.3 — Correction des actions de formulaires sur mobile
+
+- Correction de la règle CSS mobile qui forçait tous les grilles de formulaires sur une seule colonne, y compris les groupes de boutons Annuler / Envoyer.
+- Ajout d'un groupe d'actions partagé : boutons sur une même ligne lorsqu'ils tiennent, retour à la ligne uniquement si nécessaire.
+- Formulaire de demande de compte corrigé explicitement ; les boutons ne sont plus étirés sur toute la largeur.
+- Version applicative, manifeste, cache PWA et fichiers de paquet alignés sur 3.9.3.
+
 ## 3.9.2 — Harmonisation responsive des boutons et formulaires
 
 - Les pieds de fenêtres de dialogue et de confirmation présentent désormais les actions sur une même ligne lorsque la largeur disponible le permet ; elles passent à la ligne uniquement si nécessaire.

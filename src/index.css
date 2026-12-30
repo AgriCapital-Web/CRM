@@ -564,6 +564,20 @@ All colors MUST be HSL.
     .page-header { align-items: stretch; }
     .page-header > * { width: 100%; }
     form .grid, .responsive-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    /* Les groupes d'actions restent horizontaux tant que les boutons tiennent. */
+    form .form-actions, [role="dialog"] .form-actions, [data-radix-dialog-content] .form-actions {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      align-items: center;
+      justify-content: flex-end;
+      gap: .5rem;
+    }
+    form .form-actions > button, [role="dialog"] .form-actions > button, [data-radix-dialog-content] .form-actions > button {
+      flex: 0 1 auto;
+      width: auto !important;
+      min-width: 0;
+    }
     [data-radix-dialog-content], [data-radix-sheet-content] {
       width: calc(100vw - 1rem);
       max-width: calc(100vw - 1rem);

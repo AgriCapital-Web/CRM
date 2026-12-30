@@ -1,3 +1,10 @@
+# Livraison 3.9.3 — actions de formulaires réellement responsives
+
+- [x] Corriger la règle mobile globale qui écrasait les grilles d'actions des formulaires en une seule colonne.
+- [x] Introduire une classe commune `form-actions` : ligne flexible, largeur naturelle des boutons et retour automatique uniquement si nécessaire.
+- [x] Appliquer le groupe commun au formulaire de demande de compte.
+- [x] Aligner les versions applicative, npm, manifeste et cache PWA sur 3.9.3.
+
 # Livraison 3.9.2 — Harmonisation responsive des boutons et formulaires
 
 - [x] Remplacer l'empilement vertical systématique des actions de dialogue par une ligne flexible avec retour à la ligne uniquement si nécessaire.
