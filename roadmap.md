@@ -1,3 +1,12 @@
+# Livraison 4.0.3 — Boutons mobiles unifiés
+
+- [x] Tous les boutons CRM utilisent une présentation mobile commune.
+- [x] Une action seule occupe toute la largeur de sa rangée.
+- [x] Deux ou trois actions se répartissent automatiquement l'espace disponible.
+- [x] Retour automatique à la ligne lorsque la largeur minimale des boutons ne tient plus.
+- [x] Libellés concis sur mobile, libellés complets conservés sur ordinateur.
+- [x] Icônes explicites conservées avec les libellés mobiles.
+
 # Livraison 4.0.3 — Boutons mobiles concis et fluides
 
 - [x] Libellé mobile concis pour les boutons du composant commun.
