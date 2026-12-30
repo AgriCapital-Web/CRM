@@ -2658,35 +2658,32 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 }
 
 
-/* Boutons responsives uniformes : les groupes partagent toute la largeur sur mobile. */
-@media (max-width: 767px) {
-  .flex:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
-    display: flex;
-    flex-wrap: wrap;
-    width: 100%;
-    max-width: 100%;
+/* Règle globale mobile : chaque groupe d'actions partage la largeur disponible. */
+.button-label-compact{display:none}
+@media (max-width:767px){
+  .button-label-full{display:none}
+  .button-label-compact{display:inline}
+  .button-label{min-width:0;max-width:100%;text-align:center;overflow-wrap:anywhere;word-break:normal}
+  div.flex:has(> [data-responsive-button]){
+    display:flex;
+    flex-wrap:wrap;
+    align-items:stretch;
+    width:100%;
+    max-width:100%;
+    min-width:0;
   }
-
-  .flex:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
-    flex: 1 1 6.5rem;
-    width: 100%;
-    min-width: min(100%, 6.5rem);
-    max-width: none;
-    white-space: normal;
-    text-align: center;
+  div.flex:has(> [data-responsive-button]) > [data-responsive-button]{
+    flex:1 1 6.5rem;
+    width:auto;
+    min-width:min(100%,6.5rem);
+    max-width:none;
+    white-space:normal;
+    text-align:center;
+    justify-content:center;
   }
-
-  [data-responsive-button] .button-label {
-    min-width: 0;
-    max-width: 100%;
-    text-align: center;
-    overflow-wrap: anywhere;
-    word-break: normal;
-  }
-
-  /* Dans les formulaires, une action unique remplit toute la ligne. */
   form > [data-responsive-button],
-  form > div:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
-    width: 100%;
+  form > div:has(> [data-responsive-button]) > [data-responsive-button],
+  [role="dialog"] div.flex:has(> [data-responsive-button]) > [data-responsive-button]{
+    flex:1 1 6.5rem;
   }
 }
