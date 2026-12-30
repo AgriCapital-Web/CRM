@@ -2658,26 +2658,33 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 }
 
 
-/* Règle globale mobile : chaque groupe d'actions partage la largeur disponible. */
+/* Règle globale mobile : libellés courts et boutons répartis sur toute la ligne. */
 .button-label-compact{display:none}
 @media (max-width:767px){
   .button-label-full{display:none}
   .button-label-compact{display:inline}
-  .button-label{min-width:0;max-width:100%;text-align:center;overflow-wrap:anywhere;word-break:normal}
-  .flex:has(> [data-responsive-button]), .flex:has(> button){
-    display:flex; flex-wrap:wrap; align-items:stretch;
-    width:100%; max-width:100%; min-width:0;
+  .button-label{display:inline-block;min-width:0;max-width:100%;text-align:center;overflow-wrap:anywhere;word-break:normal}
+  /* Ne cible que les groupes composés exclusivement de boutons. */
+  :is(div,section,footer,nav):has(> button[data-responsive-button]):not(:has(> :not(button[data-responsive-button]))){
+    display:flex;flex-direction:row;flex-wrap:wrap;align-items:stretch;justify-content:stretch;
+    width:100%;max-width:100%;min-width:0;gap:.5rem;
   }
-  .flex:has(> [data-responsive-button]) > [data-responsive-button],
-  .flex:has(> button) > button{
-    flex:1 1 6.5rem; width:auto; min-width:min(100%,6.5rem);
-    max-width:none; white-space:normal; text-align:center; justify-content:center;
+  :is(div,section,footer,nav):has(> button[data-responsive-button]):not(:has(> :not(button[data-responsive-button]))) > button[data-responsive-button]{
+    flex:1 1 7rem;width:auto;min-width:min(100%,7rem);max-width:none;
+    white-space:normal;text-align:center;justify-content:center;
   }
-  form > [data-responsive-button], form > button,
-  form > div:has(> [data-responsive-button]) > [data-responsive-button],
-  form > div:has(> button) > button,
-  [role="dialog"] .flex:has(> [data-responsive-button]) > [data-responsive-button],
-  [role="dialog"] .flex:has(> button) > button{
-    flex:1 1 6.5rem;
+  /* Un seul bouton remplit la ligne ; deux ou trois se partagent la largeur,
+     puis passent à la ligne suivante si l'espace manque. */
+  .form-actions{
+    display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+    align-items:stretch!important;justify-content:stretch!important;
+    width:100%!important;min-width:0;gap:.5rem;
+  }
+  .form-actions > *{
+    flex:1 1 7rem!important;width:auto!important;
+    min-width:min(100%,7rem)!important;max-width:100%;
+  }
+  .form-actions > button,.form-actions > * > button{
+    width:100%!important;min-width:0!important;white-space:normal;
   }
 }
