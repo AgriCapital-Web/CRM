@@ -83,7 +83,7 @@ const hasButtonIcon=(node:React.ReactNode):boolean=>{
  return hasButtonIcon((node.props as {children?:React.ReactNode}).children);
 };
 const conciseMobileButtonLabel=(label:string):string=>{
- const v=label.replace(/\\s+/g," ").trim();
+ const v=label.replace(/\s+/g," ").trim();
  const exact:Record<string,string>={
   "Modifier le mot de passe":"Mot de passe",
   "Enregistrer les modifications":"Enregistrer",
@@ -106,17 +106,17 @@ const conciseMobileButtonLabel=(label:string):string=>{
  };
  if(exact[v])return exact[v];
  return v
-  .replace(/^Ajouter un(e)?\\s+/i,"Ajouter ")
-  .replace(/^Créer un(e)?\\s+/i,"Créer ")
-  .replace(/^Télécharger le\\s+/i,"Télécharger ")
-  .replace(/^Consulter le\\s+/i,"Voir ")
-  .replace(/^Afficher les\\s+/i,"Voir ")
-  .replace(/^Voir les\\s+/i,"Voir ")
-  .replace(/^Modifier le\\s+/i,"Modifier ")
-  .replace(/^Enregistrer les\\s+/i,"Enregistrer ")
-  .replace(/^Valider les\\s+/i,"Valider ")
-  .replace(/^Retour à la\\s+/i,"Retour ")
-  .replace(/\\s+(dans|sur) AgriCapital 360$/i,"")
+  .replace(/^Ajouter un(e)?\s+/i,"Ajouter ")
+  .replace(/^Créer un(e)?\s+/i,"Créer ")
+  .replace(/^Télécharger le\s+/i,"Télécharger ")
+  .replace(/^Consulter le\s+/i,"Voir ")
+  .replace(/^Afficher les\s+/i,"Voir ")
+  .replace(/^Voir les\s+/i,"Voir ")
+  .replace(/^Modifier le\s+/i,"Modifier ")
+  .replace(/^Enregistrer les\s+/i,"Enregistrer ")
+  .replace(/^Valider les\s+/i,"Valider ")
+  .replace(/^Retour à la\s+/i,"Retour ")
+  .replace(/\s+(dans|sur) AgriCapital 360$/i,"")
   .trim();
 };
 const responsiveButtonChildren=(children:React.ReactNode,compactLabel:string)=>React.Children.map(children,child=>
