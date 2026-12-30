@@ -13,7 +13,7 @@ describe("intégration FeexPay", () => {
     expect(fn).toContain("/api/transactions/public/single/status/");
     expect(fn).toContain('status !== "SUCCESSFUL"');
     expect(fn).toContain("finalize_portal_payment");
-    expect(readRootFile("supabase/migrations/20261230220000_mail_background_push_and_feexpay.sql")).toContain("unique(reference, status)");
+    expect(readRootFile("supabase/migrations/20261230221000_feexpay_reference_idempotency.sql")).toContain("unique index if not exists feexpay_events_reference_uidx");
   });
   it("remplace le widget Kkiapay dans le nouveau parcours d'encaissement CRM", () => {
     const finance = readRootFile("src/components/finance/ClientPaymentWorkspace.tsx");

@@ -43,6 +43,19 @@ Pour les cartes, FeexPay documente des frais payés par le client de 3,5 % pour 
 
 ## Essais et mise en production
 
+### Scénarios sandbox documentés
+
+Utiliser uniquement les numéros de test fournis par FeexPay, en respectant le format de chaque réseau. En sandbox, les deux derniers chiffres pilotent le résultat :
+- **00** : succès immédiat ;
+- **01** : échec pour solde insuffisant ;
+- **05** : attente puis succès (environ 20 secondes) ;
+- **06** : attente puis échec ;
+- **02** : erreur HTTP 503 ;
+- **03** : échec après délai ;
+- **04** : numéro invalide.
+
+Les numéros réels ne fonctionnent pas en sandbox. En production, MTN, Wave et Orange répondent d'abord `PENDING` : le webhook est indispensable pour la confirmation finale. Les paiements par carte nécessitent l'activation/KYC carte du compte marchand en production.
+
 1. Créer/valider la boutique et récupérer la clé privée et le Shop ID.
 2. Enregistrer les secrets avec `FEEXPAY_ENV=sandbox` et `FEEXPAY_ENABLED=false`.
 3. Configurer le webhook puis activer `FEEXPAY_ENABLED=true` pour les essais.

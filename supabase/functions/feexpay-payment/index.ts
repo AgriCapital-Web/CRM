@@ -50,7 +50,7 @@ const providerRequest = async (path: string, method: string, body?: unknown) => 
 };
 const recordEvent = async (admin: any, reference: string, paymentId: string | null, status: string, amount: number, payload: unknown, processed: boolean) => {
   const { error } = await admin.from("feexpay_events").upsert({ reference, paiement_id: paymentId, status, amount: Number.isFinite(amount) ? amount : 0,
-    raw_payload: payload, processed, processed_at: processed ? new Date().toISOString() : null }, { onConflict: "reference,status" });
+    raw_payload: payload, processed, processed_at: processed ? new Date().toISOString() : null }, { onConflict: "reference" });
   if (error) console.error("[FeexPay] journal événement non enregistré", error.message);
 };
 const applySuccessfulPayment = async (admin: any, payment: any, reference: string, channel: string, verified: any) => {
@@ -78,13 +78,15 @@ const applySuccessfulPayment = async (admin: any, payment: any, reference: strin
 const fetchStatus = (reference: string) => providerRequest("/api/transactions/public/single/status/" + encodeURIComponent(reference), "GET");
 
 Deno.serve(async (req: Request) => {
+  let action = "";
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== "POST") return json({ success: false, error: "Méthode non autorisée." }, 405);
   try {
     const supabaseUrl = env("SUPABASE_URL"), serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) return json({ success: false, error: "Service Supabase indisponible." }, 503);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const body = await req.json().catch(() => ({})), action = String(body?.action || "");
+    const body = await req.json().catch(() => ({}));
+    action = String(body?.action || "");
 
     if (action === "webhook") {
       const secret = env("FEEXPAY_WEBHOOK_SECRET"), supplied = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -97,16 +99,47 @@ Deno.serve(async (req: Request) => {
       const reference = String(body?.reference || body?.order_id || "").trim(), reportedStatus = String(body?.status || "").toUpperCase();
       if (!reference) return json({ success: false, error: "Référence FeexPay absente." }, 400);
       if (!["SUCCESSFUL", "FAILED"].includes(reportedStatus)) return json({ success: true, ignored: true, status: reportedStatus || "PENDING" });
-      const { data: payment, error } = await admin.from("paiements").select("id,client_id,montant,montant_paye,statut,reference,metadata,feexpay_reference,feexpay_channel,acquisition_id,plantation_id").eq("feexpay_reference", reference).maybeSingle();
+      let { data: payment, error } = await admin.from("paiements").select("id,client_id,montant,montant_paye,statut,reference,metadata,feexpay_reference,feexpay_channel,acquisition_id,plantation_id").eq("feexpay_reference", reference).maybeSingle();
       if (error) throw error;
-      if (!payment) { await recordEvent(admin, reference, null, reportedStatus, Number(body?.amount || 0), body, false); return json({ success: true, matched: false }); }
-      const verified = await fetchStatus(reference), verifiedStatus = String(verified?.status || "").toUpperCase();
+      // callback_info permet de retrouver le paiement même si le webhook arrive
+      // avant que la réponse de création ait enregistré la référence en base.
+      const callbackPaymentId = String(body?.callback_info?.paiement_id || "");
+      if (!payment && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(callbackPaymentId)) {
+        const fallback = await admin.from("paiements").select("id,client_id,montant,montant_paye,statut,reference,metadata,feexpay_reference,feexpay_channel,acquisition_id,plantation_id").eq("id", callbackPaymentId).maybeSingle();
+        if (fallback.error) throw fallback.error;
+        payment = fallback.data;
+      }
+      if (!payment) {
+        await recordEvent(admin, reference, null, reportedStatus, Number(body?.amount || 0), body, false);
+        return json({ success: false, error: "Paiement AgriCapital non retrouvé pour cette référence." }, 503);
+      }
+      const callbackChannel = String(body?.callback_info?.feexpay_channel || payment.feexpay_channel || "");
+      if (payment.feexpay_reference !== reference || !payment.feexpay_channel) {
+        const { error: linkError } = await admin.from("paiements").update({
+          feexpay_reference: reference, feexpay_channel: callbackChannel || null, aggregateur_paiement: "FeexPay",
+          mode_paiement: methodLabel(callbackChannel),
+        }).eq("id", payment.id);
+        if (linkError) throw linkError;
+        payment.feexpay_reference = reference;
+        payment.feexpay_channel = callbackChannel || null;
+      }
+      if (payment.statut === "valide") {
+        await recordEvent(admin, reference, payment.id, "SUCCESSFUL", Number(body?.amount || 0), body, true);
+        return json({ success: true, applied: true, alreadyApplied: true, status: "SUCCESSFUL" });
+      }
+      let verified: any;
+      try { verified = await fetchStatus(reference); }
+      catch (statusError: any) {
+        console.error("[FeexPay] statut indisponible pendant le webhook", statusError?.message || statusError);
+        return json({ success: false, error: "Vérification FeexPay temporairement indisponible." }, 503);
+      }
+      const verifiedStatus = String(verified?.status || "").toUpperCase();
       if (verifiedStatus === "SUCCESSFUL") {
-        const applied = await applySuccessfulPayment(admin, payment, reference, String(payment.feexpay_channel || ""), verified);
+        const applied = await applySuccessfulPayment(admin, payment, reference, callbackChannel, verified);
         await recordEvent(admin, reference, payment.id, verifiedStatus, Number(verified?.amount || 0), body, applied.applied);
         return json({ success: true, ...applied });
       }
-      if (verifiedStatus === "FAILED" && payment.statut !== "valide") {
+      if (verifiedStatus === "FAILED") {
         const { error: updateError } = await admin.from("paiements").update({ statut: "echoue", updated_at: new Date().toISOString() }).eq("id", payment.id).neq("statut", "valide");
         if (updateError) throw updateError;
       }
@@ -140,7 +173,7 @@ Deno.serve(async (req: Request) => {
       const lastName = String(body?.last_name || customer?.nom || "").slice(0, 80);
       const email = String(body?.email || customer?.email || "").slice(0, 160);
       const description = String("AgriCapital " + (payment.type_paiement || "paiement") + " " + payment.reference).slice(0, 40);
-      const callback_info = { paiement_id: payment.id, reference: payment.reference, client_id: payment.client_id, acquisition_id: payment.acquisition_id || null };
+      const callback_info = { paiement_id: payment.id, reference: payment.reference, client_id: payment.client_id, acquisition_id: payment.acquisition_id || null, feexpay_channel: channel };
       const endpoint = channel === "card" ? "/api/transactions/public/requesttopay/init" : "/api/transactions/public/requesttopay/" + channel;
       const requestBody: Record<string, unknown> = {
         shop: env("FEEXPAY_SHOP_ID"), amount, phoneNumber: channel === "card" ? "+" + phone : phone,
@@ -182,6 +215,6 @@ Deno.serve(async (req: Request) => {
     return json({ success: false, error: "Action FeexPay inconnue." }, 400);
   } catch (error: any) {
     console.error("[FeexPay] erreur", String(error?.message || error).slice(0, 350));
-    return json({ success: false, error: String(error?.message || "Erreur FeexPay").slice(0, 300) }, 400);
+    return json({ success: false, error: String(error?.message || "Erreur FeexPay").slice(0, 300) }, action === "webhook" ? 503 : 400);
   }
 });
