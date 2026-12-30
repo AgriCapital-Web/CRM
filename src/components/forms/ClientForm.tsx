@@ -385,10 +385,14 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
     && Number.isFinite(frozenMonthlyPerHa) && frozenMonthlyPerHa >= 0
     && frozenDuration > 0
   );
+  const historicalTotalPerHa = Number(snapshotContract.montant_total_par_ha ?? snapshotFormula.montant_total_par_ha ?? snapshotFormula.montant_cash_par_ha ?? client?.montant_total_par_ha ?? (originalSurface > 0 ? originalTotal / originalSurface : 0));
+  const historicalInitialPerHa = Number(snapshotContract.montant_pi_par_ha ?? snapshotFormula.montant_pi_par_ha ?? client?.montant_pi_par_ha ?? (originalSurface > 0 ? originalInitial / originalSurface : 0));
+  const historicalMonthlyPerHa = Number(snapshotContract.mensualite_par_ha ?? snapshotFormula.mensualite_par_ha ?? client?.mensualite_par_ha ?? (originalSurface > 0 ? originalMonthly / originalSurface : 0));
+  const historicalPricing = { totalPerHa: historicalTotalPerHa, initialPerHa: historicalInitialPerHa, monthlyPerHa: historicalMonthlyPerHa };
   const recalculated = recalculateContract(
     { surface: originalSurface, total: originalTotal, initial: originalInitial, monthly: originalMonthly },
     hectares,
-    formulaChanged ? { totalPerHa: frozenTotalPerHa, initialPerHa: frozenInitialPerHa, monthlyPerHa: frozenMonthlyPerHa } : null,
+    formulaChanged ? { totalPerHa: frozenTotalPerHa, initialPerHa: frozenInitialPerHa, monthlyPerHa: frozenMonthlyPerHa } : historicalPricing,
   );
   const recalculatedTotal = recalculated.total;
   const recalculatedInitial = recalculated.initial;
@@ -615,12 +619,17 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
         clientPayload.formule_nom = selectedFormula?.nom || form.formule_nom || null;
         clientPayload.total_hectares = hectares;
         clientPayload.superficie_ha = hectares;
+        const allocatedSurface = Math.max(0, Number(client?.metadata?.surface_fonciere_allouee_ha ?? client?.metadata?.surface_plantee_ha ?? 0));
         clientPayload.metadata = {
           ...((form.metadata && typeof form.metadata === "object") ? form.metadata : client?.metadata || {}),
           surface_contractuelle_ha: hectares,
+          surface_fonciere_allouee_ha: allocatedSurface,
+          surface_fonciere_restante_ha: Math.max(hectares - allocatedSurface, 0),
+          technical_intervention_pending: allocatedSurface + 0.000001 < hectares,
         };
         clientPayload.montant_total_contrat = recalculatedTotal;
         clientPayload.paiement_initial_montant = recalculatedInitial;
+        clientPayload.montant_pi_total = recalculatedInitial;
         clientPayload.mensualite_montant = recalculatedMonthly;
         clientPayload.offre_snapshot = {
           ...offerSnapshot,
@@ -628,6 +637,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
             ...snapshotContract,
             superficie_ha: hectares,
             montant_total_contrat: recalculatedTotal,
+            montant_pi_total: recalculatedInitial,
             paiement_initial_montant: recalculatedInitial,
             mensualite_montant: recalculatedMonthly,
             montant_total_par_ha: hectares > 0 ? recalculatedTotal / hectares : 0,
@@ -661,7 +671,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
       filesQueued ||= clientOffline;
 
       toast({
-        title: filesQueued ? "Enregistrement en attente de synchronisation" : "Dossier mis à jour",
+        title: filesQueued ? "Enregistrement en attente de synchronisation" : "Enregistré",
         description: filesQueued
           ? "Les modifications et/ou fichiers ont été conservés dans la file locale. La synchronisation les transmettra au serveur dès que possible."
           : `${clientPayload.nom_complet || "Le Client"} a été modifié avec succès.`,
@@ -894,9 +904,9 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
       </Card>
 
       </fieldset>
-      <div className="flex justify-end gap-3 sticky bottom-0 bg-background py-2 border-t">
-        <Button type="button" variant="secondary" onClick={() => { if (readOnly) { setForm({ ...(client || {}) }); setIsEditing(false); setPhotoFile(null); setPieceRectoFile(null); setPieceVersoFile(null); } else onCancel(); }}>{isEditing ? "Annuler" : "Retour"}</Button>
-        {(publicMode || (isEditing && canEditClient)) && <Button type="button" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Enregistrement..." : publicMode ? "Soumettre ma demande" : createMode ? "Créer le client" : "Enregistrer les modifications"}</Button>}
+      <div data-client-form-actions className="flex flex-row items-center justify-between gap-2 sticky bottom-0 bg-background py-2 border-t">
+        <Button type="button" className="min-w-0 shrink-0" variant="secondary" onClick={() => { if (readOnly) { setForm({ ...(client || {}) }); setIsEditing(false); setPhotoFile(null); setPieceRectoFile(null); setPieceVersoFile(null); } else onCancel(); }}>{isEditing ? "Annuler" : "Retour"}</Button>
+        {(publicMode || (isEditing && canEditClient)) && <Button type="button" className="min-w-0 flex-1 sm:flex-none" onClick={() => void onSubmit(false)} disabled={loading}>{loading ? "Enregistrement…" : publicMode ? "Soumettre" : "Enregistrer"}</Button>}
       </div>
       <Dialog open={!!overpayment} onOpenChange={() => undefined}>
         <DialogContent onEscapeKeyDown={(event) => event.preventDefault()} onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>

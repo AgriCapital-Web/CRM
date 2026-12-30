@@ -23,7 +23,7 @@ const can=async(c:any,id:string)=>{for(const p of ["documents.upload","clients.c
 async function loadContract(asUser:any,id:string,user:any,preview:boolean){
  const q=await asUser.from("contract_records").select("*").eq("id",id).maybeSingle();if(q.error)throw q.error;const r=q.data;if(!r)return null;
  const c=O(r.contract_data),reps=Array.isArray(c.representatives_snapshot)?c.representatives_snapshot:[],template=T[S(r.template_key)];if(!template)throw new Error("Modèle officiel du kit non reconnu.");
- const clientCheck=await asUser.rpc("crm_is_current_user_contract_client",{p_contract_id:id}),clientSigner=clientCheck.data===true;const personType=S(O(c.client_snapshot).type_personne);if(personType==="personne_morale"&&r.contract_type==="palm_terroir")throw new Error("PalmTerroir personne morale : aucun modèle officiel disponible.");
+ const clientCheck=await asUser.rpc("crm_is_current_user_contract_client",{p_contract_id:id}),clientSigner=clientCheck.data===true;
  if(preview){if(!(await can(asUser,user.id))&&!clientSigner)return null;}else if(!clientSigner||r.status!=="draft"||r.signed_at)return null;
  const owner=S(r.owner_auth_user_id);if(!owner)throw new Error("Propriétaire du dossier introuvable.");
  const safeOwner=(v:any)=>{const x=S(v);if(!x)return "";if(!x.startsWith(owner+"/"+r.id+"/")&&!(r.client_id&&x.startsWith(owner+"/clients/"+r.client_id+"/contrats/")))throw new Error("Chemin de document étranger au dossier.");return x;};

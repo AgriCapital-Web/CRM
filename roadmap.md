@@ -1,3 +1,13 @@
+# Livraison 3.9.9
+
+- [x] Calculer les mensualités PalmInvest selon les hectares dont le PI est payé, indépendamment de l'affectation technique et de la mise en terre.
+- [x] Autoriser la souscription, la modification de superficie et les paiements avant attribution foncière.
+- [x] Accepter les affectations techniques multi-parcelles et multi-propriétaires sans exiger une convention unique ou une série contiguë.
+- [x] Synchroniser les montants client/acquisition et préserver les tarifs historiques par hectare.
+- [x] Corriger la résolution des modèles officiels en signature physique et pour PalmTerroir personne morale.
+- [x] Raccourcir les libellés et aligner les actions des formulaires client sur mobile.
+- [x] Version 3.9.9 ; manifeste 20261230-v399 ; cache PWA agricapital-crm-v160.
+
 # Livraison 3.9.7
 
 - [x] Identifier dans les traces la cause réelle : demande sans auth_user_id malgré un compte Auth déjà créé et vérifié.

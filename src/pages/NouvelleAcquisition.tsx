@@ -1161,24 +1161,30 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
       const sameHistoricalFormula = formData.formule_code === originalFormulaCode;
       const historicalContract:any = savedSnapshot.contract || {};
       const originalSurface = Number(historicalContract.superficie_ha || existingRecord.acquisition?.superficie_ha || existingRecord.client.superficie_ha || existingRecord.client.total_hectares || 0);
-      const historicalUnit = (snapshotValue:any, clientValue:any, totalValue:any) => {
+      const historicalFormula:any = savedSnapshot.formula?.configuration || selectedFormula;
+      const historicalUnit = (snapshotValue:any, clientValue:any, totalValue:any, formulaValue:any) => {
         const direct = Number(snapshotValue ?? clientValue ?? 0);
         if (direct > 0) return direct;
+        const formula = Number(formulaValue ?? 0);
+        if (formula > 0) return formula;
         const total = Number(totalValue || 0);
         return originalSurface > 0 && total > 0 ? total / originalSurface : 0;
       };
+      const paymentMonths = Number(sameHistoricalFormula
+        ? (historicalContract.duree_paiement_mois ?? existingRecord.client.duree_paiement_mois ?? historicalFormula.duree_paiement_mois ?? selectedFormula.duree_paiement_mois)
+        : selectedFormula.duree_paiement_mois);
+      const formulaTotalPerHa = Number(historicalFormula.montant_total_par_ha ?? historicalFormula.montant_cash_par_ha ?? 0);
+      const formulaMonthlyPerHa = Number(historicalFormula.mensualite_par_ha ?? 0);
+      const formulaInitialPerHa = Number(historicalFormula.montant_pi_par_ha ?? Math.max(0, formulaTotalPerHa - formulaMonthlyPerHa * paymentMonths));
       const totalPerHa = sameHistoricalFormula
-        ? historicalUnit(historicalContract.montant_total_par_ha, existingRecord.client.montant_total_par_ha, existingRecord.client.montant_total_contrat)
+        ? historicalUnit(historicalContract.montant_total_par_ha, existingRecord.client.montant_total_par_ha, existingRecord.client.montant_total_contrat, formulaTotalPerHa)
         : Number(selectedFormula.montant_total_par_ha ?? selectedFormula.montant_cash_par_ha ?? 0);
       const initialPerHa = sameHistoricalFormula
-        ? historicalUnit(historicalContract.montant_pi_par_ha, existingRecord.client.montant_pi_par_ha, existingRecord.client.paiement_initial_montant)
+        ? historicalUnit(historicalContract.montant_pi_par_ha, existingRecord.client.montant_pi_par_ha, existingRecord.client.paiement_initial_montant, formulaInitialPerHa)
         : Number(selectedFormula.montant_pi_par_ha ?? 0);
       const monthlyPerHa = sameHistoricalFormula
-        ? historicalUnit(historicalContract.mensualite_par_ha, existingRecord.client.mensualite_par_ha, existingRecord.client.mensualite_montant)
+        ? historicalUnit(historicalContract.mensualite_par_ha, existingRecord.client.mensualite_par_ha, existingRecord.client.mensualite_montant, formulaMonthlyPerHa)
         : Number(selectedFormula.mensualite_par_ha ?? 0);
-      const paymentMonths = Number(sameHistoricalFormula
-        ? (historicalContract.duree_paiement_mois ?? existingRecord.client.duree_paiement_mois ?? selectedFormula.duree_paiement_mois)
-        : selectedFormula.duree_paiement_mois);
       if (![totalPerHa, initialPerHa, monthlyPerHa, paymentMonths].every(Number.isFinite) || totalPerHa <= 0 || initialPerHa < 0 || monthlyPerHa <= 0 || paymentMonths <= 0) {
         throw new Error("Les prix historiques de la formule sont incomplets. La fiche n'a pas été modifiée afin de protéger le contrat.");
       }
@@ -1349,7 +1355,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
         });
         if(acquisitionError)throw acquisitionError;
       }
-      toast({title:"Dossier mis à jour",description:"Les prix de souscription ont été conservés et les montants recalculés selon la nouvelle superficie."});
+      toast({title:"Enregistré",description:"Les prix historiques sont conservés et les montants ont été recalculés selon la superficie."});
       setEditExisting(false);
     }catch(error:any){toast({variant:"destructive",title:"Modification impossible",description:getSafeErrorMessage(error)});}
     finally{setSaving(false);}
@@ -1408,9 +1414,9 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
       </nav>
     </div>
     <Card className="min-w-0 overflow-hidden rounded-xl p-1.5 shadow-sm sm:p-3">{draftLoading||loadingSteps?<div className="p-8 text-center"><Loader2 className="mx-auto animate-spin"/></div>:<fieldset disabled={Boolean(recordId&&!editExisting)} className="min-w-0">{renderStep()}</fieldset>}</Card>
-    <div data-client-form-actions className="flex flex-col-reverse gap-3 rounded-xl border-t bg-background/95 py-2 sm:flex-row sm:justify-between"><Button variant="outline" onClick={()=>recordId&&editExisting?setEditExisting(false):navigate(-1)} disabled={saving||draftLoading||loadingSteps}>{recordId&&editExisting?"Annuler les modifications":"Retour"}</Button>
-      <div className="flex flex-wrap justify-end gap-2">{!recordId&&<Button variant="outline" onClick={()=>setCurrent(v=>Math.max(0,v-1))} disabled={current===0||saving||draftLoading||loadingSteps}><ChevronLeft className="mr-2 h-4 w-4"/>Précédent</Button>}
-      {!last?<Button onClick={next} disabled={saving||draftLoading||loadingSteps}>{recordId?"Étape suivante":saving?"Sauvegarde…":"Suivant"}<ChevronRight className="ml-2 h-4 w-4"/></Button>:recordId?(editExisting?<Button onClick={()=>void saveExistingRecord()} disabled={saving||draftLoading}>{saving?"Enregistrement…":"Enregistrer les modifications"}</Button>:<Button variant="outline" onClick={()=>navigate(-1)}>Fermer le dossier</Button>):<Button onClick={()=>void submit()} disabled={saving||draftLoading}>{saving?"Enregistrement…":publicMode?"✓ Soumettre":"✓ Enregistrer le Client"}</Button>}</div>
+    <div data-client-form-actions className="flex flex-row items-center justify-between gap-2 rounded-xl border-t bg-background/95 py-2"><Button className="shrink-0" variant="outline" onClick={()=>recordId&&editExisting?setEditExisting(false):navigate(-1)} disabled={saving||draftLoading||loadingSteps}>Annuler</Button>
+      <div className="flex min-w-0 flex-1 flex-nowrap justify-end gap-2">{!recordId&&<Button className="min-w-0 flex-1 sm:flex-none" variant="outline" onClick={()=>setCurrent(v=>Math.max(0,v-1))} disabled={current===0||saving||draftLoading||loadingSteps}><ChevronLeft className="mr-2 h-4 w-4"/>Précédent</Button>}
+      {!last?<Button className="min-w-0 flex-1 sm:flex-none" onClick={next} disabled={saving||draftLoading||loadingSteps}>Suivant<ChevronRight className="ml-2 h-4 w-4"/></Button>:recordId?(editExisting?<Button className="min-w-0 flex-1 sm:flex-none" onClick={()=>void saveExistingRecord()} disabled={saving||draftLoading}>{saving?"Enregistrement…":"Enregistrer"}</Button>:<Button className="min-w-0 flex-1 sm:flex-none" variant="outline" onClick={()=>navigate(-1)}>Fermer</Button>):<Button className="min-w-0 flex-1 sm:flex-none" onClick={()=>void submit()} disabled={saving||draftLoading}>{saving?"Enregistrement…":publicMode?"Soumettre":"Enregistrer"}</Button>}</div>
     </div>
   </div>;
   if (publicMode) {

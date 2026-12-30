@@ -1,3 +1,12 @@
+## 3.9.9 — Paiements, contrats et attribution foncière différée
+
+- Les mensualités PalmInvest sont calculées sur les hectares dont le paiement initial est effectivement réglé, sans dépendre de l'activation d'une plantation ou de l'attribution d'une parcelle.
+- Une souscription et ses paiements peuvent être enregistrés avant l'affectation technique du foncier ; plusieurs lots de parcelles et propriétaires peuvent être rattachés ensuite.
+- Les modifications de superficie synchronisent la fiche client, l'acquisition, les tarifs unitaires et l'instantané contractuel sans exiger que tout le foncier soit déjà affecté.
+- Le formulaire client recalcule les prix à partir des tarifs historiques par hectare ; les actions sont plus courtes et restent alignées horizontalement sur mobile.
+- La génération du contrat officiel fonctionne avec la signature physique et ne bloque plus PalmTerroir personne morale lorsque le modèle officiel est disponible.
+- Version, manifeste et cache PWA alignés sur 3.9.9.
+
 ## 3.9.8 — Verrouillage des comptes en attente d’approbation
 
 - Les comptes Auth issus d’une demande restent bannis pendant toute la phase d’approbation, même si leur e-mail est confirmé.
