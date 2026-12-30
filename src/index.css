@@ -2760,3 +2760,31 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
   .button-label-full { display: inline; }
   .button-label-compact { display: none !important; }
 }
+
+
+/* Indicatif téléphonique : drapeau et code pays restent sur une seule ligne. */
+.phone-country-trigger {
+  flex: 0 0 112px !important;
+  width: 112px !important;
+  min-width: 112px !important;
+  max-width: 112px !important;
+  white-space: nowrap !important;
+}
+.phone-country-trigger-content {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 0;
+  white-space: nowrap !important;
+}
+.phone-country-trigger-content > span {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+}
+.phone-country-trigger-content img {
+  flex: 0 0 24px !important;
+}
