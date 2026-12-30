@@ -878,10 +878,8 @@ const ClientDetail = () => {
                       )}
                       {!loadingPlantationOptions && availableParcelles.length === 0 && (
                         <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-                          Aucune parcelle partenaire avec lot disponible n’est actuellement enregistrée. Vérifiez les propriétaires, parcelles et lots dans la gestion foncière.
+                          Aucune parcelle partenaire disponible
                         </p>
-                      )}
-                      {!!newAcquisitionFormData.superficie_prevue && !newPlantationLotId && (
                       )}
                     </CardContent>
                   </Card>
