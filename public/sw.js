@@ -19,7 +19,7 @@ const OFFLINE_DOCUMENTS = [
   "/ocr/tesseract-core-lstm.wasm",
   "/ocr/lang/fra.traineddata.gz",
 ];
-const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261230-v401", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261230-v401", "/apple-touch-icon.png?v=20261230-v401"];
+const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261230-v400", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261230-v400", "/apple-touch-icon.png?v=20261230-v400"];
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", (event) => {
@@ -185,7 +185,7 @@ self.addEventListener("push", (event) => {
     const presentation = compactPushPresentation(payload);
     await self.registration.showNotification(presentation.title, {
       body: presentation.body,
-      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261230-v401",
+      icon: payload.icon || "/icons/icon-crm-square.svg?v=20261230-v400",
       badge: payload.badge || "/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official",
       tag: isIncomingCall ? "agricapital-incoming-call-" + (payload.data?.call_room_id || id) : "agricapital-notification-" + id,
       renotify: isIncomingCall,
