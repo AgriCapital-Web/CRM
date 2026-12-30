@@ -398,11 +398,9 @@ async function pollIncomingMailboxes(client: any) {
         catch (error: any) { try { candidate.close(); } catch { /* hôte suivant */ } failures.push(String(error?.message || error).slice(0, 120)); }
       }
       if (!imap) throw new Error("Connexion IMAP impossible : " + failures.join(" | "));
-      const folders = await imap.list({ listOnly: true });
-      const inbox = folders.find((entry: any) => String(entry.specialUse || "").replace(/^\\+/, "").toLowerCase() === "inbox")
-        || folders.find((entry: any) => String(entry.path || "").toUpperCase() === "INBOX");
-      if (!inbox?.path) throw new Error("Dossier INBOX introuvable.");
-      lock = await imap.getMailboxLock(inbox.path);
+      // INBOX est le dossier système IMAP normalisé ; l'utiliser directement
+      // évite les variations de métadonnées LIST des serveurs cPanel.
+      lock = await imap.getMailboxLock("INBOX");
       const uidValidity = Number((imap as any).mailbox?.uidValidity || 0) || null;
       const { data: cursor, error: cursorError } = await client.from("mailbox_sync_cursors")
         .select("last_uid,uid_validity").eq("mailbox_id", mailbox.id).eq("folder", "INBOX").maybeSingle();
