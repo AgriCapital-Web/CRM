@@ -1,3 +1,10 @@
+## 4.0.2 — 30 décembre 2026
+
+- Harmonisation des boutons d'action sur mobile : les groupes se répartissent automatiquement sur toute la largeur, avec retour à la ligne lorsque les libellés l'exigent.
+- Le bouton « Modifier le mot de passe » occupe toute la largeur disponible sur mobile.
+- Accès rapide « Mon contrat » placé à côté de la photo de profil ; consultation et téléchargement conservés dans l'espace personnel.
+- Version applicative, paquet, manifeste et cache PWA alignés sur 4.0.2 / v402 / agricapital-crm-v164.
+
 ## 4.0.1 — 30 décembre 2026
 
 - À l'approbation d'une demande de compte, le contrat électronique est généré depuis le modèle officiel avec les données d'identité, les coordonnées, le poste et la signature du demandeur.
