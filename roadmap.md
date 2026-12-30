@@ -1,3 +1,11 @@
+# Livraison 3.9.5
+
+- [x] Répartir équitablement les boutons d'action sur toute la largeur.
+- [x] Rechercher et installer les mises à jour automatiquement, sans action de l'utilisateur.
+- [x] Recharger une seule fois après activation de la nouvelle version.
+- [x] Retirer la fenêtre de mise à jour manuelle.
+- [x] Précharger les ressources OCR locales hors ligne.
+
 # Livraison 3.9.4
 
 - [x] Afficher la couverture géographique sans attendre le choix du poste.

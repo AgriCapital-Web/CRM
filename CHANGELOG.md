@@ -1,3 +1,12 @@
+## 3.9.5 — Actions pleine largeur et mise à jour silencieuse
+
+- Les boutons des formulaires et fenêtres de dialogue se partagent équitablement la largeur disponible.
+- Les groupes d'actions ne laissent plus d'espaces latéraux inutiles.
+- Recherche automatique des mises à jour à l'ouverture et au retour au premier plan.
+- Téléchargement silencieux, activation automatique après installation complète et rechargement unique.
+- Suppression de la fenêtre de mise à jour manuelle.
+- Préchargement des variantes locales du moteur OCR pour une meilleure disponibilité hors ligne.
+
 ## 3.9.4 — Demande de compte, OCR et contrats hors ligne
 
 - Géographie affichée dès l'ouverture du formulaire, indépendamment du poste sélectionné.
