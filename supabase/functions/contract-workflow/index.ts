@@ -307,7 +307,7 @@ serve(async (req) => {
         });
         generatedPath = actorId + "/" + record.id + "/contract-complete-" + crypto.randomUUID() + ".pdf";
         const { error: generatedUploadError } = await admin.storage.from("contracts").upload(
-          generatedPath, new Blob([sourceBytes], { type: "application/pdf" }),
+          generatedPath, new Blob([sourceBytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }),
           { contentType: "application/pdf", upsert: false },
         );
         if (generatedUploadError) throw generatedUploadError;
@@ -322,7 +322,7 @@ serve(async (req) => {
       }, admin);
       const finalizedPath = actorId + "/" + record.id + "/validated-" + crypto.randomUUID() + ".pdf";
       const { error: finalUploadError } = await admin.storage.from("contracts").upload(
-        finalizedPath, new Blob([finalizedBytes], { type: "application/pdf" }),
+        finalizedPath, new Blob([finalizedBytes.slice().buffer as ArrayBuffer], { type: "application/pdf" }),
         { contentType: "application/pdf", upsert: false },
       );
       if (finalUploadError) {
