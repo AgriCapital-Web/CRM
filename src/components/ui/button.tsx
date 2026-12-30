@@ -82,8 +82,47 @@ const hasButtonIcon=(node:React.ReactNode):boolean=>{
  if(node.type==="svg"||(typeof node.type!=="string"&&node.type!==React.Fragment))return true;
  return hasButtonIcon((node.props as {children?:React.ReactNode}).children);
 };
-const responsiveButtonChildren=(children:React.ReactNode)=>React.Children.map(children,child=>
- typeof child==="string"||typeof child==="number"?<span className="button-label">{child}</span>:child
+const conciseMobileButtonLabel=(label:string):string=>{
+ const v=label.replace(/\\s+/g," ").trim();
+ const exact:Record<string,string>={
+  "Modifier le mot de passe":"Mot de passe",
+  "Enregistrer les modifications":"Enregistrer",
+  "Enregistrer les changements":"Enregistrer",
+  "Créer un nouveau client":"Nouveau client",
+  "Ajouter un nouveau client":"Nouveau client",
+  "Ajouter un nouveau prospect":"Nouveau prospect",
+  "Télécharger le document":"Télécharger",
+  "Télécharger le contrat":"Télécharger",
+  "Consulter le contrat":"Voir le contrat",
+  "Afficher les détails":"Détails",
+  "Voir les détails":"Détails",
+  "Retour à la liste":"Retour",
+  "Annuler et fermer":"Annuler",
+  "Confirmer la suppression":"Supprimer",
+  "Valider et enregistrer":"Valider",
+  "Enregistrer et continuer":"Continuer",
+  "Passer à l'étape suivante":"Suivant",
+  "Revenir à l'étape précédente":"Précédent",
+ };
+ if(exact[v])return exact[v];
+ return v
+  .replace(/^Ajouter un(e)?\\s+/i,"Ajouter ")
+  .replace(/^Créer un(e)?\\s+/i,"Créer ")
+  .replace(/^Télécharger le\\s+/i,"Télécharger ")
+  .replace(/^Consulter le\\s+/i,"Voir ")
+  .replace(/^Afficher les\\s+/i,"Voir ")
+  .replace(/^Voir les\\s+/i,"Voir ")
+  .replace(/^Modifier le\\s+/i,"Modifier ")
+  .replace(/^Enregistrer les\\s+/i,"Enregistrer ")
+  .replace(/^Valider les\\s+/i,"Valider ")
+  .replace(/^Retour à la\\s+/i,"Retour ")
+  .replace(/\\s+(dans|sur) AgriCapital 360$/i,"")
+  .trim();
+};
+const responsiveButtonChildren=(children:React.ReactNode,compactLabel:string)=>React.Children.map(children,child=>
+ typeof child==="string"||typeof child==="number"
+  ?<span className="button-label"><span className="button-label-full">{child}</span><span className="button-label-compact">{compactLabel}</span></span>
+  :child
 );
 const replaceGenericPlus=(node:React.ReactNode,Icon:React.ElementType):React.ReactNode=>{
  if(Array.isArray(node))return node.map(child=>replaceGenericPlus(child,Icon));
@@ -109,7 +148,7 @@ const Button=React.forwardRef<HTMLButtonElement,ButtonProps>(
    aria-label={accessibleLabel} title={props.title||accessibleLabel}>
    {asChild?normalizedChildren:<>
     {!hasExplicitIcon&&label&&<Icon aria-hidden="true" className="button-auto-icon h-4 w-4 shrink-0"/>}
-    {responsiveButtonChildren(normalizedChildren)}
+    {responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label))}
    </>}
   </Comp>;
  },
