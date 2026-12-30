@@ -1,5 +1,14 @@
 ## 3.9.9 — Paiements, contrats et attribution foncière différée
 
+## 4.0.0 — 30 décembre 2026
+
+- Détection des nouveaux e-mails par le serveur en arrière-plan, même lorsque les utilisateurs ne sont pas connectés au CRM.
+- Notifications push distribuées chaque minute ; lecture synchronisée lors de la consultation directe du message ou de sa cible.
+- Repères colorés recentrés dans les cases de la vue mensuelle sans augmentation artificielle de la hauteur des semaines.
+- Nouveau parcours d'encaissement CRM FeexPay, avec vérification serveur, webhook sécurisé et activation par secrets Supabase.
+- Kkiapay désactivé pour les nouveaux encaissements, tout en conservant ses données et fonctions historiques.
+
+
 - Les mensualités PalmInvest sont calculées sur les hectares dont le paiement initial est effectivement réglé, sans dépendre de l'activation d'une plantation ou de l'attribution d'une parcelle.
 - Une souscription et ses paiements peuvent être enregistrés avant l'affectation technique du foncier ; plusieurs lots de parcelles et propriétaires peuvent être rattachés ensuite.
 - Les modifications de superficie synchronisent la fiche client, l'acquisition, les tarifs unitaires et l'instantané contractuel sans exiger que tout le foncier soit déjà affecté.

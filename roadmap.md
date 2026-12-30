@@ -1,4 +1,4 @@
-# Livraison 3.9.9 — Ventes, contrats et foncier
+# Livraison 4.0.0 — Ventes, contrats et foncier
 
 - [x] Calculer les mensualités PalmInvest selon les hectares dont le PI est payé, indépendamment de l'affectation technique et de la mise en terre.
 - [x] Autoriser la souscription, la modification de superficie et les paiements avant attribution foncière.

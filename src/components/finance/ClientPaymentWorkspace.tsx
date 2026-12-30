@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useKkiapay } from "@/hooks/useKkiapay";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 import { getSafeErrorMessage } from "@/lib/safeError";
@@ -85,7 +84,6 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
   const canRecordPayments = can("paiements.record") || can("paiements.execute");
   const canViewClientMoney = can("clients.view_money");
   const queryClient = useQueryClient();
-  const { openPayment, onSuccess, onFailed, onClose } = useKkiapay();
   const [search, setSearch] = useState("");
   const [activeClient, setActiveClient] = useState<ClientFinanceRow | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -97,6 +95,8 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
   const [paymentType, setPaymentType] = useState<PaymentType>("MENSUALITE");
   const [amount, setAmount] = useState("");
   const [paymentPhone, setPaymentPhone] = useState("");
+  const [paymentChannel, setPaymentChannel] = useState("wave_ci");
+  const [feexpayReady, setFeexpayReady] = useState(false);
   const [selectedPlantationId, setSelectedPlantationId] = useState("");
   const [baseState, setBaseState] = useState<any>(null);
   const [plantations, setPlantations] = useState<any[]>([]);
@@ -215,6 +215,49 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
     return Number(m.montant || 0);
   };
 
+  useEffect(() => {
+    let active = true;
+    void supabase.functions.invoke("feexpay-payment", { body: { action: "config" } })
+      .then(({ data, error }) => {
+        if (!active) return;
+        setFeexpayReady(!error && data?.ready === true);
+      })
+      .catch(() => { if (active) setFeexpayReady(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("ref");
+    if (!reference) return;
+    let active = true;
+    void (async () => {
+      try {
+        for (let attempt = 0; attempt < 16 && active; attempt++) {
+          const { data, error } = await supabase.functions.invoke("feexpay-payment", { body: { action: "verify", reference } });
+          if (error) throw error;
+          const status = String(data?.status || "PENDING").toUpperCase();
+          if (data?.applied) {
+            toast({ title: "Paiement confirmé", description: "Le règlement FeexPay a été validé." });
+            await queryClient.invalidateQueries();
+            await refetch();
+            break;
+          }
+          if (status === "FAILED") throw new Error(data?.reason || "Le paiement FeexPay a échoué.");
+          if (attempt < 15) await new Promise(resolve => window.setTimeout(resolve, 5000));
+        }
+      } catch (error: any) {
+        toast({ variant: "destructive", title: "Vérification FeexPay", description: getSafeErrorMessage(error, "Le statut du paiement n’a pas pu être confirmé.") });
+      } finally {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("ref");
+        cleanUrl.searchParams.delete("status");
+        window.history.replaceState({}, "", cleanUrl.toString());
+      }
+    })();
+    return () => { active = false; };
+  }, [queryClient, refetch, toast]);
+
   const openClientFinance = async (client: ClientFinanceRow) => {
     setActiveClient(client);
     setSheetOpen(true);
@@ -226,6 +269,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
     setPaymentType("MENSUALITE");
     setAmount("");
     setPaymentPhone(client.telephone || "");
+    setPaymentChannel("wave_ci");
     setSelectedPlantationId("");
     try {
       const [stateRes, subsRes, plantationsRes, basePaymentsRes] = await Promise.all([
@@ -326,7 +370,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
     setAmount(String(amountForPaymentType(type, activeState)));
   };
 
-  const startKkiapayPayment = async () => {
+  const startFeexPayPayment = async () => {
     if (!canRecordPayments) {
       toast({ variant: "destructive", title: "Accès refusé", description: "Votre rôle ne vous autorise pas à lancer un encaissement." });
       return;
@@ -390,12 +434,12 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
         montant_paye: null,
         est_paiement_initial: paymentType === "PI",
         mode_paiement: null,
-        aggregateur_paiement: "KKiaPay",
+        aggregateur_paiement: "FeexPay",
         statut: "en_attente",
         reference,
         date_paiement: new Date().toISOString(),
         metadata: {
-          payment_provider: "kkiapay",
+          payment_provider: "feexpay",
           source: "crm_financial_sheet",
           intention: paymentType === "PI" ? (Number(pi.montant_paye || pi.deja_paye || 0) > 0 ? "solde_paiement_initial" : "paiement_initial") : paymentType === "RATTRAPAGE" ? "rattrapage" : paymentType === "AVANCE" ? "avance" : "mensualite",
           acquisition_id: activeContract.acquisitionId,
@@ -420,20 +464,46 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
       }
       if (!paiementId) throw new Error("Le paiement n’a pas pu être préparé.");
 
-      onSuccess(async (response) => {
-        try {
-          const { data, error } = await supabase.functions.invoke("kkiapay-verify-transaction", {
-            body: { transactionId: response.transactionId, paiementId },
-          });
-          if (error) throw error;
-          if (data?.error || !data?.transaction?.isPaymentSuccessful || !data?.applied) {
-            throw new Error(data?.error || data?.transaction?.failureMessage || "La transaction n’a pas été confirmée par le service de paiement en ligne.");
-          }
-          toast({ title: "Paiement confirmé", description: `${money(paymentAmount)} reçu en ligne. Le dossier financier sera actualisé.` });
+      const { data: checkout, error: checkoutError } = await supabase.functions.invoke("feexpay-payment", {
+        body: {
+          action: "create",
+          paiementId,
+          channel: paymentChannel,
+          phoneNumber: paymentPhone || activeClient.telephone || "",
+          first_name: String(activeClient.prenoms || "").trim().split(/\\s+/).at(-1) || "Client",
+          last_name: activeClient.nom || "",
+          email: activeClient.email?.trim() || `paiement-${activeClient.id.replace(/-/g, "")}@agricapital.ci`,
+          return_url: window.location.href,
+          cancel_url: window.location.href,
+        },
+      });
+      if (checkoutError) throw checkoutError;
+      if (!checkout?.success || !checkout?.reference) throw new Error(checkout?.error || "FeexPay n’a pas pu initialiser le paiement.");
+      if (checkout.payment_url) {
+        window.location.assign(checkout.payment_url);
+        return;
+      }
+
+      for (let attempt = 0; attempt < 16; attempt++) {
+        const { data: verification, error: verificationError } = await supabase.functions.invoke("feexpay-payment", {
+          body: { action: "verify", reference: checkout.reference },
+        });
+        if (verificationError) throw verificationError;
+        const finalStatus = String(verification?.status || "PENDING").toUpperCase();
+        if (verification?.applied) {
+          toast({ title: "Paiement confirmé", description: `${money(paymentAmount)} reçu via FeexPay. Le dossier financier est actualisé.` });
           setSheetOpen(false);
           await queryClient.invalidateQueries();
           await refetch();
-        } catch (error: any) {
+          setPaying(false);
+          return;
+        }
+        if (finalStatus === "FAILED") throw new Error(verification?.reason || "Le paiement FeexPay a échoué.");
+        if (attempt < 15) await new Promise(resolve => window.setTimeout(resolve, 5000));
+      }
+      toast({ title: "Paiement en attente", description: "La demande a été transmise à FeexPay. La confirmation sera synchronisée dès réception du statut final." });
+      setPaying(false);
+    } catch (error: any) {
           toast({ variant: "destructive", title: "Vérification impossible", description: getSafeErrorMessage(error, "Le paiement n’est pas confirmé. Vérifiez son statut avant toute nouvelle tentative.") });
         } finally {
           setPaying(false);
@@ -454,7 +524,7 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
       });
       if (!opened) throw new Error("Le module de paiement en ligne ne s’est pas ouvert. Vérifiez la connexion et la configuration du compte marchand.");
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Paiement impossible", description: getSafeErrorMessage(error, "Le paiement n’a pas pu être lancé.") });
+      toast({ variant: "destructive", title: "Paiement FeexPay impossible", description: getSafeErrorMessage(error, "Le paiement n’a pas pu être lancé.") });
       setPaying(false);
     }
   };
@@ -536,8 +606,21 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
                 </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Numéro de paiement (Mobile Money / Wave)</label>
+                <label className="text-sm font-medium">Numéro de paiement</label>
                 <CountryPhoneInput label="" countryCode={paymentPhone.startsWith("+225") ? "+225" : undefined} localValue={paymentPhone.startsWith("+225") ? paymentPhone.slice(4) : paymentPhone.startsWith("+") ? paymentPhone.replace(/^\+\d{1,3}/, "") : paymentPhone} onChange={v => setPaymentPhone(v.internationalValue)} />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Canal de paiement FeexPay</label>
+                <Select value={paymentChannel} onValueChange={setPaymentChannel}>
+                  <SelectTrigger><SelectValue placeholder="Choisir un moyen de paiement" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="orange_ci">Orange Money</SelectItem>
+                    <SelectItem value="wave_ci">Wave</SelectItem>
+                    <SelectItem value="mtn_ci">MTN Money</SelectItem>
+                    <SelectItem value="moov_ci">Moov Money</SelectItem>
+                    <SelectItem value="card">Carte bancaire</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Montant à payer (F CFA)</label>
@@ -547,10 +630,11 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
           ) : null}
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => setSheetOpen(false)}>Fermer</Button>
-            {canRecordPayments ? <Button type="button" className="gap-2" onClick={() => void startKkiapayPayment()} disabled={loadingFinance || paying || !activeClient || !activeContract || Number(amount) <= 0 || ((paymentType !== "PI" || Boolean(activeContract.acquisitionId)) && !selectedPlantationId) || (paymentType === "MENSUALITE" && Number(monthly.montant_a_payer || 0) <= 0) || (paymentType === "RATTRAPAGE" && arrearsAmount <= 0 && daysLate <= 0) || (paymentType === "AVANCE" && (arrearsAmount > 0 || daysLate > 0 || Number(monthly.montant_a_payer || 0) > 0))}>
+            {canRecordPayments ? <Button type="button" className="gap-2" onClick={() => void startFeexPayPayment()} disabled={!feexpayReady || loadingFinance || paying || !activeClient || !activeContract || Number(amount) <= 0 || ((paymentType !== "PI" || Boolean(activeContract.acquisitionId)) && !selectedPlantationId) || (paymentType === "MENSUALITE" && Number(monthly.montant_a_payer || 0) <= 0) || (paymentType === "RATTRAPAGE" && arrearsAmount <= 0 && daysLate <= 0) || (paymentType === "AVANCE" && (arrearsAmount > 0 || daysLate > 0 || Number(monthly.montant_a_payer || 0) > 0))}>
               {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-              {paying ? "Ouverture / vérification…" : paymentType === "RATTRAPAGE" ? "Rattraper le paiement" : paymentType === "PI" ? "Payer le solde initial" : paymentType === "AVANCE" ? "Payer en avance" : "Payer la mensualité"}
+              {paying ? "Paiement / vérification…" : paymentType === "RATTRAPAGE" ? "Rattraper le paiement" : paymentType === "PI" ? "Payer le solde initial" : paymentType === "AVANCE" ? "Payer en avance" : "Payer la mensualité"}
             </Button> : <p className="text-xs text-muted-foreground">Consultation uniquement : votre rôle ne permet pas de lancer un encaissement.</p>}
+            {!feexpayReady && canRecordPayments && <p className="w-full text-xs text-muted-foreground">FeexPay est en préparation. Le paiement sera disponible après configuration des secrets Supabase.</p>}
           </DialogFooter>
         </DialogContent>
       </Dialog>

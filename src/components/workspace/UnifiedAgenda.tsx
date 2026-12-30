@@ -529,14 +529,14 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const days = Array.from({ length: 42 }, (_, i) => plusDays(start, i));
     return <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border">
       <div className="grid shrink-0 grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-0.5 text-center text-[8px] font-semibold uppercase leading-none text-muted-foreground sm:py-1 sm:text-[10px]">{d}</div>)}</div>
-      <div className="grid min-h-[360px] flex-1 grid-cols-7 overflow-y-auto sm:min-h-0 sm:h-[calc(100dvh-17rem)] sm:max-h-[34rem] sm:flex-none" style={{ gridTemplateRows: "repeat(6, minmax(3.75rem, 1fr))" }}>{days.map(d => {
+      <div className="grid min-h-0 flex-1 grid-cols-7 overflow-y-auto" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
         const list = itemsOn(d); const inMonth = d.getMonth() === cursor.getMonth();
         return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
-          className={`relative flex min-h-0 flex-col items-start overflow-hidden cursor-pointer border-b border-r px-1 py-1 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
+          className={`relative flex min-h-0 flex-col items-center overflow-hidden cursor-pointer border-b border-r px-1 py-1 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
           <button type="button" data-preserve-label="true" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
              className={`mb-px flex h-3.5 w-3.5 items-center justify-center rounded-full text-[7px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
-          <div className="mt-1 flex min-h-[14px] w-full min-w-0 flex-wrap items-center justify-center gap-1.5 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
+          <div className="flex min-h-0 flex-1 w-full min-w-0 flex-wrap items-center justify-center gap-1 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
             {list.slice(0, 5).map(item => <span key={item.id} title={`${labelForItem(item)} : ${item.title}`} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}
             {list.length > 5 && <span className="text-[8px] font-semibold leading-none text-muted-foreground">+{list.length - 5}</span>}
           </div>

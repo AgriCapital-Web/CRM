@@ -365,6 +365,91 @@ async function saveCopyInSentFolder(item: any, password: string, payload: any) {
   }
 }
 
+
+
+/**
+ * Vérifie les boîtes IMAP indépendamment de l'ouverture du module Mail.
+ * Le curseur UID et l'UIDVALIDITY rendent le balayage idempotent.
+ */
+async function pollIncomingMailboxes(client: any) {
+  const { data: mailboxes, error } = await client.from("mailbox_connections")
+    .select("id,owner_user_id,email_address,imap_host,imap_port,password_ciphertext,password_iv,password_tag,credential_key_version")
+    .order("inbox_push_checked_at", { ascending: true, nullsFirst: true })
+    .limit(12);
+  if (error) throw error;
+  let checked = 0, created = 0, failed = 0, next = 0;
+  const pollOne = async (mailbox: any) => {
+    let imap: ImapFlow | null = null;
+    let lock: any = null;
+    const checkedAt = new Date().toISOString();
+    try {
+      const password = await decrypt(client, mailbox);
+      const hosts = Array.from(new Set([mailbox.imap_host, "mail.agricapital.ci", process.env.MAIL_CONNECT_HOST || "91.204.209.51"]
+        .map((value) => String(value || "").trim()).filter(Boolean)));
+      const failures: string[] = [];
+      for (const host of hosts) {
+        const candidate = new ImapFlow({
+          host, port: Number(mailbox.imap_port || 993), secure: true,
+          auth: { user: mailbox.email_address, pass: password }, logger: false,
+          connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 12000,
+          tls: { rejectUnauthorized: true, servername: process.env.MAIL_TLS_SERVERNAME || "mail.agricapital.ci", minVersion: "TLSv1.2" },
+        });
+        try { await candidate.connect(); imap = candidate; break; }
+        catch (error: any) { try { candidate.close(); } catch { /* hôte suivant */ } failures.push(String(error?.message || error).slice(0, 120)); }
+      }
+      if (!imap) throw new Error("Connexion IMAP impossible : " + failures.join(" | "));
+      const folders = await imap.list({ listOnly: true });
+      const inbox = folders.find((entry: any) => String(entry.specialUse || "").replace(/^\\+/, "").toLowerCase() === "inbox")
+        || folders.find((entry: any) => String(entry.path || "").toUpperCase() === "INBOX");
+      if (!inbox?.path) throw new Error("Dossier INBOX introuvable.");
+      lock = await imap.getMailboxLock(inbox.path);
+      const uidValidity = Number((imap as any).mailbox?.uidValidity || 0) || null;
+      const { data: cursor, error: cursorError } = await client.from("mailbox_sync_cursors")
+        .select("last_uid,uid_validity").eq("mailbox_id", mailbox.id).eq("folder", "INBOX").maybeSingle();
+      if (cursorError) throw cursorError;
+      const found = await imap.search({ all: true }, { uid: true });
+      const uids = Array.isArray(found) ? Array.from(new Set(found.map(Number).filter((uid: number) => Number.isInteger(uid) && uid > 0))).sort((a: number, b: number) => a - b) : [];
+      const latestUid = uids.length ? uids[uids.length - 1] : 0;
+      const validityChanged = Boolean(cursor?.uid_validity && uidValidity && Number(cursor.uid_validity) !== uidValidity);
+      const firstScan = !cursor || validityChanged;
+      const selectedUids = firstScan ? (latestUid ? [latestUid] : []) : uids.filter((uid: number) => uid > Number(cursor.last_uid || 0)).slice(0, 40);
+      const messages: Array<{ uid: number; subject: string; from: string; snippet: string; date: string }> = [];
+      if (firstScan) {
+        if (latestUid) messages.push({ uid: latestUid, subject: "", from: "", snippet: "", date: checkedAt });
+      } else if (selectedUids.length) {
+        for await (const item of imap.fetch(selectedUids.join(","), { uid: true, envelope: true, internalDate: true }, { uid: true })) {
+          if (!item) continue;
+          const envelope = item.envelope || {};
+          const senders = Array.isArray(envelope.from) ? envelope.from : envelope.from ? [envelope.from] : [];
+          const sender = senders.map((entry: any) => {
+            const address = String(entry?.address || "").trim();
+            const display = String(entry?.name || "").trim();
+            return display && address ? display + " <" + address + ">" : display || address;
+          }).filter(Boolean).join(", ") || "Expéditeur inconnu";
+          const date = item.internalDate || envelope.date || checkedAt;
+          messages.push({ uid: Number(item.uid), subject: String(envelope.subject || "(Sans objet)").slice(0, 240), from: sender.slice(0, 240), snippet: "", date: new Date(date).toISOString() });
+        }
+      }
+      const { data: newCount, error: recordError } = await client.rpc("mailbox_record_incoming_notifications_worker", {
+        p_mailbox_id: mailbox.id, p_uid_validity: uidValidity, p_messages: messages,
+      }).abortSignal(AbortSignal.timeout(10000));
+      if (recordError) throw recordError;
+      await client.from("mailbox_connections").update({ inbox_push_checked_at: checkedAt, last_error: null }).eq("id", mailbox.id);
+      checked++; created += Number(newCount || 0);
+    } catch (error: any) {
+      failed++;
+      console.warn("[mail-dispatch] contrôle Inbox impossible", { mailboxId: mailbox.id, error: String(error?.message || error).slice(0, 250) });
+      await client.from("mailbox_connections").update({ inbox_push_checked_at: checkedAt, last_error: String(error?.message || error).slice(0, 500) }).eq("id", mailbox.id);
+    } finally {
+      try { lock?.release(); } catch { /* libération de secours */ }
+      if (imap) { try { if (imap.usable) await imap.logout(); else imap.close(); } catch { try { imap.close(); } catch { /* fermeture de secours */ } } }
+    }
+  };
+  const worker = async () => { while (next < (mailboxes || []).length) await pollOne((mailboxes || [])[next++]); };
+  await Promise.all(Array.from({ length: Math.min(4, (mailboxes || []).length) }, () => worker()));
+  return { checked, created, failed };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
@@ -428,9 +513,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         failed++;
       }
     }
+    const incomingMail = await pollIncomingMailboxes(client);
     const direction = await forwardDirectionInbox(client, secret);
     const automaticReplies = await processAutomaticReplies(client, secret);
-    return res.status(200).json({ processed: sent + failed, sent, failed, direction, automaticReplies });
+    return res.status(200).json({ processed: sent + failed, sent, failed, incomingMail, direction, automaticReplies });
   } catch (error: any) {
     const diagnostic = summarizeDispatchError(error);
     console.error("[api/mail-dispatch]", diagnostic);

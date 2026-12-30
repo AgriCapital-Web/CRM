@@ -302,6 +302,7 @@ serve(async (req) => {
     }
 
     if (action === "insert") {
+      return new Response(JSON.stringify({ success: false, error: "KKiaPay est désactivé. Le nouveau parcours FeexPay sera activé après configuration des secrets Supabase." }), { status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const { client_id, plantation_id, type_paiement, reference, montant } = body;
       if (!client_id || !type_paiement || !reference) {
         throw new Error("Client, type de paiement et référence requis");

@@ -20,3 +20,6 @@ verify_jwt = true
 
 [functions.turn-credentials]
 verify_jwt = true
+
+[functions.feexpay-payment]
+verify_jwt = false

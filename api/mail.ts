@@ -876,6 +876,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
           if (action === "mark-read") {
             await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
+          const { error: mailReadError } = await client.rpc("mark_mail_notification_read", { p_mailbox_id: mailbox.id, p_uid: uid });
+          if (mailReadError) console.warn("[api/mail] notification de ce message non marquée comme lue", mailReadError.code || mailReadError.message);
             return res.status(200).json({ ok: true });
           }
           if (action === "flag") {

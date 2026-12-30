@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from './use-toast';
@@ -30,6 +30,7 @@ export const useNotifications = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const seenIds = useRef<Set<string>>(new Set());
   // Keep the installed PWA icon badge synchronized with the unread notification count.
   useEffect(() => {
@@ -181,6 +182,52 @@ export const useNotifications = () => {
     navigator.serviceWorker.addEventListener("message", handleServiceWorkerMessage);
     return () => navigator.serviceWorker.removeEventListener("message", handleServiceWorkerMessage);
   }, [user?.id]);
+
+  // Une notification devient lue si l'utilisateur ouvre directement sa cible
+  // depuis le menu du CRM, même sans cliquer sur la notification push.
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    const matchesCurrentTarget = (routeValue: unknown) => {
+      if (typeof routeValue !== "string" || !routeValue.startsWith("/")) return false;
+      try {
+        const target = new URL(routeValue, window.location.origin);
+        const current = new URL(location.pathname + location.search, window.location.origin);
+        if (target.origin !== current.origin || target.pathname !== current.pathname) return false;
+        if (target.searchParams.toString().length === 0 && target.pathname.split("/").filter(Boolean).length < 2) return false;
+        for (const [key, value] of target.searchParams.entries()) if (current.searchParams.get(key) !== value) return false;
+        return true;
+      } catch { return false; }
+    };
+    void (async () => {
+      const { data: rows, error } = await (supabase as any).from("notifications").select("id,data")
+        .eq("user_id", user.id).or("read.eq.false,read.is.null").limit(100);
+      if (!active || error) return;
+      const matchedIds = (rows || []).filter((row: any) => matchesCurrentTarget(row.data?.route)).map((row: any) => String(row.id));
+      if (matchedIds.length) {
+        const results = await Promise.all(matchedIds.map((id: string) => (supabase as any).rpc("mark_notification_read", { p_notification_id: id })));
+        if (!active) return;
+        const changed = results.reduce((count: number, result: any) => count + (result.error ? 0 : Number(result.data || 0)), 0);
+        if (changed) {
+          const matched = new Set(matchedIds);
+          setNotifications(prev => prev.map(item => matched.has(item.id) ? { ...item, read: true } : item));
+          setUnreadCount(prev => Math.max(0, prev - changed));
+        }
+      }
+      const { data: profile } = await (supabase as any).from("profiles").select("id").eq("user_id", user.id).maybeSingle();
+      if (!active || !profile?.id) return;
+      const { data: workspaceRows, error: workspaceError } = await (supabase as any).from("workspace_notifications")
+        .select("id,target_path").eq("recipient_profile_id", profile.id).is("read_at", null).limit(100);
+      if (!active || workspaceError) return;
+      const workspaceIds = (workspaceRows || []).filter((row: any) => matchesCurrentTarget(row.target_path)).map((row: any) => row.id);
+      if (workspaceIds.length) {
+        const { error: updateError } = await (supabase as any).from("workspace_notifications")
+          .update({ read_at: new Date().toISOString() }).in("id", workspaceIds);
+        if (updateError) console.error("Erreur de lecture automatique des notifications de l'espace", updateError);
+      }
+    })().catch(error => console.error("Lecture automatique des notifications", error));
+    return () => { active = false; };
+  }, [user?.id, location.pathname, location.search]);
 
   const markAllAsRead = async () => {
     if (!user) return;
