@@ -876,8 +876,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ error: "Identifiant de message invalide." });
           if (action === "mark-read") {
             await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
-          const { error: mailReadError } = await client.rpc("mark_mail_notification_read", { p_mailbox_id: mailbox.id, p_uid: uid });
-          if (mailReadError) console.warn("[api/mail] notification de ce message non marquée comme lue", mailReadError.code || mailReadError.message);
+            if (folder.toUpperCase() === "INBOX") {
+              const { error: mailReadError } = await client.rpc("mark_mail_notification_read", { p_mailbox_id: mailbox.id, p_uid: uid });
+              if (mailReadError) console.warn("[api/mail] notification de ce message non marquée comme lue", mailReadError.code || mailReadError.message);
+            }
             return res.status(200).json({ ok: true });
           }
           if (action === "flag") {
@@ -1041,6 +1043,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (!item || !item.source) return res.status(404).json({ error: "Message introuvable." });
           const parsed = await simpleParser(item.source, MAILPARSER_SAFE_OPTIONS);
           await imap.messageFlagsAdd(uid, ["\\Seen"], { uid: true });
+          if (folder.toUpperCase() === "INBOX") {
+            const { error: mailReadError } = await client.rpc("mark_mail_notification_read", { p_mailbox_id: mailbox.id, p_uid: uid });
+            if (mailReadError) console.warn("[api/mail] notification de ce message non marquée comme lue", mailReadError.code || mailReadError.message);
+          }
           const parsedAttachments = [];
           for (const attachment of parsed.attachments || []) {
             if (attachment.contentDisposition === "inline" && attachment.contentId) continue;
