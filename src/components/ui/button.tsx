@@ -150,7 +150,7 @@ const Button=React.forwardRef<HTMLButtonElement,ButtonProps>(
    className={cn(buttonVariants({variant,size,className}))} ref={ref}
    {...(asChild?props:{...props,type:props.type??"button"})}
    aria-label={accessibleLabel} title={props.title||accessibleLabel}>
-   {asChild?normalizedChildren:<>
+   {asChild?responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label)):<>
     {!hasExplicitIcon&&label&&<Icon aria-hidden="true" className="button-auto-icon h-4 w-4 shrink-0"/>}
     {responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label))}
    </>}
