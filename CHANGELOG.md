@@ -1,3 +1,10 @@
+## 3.9.8 — Verrouillage des comptes en attente d’approbation
+
+- Les comptes Auth issus d’une demande restent bannis pendant toute la phase d’approbation, même si leur e-mail est confirmé.
+- La connexion Auth n’est rétablie qu’après approbation explicite, activation du profil et vérification de l’état final.
+- Les demandes en attente déjà liées à une identité Auth sont verrouillées par migration.
+- La connexion et la restauration de session vérifient côté serveur que la demande liée est approuvée ; en cas d’erreur de vérification, l’accès est refusé.
+
 ## 3.9.7 — Rattachement des comptes issus de la signature électronique
 
 - Corrige l'approbation des demandes dont le compte Auth a été créé avant la validation administrative.

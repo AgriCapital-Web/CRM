@@ -47,7 +47,8 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       6000, "Le chargement des autorisations prend trop de temps."
     ).then((result) => (result.data || []).map((row: any) => row.role).filter(Boolean).slice(0, 1)).catch(() => []);
     const clientPortalPromise = withTimeout<any>((supabase as any).rpc("crm_user_is_client_portal_user"), 6000, "La vérification de l’accès client prend trop de temps.").then((result) => result.data === true).catch(() => false);
-    const [cached, primaryProfile, fetchedRoles, isClientPortal] = await Promise.all([cachedPromise, profilePromise, rolesPromise, clientPortalPromise]);
+    const requestApprovalPromise = withTimeout<any>((supabase as any).rpc("crm_user_account_request_approved"), 6000, "La vérification de l’approbation du compte prend trop de temps.").then((result) => result.data === true).catch(() => false);
+    const [cached, primaryProfile, fetchedRoles, isClientPortal, requestApproved] = await Promise.all([cachedPromise, profilePromise, rolesPromise, clientPortalPromise, requestApprovalPromise]);
     let profileData = primaryProfile;
     let roles = fetchedRoles;
     if (!profileData) {
@@ -60,7 +61,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
     if (!navigator.onLine && !profileData && cached?.profile?.user_id === userId) profileData = cached.profile;
     if (!navigator.onLine && !roles.length && cached?.profile?.user_id === userId) roles = (cached.roles || []).slice(0, 1);
     const clientPortalAuthorized = isClientPortal && (!profileData || profileData.actif === true);
-    const authorized = clientPortalAuthorized || (profileData?.actif === true && roles.length > 0);
+    const authorized = requestApproved && (clientPortalAuthorized || (profileData?.actif === true && roles.length > 0));
     setProfile(authorized ? (profileData || { user_id: userId, actif: true, client_portal: true }) : null);
     setUserRoles(authorized ? roles : []);
     return authorized;
@@ -297,6 +298,11 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       if (activeProfileError || activeRolesError) {
         await supabase.auth.signOut();
         return { error: { message: "La connexion a été acceptée, mais la vérification du profil ou des autorisations n’a pas abouti. Réessayez dans quelques instants." } };
+      }
+      const requestApprovalCheck = await (supabase as any).rpc("crm_user_account_request_approved");
+      if (requestApprovalCheck.error || requestApprovalCheck.data !== true) {
+        await supabase.auth.signOut();
+        return { error: { message: "Votre demande de compte n’a pas encore été approuvée. L’accès à AgriCapital 360 reste bloqué jusqu’à validation par l’administrateur." } };
       }
       const portalCheck = await (supabase as any).rpc("crm_user_is_client_portal_user");
       const clientPortalAuthorized = portalCheck.data === true && (!activeProfile || activeProfile.actif === true);

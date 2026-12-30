@@ -48,6 +48,14 @@ serve(async (req) => {
     );
 
     step = "parse_body";
+    const lockPendingAuthUser = async (targetUserId: string) => {
+      const { data: locked, error: lockError } = await admin.auth.admin.updateUserById(targetUserId, { ban_duration: "876000h" });
+      const bannedUntil = (locked?.user as any)?.banned_until;
+      if (lockError || !bannedUntil || new Date(bannedUntil).getTime() <= Date.now()) {
+        throw new Error(`Blocage de connexion avant approbation impossible : ${lockError?.message ?? "ban Auth non confirmé"}`);
+      }
+      log(`connexion Auth bloquée jusqu'à l'approbation: ${targetUserId}`);
+    };
     const body = await req.json();
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "").trim();
     const internalHeader = (req.headers.get("x-agricapital-account-secret") ?? "").trim();
@@ -196,6 +204,7 @@ serve(async (req) => {
       if (existingUser.user.app_metadata?.crm_provisioned !== true && !requestMarkerMatches) {
         return json({ error: "Ce compte Auth n’a pas été créé par le circuit autorisé du CRM. Il ne peut pas être rattaché à une demande.", step, logs }, 403);
       }
+      await lockPendingAuthUser(userId);
       if (existingUser.user.app_metadata?.crm_provisioned !== true) {
         const { data: provisioned, error: provisionError } = await admin.auth.admin.updateUserById(userId, {
           app_metadata: { ...(existingUser.user.app_metadata ?? {}), crm_provisioned: true },
@@ -236,6 +245,7 @@ serve(async (req) => {
           return json({ error: "Une identité Auth existe déjà pour cette adresse sans lien sécurisé avec cette demande. Vérification administrative requise.", step, logs }, 409);
         }
         userId = existing.id;
+        await lockPendingAuthUser(userId);
         if (existing.app_metadata?.crm_provisioned !== true) {
           const { data: provisioned, error: provisionError } = await admin.auth.admin.updateUserById(userId, {
             app_metadata: { ...(existing.app_metadata ?? {}), crm_provisioned: true },
@@ -266,6 +276,7 @@ serve(async (req) => {
             crm_provisioning_request_id: String(request_id),
           },
           app_metadata: { crm_provisioned: true },
+          ban_duration: "876000h",
         });
         if (cErr) return json({ error: cErr.message, step, logs }, 400);
         userId = created.user!.id;
@@ -283,6 +294,12 @@ serve(async (req) => {
       }
     }
 
+    if (!userId) return json({ error: "Identité Auth absente après vérification de la demande.", step, logs }, 500);
+    try {
+      await lockPendingAuthUser(userId);
+    } catch (lockError) {
+      return json({ error: (lockError as Error).message, step: "lock_pending_auth_access", logs }, 500);
+    }
     if (pendingCredential) {
       const { error: credentialDeleteError } = await admin.from("account_request_credentials").delete().eq("request_id", request_id);
       if (credentialDeleteError) return json({ error: "Le compte est prêt, mais le nettoyage sécurisé du mot de passe doit être relancé avant de poursuivre.", step: "cleanup_password", logs }, 500);
@@ -491,7 +508,12 @@ serve(async (req) => {
     if (finalProfile?.actif !== true) {
       return json({ error: "La demande a été traitée mais le profil reste inactif. L'activation n'a pas été confirmée.", step: "verify_activation", logs }, 500);
     }
-
+    step = "unlock_approved_auth_user";
+    const { data: unlockedUser, error: unlockError } = await admin.auth.admin.updateUserById(userId, { ban_duration: "none" });
+    if (unlockError || (unlockedUser?.user as any)?.banned_until) {
+      return json({ error: `La demande est approuvée, mais la réouverture de la connexion doit être vérifiée : ${unlockError?.message ?? "blocage Auth toujours présent"}`, step, logs }, 500);
+    }
+    log(`connexion Auth rétablie après approbation explicite: ${userId}`);
     step = "welcome_notification";
     const welcomeDedupeKey = `account-welcome:${userId}`;
     let welcomeNotificationCreated = false;
