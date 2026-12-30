@@ -72,8 +72,15 @@ const AccountRequests = () => {
           motif_rejet: actionType === 'reject' ? rejectReason : undefined,
         },
       });
-      const payload: any = data;
-      if (error || payload?.error) throw new Error(payload?.error || error?.message);
+      let payload: any = data;
+      if (error && typeof (error as any).context?.json === "function") {
+        try { payload = await (error as any).context.json(); } catch { /* Réponse non JSON. */ }
+      }
+      if (error || payload?.error) {
+        const message = payload?.error || payload?.message || error?.message || "L'approbation n'a pas abouti.";
+        const step = payload?.step ? ` (étape : ${payload.step})` : "";
+        throw new Error(`${message}${step}`);
+      }
 
       if (actionType === 'approve') {
         const delivery = payload?.welcome_delivery;
@@ -106,7 +113,8 @@ const AccountRequests = () => {
       setRejectReason("");
       setActionType(null);
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Erreur", description: getSafeErrorMessage(error) });
+      const message = error instanceof Error && error.message ? error.message : getSafeErrorMessage(error);
+      toast({ variant: "destructive", title: "Erreur", description: message });
     } finally {
       setBusy(false);
     }
@@ -341,7 +349,7 @@ const AccountRequests = () => {
               )}
 
               {actionType && (
-                <div className="flex gap-4 justify-end">
+                <div className="form-actions flex w-full gap-2">
                   <Button variant="outline" onClick={() => setDialogOpen(false)}>
                     Annuler
                   </Button>

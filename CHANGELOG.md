@@ -1,3 +1,12 @@
+## 3.9.6 — Confirmation d'identité et approbation des comptes
+
+- La confirmation d'identité est placée après les champs nom et prénom ; elle reste cochée pendant la saisie des coordonnées et des informations non liées à l'identité.
+- Le provisionnement Auth lié à une demande en attente fonctionne avec un marqueur vérifié en base, sans désactiver la protection des créations de comptes.
+- Les profils issus d'une demande restent inactifs jusqu'à la fin de l'approbation.
+- Les erreurs d'approbation affichent le motif serveur et l'étape exacte au lieu d'un message générique.
+- Les groupes d'actions personnalisés et les pieds de dialogue partagent toute la largeur disponible.
+- Version, manifeste, cache PWA et fichiers de paquet alignés sur 3.9.6.
+
 ## 3.9.5 — Actions pleine largeur et mise à jour silencieuse
 
 - Les boutons des formulaires et fenêtres de dialogue se partagent équitablement la largeur disponible.

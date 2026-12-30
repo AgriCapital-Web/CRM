@@ -475,12 +475,16 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
                 <Field label="Date de naissance"><Input type="date" value={formData.date_naissance} onChange={(e) => { setFormData((prev) => ({ ...prev, date_naissance: e.target.value })); setOcrConfirmed(false); }}/></Field>
                 <Field label="Lieu de naissance"><Input value={formData.lieu_naissance} onChange={(e) => { setFormData((prev) => ({ ...prev, lieu_naissance: e.target.value })); setOcrConfirmed(false); }}/></Field>
               </div>
-              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={ocrConfirmed} onChange={(e) => setOcrConfirmed(e.target.checked)}/><span>Je confirme l’exactitude des informations.</span></label>
+
             </div></div>
 
             <div className="space-y-3"><h3 className="text-sm font-semibold">Informations personnelles</h3><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               <Field label="Nom *" icon={<User />}><Input required value={formData.nom} onChange={(e) => { setFormData({ ...formData, nom: e.target.value.toLocaleUpperCase("fr-FR") }); setOcrConfirmed(false); }} placeholder="Nom" /></Field>
                <Field label="Prénom *" icon={<User />}><Input required value={formData.prenoms} onChange={(e) => { setFormData({ ...formData, prenoms: e.target.value.toLocaleUpperCase("fr-FR") }); setOcrConfirmed(false); }} placeholder="Prénom" /></Field>
+              <label className="flex items-start gap-2 text-sm rounded-md border border-primary/20 bg-primary/5 p-3">
+                <input type="checkbox" className="mt-1 shrink-0" checked={ocrConfirmed} onChange={(e) => setOcrConfirmed(e.target.checked)}/>
+                <span>Je confirme l’exactitude des informations de mon identité (nom, prénom et pièce justificative).</span>
+              </label>
               <Field label="Genre *" icon={<User />}><Select value={formData.genre} onValueChange={(value) => setFormData((prev) => ({ ...prev, genre: value }))}><SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Sélectionner le genre" /></SelectTrigger><SelectContent><SelectItem value="F">Féminin (F)</SelectItem><SelectItem value="M">Masculin (M)</SelectItem></SelectContent></Select></Field>
               <Field label="Email *" icon={<Mail />}><Input required type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="votre@email.com" /></Field>
               <Field label="Téléphone *" icon={<Phone />}><CountryPhoneInput label="" required countryCode={formData.telephone_indicatif||undefined} localValue={formData.telephone_local||formData.telephone||""} onChange={v=>setFormData(x=>({...x,telephone_indicatif:v.callingCode,telephone_local:v.localValue,telephone:v.internationalValue}))}/></Field>

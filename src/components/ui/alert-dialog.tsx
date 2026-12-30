@@ -50,7 +50,7 @@ const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDiv
 AlertDialogHeader.displayName = "AlertDialogHeader";
 
 const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex w-full flex-row flex-nowrap items-stretch justify-stretch gap-2 [&>*]:!w-full [&>*]:min-w-0 [&>*]:max-w-full [&>*]:!flex-1", className)} {...props} />
+  <div className={cn("form-actions flex w-full flex-row flex-nowrap items-stretch justify-stretch gap-2 [&>*]:!w-full [&>*]:min-w-0 [&>*]:max-w-full [&>*]:!flex-1", className)} {...props} />
 );
 AlertDialogFooter.displayName = "AlertDialogFooter";
 

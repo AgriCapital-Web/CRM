@@ -190,8 +190,19 @@ serve(async (req) => {
       if (existingUserError || !existingUser?.user) {
         return json({ error: "Compte d'authentification introuvable.", step, logs }, 404);
       }
-      if (existingUser.user.app_metadata?.crm_provisioned !== true) {
+      const requestMarkerMatches =
+        existingUser.user.user_metadata?.crm_provisioning_flow === "account_request"
+        && String(existingUser.user.user_metadata?.crm_provisioning_request_id ?? "") === String(request_id);
+      if (existingUser.user.app_metadata?.crm_provisioned !== true && !requestMarkerMatches) {
         return json({ error: "Ce compte Auth n’a pas été créé par le circuit autorisé du CRM. Il ne peut pas être rattaché à une demande.", step, logs }, 403);
+      }
+      if (existingUser.user.app_metadata?.crm_provisioned !== true) {
+        const { data: provisioned, error: provisionError } = await admin.auth.admin.updateUserById(userId, {
+          app_metadata: { ...(existingUser.user.app_metadata ?? {}), crm_provisioned: true },
+        });
+        if (provisionError || provisioned?.user?.app_metadata?.crm_provisioned !== true) {
+          return json({ error: `Marqueur sécurisé CRM non confirmé : ${provisionError?.message ?? "marqueur absent"}`, step: "mark_crm_provisioned", logs }, 400);
+        }
       }
       if (applicantPassword) {
         const { error: passwordUpdateError } = await admin.auth.admin.updateUserById(userId, { password: applicantPassword });
@@ -218,10 +229,21 @@ serve(async (req) => {
       const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
       const existing = list?.users?.find((u) => (u.email ?? "").toLowerCase() === String(reqRow.email).toLowerCase());
       if (existing) {
-        if (existing.app_metadata?.crm_provisioned !== true) {
-          return json({ error: "Une identité Auth existe déjà pour cette adresse sans provisionnement CRM autorisé. Vérification administrative requise.", step, logs }, 409);
+        const requestMarkerMatches =
+          existing.user_metadata?.crm_provisioning_flow === "account_request"
+          && String(existing.user_metadata?.crm_provisioning_request_id ?? "") === String(request_id);
+        if (existing.app_metadata?.crm_provisioned !== true && !requestMarkerMatches) {
+          return json({ error: "Une identité Auth existe déjà pour cette adresse sans lien sécurisé avec cette demande. Vérification administrative requise.", step, logs }, 409);
         }
         userId = existing.id;
+        if (existing.app_metadata?.crm_provisioned !== true) {
+          const { data: provisioned, error: provisionError } = await admin.auth.admin.updateUserById(userId, {
+            app_metadata: { ...(existing.app_metadata ?? {}), crm_provisioned: true },
+          });
+          if (provisionError || provisioned?.user?.app_metadata?.crm_provisioned !== true) {
+            return json({ error: `Marqueur sécurisé CRM non confirmé : ${provisionError?.message ?? "marqueur absent"}`, step: "mark_crm_provisioned", logs }, 400);
+          }
+        }
         if (applicantPassword) {
           const { error: passwordUpdateError } = await admin.auth.admin.updateUserById(userId, { password: applicantPassword, email_confirm: true });
           if (passwordUpdateError) return json({ error: `Enregistrement du mot de passe choisi impossible: ${passwordUpdateError.message}`, step, logs }, 400);
@@ -234,12 +256,30 @@ serve(async (req) => {
           email: reqRow.email,
           password: applicantPassword ?? tempPassword!,
           email_confirm: true,
-          user_metadata: { nom_complet: reqRow.nom_complet, nom: reqRow.nom, prenoms: reqRow.prenoms, genre: reqRow.genre ?? null, username: reqRow.username ?? undefined },
+          user_metadata: {
+            nom_complet: reqRow.nom_complet,
+            nom: reqRow.nom,
+            prenoms: reqRow.prenoms,
+            genre: reqRow.genre ?? null,
+            username: reqRow.username ?? undefined,
+            crm_provisioning_flow: "account_request",
+            crm_provisioning_request_id: String(request_id),
+          },
           app_metadata: { crm_provisioned: true },
         });
         if (cErr) return json({ error: cErr.message, step, logs }, 400);
         userId = created.user!.id;
-        log(`compte auth créé: ${userId}`);
+        const { data: provisionedUser, error: provisionMetadataError } = await admin.auth.admin.updateUserById(userId, {
+          app_metadata: { ...(created.user!.app_metadata ?? {}), crm_provisioned: true },
+        });
+        if (provisionMetadataError || provisionedUser?.user?.app_metadata?.crm_provisioned !== true) {
+          return json({
+            error: `Compte Auth créé, mais le marqueur sécurisé CRM n'a pas pu être confirmé : ${provisionMetadataError?.message ?? "marqueur absent"}`,
+            step: "mark_crm_provisioned",
+            logs,
+          }, 400);
+        }
+        log(`compte auth créé et provisionné: ${userId}`);
       }
     }
 

@@ -1,3 +1,13 @@
+# Livraison 3.9.6
+
+- [x] Déplacer la confirmation d'identité après les champs nom et prénom.
+- [x] Préserver la case cochée pendant la saisie des coordonnées et des informations non liées à l'identité.
+- [x] Corriger le provisionnement Auth lors de l'approbation sans désactiver le garde-fou de sécurité.
+- [x] Maintenir les profils inactifs jusqu'à l'achèvement du circuit d'approbation.
+- [x] Afficher le détail serveur et l'étape de l'échec d'approbation.
+- [x] Uniformiser les boutons des groupes d'actions personnalisés et des pieds de dialogue.
+- [x] Version 3.9.6 ; manifeste 20261230-v396 ; cache PWA agricapital-crm-v157.
+
 # Livraison 3.9.5
 
 - [x] Répartir équitablement les boutons d'action sur toute la largeur.

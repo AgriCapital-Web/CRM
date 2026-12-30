@@ -2644,3 +2644,15 @@ form .form-actions > button, [role="dialog"] .form-actions > button,
 [data-radix-dialog-content] .form-actions > button,
 form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 [data-radix-dialog-content] .form-actions > * > button { width: 100% !important; min-width: 0; }
+
+
+/* Groupes d'actions unifiés : largeur partagée, y compris dans les dialogues personnalisés. */
+@layer components {
+  .form-actions {
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+    align-items: stretch !important; justify-content: stretch !important; width: 100% !important;
+    min-width: 0; gap: 0.5rem;
+  }
+  .form-actions > * { flex: 1 1 0% !important; width: 100% !important; min-width: 0 !important; max-width: 100%; }
+  .form-actions > button, .form-actions > * > button { width: 100% !important; min-width: 0 !important; }
+}
