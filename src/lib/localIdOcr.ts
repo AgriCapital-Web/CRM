@@ -26,7 +26,12 @@ const loadEngine = () => {
 
 const getWorker = () => {
   workerPromise ||= loadEngine().then((T) => T.createWorker("fra", 1, {
-    workerPath: "/ocr/worker.min.js", corePath: "/ocr/", langPath: "/ocr/lang", gzip: true, workerBlobURL: false, logger: () => undefined,
+    workerPath: "/ocr/worker.min.js",
+    corePath: "/ocr/tesseract-core-simd-lstm.wasm.js",
+    langPath: "/ocr/lang",
+    gzip: true,
+    workerBlobURL: false,
+    logger: () => undefined,
   })).catch((error) => { workerPromise = null; throw error; });
   return workerPromise;
 };

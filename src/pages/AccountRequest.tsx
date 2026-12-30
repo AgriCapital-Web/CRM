@@ -107,6 +107,7 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
   const [signedContractName, setSignedContractName] = useState("");
   const signedContractInputRef = useRef<HTMLInputElement>(null);
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [contractViewerOpen, setContractViewerOpen] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -122,7 +123,9 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
           .order("niveau", { ascending: true })
           .order("nom", { ascending: true });
         if (error) throw error;
-        if (active) setRoles((data || []).filter((role: AccountRole) => Boolean(role.code && role.nom)));
+        if (active) setRoles((data || []).filter((role: AccountRole) =>
+          ["commercial", "technicien", "mobilisateur_foncier"].includes(String(role.code).toLowerCase()) && Boolean(role.code && role.nom),
+        ));
       } catch (error) {
         console.error("Impossible de charger les rôles actifs depuis la base", error);
         if (active) setRoles([]);
@@ -180,7 +183,7 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
       await compressPhoto(file);
       setPhotoFile(file);
       setPhotoPath("");
-      toast({ title: "Photo prête", description: "Elle sera enregistrée avec votre demande." });
+      
     } catch (error: any) {
       setPhotoPreview("");
       setPhotoPath("");
@@ -227,12 +230,11 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
     try {
       if (previousPath) await deletePendingPhoto(previousPath);
       const compressed = await compressPhoto(file);
-      await compressPhoto(file);
       if (side === "front") setIdentityFrontFile(file); else setIdentityBackFile(file);
       setPath("");
       setPreview(URL.createObjectURL(file));
       await runIdentityOcr(compressed.data, side);
-      toast({ title: side === "front" ? "Recto prêt" : "Verso prêt", description: "Le fichier sera enregistré avec votre demande." });
+
     } catch (error: any) {
       setPath("");
       setPreview("");
@@ -486,8 +488,8 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
               <Field label="Poste souhaité *" icon={<Briefcase />}><Select value={formData.poste} disabled={rolesLoading || roles.length === 0} onValueChange={(value) => setFormData((prev) => ({ ...prev, poste: value, district: "", region: "", departement: "", sous_prefecture: "", recruteur_user_id: "" }))}><SelectTrigger><SelectValue placeholder={rolesLoading ? "Chargement des postes…" : roles.length ? "Sélectionner un poste" : "Aucun poste publié pour le moment"} /></SelectTrigger><SelectContent>{roles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent></Select></Field>
             </div></div>
 
-            {formData.poste && <div className="space-y-3">
-              <RoleGeographyFields required role={formData.poste} value={{ districtId: formData.district, regionId: formData.region, departementId: formData.departement, sousPrefectureId: formData.sous_prefecture }} className="grid grid-cols-1 gap-3 sm:grid-cols-2" onChange={(g) => setFormData((prev) => ({ ...prev, district: g.districtId || "", region: g.regionId || "", departement: g.departementId || "", sous_prefecture: g.sousPrefectureId || "", recruteur_user_id: "" }))} />
+            {<div className="space-y-3">
+              <RoleGeographyFields required role={formData.poste || "commercial"} value={{ districtId: formData.district, regionId: formData.region, departementId: formData.departement, sousPrefectureId: formData.sous_prefecture }} className="grid grid-cols-1 gap-3 sm:grid-cols-2" onChange={(g) => setFormData((prev) => ({ ...prev, district: g.districtId || "", region: g.regionId || "", departement: g.departementId || "", sous_prefecture: g.sousPrefectureId || "", recruteur_user_id: "" }))} />
             </div>}
 
             <div className="rounded-xl border p-4 space-y-2">
@@ -508,7 +510,13 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
             {isServiceProviderRole(formData.poste) && (
               <div className="space-y-3 rounded-xl border border-primary/20 p-3">
                 <h3 className="whitespace-nowrap text-xs font-semibold sm:text-sm">Contrat de prestation — {SERVICE_PROVIDER_CONTRACTS[formData.poste].type === "prestataire_commercial" ? "commerciale" : SERVICE_PROVIDER_CONTRACTS[formData.poste].type === "prestataire_technicien" ? "technique" : "mobilisation foncière"} *</h3>
-                <Button type="button" variant="outline" size="sm" asChild className="w-full whitespace-nowrap"><a href={SERVICE_PROVIDER_CONTRACTS[formData.poste].model} target="_blank" rel="noopener noreferrer"><FileText className="h-4 w-4"/>Lire le contrat</a></Button>
+                <Button type="button" variant="outline" size="sm" className="w-full whitespace-nowrap" onClick={() => setContractViewerOpen(true)}><FileText className="h-4 w-4"/>Lire le contrat</Button>
+                <Dialog open={contractViewerOpen} onOpenChange={setContractViewerOpen}>
+                  <DialogContent className="flex h-[90dvh] max-h-[90dvh] w-[min(96vw,900px)] flex-col overflow-hidden p-3 sm:p-5">
+                    <DialogHeader><DialogTitle>Contrat de prestation</DialogTitle><DialogDescription>Modèle officiel AgriCapital.</DialogDescription></DialogHeader>
+                    <iframe title="Contrat de prestation AgriCapital" src={SERVICE_PROVIDER_CONTRACTS[formData.poste].model} className="min-h-0 flex-1 w-full rounded-md border" />
+                  </DialogContent>
+                </Dialog>
                 <Field label="Mode de signature *">
                   <Select value={contractMode} onValueChange={(value: "electronique" | "physique") => { setContractMode(value); setApplicantSignature(null); setSignedContractPath(""); setSignedContractName(""); setContractAccepted(false); }}>
                     <SelectTrigger><SelectValue/></SelectTrigger>

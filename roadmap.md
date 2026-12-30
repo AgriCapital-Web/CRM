@@ -1,3 +1,12 @@
+# Livraison 3.9.4
+
+- [x] Afficher la couverture géographique sans attendre le choix du poste.
+- [x] Restreindre le catalogue public aux rôles commercial, technicien et mobilisateur foncier.
+- [x] Supprimer les toasts de réussite internes lors du choix des images.
+- [x] Corriger le chemin du moteur OCR local.
+- [x] Précharger contrats et ressources OCR dans le cache hors ligne.
+- [x] Afficher le contrat dans une fenêtre intégrée au formulaire.
+
 # Livraison 3.9.3 — actions de formulaires réellement responsives
 
 - [x] Corriger la règle mobile globale qui écrasait les grilles d'actions des formulaires en une seule colonne.

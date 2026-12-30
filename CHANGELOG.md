@@ -1,3 +1,11 @@
+## 3.9.4 — Demande de compte, OCR et contrats hors ligne
+
+- Géographie affichée dès l'ouverture du formulaire, indépendamment du poste sélectionné.
+- Liste publique limitée aux trois rôles prestataires : commercial, technicien et mobilisateur foncier.
+- Suppression des notifications de réussite techniques après sélection de la photo et des faces de pièce.
+- Lecture OCR locale stabilisée avec le chemin explicite du moteur Tesseract.
+- Préchargement des trois modèles de contrat et des ressources OCR dans le cache PWA pour consultation et lecture hors ligne.
+
 ## 3.9.3 — Correction des actions de formulaires sur mobile
 
 - Correction de la règle CSS mobile qui forçait tous les grilles de formulaires sur une seule colonne, y compris les groupes de boutons Annuler / Envoyer.

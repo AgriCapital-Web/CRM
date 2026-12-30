@@ -3,6 +3,16 @@ const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
 const HTTP_QUEUE_STORE = "http_mutations";
+const OFFLINE_DOCUMENTS = [
+  "/contrats/Prestation_Commerciale.pdf",
+  "/contrats/Prestation_Technique.pdf",
+  "/contrats/Prestation_Mobilisation_Fonciere.pdf",
+  "/ocr/tesseract.min.js",
+  "/ocr/worker.min.js",
+  "/ocr/tesseract-core-simd-lstm.wasm.js",
+  "/ocr/tesseract-core-simd-lstm.wasm",
+  "/ocr/lang/fra.traineddata.gz",
+];
 const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261230-v393", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261230-v393", "/apple-touch-icon.png?v=20261230-v393"];
 const FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
@@ -38,6 +48,14 @@ self.addEventListener("install", (event) => {
         const response = await fetch(url, { cache: "reload" });
         if (response.ok) await cache.put(url, response);
       } catch { /* Réessai au prochain démarrage en ligne. */ }
+    }));
+
+    // Contrats et moteur OCR locaux : disponibles immédiatement, y compris hors ligne.
+    await Promise.all(OFFLINE_DOCUMENTS.map(async (url) => {
+      try {
+        const response = await fetch(url, { cache: "reload" });
+        if (response.ok) await cache.put(url, response);
+      } catch { /* La ressource sera retentée lors d'une prochaine installation en ligne. */ }
     }));
 
     // Cache the exact JS/CSS bundles referenced by the current HTML so the
