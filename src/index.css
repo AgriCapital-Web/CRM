@@ -2664,26 +2664,20 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
   .button-label-full{display:none}
   .button-label-compact{display:inline}
   .button-label{min-width:0;max-width:100%;text-align:center;overflow-wrap:anywhere;word-break:normal}
-  div.flex:has(> [data-responsive-button]), div.flex:has(> button){
-    display:flex;
-    flex-wrap:wrap;
-    align-items:stretch;
-    width:100%;
-    max-width:100%;
-    min-width:0;
+  .flex:has(> [data-responsive-button]), .flex:has(> button){
+    display:flex; flex-wrap:wrap; align-items:stretch;
+    width:100%; max-width:100%; min-width:0;
   }
-  div.flex:has(> [data-responsive-button]), div.flex:has(> button) > [data-responsive-button]{
-    flex:1 1 6.5rem;
-    width:auto;
-    min-width:min(100%,6.5rem);
-    max-width:none;
-    white-space:normal;
-    text-align:center;
-    justify-content:center;
+  .flex:has(> [data-responsive-button]) > [data-responsive-button],
+  .flex:has(> button) > button{
+    flex:1 1 6.5rem; width:auto; min-width:min(100%,6.5rem);
+    max-width:none; white-space:normal; text-align:center; justify-content:center;
   }
-  form > [data-responsive-button],
+  form > [data-responsive-button], form > button,
   form > div:has(> [data-responsive-button]) > [data-responsive-button],
-  [role="dialog"] div.flex:has(> [data-responsive-button]), div.flex:has(> button) > [data-responsive-button]{
+  form > div:has(> button) > button,
+  [role="dialog"] .flex:has(> [data-responsive-button]) > [data-responsive-button],
+  [role="dialog"] .flex:has(> button) > button{
     flex:1 1 6.5rem;
   }
 }
