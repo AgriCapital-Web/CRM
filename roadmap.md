@@ -1,3 +1,10 @@
+# Livraison 4.0.3 — Boutons mobiles concis et fluides
+
+- [x] Libellé mobile concis pour les boutons du composant commun.
+- [x] Répartition automatique de la largeur pour une, deux ou trois actions.
+- [x] Retour à la ligne uniquement lorsque la largeur minimale ou les libellés le nécessitent.
+- [x] Application commune aux formulaires, dialogues et pages.
+
 # Livraison 4.0.2 — Ergonomie mobile globale
 
 - [x] Boutons d'action mobiles répartis sur toute la largeur disponible.
