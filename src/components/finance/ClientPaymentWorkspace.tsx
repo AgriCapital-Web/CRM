@@ -504,26 +504,6 @@ export default function ClientPaymentWorkspace({ onTransfer, onRefund, onConvert
       toast({ title: "Paiement en attente", description: "La demande a été transmise à FeexPay. La confirmation sera synchronisée dès réception du statut final." });
       setPaying(false);
     } catch (error: any) {
-          toast({ variant: "destructive", title: "Vérification impossible", description: getSafeErrorMessage(error, "Le paiement n’est pas confirmé. Vérifiez son statut avant toute nouvelle tentative.") });
-        } finally {
-          setPaying(false);
-        }
-      });
-      onFailed((error) => {
-        toast({ variant: "destructive", title: "Paiement non abouti", description: error.reason || "Le service de paiement en ligne n’a pas confirmé la transaction." });
-        setPaying(false);
-      });
-      onClose(() => setPaying(false));
-      const opened = await openPayment({
-        amount: paymentAmount,
-        name: formatStructuredPersonName(activeClient.nom, activeClient.prenoms),
-        phone: (paymentPhone || activeClient.telephone || "").replace(/^\+/, ""),
-        email: activeClient.email?.trim() || `paiement-${activeClient.id.replace(/-/g, "")}@agricapital.ci`,
-        paymentMethods: ["momo", "card"],
-        data: { paiement_id: paiementId, reference: existing?.reference || reference, type: paymentType === "PI" ? "PI" : "MENSUALITE", intention: paymentType, client_id: activeClient.id, acquisition_id: activeContract.acquisitionId },
-      });
-      if (!opened) throw new Error("Le module de paiement en ligne ne s’est pas ouvert. Vérifiez la connexion et la configuration du compte marchand.");
-    } catch (error: any) {
       toast({ variant: "destructive", title: "Paiement FeexPay impossible", description: getSafeErrorMessage(error, "Le paiement n’a pas pu être lancé.") });
       setPaying(false);
     }
