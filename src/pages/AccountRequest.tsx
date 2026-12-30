@@ -210,7 +210,7 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
         lieu_naissance: data.lieu_naissance || prev.lieu_naissance,
       }));
       setOcrConfirmed(false);
-      toast({ title: "Lecture de la pièce terminée", description: "Vérifiez et corrigez chaque information avant de confirmer." });
+
     } catch (error: any) {
       setOcrResult({ error: getSafeErrorMessage(error) });
       setOcrConfirmed(false);
