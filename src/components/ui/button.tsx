@@ -188,12 +188,13 @@ const Button=React.forwardRef<HTMLButtonElement,ButtonProps>(
   const accessibleLabel=props["aria-label"]||label||props.title||"Action";
   const Icon=buttonIconFor(label||accessibleLabel);
   const hasExplicitIcon=hasButtonIcon(children);
+  const isCombobox=props.role==="combobox";
   const normalizedChildren=hasExplicitIcon?replaceGenericPlus(children,Icon):children;
   return <Comp data-responsive-button="true"
    className={cn(buttonVariants({variant,size,className}))} ref={ref}
    {...(asChild?props:{...props,type:props.type??"button"})}
    aria-label={accessibleLabel} title={props.title||accessibleLabel}>
-   {asChild?responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label),hasExplicitIcon):<>
+   {asChild?responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label),hasExplicitIcon):isCombobox?normalizedChildren:<>
     {!hasExplicitIcon&&label&&<Icon aria-hidden="true" className="button-auto-icon h-4 w-4 shrink-0"/>}
     {responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label),hasExplicitIcon)}
    </>}
