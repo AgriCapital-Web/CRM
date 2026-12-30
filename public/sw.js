@@ -1,4 +1,4 @@
-const CACHE_NAME = "agricapital-crm-v154";
+const CACHE_NAME = "agricapital-crm-v155";
 const CACHE_PREFIX = "agricapital-crm-";
 const OFFLINE_DB = "agricapital_offline";
 const OFFLINE_DB_VERSION = 18;
@@ -11,6 +11,8 @@ const OFFLINE_DOCUMENTS = [
   "/ocr/worker.min.js",
   "/ocr/tesseract-core-simd-lstm.wasm.js",
   "/ocr/tesseract-core-simd-lstm.wasm",
+  "/ocr/tesseract-core-lstm.wasm.js",
+  "/ocr/tesseract-core-lstm.wasm",
   "/ocr/lang/fra.traineddata.gz",
 ];
 const SHELL_URLS = ["/", "/index.html", "/manifest-crm.json?v=20261230-v394", "/asset-manifest.json", "/icons/icon-crm-square.svg?v=20261230-v394", "/apple-touch-icon.png?v=20261230-v394"];

@@ -25,14 +25,15 @@ const loadEngine = () => {
 };
 
 const getWorker = () => {
-  workerPromise ||= loadEngine().then((T) => T.createWorker("fra", 1, {
-    workerPath: "/ocr/worker.min.js",
-    corePath: "/ocr/tesseract-core-simd-lstm.wasm.js",
-    langPath: "/ocr/lang",
-    gzip: true,
-    workerBlobURL: false,
-    logger: () => undefined,
-  })).catch((error) => { workerPromise = null; throw error; });
+  workerPromise ||= loadEngine().then(async (T) => {
+    const options = { workerPath: "/ocr/worker.min.js", langPath: "/ocr/lang", gzip: true, workerBlobURL: false, logger: () => undefined };
+    try {
+      return await T.createWorker("fra", 1, { ...options, corePath: "/ocr/tesseract-core-simd-lstm.wasm.js" });
+    } catch {
+      // Repli compatible avec les appareils qui ne prennent pas en charge SIMD.
+      return await T.createWorker("fra", 1, { ...options, corePath: "/ocr/tesseract-core-lstm.wasm.js" });
+    }
+  }).catch((error) => { workerPromise = null; throw error; });
   return workerPromise;
 };
 

@@ -180,7 +180,6 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
       setPhotoPreview(URL.createObjectURL(file));
       setPhotoPath("");
 
-      await compressPhoto(file);
       setPhotoFile(file);
       setPhotoPath("");
       
@@ -214,7 +213,7 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
     } catch (error: any) {
       setOcrResult({ error: getSafeErrorMessage(error) });
       setOcrConfirmed(false);
-      toast({ variant: "destructive", title: "OCR indisponible", description: "Vous pouvez renseigner les champs manuellement puis confirmer." });
+
     } finally {
       setOcrLoading(false);
     }
@@ -514,7 +513,8 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
                 <Dialog open={contractViewerOpen} onOpenChange={setContractViewerOpen}>
                   <DialogContent className="flex h-[90dvh] max-h-[90dvh] w-[min(96vw,900px)] flex-col overflow-hidden p-3 sm:p-5">
                     <DialogHeader><DialogTitle>Contrat de prestation</DialogTitle><DialogDescription>Modèle officiel AgriCapital.</DialogDescription></DialogHeader>
-                    <iframe title="Contrat de prestation AgriCapital" src={SERVICE_PROVIDER_CONTRACTS[formData.poste].model} className="min-h-0 flex-1 w-full rounded-md border" />
+                    <iframe title="Contrat de prestation AgriCapital" src={SERVICE_PROVIDER_CONTRACTS[formData.poste].model + "#toolbar=1&navpanes=0&view=FitH"} loading="eager" className="min-h-0 flex-1 w-full rounded-md border" />
+                    <a href={SERVICE_PROVIDER_CONTRACTS[formData.poste].model} target="_blank" rel="noopener noreferrer" className="text-center text-sm font-medium text-primary underline">Ouvrir le contrat en plein écran</a>
                   </DialogContent>
                 </Dialog>
                 <Field label="Mode de signature *">
