@@ -2727,3 +2727,88 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     white-space: normal !important;
   }
 }
+
+
+/* Boutons responsives globaux : libellés courts sur mobile et rangées auto-ajustées. */
+.button-label {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.button-label-full { display: inline; }
+.button-label-compact { display: none; }
+
+@media (max-width: 767px) {
+  :where(.flex, .inline-flex):not(table .flex):not(table .inline-flex)
+    :has(> [data-responsive-button]) {
+    min-width: 0;
+  }
+
+  :where(.flex, .inline-flex):not(table .flex):not(table .inline-flex)
+    :has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    width: 100% !important;
+    max-width: 100%;
+    gap: .5rem !important;
+  }
+
+  :where(.flex, .inline-flex):not(table .flex):not(table .inline-flex)
+    :has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+    flex: 1 1 5.5rem !important;
+    width: auto !important;
+    min-width: min(100%, 5.5rem) !important;
+    max-width: none !important;
+    min-height: 44px;
+    height: auto !important;
+    white-space: normal !important;
+    text-align: center;
+  }
+
+  /* Une action unique dans un formulaire prend toute la ligne. */
+  form > [data-responsive-button],
+  form > div:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .button-label { flex: 0 1 auto; white-space: normal; }
+  .button-label-full { display: none !important; }
+  .button-label-full--icon {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 0 !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+  }
+  .button-label-full--icon svg {
+    display: inline-block;
+    flex: 0 0 1rem;
+    width: 1rem;
+    height: 1rem;
+  }
+  .button-label-compact {
+    display: inline !important;
+    max-width: 100%;
+    font-size: .8125rem;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: break-word;
+    text-align: center;
+  }
+
+  form [data-responsive-button] { max-width: 100%; }
+}
+
+@media (min-width: 768px) {
+  .button-label-full { display: inline; }
+  .button-label-compact { display: none !important; }
+}
