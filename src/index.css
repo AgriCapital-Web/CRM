@@ -2658,78 +2658,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 }
 
 
-/* Règle commune CRM : rangées de boutons fluides et libellés courts sur mobile. */
-@media (max-width: 767px) {
-  .button-label-full { display: none !important; }
-  .button-label-compact { display: inline !important; }
-  .button-label {
-    display: inline-block;
-    min-width: 0;
-    max-width: 100%;
-    text-align: center;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    line-height: 1.15;
-  }
-
-  /* Les conteneurs composés uniquement de boutons deviennent des rangées fluides. */
-  :is(div, section, footer, nav):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    align-items: stretch !important;
-    justify-content: stretch !important;
-    width: 100% !important;
-    max-width: 100%;
-    min-width: 0;
-    gap: .5rem;
-  }
-  :is(div, section, footer, nav):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
-    flex: 1 1 6rem !important;
-    width: auto !important;
-    min-width: min(100%, 6rem) !important;
-    max-width: none !important;
-    white-space: normal !important;
-    text-align: center;
-    justify-content: center;
-    padding-inline: .5rem;
-  }
-
-  /* Un bouton isolé occupe la ligne entière ; plusieurs actions se partagent l'espace. */
-  form > [data-responsive-button],
-  form > div:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
-    width: 100%;
-  }
-
-  /* Même comportement pour les actions de formulaires, fenêtres et panneaux. */
-  .form-actions {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    align-items: stretch !important;
-    justify-content: stretch !important;
-    width: 100% !important;
-    min-width: 0;
-    gap: .5rem;
-  }
-  .form-actions > * {
-    flex: 1 1 6rem !important;
-    width: auto !important;
-    min-width: min(100%, 6rem) !important;
-    max-width: 100%;
-  }
-  .form-actions > button,
-  .form-actions > [data-responsive-button],
-  .form-actions > * > button,
-  .form-actions > * > [data-responsive-button] {
-    width: 100% !important;
-    min-width: 0 !important;
-    white-space: normal !important;
-  }
-}
-
-
-/* Boutons responsives globaux : libellés courts sur mobile et rangées auto-ajustées. */
+/* Règle commune CRM : boutons fluides et libellés concis sur mobile. */
 .button-label {
   display: inline-flex;
   min-width: 0;
@@ -2742,12 +2671,8 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 .button-label-compact { display: none; }
 
 @media (max-width: 767px) {
-  :where(.flex, .inline-flex):not(table .flex):not(table .inline-flex)
-    :has(> [data-responsive-button]) {
-    min-width: 0;
-  }
-
-  :where(.flex, .inline-flex):not(table .flex):not(table .inline-flex)
+  /* Chaque rangée ne contient que ses boutons : elle s'étire et s'enveloppe naturellement. */
+  :is(div, section, footer, nav, .flex, .inline-flex):not(table *)
     :has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
     display: flex !important;
     flex-direction: row !important;
@@ -2756,10 +2681,10 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     justify-content: stretch !important;
     width: 100% !important;
     max-width: 100%;
+    min-width: 0;
     gap: .5rem !important;
   }
-
-  :where(.flex, .inline-flex):not(table .flex):not(table .inline-flex)
+  :is(div, section, footer, nav, .flex, .inline-flex):not(table *)
     :has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
     flex: 1 1 5.5rem !important;
     width: auto !important;
@@ -2767,11 +2692,37 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     max-width: none !important;
     min-height: 44px;
     height: auto !important;
+    padding-inline: .5rem;
     white-space: normal !important;
     text-align: center;
+    justify-content: center;
   }
 
-  /* Une action unique dans un formulaire prend toute la ligne. */
+  /* Actions des formulaires : une seule action remplit la ligne ; plusieurs se partagent l'espace. */
+  .form-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    width: 100% !important;
+    min-width: 0;
+    gap: .5rem !important;
+  }
+  .form-actions > * {
+    flex: 1 1 5.5rem !important;
+    width: auto !important;
+    min-width: min(100%, 5.5rem) !important;
+    max-width: 100%;
+  }
+  .form-actions > button,
+  .form-actions > [data-responsive-button],
+  .form-actions > * > button,
+  .form-actions > * > [data-responsive-button] {
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+  }
   form > [data-responsive-button],
   form > div:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
     flex: 1 1 100% !important;
@@ -2781,6 +2732,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 
   .button-label { flex: 0 1 auto; white-space: normal; }
   .button-label-full { display: none !important; }
+  /* Garder les icônes fournies par les pages, sans conserver leurs longs textes sur mobile. */
   .button-label-full--icon {
     display: inline-flex !important;
     align-items: center;
@@ -2804,8 +2756,6 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     overflow-wrap: break-word;
     text-align: center;
   }
-
-  form [data-responsive-button] { max-width: 100%; }
 }
 
 @media (min-width: 768px) {
