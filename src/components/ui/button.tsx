@@ -132,27 +132,42 @@ const conciseMobileButtonLabel=(label:string):string=>{
   "Voir moins":"Réduire",
   "Voir le contrat":"Voir contrat",
   "Mon contrat":"Mon contrat",
+  "Modifier le profil":"Modifier",
+  "Enregistrer le profil":"Enregistrer",
+  "Envoyer le message":"Envoyer",
+  "Créer un utilisateur":"Créer utilisateur",
+  "Ajouter une dépense":"Ajouter",
+  "Ajouter un paiement":"Ajouter",
+  "Ajouter une parcelle":"Ajouter",
+  "Générer le document":"Générer",
+  "Générer le contrat":"Générer",
+  "Télécharger le fichier":"Télécharger",
+  "Consulter le document":"Consulter",
+  "Voir le document":"Voir document",
+  "Réessayer l'opération":"Réessayer",
+  "Synchroniser maintenant":"Synchroniser",
  };
  if(exact[v])return exact[v];
  const compact=v
-  .replace(/\\s+/g," ")
-  .replace(/^(Ajouter|Créer)\\s+(?:un|une|le|la|les|des)\\s+(?:nouveau|nouvelle)\\s+/i,"$1 ")
-  .replace(/^(Ajouter|Créer|Modifier|Supprimer|Consulter|Télécharger|Téléverser|Afficher|Rechercher|Envoyer|Valider|Enregistrer|Annuler|Confirmer|Approuver|Refuser)\\s+(?:un|une|des|le|la|les|du|de la|de l'|de|à|au|aux)\\s+/i,"$1 ")
-  .replace(/\\s+(dans|sur) AgriCapital 360$/i,"")
-  .replace(/\\b(nouveau|nouvelle|actuellement|maintenant|veuillez)\\b/gi,"")
-  .replace(/\\s+/g," ")
+  .replace(/^(Ajouter|Créer)\s+(?:un|une|le|la|les|des)\s+(?:nouveau|nouvelle)\s+/i,"$1 ")
+  .replace(/^(Ajouter|Créer|Modifier|Supprimer|Consulter|Télécharger|Téléverser|Afficher|Rechercher|Envoyer|Valider|Enregistrer|Annuler|Confirmer|Approuver|Refuser|Générer|Synchroniser)\s+(?:un|une|des|le|la|les|du|de la|de l'|de|à|au|aux)\s+/i,"$1 ")
+  .replace(/\s+(dans|sur) AgriCapital 360$/i,"")
+  .replace(/\b(nouveau|nouvelle|actuellement|maintenant|veuillez)\b/gi,"")
+  .replace(/\s+/g," ")
   .trim();
- if(compact.length<=24)return compact;
- const verb=compact.match(/^(Ajouter|Créer|Modifier|Supprimer|Consulter|Télécharger|Téléverser|Afficher|Rechercher|Envoyer|Valider|Enregistrer|Annuler|Confirmer|Approuver|Refuser)\\s+(.+)$/i);
+ if(compact.length<=20)return compact;
+ const verb=compact.match(/^(Ajouter|Créer|Modifier|Supprimer|Consulter|Télécharger|Téléverser|Afficher|Rechercher|Envoyer|Valider|Enregistrer|Annuler|Confirmer|Approuver|Refuser|Générer|Synchroniser)\s+(.+)$/i);
  if(verb){
-  const subject=verb[2].replace(/\\b(le|la|les|un|une|des|du|de|de la|de l')\\b/gi,"").replace(/\\s+/g," ").trim();
+  const subject=verb[2].replace(/\b(le|la|les|un|une|des|du|de|de la|de l')\b/gi,"").replace(/\s+/g," ").trim();
   const candidate=(verb[1]+" "+subject).trim();
-  if(candidate.length<=24)return candidate;
+  if(candidate.length<=20)return candidate;
+  return verb[1];
  }
- return compact;
-const responsiveButtonChildren=(children:React.ReactNode,compactLabel:string)=>(
+ return compact.length>20?compact.slice(0,19).trimEnd()+"…":compact;
+};
+const responsiveButtonChildren=(children:React.ReactNode,compactLabel:string,preserveIcon=false)=>(
  <span className="button-label">
-  <span className="button-label-full">{children}</span>
+  <span className={preserveIcon?"button-label-full button-label-full--icon":"button-label-full"}>{children}</span>
   <span className="button-label-compact">{compactLabel}</span>
  </span>
 );
@@ -178,7 +193,7 @@ const Button=React.forwardRef<HTMLButtonElement,ButtonProps>(
    className={cn(buttonVariants({variant,size,className}))} ref={ref}
    {...(asChild?props:{...props,type:props.type??"button"})}
    aria-label={accessibleLabel} title={props.title||accessibleLabel}>
-   {asChild?responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label)):<>
+   {asChild?responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label),hasExplicitIcon):<>
     {!hasExplicitIcon&&label&&<Icon aria-hidden="true" className="button-auto-icon h-4 w-4 shrink-0"/>}
     {responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label))}
    </>}
