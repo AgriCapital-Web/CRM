@@ -11,7 +11,7 @@
   "id": "/",
   "icons": [
     {
-      "src": "/icons/icon-crm-square.svg?v=20261230-v403",
+      "src": "/icons/icon-crm-square.svg?v=20261230-v404",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
@@ -25,5 +25,5 @@
   "dir": "ltr",
   "author": "Inocent KOFFI",
   "publisher": "AgriCapital SARL",
-  "version": "4.0.3"
+  "version": "4.0.4"
 }
