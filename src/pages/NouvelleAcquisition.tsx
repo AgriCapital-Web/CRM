@@ -727,7 +727,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
     };
   }, [current, formData, draftLoading, saving, user]);
 
-  const next=async()=>{if(recordId){setCurrent(v=>Math.min(activeSteps.length-1,v+1));return;}if(!(await validateStep()))return;setSaving(true);try{const i=Math.min(activeSteps.length-1,current+1);await saveDraft(i);setCurrent(i);}finally{setSaving(false);}};
+  const next=async()=>{if(recordId){setCurrent(v=>Math.min(activeSteps.length-1,v+1));return;}if(!(await validateStep()))return;setSaving(true);try{const i=Math.min(activeSteps.length-1,current+1);try{await saveDraft(i);}catch{setSyncState("queued");}setCurrent(i);}finally{setSaving(false);}};
 
   const submit=async(retryAttempt = 0)=>{
     if (submitInFlightRef.current) return;
@@ -862,10 +862,10 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
       // The client contract workflow currently enforces the échéancier mode in the DB.
       const modePaiement = "echeancier" as const;
       const prix=calculPrixEffectif(offer,promotionActive?[promotionActive as any]:[],{modePaiement,superficieHa:ha});
-      const total=Number(prix.montant_total_effectif||prix.montant_total_base||0)*ha;
-      const paiementInitial=Number(prix.pi_effectif||0)*ha;
-      const mensualite=Number(prix.mensualite_effective||0)*ha;
-      const reduction=Number(prix.reduction_montant||0)*ha;
+      const total=Math.round(Number(prix.montant_total_effectif||prix.montant_total_base||0)*ha);
+      const paiementInitial=Math.round(Number(prix.pi_effectif||0)*ha);
+      const mensualite=Math.round(Number(prix.mensualite_effective||0)*ha);
+      const reduction=Math.round(Number(prix.reduction_montant||0)*ha);
       const external=!offer.necessite_foncier_client;
       const nomComplet=(String(formData.nom||"")+" "+String(formData.prenoms||"")).trim();
       const {data:client,error:clientError}=await offlineUpsert("clients",{id:stableClientId,
@@ -1410,11 +1410,11 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
     <Card className="min-w-0 overflow-hidden rounded-xl p-1.5 shadow-sm sm:p-3">{draftLoading||loadingSteps?<div className="p-8 text-center"><Loader2 className="mx-auto animate-spin"/></div>:<fieldset disabled={Boolean(recordId&&!editExisting)} className="min-w-0">{renderStep()}</fieldset>}</Card>
     <div data-client-form-actions className="flex flex-col-reverse gap-3 rounded-xl border-t bg-background/95 py-2 sm:flex-row sm:justify-between"><Button variant="outline" onClick={()=>recordId&&editExisting?setEditExisting(false):navigate(-1)} disabled={saving||draftLoading||loadingSteps}>{recordId&&editExisting?"Annuler les modifications":"Retour"}</Button>
       <div className="flex flex-wrap justify-end gap-2">{!recordId&&<Button variant="outline" onClick={()=>setCurrent(v=>Math.max(0,v-1))} disabled={current===0||saving||draftLoading||loadingSteps}><ChevronLeft className="mr-2 h-4 w-4"/>Précédent</Button>}
-      {!last?<Button onClick={next} disabled={saving||draftLoading||loadingSteps}>{recordId?"Étape suivante":saving?"Sauvegarde…":"Suivant"}<ChevronRight className="ml-2 h-4 w-4"/></Button>:recordId?(editExisting?<Button size="lg" onClick={()=>void saveExistingRecord()} disabled={saving||draftLoading}>{saving?"Enregistrement…":"Enregistrer les modifications"}</Button>:<Button size="lg" variant="outline" onClick={()=>navigate(-1)}>Fermer le dossier</Button>):<Button size="lg" onClick={()=>void submit()} disabled={saving||draftLoading}>{saving?"Enregistrement…":publicMode?"✓ Soumettre":"✓ Enregistrer le Client"}</Button>}</div>
+      {!last?<Button onClick={next} disabled={saving||draftLoading||loadingSteps}>{recordId?"Étape suivante":saving?"Sauvegarde…":"Suivant"}<ChevronRight className="ml-2 h-4 w-4"/></Button>:recordId?(editExisting?<Button onClick={()=>void saveExistingRecord()} disabled={saving||draftLoading}>{saving?"Enregistrement…":"Enregistrer les modifications"}</Button>:<Button variant="outline" onClick={()=>navigate(-1)}>Fermer le dossier</Button>):<Button onClick={()=>void submit()} disabled={saving||draftLoading}>{saving?"Enregistrement…":publicMode?"✓ Soumettre":"✓ Enregistrer le Client"}</Button>}</div>
     </div>
   </div>;
   if (publicMode) {
-    return <main className="min-h-screen bg-muted/30 px-2 py-1 sm:px-4 sm:py-2">
+    return <main className="min-h-dvh bg-muted/30 px-2 py-1 sm:px-4 sm:py-2">
       <header className="mb-1 flex justify-center"><img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital" className="h-9 w-auto"/></header>
       {publicDone ? <div className="mx-auto max-w-xl rounded-lg border bg-background px-4 py-10 text-center"><CheckCircle2 className="mx-auto h-10 w-10 text-primary"/><h2 className="mt-3 text-lg font-semibold">Votre dossier a été transmis</h2>{publicDone.identifier&&<p className="mt-2 text-sm font-medium">{publicDone.identifier}</p>}</div> : pageBody}
     </main>;

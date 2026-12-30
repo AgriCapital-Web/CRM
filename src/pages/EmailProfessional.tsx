@@ -181,6 +181,7 @@ const MAX_MAIL_TOTAL_BYTES = 500 * 1024 * 1024;
 const formatMailFileSize = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 const LOCAL_MAIL_DRAFT_DB = "agricapital-mail-drafts";
 const LOCAL_MAIL_DRAFT_STORE = "drafts";
+const DEFAULT_AUTO_REPLY_BODY = "Bonjour,\n\nMerci pour votre message. Nous en confirmons la bonne réception et reviendrons vers vous dans les meilleurs délais.\n\nCordialement,";
 const openLocalMailDraftDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
   if (typeof indexedDB === "undefined") return reject(new Error("Le stockage local des brouillons n'est pas disponible."));
   const request = indexedDB.open(LOCAL_MAIL_DRAFT_DB, 1);
@@ -392,7 +393,7 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
   const [signatureEmail, setSignatureEmail] = useState("");
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
   const [autoReplySubject, setAutoReplySubject] = useState("Re: {objet}");
-  const [autoReplyBody, setAutoReplyBody] = useState("Bonjour,\n\nMerci pour votre message. Nous en confirmons la bonne réception et reviendrons vers vous dans les meilleurs délais.\n\nCordialement,");
+  const [autoReplyBody, setAutoReplyBody] = useState(DEFAULT_AUTO_REPLY_BODY);
   const selectedMailbox = mailboxes.find((m) => m.id === mailboxId) || mailboxes[0] || null;
   const orderedFolders = useMemo(() => [...folders].sort((a, b) => String(a.path || "").localeCompare(String(b.path || ""), "fr")), [folders]);
   const currentProfile = profile as any;
@@ -401,7 +402,7 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
     autoReplyHydratedMailboxRef.current = selectedMailbox.id;
     setAutoReplyEnabled(Boolean(selectedMailbox.auto_reply_enabled));
     setAutoReplySubject(String(selectedMailbox.auto_reply_subject || "Re: {objet}"));
-    setAutoReplyBody(String(selectedMailbox.auto_reply_body || "Bonjour,\\n\\nMerci pour votre message. Nous en confirmons la bonne réception et reviendrons vers vous dans les meilleurs délais.\\n\\nCordialement,"));
+    setAutoReplyBody(String(selectedMailbox.auto_reply_body || DEFAULT_AUTO_REPLY_BODY));
     setConnectionEmail(selectedMailbox.email_address);
     setConnectionName(selectedMailbox.display_name || profileMailName(currentProfile || {}));
     setConnectionPassword("");
@@ -667,7 +668,8 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
   useEffect(() => { void loadStatus(); }, [loadStatus]);
   // Le retour depuis une autre application ou le sélecteur de fichiers ne déclenche aucune synchronisation.
   useEffect(() => { openMessageRequestRef.current += 1; setMessageDetail(null); setSentDetail(null); setDetailLoading(false); setSelectedUid(null); }, [mailboxId, folder, tab]);
-  useEffect(() => { if (mailboxId) { void loadFolders(); void loadInbox(); void loadQueues(); } }, [mailboxId, loadFolders, loadInbox, loadQueues]);
+  useEffect(() => { if (mailboxId) { void loadFolders(); void loadQueues(); } }, [mailboxId, loadFolders, loadQueues]);
+  useEffect(() => { if (mailboxId) void loadInbox(); }, [mailboxId, loadInbox]);
 
   useEffect(() => {
     if (profile) setConnectionName(profileMailName(profile));
@@ -905,6 +907,7 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
 
   const updateSignature = async () => {
     if (!selectedMailbox) return;
+    if (generatedSignature === selectedMailbox.signature_html && signatureName === String(selectedMailbox.signature_name || "") && signaturePosition === String(selectedMailbox.signature_position || "") && signaturePhone === String(selectedMailbox.signature_phone || "") && signatureEmail === String(selectedMailbox.signature_email || "")) return;
     try {
       await api("update-signature", { mailboxId: selectedMailbox.id, signatureHtml: generatedSignature, signatureName, signaturePosition, signaturePhone, signatureEmail });
       setMailboxes(current => current.map(item => item.id === selectedMailbox.id ? { ...item, signature_name: signatureName, signature_position: signaturePosition, signature_phone: signaturePhone, signature_email: signatureEmail, signature_html: generatedSignature } : item));
@@ -918,6 +921,8 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
   }, [selectedMailbox?.id, signatureName, signaturePosition, signaturePhone, signatureEmail, generatedSignature]);
   useEffect(() => {
     if (!selectedMailbox || autoReplyHydratedMailboxRef.current !== selectedMailbox.id) return;
+    const savedBody = String(selectedMailbox.auto_reply_body || DEFAULT_AUTO_REPLY_BODY);
+    if (autoReplyEnabled === Boolean(selectedMailbox.auto_reply_enabled) && autoReplySubject === String(selectedMailbox.auto_reply_subject || "Re: {objet}") && autoReplyBody === savedBody) return;
     const timer = window.setTimeout(async () => {
       try {
         await api("update-auto-reply", { mailboxId: selectedMailbox.id, enabled: autoReplyEnabled, subjectTemplate: autoReplySubject, bodyTemplate: autoReplyBody });
@@ -1145,8 +1150,9 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
             ? new Blob([Uint8Array.from(atob(item.contentBase64), character => character.charCodeAt(0))], { type: item.contentType || "application/octet-stream" })
             : null;
         if (!blob) throw new Error("Fichier indisponible.");
+        if (!active) return;
         objectUrl = URL.createObjectURL(blob);
-        if (active) setAttachmentViewerUrl(objectUrl);
+        setAttachmentViewerUrl(objectUrl);
       } catch (error: any) {
         if (active) setAttachmentViewerError(error.message || "Impossible d’ouvrir ce fichier.");
       } finally {
@@ -1229,7 +1235,7 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
         </div>
       </div>{statusError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b p-2 text-sm text-destructive"><span className="min-w-0 break-words">Synchronisation Mail indisponible</span><Button variant="outline" size="sm" disabled={statusLoading} onClick={() => void loadStatus()}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button></div>}
       {needsMailboxKeyRestore && mailboxes.length > 0 && <div role="alert" className="flex shrink-0 border-b border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-        <span className="min-w-0 flex-1">Les identifiants chiffrés et les boîtes sont conservés. La clé historique de restauration doit être rétablie dans la configuration serveur. Ne reconnectez pas votre boîte et ne supprimez aucun identifiant.</span>
+        <span className="min-w-0 flex-1">Clé de restauration Mail manquante</span>
       </div>}
       {mailboxes.length === 0 ? <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
         {statusLoading ? <><Loader2 className="h-6 w-6 animate-spin text-primary" /><span role="status" className="text-sm text-muted-foreground">Synchronisation de la boîte…</span></> : !statusError && (canManageMailboxes ? <Button onClick={() => setSettingsOpen(true)}><ShieldCheck className="mr-2 h-4 w-4" />Connecter votre boîte</Button> : <p className="text-sm text-muted-foreground">Aucune boîte disponible</p>)}
@@ -1365,7 +1371,7 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
                 attachmentViewerUrl && attachmentViewer?.items[attachmentViewer.index]?.contentType?.startsWith("video/") ? <video src={attachmentViewerUrl} controls className="max-h-[72vh] max-w-full" /> :
                 attachmentViewerUrl && attachmentViewer?.items[attachmentViewer.index]?.contentType?.startsWith("audio/") ? <audio src={attachmentViewerUrl} controls className="w-full max-w-xl" /> :
                 attachmentViewerUrl && (attachmentViewer?.items[attachmentViewer.index]?.contentType === "application/pdf" || attachmentViewer?.items[attachmentViewer.index]?.contentType?.startsWith("text/")) ? <iframe src={attachmentViewerUrl} title={attachmentViewer.items[attachmentViewer.index].filename} className="h-[72vh] w-full border-0" /> :
-                attachmentViewerUrl ? <div className="p-6 text-center text-sm text-muted-foreground">Aperçu non disponible pour ce format. Utilisez le téléchargement.</div> :
+                attachmentViewerUrl ? <div className="p-6 text-center text-sm text-muted-foreground">Aperçu non disponible</div> :
                 !attachmentViewerLoading && !attachmentViewerError ? <p className="p-6 text-sm text-muted-foreground">Aucun aperçu disponible.</p> : null}
             </div>
           </div>
@@ -1385,25 +1391,25 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}><DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] overflow-y-auto p-3 sm:max-w-xl sm:p-5"><DialogHeader><DialogTitle>Configuration Mail</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={connectMailbox}>
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="min-w-0 space-y-1"><Label>Adresse e-mail</Label><Input type="email" required value={connectionEmail} onChange={event => setConnectionEmail(event.target.value)} placeholder="prenom.nom@agricapital.ci"/></div>
-            <div className="min-w-0 space-y-1"><Label>Mot de passe</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required value={connectionPassword} onChange={event => setConnectionPassword(event.target.value)} className="pr-10" autoComplete="current-password"/><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2" onClick={() => setShowConnectionPassword(value => !value)} aria-label="Afficher ou masquer le mot de passe">{showConnectionPassword ? <EyeOff className="h-3.5 w-3.5"/> : <Eye className="h-3.5 w-3.5"/>}</Button></div></div>
+            <div className="min-w-0 space-y-1"><Label>Adresse e-mail *</Label><Input type="email" required value={connectionEmail} onChange={event => setConnectionEmail(event.target.value)} placeholder="prenom.nom@agricapital.ci"/></div>
+            <div className="min-w-0 space-y-1"><Label>Mot de passe *</Label><div className="relative"><Input type={showConnectionPassword ? "text" : "password"} required value={connectionPassword} onChange={event => setConnectionPassword(event.target.value)} className="pr-10" autoComplete="current-password"/><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2" onClick={() => setShowConnectionPassword(value => !value)} aria-label="Afficher ou masquer le mot de passe">{showConnectionPassword ? <EyeOff className="h-3.5 w-3.5"/> : <Eye className="h-3.5 w-3.5"/>}</Button></div></div>
           </div>
-          <div className="grid min-w-0 grid-cols-2 gap-2"><div className="min-w-0 space-y-1"><Label>Nom affiché</Label><Input value={connectionName} onChange={event => setConnectionName(event.target.value)}/></div><div className="min-w-0 space-y-1"><Label>Port SMTP</Label><Select value={smtpPort} onValueChange={setSmtpPort}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="465">465 · SSL</SelectItem><SelectItem value="587">587 · TLS</SelectItem></SelectContent></Select></div></div>
+          <div className="grid min-w-0 grid-cols-2 gap-2"><div className="min-w-0 space-y-1"><Label>Nom affiché (facultatif)</Label><Input value={connectionName} onChange={event => setConnectionName(event.target.value)}/></div><div className="min-w-0 space-y-1"><Label>Port SMTP</Label><Select value={smtpPort} onValueChange={setSmtpPort}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="465">465 · SSL</SelectItem><SelectItem value="587">587 · TLS</SelectItem></SelectContent></Select></div></div>
           {selectedMailbox && <div className="flex items-center gap-2">
             <button type="button" onClick={() => mailboxPhotoInputRef.current?.click()} className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border bg-muted" aria-label="Changer la photo de cette boîte">{signaturePhotoUrl ? <img src={signaturePhotoUrl} alt="" className="h-full w-full object-cover"/> : <span className="grid h-full w-full place-items-center text-xs">AC</span>}{mailboxPhotoUploading && <span className="absolute inset-0 grid place-items-center bg-background/80"><Loader2 className="h-4 w-4 animate-spin"/></span>}</button>
             <input ref={mailboxPhotoInputRef} type="file" accept="image/*" className="hidden" onChange={event => void uploadMailboxPhoto(event.target.files?.[0])}/>
-            <Label>Photo de cette boîte</Label>
+            <Label>Photo de cette boîte (facultatif)</Label>
           </div>}
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="min-w-0 space-y-1"><Label>Nom et prénom</Label><Input value={signatureName} onChange={event => setSignatureName(event.target.value)} placeholder="Inocent KOFFI"/></div>
-            <div className="min-w-0 space-y-1"><Label>Fonction</Label><Input value={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} readOnly={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI"} onChange={event => setSignaturePosition(event.target.value)}/></div>
-            <div className="min-w-0 space-y-1"><Label>Téléphone</Label><Input value={signaturePhone} onChange={event => setSignaturePhone(event.target.value)}/></div>
-            <div className="min-w-0 space-y-1"><Label>Adresse de signature</Label><Input type="email" value={signatureEmail} onChange={event => setSignatureEmail(event.target.value)}/></div>
+            <div className="min-w-0 space-y-1"><Label>Fonction (facultatif)</Label><Input value={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} readOnly={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI"} onChange={event => setSignaturePosition(event.target.value)}/></div>
+            <div className="min-w-0 space-y-1"><Label>Téléphone (facultatif)</Label><Input value={signaturePhone} onChange={event => setSignaturePhone(event.target.value)}/></div>
+            <div className="min-w-0 space-y-1"><Label>Adresse de signature (facultatif)</Label><Input type="email" value={signatureEmail} onChange={event => setSignatureEmail(event.target.value)}/></div>
           </div>
           <SignaturePreview name={signatureName} position={signatureName.trim().toLocaleUpperCase("fr-FR") === "INOCENT KOFFI" ? "Gérant" : signaturePosition} phone={signaturePhone}/>
           {selectedMailbox && <div className="space-y-2 rounded-lg border p-2.5">
             <div className="flex items-center justify-between gap-2"><Label>Répondeur automatique</Label><Button type="button" size="sm" variant={autoReplyEnabled ? "default" : "outline"} onClick={() => setAutoReplyEnabled(value => !value)}>{autoReplyEnabled ? "Désactiver" : "Activer"}</Button></div>
-            <Input value={autoReplySubject} onChange={event => setAutoReplySubject(event.target.value)} placeholder="Objet" aria-label="Objet du répondeur automatique" className="h-8"/>
+            <Input value={autoReplySubject} onChange={event => setAutoReplySubject(event.target.value)} placeholder="Objet" aria-label="Objet du répondeur automatique"/>
             <textarea value={autoReplyBody} onChange={event => setAutoReplyBody(event.target.value)} rows={3} aria-label="Message du répondeur automatique" placeholder="Message automatique" className="w-full min-w-0 resize-y rounded-md border bg-background px-2.5 py-2 text-sm"/>
           </div>}
           <Button type="submit" disabled={connecting || !connectionPassword.trim()} className="w-full">{connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldCheck className="mr-2 h-4 w-4"/>}Se connecter</Button>
@@ -1456,7 +1462,6 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
           }
         }} className="mail-editor-content min-h-64 p-3 text-sm outline-none focus:ring-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-0.5 [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2" />
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2 sm:flex-row sm:items-center sm:justify-between" onDragOver={(event) => { event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const files = Array.from(event.dataTransfer.files || []); files.filter(file => file.type.startsWith("image/")).forEach(file => { const reader = new FileReader(); reader.onload = () => setDroppedImagePreviews(current => ({ ...current, [attachmentKey(file)]: String(reader.result || "") })); reader.readAsDataURL(file); }); setAttachments((current) => [...current, ...files]); }}><Label className="flex cursor-pointer items-center gap-2 text-sm"><Paperclip className="h-4 w-4" /><span>Joindre ou déposer des fichiers</span><input type="file" multiple className="hidden" onChange={(e) => setAttachments((current) => [...current, ...Array.from(e.target.files || [])])} /></Label><span className="text-xs text-muted-foreground">{attachments.length + storedAttachments.length} pièce(s) jointe(s) · {formatMailFileSize(attachments.reduce((sum, file) => sum + file.size, 0) + storedAttachments.reduce((sum, file) => sum + Number(file.size || 0), 0))} · 95 Mo par fichier · 500 Mo cumulés</span></div>
-         <p className="text-[11px] text-muted-foreground">Les fichiers volumineux sont accessibles depuis un lien sécurisé et permanent.</p>
         {storedAttachments.map((f: any, i: number) => <div key={"stored-" + i} className="flex items-center justify-between gap-2 rounded border p-2 text-xs"><span className="truncate">{f.filename || "Pièce jointe"} · {formatMailFileSize(Number(f.size || 0))}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setStoredAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         {attachments.map((f, i) => <div key={i} className="flex min-w-0 items-center justify-between gap-2 rounded border p-2 text-xs">{droppedImagePreviews[attachmentKey(f)] && <img src={droppedImagePreviews[attachmentKey(f)]} alt={f.name} className="h-10 w-10 shrink-0 rounded object-cover"/>}<span className="min-w-0 flex-1 truncate">{f.name} · {formatMailFileSize(f.size)}</span><Button size="icon" variant="ghost" aria-label="Retirer la pièce jointe" onClick={() => setAttachments((current) => current.filter((_, n) => n !== i))}><X className="h-4 w-4" /></Button></div>)}
         <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><div className="space-y-1"><Label>Programmer l'envoi (facultatif)</Label><Input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} /></div><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" aria-label="Enregistrer le brouillon" onClick={() => void saveDraft()} disabled={savingDraft}><FileText className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Brouillon</span></Button><Button type="button" aria-label={scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer"} onClick={() => void sendMail()} disabled={savingDraft || !canSendMail || !mailboxId || !to.trim() || !subject.trim()}>{savingDraft ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : sendAt ? <CalendarClock className="h-4 w-4 sm:mr-2" /> : <Send className="h-4 w-4 sm:mr-2" />}<span className="hidden sm:inline">{scheduledId ? "Enregistrer la modification" : sendAt ? "Programmer" : "Envoyer"}</span></Button></div></div>

@@ -1,5 +1,13 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 30/12 — Corrections issues de la relecture ligne par ligne
+- Finance : modifier une entrée ou un mouvement associé ne gonfle plus le montant (le formulaire reprenait le brut au lieu du net) ; KPI « Apports associés » compte aussi les nouveaux apports (`associate` / `APPORT_ASSOCIE`) ; bouton « Nouvelle entrée » en double retiré.
+- Client : contrôle de superficie refuse NaN ; montants affichés sans « F CFA » répété ; « Confirmer l’acquisition ».
+- Nouvelle acquisition : montants arrondis au franc comme en modification ; enregistrement de brouillon plein ne bloque plus l'étape suivante ; `min-h-dvh` ; boutons d'action à hauteur standard. La reprise automatique de soumission au rechargement est conservée (reprise après coupure voulue).
+- Mail : répondeur et signature ne sont plus réécrits en base sans modification (texte par défaut corrigé, les `\n` littéraux n'étaient plus enregistrés) ; changer de dossier ne recharge plus dossiers et files ; fuite d'URL de pièce jointe fermée ; libellés `*` / (facultatif) du formulaire de boîte, hauteur h-10.
+- Leads : mise à jour d'un lead conserve le lieu de résidence ; doublon et échec de statut affichent un message ; libellés (facultatif) du formulaire prospect ; textes d'aide de conversion retirés.
+- Restent signalés, non traités : code mort de Leads (fiche/relances), recherche JSON non insensible aux accents (Finance, Client), rechargements concurrents de ClientDetail (15 requêtes séquentielles), 8 tables brutes de Finance, pagination des totaux Finance au-delà de 1000 lignes.
+
 ## 29/12 (après-midi) — Boîtes de dialogue centrées partout, tables partagées
 - Boîtes de dialogue et alertes : le décalage dû au menu latéral n'est plus codé en dur (8 rem) mais lu dans la variable `--app-sidebar-w` posée par `MainLayout` (16 rem menu épinglé, 4 rem réduit, 0 sans menu). Pages publiques et connexion : boîtes centrées.
 - Tables brutes remplacées par le composant partagé `@/components/ui/table` (recherche et pagination désactivées pour garder le comportement) : Budget personnel, Prestations indépendantes (technique), Confirmation de dossier, Analyses financières, Technicien terrain, Explorateur de schéma. Conservées : tableur d'Espace de travail et modèles HTML de mail/PDF.

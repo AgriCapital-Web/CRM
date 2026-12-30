@@ -539,7 +539,7 @@ const ClientDetail = () => {
       return;
     }
     const area = Number(newAcquisitionFormData.superficie_prevue);
-    if (!newAcquisitionFormData.offre_id || !newAcquisitionFormData.formule_code || area <= 0) {
+    if (!newAcquisitionFormData.offre_id || !newAcquisitionFormData.formule_code || !Number.isFinite(area) || area <= 0) {
       toast({ variant: "destructive", title: "Acquisition incomplète", description: "Choisissez une offre, une formule et une superficie valide." });
       return;
     }
@@ -714,7 +714,7 @@ const ClientDetail = () => {
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>Convertir la monnaie client en jours</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">Monnaie disponible : <b>{formatMontant(monnaieClient)} F CFA</b></p>
+            <p className="text-sm text-muted-foreground">Monnaie disponible : <b>{formatMontant(monnaieClient)}</b></p>
             <div><Label>Nombre de jours à convertir</Label><Input type="number" min="1" step="1" value={rachatJours} onChange={e=>setRachatJours(e.target.value)}/></div>
             <Button className="w-full" onClick={handleRachatMonnaie}>Confirmer</Button>
           </div>
@@ -748,7 +748,7 @@ const ClientDetail = () => {
           <section className="space-y-2">
             <MetricProgressList items={[
               { label: "Plantations", value: plantations.length, color: "bg-emerald-600" },
-              ...(canViewClientMoney ? [{ label: "Monnaie client", value: formatMontant(monnaieClient) + " F CFA", progress: 100, color: "bg-amber-600" }] : []),
+              ...(canViewClientMoney ? [{ label: "Monnaie client", value: formatMontant(monnaieClient), progress: 100, color: "bg-amber-600" }] : []),
               { label: "Superficie totale", value: Number(client.total_hectares || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " ha", progress: 100, color: "bg-teal-600" },
             ]} />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
@@ -778,7 +778,6 @@ const ClientDetail = () => {
               <div className="space-y-4">
                 <div className="rounded-lg bg-muted/50 p-3 text-sm">
                   <p className="font-semibold">{formatStructuredPersonName(client.nom, client.prenoms)}</p>
-                  <p className="text-muted-foreground">Nouvelle offre = nouvelle acquisition. Les précédentes restent inchangées.</p>
                   
                 </div>
 
@@ -794,7 +793,6 @@ const ClientDetail = () => {
                   <Label>Contrat de cette nouvelle offre (PDF, JPG ou PNG)</Label>
                   <Input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e => setNewContractFile(e.target.files?.[0] || null)} />
                   {newContractFile && <p className="text-xs text-muted-foreground">Fichier sélectionné : {newContractFile.name}</p>}
-                  {pendingContractAcquisitionId && <p className="text-xs text-amber-700">Acquisition enregistrée. Le prochain clic réessaiera uniquement l’envoi du contrat.</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -810,9 +808,6 @@ const ClientDetail = () => {
                   <Card>
                     <CardHeader className="pb-2"><CardTitle className="text-base">Terrain du client</CardTitle></CardHeader>
                     <CardContent className="space-y-3">
-                      <p className="text-sm text-muted-foreground">
-                        Cette offre nécessite le terrain du client. Aucun lot partenaire ne sera réservé. La localisation précise et la validation foncière pourront être complétées pendant l’intervention technique.
-                      </p>
                       {clientOwnParcelles.length > 0 ? (
                         <div className="space-y-2">
                           <Label>Parcelle du client (facultatif si elle doit être confirmée sur le terrain)</Label>
@@ -841,12 +836,6 @@ const ClientDetail = () => {
                   <Card>
                     <CardHeader className="pb-2"><CardTitle className="text-base">Parcelle partenaire et lot disponible</CardTitle></CardHeader>
                     <CardContent className="space-y-3">
-                      <p className="text-sm text-muted-foreground">
-                        {isPalmInvestOffer
-                          ? "PalmInvest : 1 lot = 1 ha. Choisissez le lot de départ; le CRM réservera automatiquement autant de lots contigus que d’hectares souscrits."
-                          : "Cette offre utilise une parcelle partenaire. Choisissez une parcelle puis un lot dont la superficie correspond exactement à celle de la souscription."}
-                        {" "}Les lots ne sont réservés qu’après confirmation par la base.
-                      </p>
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div className="space-y-2">
                           <Label>Parcelle partenaire *</Label>
@@ -893,7 +882,6 @@ const ClientDetail = () => {
                         </p>
                       )}
                       {!!newAcquisitionFormData.superficie_prevue && !newPlantationLotId && (
-                        <p className="text-xs text-muted-foreground">Lots affichés : {Number(newAcquisitionFormData.superficie_prevue).toLocaleString("fr-FR")} ha exactement.</p>
                       )}
                     </CardContent>
                   </Card>
@@ -912,7 +900,7 @@ const ClientDetail = () => {
                   Number(newAcquisitionFormData.superficie_prevue) <= 0 ||
                   (!selectedOfferNeedsClientLand && !newPlantationLotId)
                 }>
-                  {savingNewPlantation ? "Enregistrement…" : "Confirmer la acquisition"}
+                  {savingNewPlantation ? "Enregistrement…" : "Confirmer l’acquisition"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1010,8 +998,8 @@ const ClientDetail = () => {
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                               <div><p className="text-xs text-muted-foreground">Superficie</p><p className="font-semibold">{Number(acquisition.superficie_ha || 0).toLocaleString("fr-FR")} ha</p></div>
-                              <div><p className="text-xs text-muted-foreground">Coût contractuel</p><p className="font-semibold">{formatMontant(Number(acquisition.montant_total_contrat || 0))} F</p></div>
-                              <div><p className="text-xs text-muted-foreground">Paiement initial</p><p className="font-semibold">{formatMontant(Number(acquisition.montant_pi_total || 0))} F</p></div>
+                              <div><p className="text-xs text-muted-foreground">Coût contractuel</p><p className="font-semibold">{formatMontant(Number(acquisition.montant_total_contrat || 0))}</p></div>
+                              <div><p className="text-xs text-muted-foreground">Paiement initial</p><p className="font-semibold">{formatMontant(Number(acquisition.montant_pi_total || 0))}</p></div>
                             </div>
                             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
                               <span>{`Échéancier · ${Number(acquisition.duree_paiement_mois || 0)} mois`}</span>{(acquisition.metadata?.lot_reference_group || acquisition.lot_reference_group) && <span>{`Lot(s) · ${acquisition.metadata?.lot_reference_group || acquisition.lot_reference_group}`}</span>}

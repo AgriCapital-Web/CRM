@@ -305,6 +305,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
        }
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["leads"] }); qc.invalidateQueries({ queryKey: ["prospects"] }); toast({ title: "Statut mis à jour" }); },
+    onError: (e: any) => toast({ variant: "destructive", title: "Statut non modifié", description: getSafeErrorMessage(e) }),
   });
 
   const createLead = useMutation({
@@ -345,7 +346,8 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
           nom: leadForm.nom, prenoms: leadForm.prenoms, civilite: leadForm.civilite || null, telephone: leadForm.telephone, telephone_indicatif: leadForm.telephone_indicatif || null, telephone_local: leadForm.telephone_local || null, whatsapp: leadForm.whatsapp || null, whatsapp_indicatif: leadForm.whatsapp_indicatif || null, whatsapp_local: leadForm.whatsapp_local || null, email: leadForm.email || null,
           district_id: leadForm.district_id || null, region_id: leadForm.region_id || null,
           departement_id: leadForm.departement_id || null, sous_prefecture_id: leadForm.sous_prefecture_id || null,
-          village_id: leadForm.village_id || null, localite: leadForm.localite || null, region_residence: leadForm.region_residence,
+          village_id: leadForm.village_id || null, localite: leadForm.localite || null, region_residence: leadForm.region_residence || null,
+          lieu_residence: leadForm.lieu_residence?.trim() || null,
           dispose_terrain: leadForm.type_lead === "client" && leadForm.dispose_terrain === "oui",
           superficie_disponible_ha: (leadForm.type_lead === "proprietaire_foncier" || (leadForm.type_lead === "client" && leadForm.dispose_terrain === "oui")) ? num(leadForm.superficie_disponible_ha) : null,
           superficie_a_valoriser_ha: (leadForm.type_lead === "proprietaire_foncier" || (leadForm.type_lead === "client" && leadForm.dispose_terrain === "oui")) ? num(leadForm.superficie_a_valoriser_ha) : null,
@@ -438,10 +440,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
     },
     onSuccess: (result: any) => {
       if (result?.duplicate) {
-        setCreateOpen(false);
-        setEditingLead(null);
-        setConversionLeadId(null);
-        setLeadForm({ ...emptyLead, assigned_to: "" });
+        toast({ variant: "destructive", title: "Contact déjà enregistré" });
         return;
       }
       qc.invalidateQueries({ queryKey: ["leads"] });
@@ -885,10 +884,9 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
         <Dialog open={convertOpen} onOpenChange={setConvertOpen}>
           <DialogContent>
             <DialogHeader><DialogTitle>{convertLead?.type_lead === "proprietaire_foncier" ? "Convertir en propriétaire foncier" : "Convertir le lead"}</DialogTitle></DialogHeader>
-            <p className="text-sm text-muted-foreground">Choisissez la prochaine étape pour {convertLead ? [convertLead.prenoms, convertLead.nom].filter(Boolean).join(" ") : "ce contact"}.</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Button variant="outline" className="h-auto justify-start p-4" onClick={() => convertLead && convertToProspect(convertLead)}><Users className="mr-2 h-4 w-4" /><span className="text-left"><span className="block font-semibold">Convertir en prospect</span><span className="block text-xs font-normal">Ouvrir la fiche commerciale complète</span></span></Button>
-              <Button className="h-auto justify-start p-4" onClick={() => { if (convertLead) convertToClient(convertLead); setConvertOpen(false); }}><ArrowRight className="mr-2 h-4 w-4" /><span className="text-left"><span className="block font-semibold">{convertLead?.type_lead === "proprietaire_foncier" ? "Convertir en propriétaire foncier" : "Convertir en client"}</span><span className="block text-xs font-normal">{convertLead?.type_lead === "proprietaire_foncier" ? "Ouvrir le formulaire officiel du propriétaire foncier" : "Démarrer le dossier d’acquisition"}</span></span></Button>
+              <Button variant="outline" className="h-auto justify-start p-4" onClick={() => convertLead && convertToProspect(convertLead)}><Users className="mr-2 h-4 w-4" /><span className="text-left"><span className="block font-semibold">Convertir en prospect</span></span></Button>
+              <Button className="h-auto justify-start p-4" onClick={() => { if (convertLead) convertToClient(convertLead); setConvertOpen(false); }}><ArrowRight className="mr-2 h-4 w-4" /><span className="text-left"><span className="block font-semibold">{convertLead?.type_lead === "proprietaire_foncier" ? "Convertir en propriétaire foncier" : "Convertir en client"}</span></span></Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -928,7 +926,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
                             <div><Label>Prénom *</Label><Input value={leadForm.prenoms} onChange={(e) => setLeadForm({ ...leadForm, prenoms: e.target.value.toLocaleUpperCase("fr-FR") })} /></div>
                             <div className="space-y-1"><CountryPhoneInput label="Téléphone principal" required countryCode={leadForm.telephone_indicatif||undefined} localValue={leadForm.telephone_local||leadForm.telephone||""} onChange={v=>setLeadForm(x=>({...x,telephone_indicatif:v.callingCode,telephone_local:v.localValue,telephone:v.internationalValue}))}/></div>
                             <div className="space-y-1"><CountryPhoneInput label="WhatsApp" countryCode={leadForm.whatsapp_indicatif||undefined} localValue={leadForm.whatsapp_local||leadForm.whatsapp||""} onChange={v=>setLeadForm(x=>({...x,whatsapp_indicatif:v.callingCode,whatsapp_local:v.localValue,whatsapp:v.internationalValue}))}/></div>
-                            <div><Label>Email</Label><Input type="email" value={leadForm.email} onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })} /></div>
+                            <div><Label>Email (facultatif)</Label><Input type="email" value={leadForm.email} onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })} /></div>
               
                             <div className="sm:col-span-2">
                               <GeographieCascade
@@ -941,7 +939,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
                                 onChange={(g)=>setLeadForm(x=>({...x,district_id:g.districtId!==undefined?(g.districtId||""):x.district_id,region_id:g.regionId!==undefined?(g.regionId||""):x.region_id,departement_id:g.departementId!==undefined?(g.departementId||""):x.departement_id,sous_prefecture_id:g.sousPrefectureId!==undefined?(g.sousPrefectureId||""):x.sous_prefecture_id,village_id:g.villageId!==undefined?(g.villageId||""):x.village_id,localite:g.villageName!==undefined?(g.villageName||""):x.localite,region_residence:g.regionName!==undefined?(g.regionName||""):x.region_residence}))}
                               />
                             </div>
-                            <div><Label>Lieu de résidence</Label><Input value={leadForm.lieu_residence} onChange={(e) => setLeadForm({ ...leadForm, lieu_residence: e.target.value })} placeholder="Lieu de résidence" /></div>
+                            <div><Label>Lieu de résidence (facultatif)</Label><Input value={leadForm.lieu_residence} onChange={(e) => setLeadForm({ ...leadForm, lieu_residence: e.target.value })} placeholder="Lieu de résidence" /></div>
                             {leadForm.type_lead === "client" && <div>
                               <Label>Dispose d'un terrain ?</Label>
                               <Select value={leadForm.dispose_terrain} onValueChange={(v) => setLeadForm({ ...leadForm, dispose_terrain: v })}>
@@ -952,18 +950,18 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
                             {leadForm.type_lead === "proprietaire_foncier" ? (
                               <>
                                 <div><Label>Superficie disponible (ha) *</Label><Input type="number" min="0" step="0.01" value={leadForm.superficie_disponible_ha} onChange={(e) => setLeadForm({ ...leadForm, superficie_disponible_ha: e.target.value })} required /></div>
-                                <div><Label>Superficie à valoriser (ha)</Label><Input type="number" min="0" step="0.01" value={leadForm.superficie_a_valoriser_ha} onChange={(e) => setLeadForm({ ...leadForm, superficie_a_valoriser_ha: e.target.value })} /></div>
+                                <div><Label>Superficie à valoriser (ha) (facultatif)</Label><Input type="number" min="0" step="0.01" value={leadForm.superficie_a_valoriser_ha} onChange={(e) => setLeadForm({ ...leadForm, superficie_a_valoriser_ha: e.target.value })} /></div>
                               </>
                             ) : leadForm.dispose_terrain === "oui" ? (
                               <>
-                                <div><Label>Superficie disponible (ha)</Label><Input type="number" min="0" step="0.01" value={leadForm.superficie_disponible_ha} onChange={(e) => setLeadForm({ ...leadForm, superficie_disponible_ha: e.target.value })} /></div>
-                                <div><Label>Superficie à valoriser (ha)</Label><Input type="number" min="0" step="0.01" value={leadForm.superficie_a_valoriser_ha} onChange={(e) => setLeadForm({ ...leadForm, superficie_a_valoriser_ha: e.target.value })} /></div>
+                                <div><Label>Superficie disponible (ha) (facultatif)</Label><Input type="number" min="0" step="0.01" value={leadForm.superficie_disponible_ha} onChange={(e) => setLeadForm({ ...leadForm, superficie_disponible_ha: e.target.value })} /></div>
+                                <div><Label>Superficie à valoriser (ha) (facultatif)</Label><Input type="number" min="0" step="0.01" value={leadForm.superficie_a_valoriser_ha} onChange={(e) => setLeadForm({ ...leadForm, superficie_a_valoriser_ha: e.target.value })} /></div>
                               </>
                             ) : (
-                              <div><Label>Superficie souhaitée (ha)</Label><Input type="number" min="0" step="0.01" value={leadForm.superficie_souhaitee_ha} onChange={(e) => setLeadForm({ ...leadForm, superficie_souhaitee_ha: e.target.value })} /></div>
+                              <div><Label>Superficie souhaitée (ha) (facultatif)</Label><Input type="number" min="0" step="0.01" value={leadForm.superficie_souhaitee_ha} onChange={(e) => setLeadForm({ ...leadForm, superficie_souhaitee_ha: e.target.value })} /></div>
                             )}
                             <div>
-                              <Label>Délai de démarrage</Label>
+                              <Label>Délai de démarrage (facultatif)</Label>
                               <Select value={leadForm.delai_demarrage} onValueChange={(v) => setLeadForm({ ...leadForm, delai_demarrage: v })}>
                                 <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
                                 <SelectContent>
@@ -971,9 +969,9 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
                                 </SelectContent>
                               </Select>
                             </div>
-                            <div><Label>Date de contact souhaitée</Label><Input type="date" value={leadForm.date_contact_souhaitee} onChange={(e) => setLeadForm({ ...leadForm, date_contact_souhaitee: e.target.value })} /></div>
+                            <div><Label>Date de contact souhaitée (facultatif)</Label><Input type="date" value={leadForm.date_contact_souhaitee} onChange={(e) => setLeadForm({ ...leadForm, date_contact_souhaitee: e.target.value })} /></div>
                             <div>
-                              <Label>Créneau préféré</Label>
+                              <Label>Créneau préféré (facultatif)</Label>
                               <Select value={leadForm.creneau_prefere} onValueChange={(v) => setLeadForm({ ...leadForm, creneau_prefere: v })}>
                                 <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
                                 <SelectContent>
@@ -982,7 +980,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
                               </Select>
                             </div>
                             <div>
-                              <Label>Mode de contact préféré</Label>
+                              <Label>Mode de contact préféré (facultatif)</Label>
                               <Select value={leadForm.mode_contact_prefere} onValueChange={(v) => setLeadForm({ ...leadForm, mode_contact_prefere: v })}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>{CANAUX.map((c) => <SelectItem key={c.v} value={c.v}>{c.l}</SelectItem>)}</SelectContent>
@@ -1015,7 +1013,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
               
                               </div>
                             )}
-                            <div className="sm:col-span-2"><Label>Note / Commentaire</Label><Textarea value={leadForm.commentaire} onChange={(e) => setLeadForm({ ...leadForm, commentaire: e.target.value })} rows={3} /></div>
+                            <div className="sm:col-span-2"><Label>Note / Commentaire (facultatif)</Label><Textarea value={leadForm.commentaire} onChange={(e) => setLeadForm({ ...leadForm, commentaire: e.target.value })} rows={3} /></div>
                           </div>
               
             ) : (
