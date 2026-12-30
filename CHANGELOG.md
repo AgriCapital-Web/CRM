@@ -1,5 +1,11 @@
 ## 4.0.3 — 30 décembre 2026
 
+- Règle commune sur mobile pour tous les boutons CRM : une action seule occupe la ligne, plusieurs actions se partagent la largeur et passent à la ligne uniquement si nécessaire.
+- Libellés mobiles raccourcis automatiquement, tout en conservant les libellés complets sur ordinateur et les libellés accessibles.
+- Conservation des icônes explicites et génération cohérente des icônes d'action.
+
+## 4.0.3 — 30 décembre 2026
+
 - Uniformisation globale des boutons sur mobile : chaque bouton utilise un libellé court dédié, sans changer son libellé complet sur ordinateur.
 - Les groupes d'un, deux ou trois boutons partagent automatiquement toute la largeur disponible ; les boutons passent à la ligne uniquement lorsque la largeur minimale ou les libellés l'exigent.
 - Application commune aux formulaires, fenêtres et rangées d'actions du CRM.
