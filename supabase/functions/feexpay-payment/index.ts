@@ -99,8 +99,9 @@ Deno.serve(async (req: Request) => {
       const reference = String(body?.reference || body?.order_id || "").trim(), reportedStatus = String(body?.status || "").toUpperCase();
       if (!reference) return json({ success: false, error: "Référence FeexPay absente." }, 400);
       if (!["SUCCESSFUL", "FAILED"].includes(reportedStatus)) return json({ success: true, ignored: true, status: reportedStatus || "PENDING" });
-      let { data: payment, error } = await admin.from("paiements").select("id,client_id,montant,montant_paye,statut,reference,metadata,feexpay_reference,feexpay_channel,acquisition_id,plantation_id").eq("feexpay_reference", reference).maybeSingle();
+      const { data: initialPayment, error } = await admin.from("paiements").select("id,client_id,montant,montant_paye,statut,reference,metadata,feexpay_reference,feexpay_channel,acquisition_id,plantation_id").eq("feexpay_reference", reference).maybeSingle();
       if (error) throw error;
+      let payment = initialPayment;
       // callback_info permet de retrouver le paiement même si le webhook arrive
       // avant que la réponse de création ait enregistré la référence en base.
       const callbackPaymentId = String(body?.callback_info?.paiement_id || "");
