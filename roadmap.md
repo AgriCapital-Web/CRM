@@ -1,3 +1,10 @@
+# Livraison 4.0.2 — Ergonomie mobile globale
+
+- [x] Boutons d'action mobiles répartis sur toute la largeur disponible.
+- [x] Groupes de deux ou trois boutons alignés sur une même ligne lorsque leurs libellés le permettent, avec retour automatique à la ligne si nécessaire.
+- [x] Bouton « Modifier le mot de passe » pleine largeur sur mobile.
+- [x] Accès rapide « Mon contrat » à côté de la photo de profil.
+
 # Livraison 4.0.1 — Contrats personnels et validation de Direction
 
 - [x] Calculer les mensualités PalmInvest selon les hectares dont le PI est payé, indépendamment de l'affectation technique et de la mise en terre.
