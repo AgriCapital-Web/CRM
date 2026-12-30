@@ -488,9 +488,9 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
               <Field label="Poste souhaité *" icon={<Briefcase />}><Select value={formData.poste} disabled={rolesLoading || roles.length === 0} onValueChange={(value) => setFormData((prev) => ({ ...prev, poste: value, district: "", region: "", departement: "", sous_prefecture: "", recruteur_user_id: "" }))}><SelectTrigger><SelectValue placeholder={rolesLoading ? "Chargement des postes…" : roles.length ? "Sélectionner un poste" : "Aucun poste publié pour le moment"} /></SelectTrigger><SelectContent>{roles.map((role) => <SelectItem key={role.code} value={role.code}>{role.nom}</SelectItem>)}</SelectContent></Select></Field>
             </div></div>
 
-            {<div className="space-y-3">
+            <div className="space-y-3">
               <RoleGeographyFields required role={formData.poste || "commercial"} value={{ districtId: formData.district, regionId: formData.region, departementId: formData.departement, sousPrefectureId: formData.sous_prefecture }} className="grid grid-cols-1 gap-3 sm:grid-cols-2" onChange={(g) => setFormData((prev) => ({ ...prev, district: g.districtId || "", region: g.regionId || "", departement: g.departementId || "", sous_prefecture: g.sousPrefectureId || "", recruteur_user_id: "" }))} />
-            </div>}
+            </div>
 
             <div className="rounded-xl border p-4 space-y-2">
               <Label className="text-sm font-semibold">Collaborateur recruteur *</Label>
