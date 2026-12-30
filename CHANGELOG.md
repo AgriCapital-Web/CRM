@@ -1,3 +1,9 @@
+## 4.0.4 — 30 décembre 2026
+
+- Correction des champs téléphoniques : l'indicatif pays et le drapeau restent sur une seule ligne, sans coupure des chiffres.
+- Largeur du sélecteur d'indicatif adaptée pour afficher correctement le code international sur mobile et ordinateur.
+- Les boutons de sélection de pays ne subissent plus la transformation des libellés mobiles des boutons d'action.
+
 ## 4.0.3 — 30 décembre 2026
 
 - Règle commune sur mobile pour tous les boutons CRM : une action seule occupe la ligne, plusieurs actions se partagent la largeur et passent à la ligne uniquement si nécessaire.
