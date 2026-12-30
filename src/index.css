@@ -2664,7 +2664,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
   .button-label-full{display:none}
   .button-label-compact{display:inline}
   .button-label{min-width:0;max-width:100%;text-align:center;overflow-wrap:anywhere;word-break:normal}
-  div.flex:has(> [data-responsive-button]){
+  div.flex:has(> [data-responsive-button]), div.flex:has(> button){
     display:flex;
     flex-wrap:wrap;
     align-items:stretch;
@@ -2672,7 +2672,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     max-width:100%;
     min-width:0;
   }
-  div.flex:has(> [data-responsive-button]) > [data-responsive-button]{
+  div.flex:has(> [data-responsive-button]), div.flex:has(> button) > [data-responsive-button]{
     flex:1 1 6.5rem;
     width:auto;
     min-width:min(100%,6.5rem);
@@ -2683,7 +2683,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
   }
   form > [data-responsive-button],
   form > div:has(> [data-responsive-button]) > [data-responsive-button],
-  [role="dialog"] div.flex:has(> [data-responsive-button]) > [data-responsive-button]{
+  [role="dialog"] div.flex:has(> [data-responsive-button]), div.flex:has(> button) > [data-responsive-button]{
     flex:1 1 6.5rem;
   }
 }
