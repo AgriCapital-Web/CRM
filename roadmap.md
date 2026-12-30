@@ -1,4 +1,4 @@
-# Livraison 4.0.0 — Ventes, contrats et foncier
+# Livraison 4.0.1 — Contrats personnels et validation de Direction
 
 - [x] Calculer les mensualités PalmInvest selon les hectares dont le PI est payé, indépendamment de l'affectation technique et de la mise en terre.
 - [x] Autoriser la souscription, la modification de superficie et les paiements avant attribution foncière.
@@ -6,7 +6,12 @@
 - [x] Synchroniser les montants client/acquisition et préserver les tarifs historiques par hectare.
 - [x] Corriger la résolution des modèles officiels en signature physique et pour PalmTerroir personne morale.
 - [x] Raccourcir les libellés et aligner les actions des formulaires client sur mobile.
-- [x] Version 3.9.9 ; manifeste 20261230-v399 ; cache PWA agricapital-crm-v160.
+- [x] Génération du contrat prestataire électronique à partir des données de la demande et de la signature enregistrée.
+- [x] Finalisation à l'approbation du compte : signature officielle de Direction, cachet, certificat et code QR.
+- [x] Conservation et visa des contrats signés physiquement téléversés.
+- [x] Liaison du PDF final au compte Auth et accès personnel « Mon contrat » dans Profil, avec consultation et téléchargement.
+- [x] Reprise idempotente des contrats d'une demande déjà approuvée mais non finalisée.
+- [x] Version 4.0.1 ; manifeste 20261230-v401 ; cache PWA agricapital-crm-v163.
 
 # Livraison 3.9.7
 

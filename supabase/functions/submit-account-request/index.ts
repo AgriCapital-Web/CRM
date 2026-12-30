@@ -313,7 +313,7 @@ serve(async (req) => {
         .maybeSingle();
       const { error: contractError } = await admin.from("contract_records").insert({
         contract_type: contractType,
-        intake_mode: "online",
+        intake_mode: selectedContractMode === "physique" ? "paper_scan" : "online",
         status: "draft",
         account_request_id: savedRequest.id,
         subject_name: cleanNomComplet,
@@ -326,6 +326,7 @@ serve(async (req) => {
         identity_front_path: String(piece_identite_recto_url),
         identity_back_path: String(piece_identite_verso_url),
         signature_path: selectedContractMode === "electronique" ? permanentSignedPath : null,
+        source_scan_paths: selectedContractMode === "physique" ? [permanentSignedPath] : [],
         signed_at: new Date().toISOString(),
         template_key: contractTemplateKey,
         template_version: template?.version ?? "1",

@@ -1,3 +1,13 @@
+## 4.0.1 — 30 décembre 2026
+
+- À l'approbation d'une demande de compte, le contrat électronique est généré depuis le modèle officiel avec les données d'identité, les coordonnées, le poste et la signature du demandeur.
+- Le visa final de la Direction ajoute la signature officielle et le cachet AgriCapital, un certificat d'approbation et un code QR de vérification.
+- Le parcours papier conserve le PDF signé téléversé et lui associe le même visa final, sans le remplacer par un document vierge.
+- Le contrat final est relié au compte Auth approuvé et accessible dans Profil via « Mon contrat », avec consultation et téléchargement.
+- Les demandes déjà approuvées peuvent reprendre la finalisation contractuelle sans réapprouver ni recréer le compte.
+- Les modèles prestataires affichent aussi le poste, le rôle et la zone d'intervention dans l'annexe structurée.
+- Version applicative, paquet, manifeste et cache PWA alignés sur 4.0.1 / v401 / agricapital-crm-v163.
+
 ## 3.9.9 — Paiements, contrats et attribution foncière différée
 
 ## 4.0.0 — 30 décembre 2026

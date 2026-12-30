@@ -99,6 +99,31 @@ serve(async (req) => {
       .from("account_requests").select("*").eq("id", request_id).maybeSingle();
     if (reqErr) return json({ error: reqErr.message, step, logs }, 400);
     if (!reqRow) return json({ error: "Demande introuvable", step, logs }, 404);
+    if (action === "approve" && reqRow.statut === "approuve") {
+      if (reqRow.contract_required === true && reqRow.contract_generation_status !== "finalized") {
+        step = "resume_contract_finalization";
+        const secretResult = await admin.rpc("notification_get_internal_secret");
+        if (secretResult.error || typeof secretResult.data !== "string" || !secretResult.data) {
+          return json({ error: "Secret interne indisponible pour reprendre la finalisation du contrat.", step, logs }, 500);
+        }
+        const finalizeResponse = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/contract-workflow`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${serviceRoleKey}`, apikey: serviceRoleKey, "Content-Type": "application/json", "x-agricapital-account-secret": secretResult.data },
+          body: JSON.stringify({ action: "finalize_account_request", request_id, actor_user_id: callerUserId }),
+        });
+        const finalizeResult = await finalizeResponse.json().catch(() => ({}));
+        if (!finalizeResponse.ok || finalizeResult?.success !== true) {
+          return json({ error: String(finalizeResult?.error || "Finalisation du contrat impossible."), step, contract: finalizeResult, logs }, 500);
+        }
+      }
+      if (reqRow.auth_user_id) {
+        const { data: resumedUser, error: resumeError } = await admin.auth.admin.updateUserById(reqRow.auth_user_id, { ban_duration: "none" });
+        if (resumeError || (resumedUser?.user as any)?.banned_until) {
+          return json({ error: "La demande est approuvée, mais la réouverture de la connexion reste à vérifier.", step: "resume_unlock", logs }, 500);
+        }
+      }
+      return json({ success: true, resumed: true, user_id: reqRow.auth_user_id, request_status: "approuve", contract_finalized: reqRow.contract_required !== true || reqRow.contract_generation_status === "finalized", logs });
+    }
     if (action === "approve" && reqRow.statut !== "en_attente") {
       return json({ error: "Seule une demande en attente peut être approuvée.", step, logs }, 409);
     }
@@ -525,6 +550,23 @@ serve(async (req) => {
     if (updErr) return json({ error: updErr.message, step, logs }, 400);
     if (!updatedRequest || updatedRequest.statut !== "approuve" || updatedRequest.auth_user_id !== userId) {
       return json({ error: "La demande n'a pas été enregistrée comme approuvée.", step, logs }, 500);
+    }
+    if (reqRow.contract_required === true) {
+      step = "finalize_approved_account_contract";
+      const secretResult = await admin.rpc("notification_get_internal_secret");
+      if (secretResult.error || typeof secretResult.data !== "string" || !secretResult.data) {
+        return json({ error: "Secret interne indisponible pour finaliser le contrat. La connexion reste verrouillée jusqu'à reprise.", step, logs }, 500);
+      }
+      const finalizeResponse = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/contract-workflow`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${serviceRoleKey}`, apikey: serviceRoleKey, "Content-Type": "application/json", "x-agricapital-account-secret": secretResult.data },
+        body: JSON.stringify({ action: "finalize_account_request", request_id, actor_user_id: callerUserId }),
+      });
+      const finalizeResult = await finalizeResponse.json().catch(() => ({}));
+      if (!finalizeResponse.ok || finalizeResult?.success !== true) {
+        return json({ error: String(finalizeResult?.error || "Le contrat n'a pas pu être finalisé. La connexion reste verrouillée jusqu'à reprise."), step, contract: finalizeResult, logs }, 500);
+      }
+      log("contrat finalisé et lié au compte utilisateur: " + String(finalizeResult.reference || ""));
     }
     const { data: finalProfile } = await admin.from("profiles").select("actif").eq("user_id", userId).maybeSingle();
     if (finalProfile?.actif !== true) {

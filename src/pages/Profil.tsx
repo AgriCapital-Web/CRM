@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GenderAvatar } from "@/components/common/GenderAvatar";
-import { Shield, KeyRound, Save, Upload, UserRound, Camera, IdCard, FileDown, Printer, Loader2, Copy } from "lucide-react";
+import { Shield, KeyRound, Save, Upload, UserRound, Camera, IdCard, FileDown, FileText, Download, Printer, Loader2, Copy } from "lucide-react";
 import { formatStructuredPersonName } from "@/lib/utils";
 import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { uploadFile } from "@/utils/storage";
@@ -57,6 +57,9 @@ const Profil = () => {
   const [myCard, setMyCard] = useState<CarteData | null>(null);
   const [cardLoading, setCardLoading] = useState(true);
   const [cardExporting, setCardExporting] = useState(false);
+  const [myContracts, setMyContracts] = useState<any[]>([]);
+  const [contractsLoading, setContractsLoading] = useState(true);
+  const [contractAction, setContractAction] = useState<string | null>(null);
   const cardFrontRef = useRef<HTMLDivElement>(null);
   const cardBackRef = useRef<HTMLDivElement>(null);
 
@@ -92,6 +95,50 @@ const Profil = () => {
       setCardLoading(false);
     })();
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) { setMyContracts([]); setContractsLoading(false); return; }
+    let active = true;
+    setContractsLoading(true);
+    void (async () => {
+      try {
+        const { data, error } = await (supabase as any).from("contract_records")
+          .select("id,reference,contract_type,status,validated_document_path,approved_at,created_at")
+          .eq("owner_auth_user_id", user.id)
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        if (active) setMyContracts(data || []);
+      } catch (error) {
+        console.error("Chargement de Mon contrat impossible", error);
+        if (active) setMyContracts([]);
+      } finally {
+        if (active) setContractsLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const openMyContract = async (contract: any, download = false) => {
+    const popup = window.open("about:blank", "_blank");
+    if (!popup) {
+      toast({ variant: "destructive", title: "Fenêtre bloquée", description: "Autorisez les fenêtres contextuelles pour consulter votre contrat." });
+      return;
+    }
+    setContractAction(contract.id + (download ? ":download" : ":open"));
+    try {
+      const { data, error } = await supabase.functions.invoke("contract-workflow", {
+        body: { action: "signed_url", id: contract.id, field: "validated_document_path", download },
+      });
+      if (error) throw error;
+      if (data?.error || !data?.url) throw new Error(data?.error || "Document contractuel indisponible.");
+      popup.location.href = data.url;
+    } catch (error: any) {
+      popup.close();
+      toast({ variant: "destructive", title: download ? "Téléchargement impossible" : "Ouverture impossible", description: error?.message || "Votre contrat n'a pas pu être ouvert." });
+    } finally {
+      setContractAction(null);
+    }
+  };
 
   const set = (k: string, v: any) => setProfile((p: any) => ({ ...p, [k]: v }));
 
@@ -275,6 +322,37 @@ const Profil = () => {
           </Card>
 
 
+
+          {myContracts.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" />Mon contrat</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {contractsLoading ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement de votre contrat…</div>
+                : myContracts.map((contract) => {
+                  const ready = contract.status === "approved" && Boolean(contract.validated_document_path);
+                  const busyOpen = contractAction === contract.id + ":open";
+                  const busyDownload = contractAction === contract.id + ":download";
+                  return <div key={contract.id} className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="font-medium">{contract.contract_type?.startsWith("prestataire_") ? "Contrat de prestation" : "Contrat AgriCapital"}</p>
+                      <p className="text-xs text-muted-foreground">{contract.reference} · {new Date(contract.created_at).toLocaleDateString("fr-FR")}</p>
+                      {!ready && <p className="mt-1 text-xs text-muted-foreground">Votre contrat est en cours de finalisation par la Direction.</p>}
+                    </div>
+                    {ready && <div className="flex flex-wrap gap-2">
+                      <Button type="button" size="sm" variant="outline" onClick={() => void openMyContract(contract, false)} disabled={Boolean(contractAction)}>
+                        {busyOpen ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}Mon contrat
+                      </Button>
+                      <Button type="button" size="sm" onClick={() => void openMyContract(contract, true)} disabled={Boolean(contractAction)}>
+                        {busyDownload ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Télécharger
+                      </Button>
+                    </div>}
+                  </div>;
+                })}
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader><CardTitle>Informations personnelles</CardTitle></CardHeader>

@@ -1,3 +1,12 @@
+## Parcours des contrats liés aux demandes de compte — 30 décembre 2026
+
+- [x] La demande électronique conserve la signature du demandeur et le dossier contractuel correspondant.
+- [x] À l'approbation administrative du compte, le serveur génère le PDF depuis le modèle officiel et les informations enregistrées.
+- [x] Le visa de Direction ajoute le visuel de signature officiel, le cachet AgriCapital, le certificat et le QR de vérification.
+- [x] Le mode papier conserve le PDF signé téléversé et lui ajoute le même certificat de validation, sans le remplacer.
+- [x] Le dossier final est lié à l'identifiant Auth du demandeur et accessible depuis Profil.
+- [ ] Recette terrain à confirmer sur plusieurs nouveaux comptes, en signature électronique et en téléversement papier, y compris téléchargement mobile et ordinateur.
+
 ## État de récupération vérifié — 24 décembre 2026
 
 - [x] Migrations contractuelles enregistrées dans Supabase jusqu'à `20261224101719`.
