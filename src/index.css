@@ -2656,3 +2656,37 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
   .form-actions > * { flex: 1 1 0% !important; width: 100% !important; min-width: 0 !important; max-width: 100%; }
   .form-actions > button, .form-actions > * > button { width: 100% !important; min-width: 0 !important; }
 }
+
+
+/* Boutons responsives uniformes : les groupes partagent toute la largeur sur mobile. */
+@media (max-width: 767px) {
+  .flex:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .flex:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+    flex: 1 1 6.5rem;
+    width: 100%;
+    min-width: min(100%, 6.5rem);
+    max-width: none;
+    white-space: normal;
+    text-align: center;
+  }
+
+  [data-responsive-button] .button-label {
+    min-width: 0;
+    max-width: 100%;
+    text-align: center;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  /* Dans les formulaires, une action unique remplit toute la ligne. */
+  form > [data-responsive-button],
+  form > div:has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+    width: 100%;
+  }
+}
