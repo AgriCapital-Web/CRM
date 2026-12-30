@@ -529,14 +529,14 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const days = Array.from({ length: 42 }, (_, i) => plusDays(start, i));
     return <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border">
       <div className="grid shrink-0 grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-0.5 text-center text-[8px] font-semibold uppercase leading-none text-muted-foreground sm:py-1 sm:text-[10px]">{d}</div>)}</div>
-      <div className="grid min-h-0 flex-1 grid-cols-7 sm:h-[calc(100dvh-17rem)] sm:min-h-[14rem] sm:max-h-[34rem] sm:flex-none" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
+      <div className="grid min-h-[360px] flex-1 grid-cols-7 overflow-y-auto sm:min-h-0 sm:h-[calc(100dvh-17rem)] sm:max-h-[34rem] sm:flex-none" style={{ gridTemplateRows: "repeat(6, minmax(3.75rem, 1fr))" }}>{days.map(d => {
         const list = itemsOn(d); const inMonth = d.getMonth() === cursor.getMonth();
         return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
-          className={`min-h-0 overflow-hidden cursor-pointer border-b border-r px-0.5 py-px hover:bg-muted/30 sm:px-1 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
+          className={`relative flex min-h-0 flex-col items-start overflow-hidden cursor-pointer border-b border-r px-1 py-1 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
           <button type="button" data-preserve-label="true" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
              className={`mb-px flex h-3.5 w-3.5 items-center justify-center rounded-full text-[7px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
-          <div className="flex min-h-[12px] min-w-0 flex-wrap items-center justify-center gap-1 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
+          <div className="mt-1 flex min-h-[14px] w-full min-w-0 flex-wrap items-center justify-center gap-1.5 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
             {list.slice(0, 5).map(item => <span key={item.id} title={`${labelForItem(item)} : ${item.title}`} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}
             {list.length > 5 && <span className="text-[8px] font-semibold leading-none text-muted-foreground">+{list.length - 5}</span>}
           </div>
@@ -579,7 +579,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   };
 
   return <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
-    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-1.5 text-[11px] text-muted-foreground" aria-label="Légende de l’agenda">{AGENDA_LEGEND.map(item=><span key={item.label} className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${item.color}`} />{item.label}</span>)}</div>
+    <div className="grid shrink-0 grid-cols-3 gap-x-2 gap-y-1 rounded-lg border bg-card px-2 py-2 text-[10px] text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1 sm:px-3 sm:py-1.5 sm:text-[11px]" aria-label="Légende de l’agenda">{AGENDA_LEGEND.map(item=><span key={item.label} className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap"><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.color}`} />{item.label}</span>)}</div>
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
       <div className="sticky top-0 z-20 flex min-w-0 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-lg border bg-card p-1 sm:gap-2">
         <Button size="icon" className="h-7 w-7 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-2.5" onClick={() => openCreate("event")} aria-label="Créer"><CalendarPlus className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">Créer</span></Button>
