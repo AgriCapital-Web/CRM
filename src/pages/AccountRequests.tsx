@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { CheckCircle, XCircle, Eye, Trash2 } from "lucide-react";
+import { CheckCircle, XCircle, Eye, Trash2, FileText } from "lucide-react";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { SignedImg } from "@/hooks/useSignedUrl";
 import { formatStructuredPersonName, formatStructuredTablePersonName, formatUserShortName } from "@/lib/utils";
@@ -82,7 +82,9 @@ const AccountRequests = () => {
         throw new Error(`${message}${step}`);
       }
 
-      if (actionType === 'approve') {
+      if (actionType === 'approve' && payload?.resumed === true) {
+        toast({ title: "Contrat finalisé", description: "Le PDF signé et validé par la Direction est maintenant lié au compte utilisateur." });
+      } else if (actionType === 'approve') {
         const delivery = payload?.welcome_delivery;
         const smsSent = delivery?.sms_sent === true;
         const emailSent = delivery?.email_sent === true;
@@ -223,6 +225,21 @@ const AccountRequests = () => {
                           </Button>
                         </>
                       )}
+                      {request.statut === 'approuve' && request.contract_required === true && request.contract_generation_status !== 'finalized' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Reprendre la finalisation du contrat"
+                          aria-label="Reprendre la finalisation du contrat"
+                          onClick={() => {
+                            setSelectedRequest(request);
+                            setActionType('approve');
+                            setDialogOpen(true);
+                          }}
+                        >
+                          <FileText className="h-4 w-4 text-primary" />
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -247,7 +264,7 @@ const AccountRequests = () => {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {actionType === 'approve' ? 'Approuver la demande' : 
+              {actionType === 'approve' ? (selectedRequest?.statut === 'approuve' ? 'Finaliser le contrat' : 'Approuver la demande') : 
                actionType === 'reject' ? 'Rejeter la demande' :
                actionType === 'delete' ? 'Supprimer la demande' :
                'Détails de la demande'}
@@ -322,9 +339,11 @@ const AccountRequests = () => {
 
               {actionType === 'approve' && (
                 <div className="rounded-lg border bg-muted/30 p-3">
-                  <Label>Accès automatique</Label>
+                  <Label>{selectedRequest.statut === 'approuve' ? "Finalisation contractuelle" : "Accès automatique"}</Label>
                   <p className="mt-1 text-sm">
-                    Le rôle sera attribué automatiquement à partir du poste demandé : <span className="font-semibold">{selectedRequest.role_souhaite || "à déterminer"}</span>.
+                    {selectedRequest.statut === 'approuve'
+                      ? "Le compte est déjà approuvé. Cette action reprend uniquement la génération ou l'archivage du contrat, puis ajoute le visa de Direction et le cachet AgriCapital."
+                      : <>Le rôle sera attribué automatiquement à partir du poste demandé : <span className="font-semibold">{selectedRequest.role_souhaite || "à déterminer"}</span>.</>}
                   </p>
                   
                 </div>
@@ -358,7 +377,7 @@ const AccountRequests = () => {
                     disabled={busy || (actionType === 'reject' && !rejectReason)}
                     variant={actionType === 'approve' ? 'default' : 'destructive'}
                   >
-                    {busy ? 'Traitement' : actionType === 'approve' ? 'Approuver' : actionType === 'reject' ? 'Rejeter' : 'Supprimer'}
+                    {busy ? 'Traitement' : actionType === 'approve' ? (selectedRequest?.statut === 'approuve' ? 'Finaliser le contrat' : 'Approuver') : actionType === 'reject' ? 'Rejeter' : 'Supprimer'}
                   </Button>
                 </div>
               )}
