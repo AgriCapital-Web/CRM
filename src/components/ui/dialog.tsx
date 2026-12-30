@@ -60,7 +60,7 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 DialogHeader.displayName = "DialogHeader";
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-row flex-wrap items-center justify-end gap-2 [&>*]:!w-auto [&>*]:min-w-0 [&>*]:max-w-full [&>*]:flex-[0_1_auto]", className)} {...props} />
+  <div className={cn("flex w-full flex-row flex-nowrap items-stretch justify-stretch gap-2 [&>*]:!w-full [&>*]:min-w-0 [&>*]:max-w-full [&>*]:!flex-1", className)} {...props} />
 );
 DialogFooter.displayName = "DialogFooter";
 

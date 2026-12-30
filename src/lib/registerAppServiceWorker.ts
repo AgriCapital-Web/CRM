@@ -2,7 +2,6 @@ import { APP_BUILD_VERSION } from "@/lib/appVersion";
 export { APP_BUILD_VERSION };
 
 const PREVIEW_HOSTS = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
-const ACCEPTED_VERSION_KEY = "agricapital-crm-update-accepted";
 
 function registrationAllowed() {
   const host = window.location.hostname;
@@ -20,79 +19,43 @@ async function unregisterAppWorkers() {
   ).map((registration) => registration.unregister()));
 }
 
-function requestMandatoryUpdate(registration?: ServiceWorkerRegistration) {
-  window.dispatchEvent(new CustomEvent("agri:pwa-update-required", {
-    detail: { registration, version: APP_BUILD_VERSION },
-  }));
-}
-
 export async function registerAppServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
   if (!registrationAllowed()) {
     await unregisterAppWorkers();
     return;
   }
-
+  let refreshing = false;
+  const reloadOnce = () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  };
   try {
-    const registration = await navigator.serviceWorker.register("/sw.js", {
-      scope: "/", updateViaCache: "none",
+    const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (navigator.serviceWorker.controller) reloadOnce();
     });
-
-    // Un changement de contrôleur ne recharge jamais le CRM automatiquement.
-
-    const activateWaitingWorker = () => {
-      if (!registration.waiting) return;
-      requestMandatoryUpdate(registration);
-    };
-    const notifyWaiting = () => activateWaitingWorker();
-    registration.addEventListener("updatefound", () => {
-      const installing = registration.installing;
-      if (!installing) return;
-      installing.addEventListener("statechange", () => {
-        if (installing.state !== "installed" || !navigator.serviceWorker.controller) return;
-        requestMandatoryUpdate(registration);
-      });
-    });
-    notifyWaiting();
-
-    // Aucune vérification périodique ni au retour de premier plan.
-    // La recherche et l'installation d'une mise à jour restent déclenchées par l'action explicite de l'utilisateur.
-  } catch {
-    // Les erreurs temporaires de service worker ne bloquent pas le CRM.
-  }
-}
-
-export async function acceptMandatoryPwaUpdate(registration?: ServiceWorkerRegistration) {
-  const target = registration || await navigator.serviceWorker.getRegistration("/");
-  if (!target) { window.location.reload(); return; }
-  try { await target.update(); } catch { /* Un worker déjà téléchargé peut encore être activé hors ligne. */ }
-  let waiting = target.waiting;
-  if (!waiting && target.installing) {
-    await new Promise<void>((resolve) => {
-      const installing = target.installing;
-      if (!installing) return resolve();
-      const finish = () => {
-        if (["installed", "activated", "redundant"].includes(installing.state)) {
-          installing.removeEventListener("statechange", finish);
-          resolve();
+    const activateWhenReady = (worker: ServiceWorker | null) => {
+      if (!worker) return;
+      const activate = () => {
+        if (worker.state === "installed" && navigator.serviceWorker.controller) {
+          worker.postMessage({ type: "SKIP_WAITING" });
         }
       };
-      installing.addEventListener("statechange", finish);
-      window.setTimeout(resolve, 20000);
-    });
-    waiting = target.waiting;
+      worker.addEventListener("statechange", activate);
+      activate();
+    };
+    registration.addEventListener("updatefound", () => activateWhenReady(registration.installing));
+    if (registration.waiting && navigator.serviceWorker.controller) {
+      registration.waiting.postMessage({ type: "SKIP_WAITING" });
+    }
+    const checkForUpdate = () => {
+      if (document.visibilityState === "visible") void registration.update().catch(() => undefined);
+    };
+    checkForUpdate();
+    document.addEventListener("visibilitychange", checkForUpdate);
+  } catch {
+    // Les erreurs temporaires ne bloquent jamais l'ouverture du CRM.
   }
-  window.localStorage.setItem(ACCEPTED_VERSION_KEY, APP_BUILD_VERSION);
-  if (waiting) {
-    await new Promise<void>((resolve) => {
-      const finish = () => resolve();
-      navigator.serviceWorker.addEventListener("controllerchange", finish, { once: true });
-      waiting.postMessage({ type: "SKIP_WAITING" });
-      window.setTimeout(finish, 10000);
-    });
-    window.location.reload();
-    return;
-  }
-  // Aucun nouveau worker n’est en attente : recharger la version publiée sans effacer les données locales.
-  window.location.reload();
 }

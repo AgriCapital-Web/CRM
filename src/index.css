@@ -566,18 +566,16 @@ All colors MUST be HSL.
     form .grid, .responsive-grid { grid-template-columns: minmax(0, 1fr) !important; }
     /* Les groupes d'actions restent horizontaux tant que les boutons tiennent. */
     form .form-actions, [role="dialog"] .form-actions, [data-radix-dialog-content] .form-actions {
-      display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: wrap !important;
-      align-items: center;
-      justify-content: flex-end;
-      gap: .5rem;
+      display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+      align-items: stretch; justify-content: stretch; width: 100%; gap: .5rem;
     }
-    form .form-actions > button, [role="dialog"] .form-actions > button, [data-radix-dialog-content] .form-actions > button {
-      flex: 0 1 auto;
-      width: auto !important;
-      min-width: 0;
+    form .form-actions > *, [role="dialog"] .form-actions > *, [data-radix-dialog-content] .form-actions > * {
+      flex: 1 1 0 !important; width: 100% !important; min-width: 0;
     }
+    form .form-actions > button, [role="dialog"] .form-actions > button,
+    [data-radix-dialog-content] .form-actions > button,
+    form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
+    [data-radix-dialog-content] .form-actions > * > button { width: 100% !important; min-width: 0; }
     [data-radix-dialog-content], [data-radix-sheet-content] {
       width: calc(100vw - 1rem);
       max-width: calc(100vw - 1rem);
