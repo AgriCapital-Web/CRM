@@ -1,3 +1,10 @@
+# Livraison 4.0.4 — Affichage des indicatifs téléphoniques
+
+- [x] Drapeau et indicatif sur une seule ligne.
+- [x] Largeur fixe adaptée au code international.
+- [x] Le sélecteur de pays est exclu de la transformation des libellés des boutons d'action.
+- [x] Affichage contrôlé sur les champs téléphone et WhatsApp réutilisant CountryPhoneInput.
+
 # Livraison 4.0.3 — Boutons mobiles unifiés
 
 - [x] Tous les boutons CRM utilisent une présentation mobile commune.
