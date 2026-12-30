@@ -59,3 +59,9 @@ export async function registerAppServiceWorker() {
     // Les erreurs temporaires ne bloquent jamais l'ouverture du CRM.
   }
 }
+
+// Compatibilité de compilation pour l'ancien composant non monté dans l'application.
+export async function acceptMandatoryPwaUpdate(registration?: ServiceWorkerRegistration) {
+  const target = registration || await navigator.serviceWorker.getRegistration("/");
+  target?.waiting?.postMessage({ type: "SKIP_WAITING" });
+}

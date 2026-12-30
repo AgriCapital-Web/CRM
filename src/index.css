@@ -2624,3 +2624,23 @@ h1, h2, h3, h4, [data-slot="card-title"], [data-slot="dialog-title"], [data-slot
     }
   }
 }
+
+/* Tous les pieds d'action partagent la largeur disponible à parts égales. */
+form .form-actions, [role="dialog"] .form-actions, [data-radix-dialog-content] .form-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+  justify-content: stretch;
+  width: 100%;
+  gap: .5rem;
+}
+form .form-actions > *, [role="dialog"] .form-actions > *, [data-radix-dialog-content] .form-actions > * {
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  min-width: 0;
+}
+form .form-actions > button, [role="dialog"] .form-actions > button,
+[data-radix-dialog-content] .form-actions > button,
+form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
+[data-radix-dialog-content] .form-actions > * > button { width: 100% !important; min-width: 0; }
