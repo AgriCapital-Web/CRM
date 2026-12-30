@@ -195,7 +195,7 @@ const Button=React.forwardRef<HTMLButtonElement,ButtonProps>(
    aria-label={accessibleLabel} title={props.title||accessibleLabel}>
    {asChild?responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label),hasExplicitIcon):<>
     {!hasExplicitIcon&&label&&<Icon aria-hidden="true" className="button-auto-icon h-4 w-4 shrink-0"/>}
-    {responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label))}
+    {responsiveButtonChildren(normalizedChildren,conciseMobileButtonLabel(label),hasExplicitIcon)}
    </>}
   </Comp>;
  },
