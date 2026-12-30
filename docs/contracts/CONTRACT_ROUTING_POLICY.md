@@ -14,7 +14,7 @@ Un contrat de prestation est créé uniquement pour les codes de poste exacts su
 
 Les fonctions d'encadrement, de management ou de direction ne déclenchent pas automatiquement un contrat de prestation sur la seule base d'un intitulé contenant « commercial ».
 
-Le modèle `prestation_commerciale` est provisoire et partagé pour les trois postes jusqu'à réception des modèles spécifiques. Le dossier contractuel est initialisé en brouillon et reste explicitement non signé tant que la signature du prestataire n'a pas été recueillie.
+Le modèle `prestation_commerciale` est provisoire et partagé pour les trois postes jusqu'à réception des modèles spécifiques. Le dossier contractuel est initialisé en brouillon. La signature électronique ou le PDF signé physiquement est recueilli lors de la demande. Après approbation du compte par une personne autorisée, le serveur génère ou archive le contrat, conserve la signature du prestataire et ajoute le visa officiel de Direction, le cachet AgriCapital et le certificat de vérification.
 
 ## Clients
 
@@ -29,7 +29,7 @@ Convention de mise en valeur agricole : `convention_mise_en_valeur`.
 
 ## Garanties
 
-- Aucun contrat de prestation pour les autres postes.
-- Aucun contrat signé ou validé n'est fabriqué automatiquement.
+- Aucun contrat n'est réputé signé sans signature réelle du cocontractant : signature électronique enregistrée ou PDF signé téléversé.
+- Pour les demandes de compte prestataire, l'approbation administrative déclenche la génération/finalisation et l'apposition du visa de Direction ; les autres contrats conservent leur circuit de validation dédié.
 - Les documents sources et versions des modèles restent archivés.
 - Les modèles spécifiques ultérieurs remplaceront le modèle provisoire par versionnement, sans changer le moteur commun.
