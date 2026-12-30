@@ -295,6 +295,28 @@ serve(async (req) => {
     }
 
     if (!userId) return json({ error: "Identité Auth absente après vérification de la demande.", step, logs }, 500);
+
+    // Toute approbation explicite confirme l'adresse email, quel que soit
+    // le chemin suivi (compte déjà lié, compte retrouvé par email ou nouvel Auth).
+    step = "finalize_email_confirmation";
+    const { data: finalEmailConfirmation, error: finalEmailConfirmationError } =
+      await admin.auth.admin.updateUserById(userId, { email_confirm: true });
+    if (finalEmailConfirmationError) {
+      return json({
+        error: `Impossible de confirmer l'adresse email avant l'activation : ${finalEmailConfirmationError.message}`,
+        step,
+        logs,
+      }, 400);
+    }
+    if (!finalEmailConfirmation?.user?.email_confirmed_at) {
+      return json({
+        error: "La confirmation de l'adresse email n'a pas pu être vérifiée. L'approbation et l'activation sont interrompues.",
+        step,
+        logs,
+      }, 500);
+    }
+    log(`confirmation email vérifiée avant activation: ${userId}`);
+
     try {
       await lockPendingAuthUser(userId);
     } catch (lockError) {
