@@ -2766,3 +2766,42 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 .phone-country-trigger-content img {
   flex: 0 0 24px !important;
 }
+
+
+/* Popup de demande de compte : centrée, avec une largeur plafonnée sur desktop. */
+.account-request-dialog {
+  width: min(94vw, 42rem) !important;
+  max-width: 42rem !important;
+  max-height: 88dvh !important;
+  margin-inline: auto !important;
+  padding: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+.account-request-dialog > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Répartition automatique des rangées constituées uniquement de boutons.
+   Les boutons masqués ne participent pas au calcul et les menus latéraux
+   restent verticaux. Cette règle s'applique sur mobile et ordinateur. */
+:is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll] *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: .5rem !important;
+}
+:is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll] *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+  flex: 1 1 7rem !important;
+  width: auto !important;
+  min-width: min(100%, 7rem) !important;
+  max-width: 100% !important;
+  min-height: 2.75rem;
+  white-space: nowrap !important;
+}
