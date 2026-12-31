@@ -24,6 +24,44 @@ export function resolveContractTemplateKey(
   return null;
 }
 
+const hasFormula = (offer: AnyRecord | null | undefined, code: unknown) =>
+  Boolean(code) && Array.isArray(offer?.formules_configuration) && offer!.formules_configuration.some((formula: AnyRecord) => formula?.code === code);
+
+/** Choisit l'offre qui contient réellement la formule sélectionnée (ligne base, sinon offre déjà chargée dans le formulaire). */
+export function pickOfferForContract(formData: AnyRecord, loadedRow: AnyRecord | null | undefined): AnyRecord | null {
+  const formOffer = formData?.offre || null;
+  if (loadedRow && hasFormula(loadedRow, formData?.formule_code)) return loadedRow;
+  if (formOffer && hasFormula(formOffer, formData?.formule_code)) return formOffer;
+  return loadedRow || formOffer || null;
+}
+
+/** Cause exacte pour laquelle le contrat ne peut pas être établi (null si aucun blocage). */
+export function explainContractSnapshotIssue(formData: AnyRecord, baseOffer: AnyRecord | null | undefined): string | null {
+  if (!baseOffer?.id) return "Offre non chargée.";
+  if (!formData?.formule_code) return "Formule non sélectionnée.";
+  const savedFormula = formData.offre_snapshot?.formula?.configuration || formData.formula?.configuration || formData.formule_configuration || null;
+  const formulas = Array.isArray(baseOffer.formules_configuration) ? baseOffer.formules_configuration : [];
+  const formula = formulas.find((item: AnyRecord) => item.code === formData.formule_code) || (savedFormula?.code === formData.formule_code ? savedFormula : null);
+  if (!formula) return "Formule introuvable dans l’offre.";
+  if (!(Number(formData.superficie_prevue) > 0)) return "Superficie contractuelle manquante.";
+  const shared = formula.utilise_tarif_commun === true;
+  const missing = ["montant_pi_par_ha", "mensualite_par_ha", "duree_paiement_mois"].filter((key) => {
+    const value = formula[key] ?? (shared ? baseOffer[key] : null);
+    return !(Number(value) > 0);
+  });
+  if (!(Number(formula.montant_total_par_ha ?? formula.montant_cash_par_ha ?? (shared ? baseOffer.montant_total_par_ha ?? baseOffer.montant_cash_par_ha : null)) > 0)) missing.push("montant_total_par_ha");
+  if (missing.length) return "Tarif de la formule incomplet : " + missing.join(", ") + ".";
+  const family = String(baseOffer.famille_offre || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const code = String(baseOffer.code || "").toLowerCase();
+  if (!["PALMINVEST", "TERRAPALM", "PALMTERROIR"].includes(family) && !/palm-invest|terra-palm|palmterroir/.test(code)) return "Cette offre n’a pas de modèle de contrat.";
+  const personType = String(formData.type_personne || "personne_physique");
+  if ((personType === "personne_morale" || personType === "famille_informelle") && !String(formData.nature_organisation_code || "").trim()) return "Nature juridique du client manquante.";
+  const orgName = personType !== "personne_physique";
+  const name = orgName ? (formData.denomination_sociale || formData.nom_complet) : (formData.nom || formData.nom_complet);
+  if (!String(name || "").trim()) return orgName ? "Dénomination du client manquante." : "Nom du client manquant.";
+  return null;
+}
+
 export function buildContractFormSnapshot(
   formData: AnyRecord,
   baseOffer: AnyRecord,

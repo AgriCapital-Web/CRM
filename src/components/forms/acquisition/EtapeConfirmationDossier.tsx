@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, FileText, MapPin, UserRound, UsersRound, Sprout, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-interface Props { formData: any; updateFormData: (data: any) => void; }
+interface Props { formData: any; updateFormData: (data: any) => void; promotionActive?: any; }
 const value=(v:any,empty="Non renseigné")=>v!==undefined&&v!==null&&String(v).trim()!==""?String(v):empty;
 const money=(n:any)=>`${Math.round(Number(n||0)).toLocaleString("fr-FR")} FCFA`;
 const fmtDate=(d:any)=>d?new Date(d).toLocaleDateString("fr-FR"):"—";
@@ -75,7 +75,7 @@ function FinancePanel({clientId}:{clientId:string}){
   </div>;
 }
 
-export const EtapeConfirmationDossier=({formData,updateFormData}:Props)=>{
+export const EtapeConfirmationDossier=({formData,updateFormData,promotionActive=null}:Props)=>{
  const offre=formData.offre||{}; const ha=Number(formData.superficie_prevue||0); const rep=Boolean(formData.has_representant);
  const location=useGeoNames(formData);
  const parcelLocation=useGeoNames({district_id:formData.parcelle_district_id,region_id:formData.parcelle_region_id,departement_id:formData.parcelle_departement_id,sous_prefecture_id:formData.parcelle_sous_prefecture_id,village_id:formData.parcelle_village_id});
@@ -90,7 +90,7 @@ export const EtapeConfirmationDossier=({formData,updateFormData}:Props)=>{
  const clientId=formData.id_unique?formData.id:null;
  const FileList=({items,empty}:{items:ReturnType<typeof collectFiles>;empty:string})=>items.length===0?<p className="text-sm text-muted-foreground">{empty}</p>:<div className="flex flex-wrap gap-2">{items.map(i=>i.url?<a key={i.key} href={i.url} target="_blank" rel="noreferrer"><Badge variant="outline" className="gap-1 hover:bg-muted"><FileText className="h-3 w-3"/>{i.label}</Badge></a>:<Badge key={i.key} variant="secondary" className="gap-1"><FileText className="h-3 w-3"/>{i.label}{i.pending&&" · à envoyer"}</Badge>)}</div>;
  return <div className="space-y-6">
-  <EtapeDocumentsContratsDynamiques formData={formData} updateFormData={updateFormData} showIdentityAndContracts={false} showSignedContract={true} showAdditionalDocuments={false}/>
+  <EtapeDocumentsContratsDynamiques formData={formData} updateFormData={updateFormData} showIdentityAndContracts={false} showSignedContract={true} showAdditionalDocuments={false} promotionActive={promotionActive}/>
   <Card><CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5"/>Récapitulatif du dossier</CardTitle></CardHeader><CardContent className="space-y-5">
    <section className="rounded-xl border p-4 space-y-3"><h3 className="font-semibold flex items-center gap-2"><Sprout className="h-4 w-4"/>Offre et projet</h3><div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm"><div><p className="text-xs text-muted-foreground">Offre</p><p className="font-medium">{value(offre.nom||formData.offre_code)}</p></div><div><p className="text-xs text-muted-foreground">Formule choisie</p><p className="font-medium">{value(formData.formule_nom)}</p></div><div><p className="text-xs text-muted-foreground">Code parcours</p><p>{value(formData.offre_code)}</p></div><div><p className="text-xs text-muted-foreground">Superficie</p><p>{ha>0?ha+" ha":"Non renseignée"}</p></div><div><p className="text-xs text-muted-foreground">Paiement</p><p>{formData.mode_paiement==="comptant"?"Comptant":"Échéancier"}</p></div></div></section>
    <section className="rounded-xl border p-4 space-y-3"><h3 className="font-semibold flex items-center gap-2"><UserRound className="h-4 w-4"/>Informations du client</h3><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm"><div><p className="text-xs text-muted-foreground">Nom</p><p className="font-medium">{value(clientName)}</p></div><div><p className="text-xs text-muted-foreground">{formData.type_personne==="personne_morale"?"Nature de l’organisation":"Pièce"}</p><p>{formData.type_personne==="personne_morale"?value(formData.nature_organisation_code):value(formData.type_piece)+" — "+value(formData.numero_piece)}</p></div><div><p className="text-xs text-muted-foreground">Téléphone</p><p>{value(formData.telephone)}</p></div><div><p className="text-xs text-muted-foreground">WhatsApp</p><p>{value(formData.whatsapp)}</p></div><div><p className="text-xs text-muted-foreground">Email</p><p>{value(formData.email)}</p></div><div><p className="text-xs text-muted-foreground">Nationalité</p><p>{value(formData.nationalite)}</p></div><div><p className="text-xs text-muted-foreground">Situation matrimoniale</p><p>{value(formData.statut_marital)}</p></div></div></section>

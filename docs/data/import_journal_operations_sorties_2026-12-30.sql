@@ -59,7 +59,7 @@ begin
 ($q$D53$q$,$q$2025-12-20$q$::date,$q$FOURNITURES DE BUREAU$q$,$q$Fournitures et consommables bureau (déc 2025)$q$,30000,$q$Achat / Approv.$q$,$q$Fournitures bureau$q$),
 ($q$D54$q$,$q$2025-12-25$q$::date,$q$MARKETING$q$,$q$Prospection commerciale — fin d'année$q$,50000,$q$Dépense opérationnelle$q$,$q$Prospection commerciale$q$),
 ($q$D01$q$,$q$2026-01-03$q$::date,$q$FRAIS DE MISSION$q$,$q$Mission opérationnelle à Vavoua — Équipe terrain$q$,100000,$q$Dépense opérationnelle$q$,$q$Mission Équipe Vavoua$q$),
-($q$D02$q$,$q$2026-01-07$q$::date,$q$SEMENCES ET MATÉRIEL VÉGÉTAL$q$,$q$140 ha de graines germées — 7 000 000 FCFA avancé sur 14 000 000 FCFA$q$,7000000,$q$Achat / Approv.$q$,$q$140 ha graines germées$q$),
+($q$D02$q$,$q$2026-01-07$q$::date,$q$SEMENCES ET MATÉRIEL VÉGÉTAL$q$,$q$100 ha de graines germées — 7 000 000 FCFA avancé sur 14 000 000 FCFA$q$,7000000,$q$Achat / Approv.$q$,$q$100 ha graines germées$q$),
 ($q$D55$q$,$q$2026-02-10$q$::date,$q$ENTRETIEN$q$,$q$Entretien pépinière — février 2026$q$,55000,$q$Dépense opérationnelle$q$,$q$Entretien pépinière$q$),
 ($q$D56$q$,$q$2026-02-15$q$::date,$q$CARBURANT$q$,$q$Carburant motopompe + déplacements (février 2026)$q$,40000,$q$Dépense opérationnelle$q$,$q$Carburant / transport$q$),
 ($q$D57$q$,$q$2026-03-01$q$::date,$q$ENTRETIEN$q$,$q$Entretien pépinière — mars 2026$q$,55000,$q$Dépense opérationnelle$q$,$q$Entretien pépinière$q$),

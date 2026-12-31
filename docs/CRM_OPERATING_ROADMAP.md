@@ -1,9 +1,16 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 31/12 — Contrat à l'étape de confirmation, Finance > 1 000 lignes, fiche client
+- Étape de confirmation de l'acquisition : la génération du contrat recevait l'offre sans la promotion active (empreinte différente de celle contrôlée à la validation) et pouvait prendre une ligne d'offre sans la formule choisie. Elle reçoit maintenant la promotion et l'offre qui contient réellement la formule (`pickOfferForContract`), et le message de blocage donne la cause exacte (`explainContractSnapshotIssue`).
+- Finance : journal, dépenses et mouvements associés sont lus par pages de 1 000 lignes (les totaux ne sont plus tronqués). Recherche du journal insensible aux accents.
+- Fiche client : recherche insensible aux accents ; les 8 abonnements temps réel déclenchent un seul rechargement regroupé (800 ms).
+- Import D02 corrigé : 100 ha (et non 140), migration `20261230233500`.
+- Reste : 8 tableaux bruts de Finance.tsx, code mort de Leads (fiche, relances, réaffectation), requêtes séquentielles de la fiche client, TURN interne (serveur à installer), contrôle mobile, test d'appel sur deux appareils.
+
 ## 30/12 (soir) — Import du Journal des opérations (sorties) et harmonisation des écritures passées
 - Source : `AgriCapital_Journal_Operations_v3.xlsx` (déc. 2024 – mai 2026). Seules les 64 sorties (D01 à D64) sont importées ; entrées, apports gérant/associés et dons ignorés pour l'instant.
 - Chaque sortie suit le formulaire de sortie du CRM : une ligne `finance_expenses` (date de la sortie, catégorie du CRM, description = commentaire du journal, référence `JO-Dxx`, notes = type et catégorie d'origine) liée à une écriture `finance_transactions` (direction sortie, date à 12 h Abidjan). Total payé : 13 582 000 F, égal au total des débits du journal.
-- D02 (140 ha de graines germées) : sortie partielle, 14 000 000 F au total, 7 000 000 F réglés le 07/01/2026 (règlement enregistré), 7 000 000 F restant à payer, comme le commentaire du journal.
+- D02 (100 ha de graines germées) : sortie partielle, 14 000 000 F au total, 7 000 000 F réglés le 07/01/2026 (règlement enregistré), 7 000 000 F restant à payer, comme le commentaire du journal.
 - Correspondance des catégories : sachets/terre → FOURNITURES AGRICOLES ; semences et graines → SEMENCES ET MATÉRIEL VÉGÉTAL ; irrigation → IRRIGATION ET POMPAGE ; main-d'œuvre → MAIN-D’ŒUVRE ; entretien pépinière → ENTRETIEN ; engrais/phyto → INTRANTS AGRICOLES ; herbicides → PRODUITS PHYTOSANITAIRES ; carburant/déplacements → CARBURANT ; flyers/branding → PUBLICITÉ ET SUPPORTS DE COMMUNICATION ; prospection commerciale → MARKETING ; prospection foncière et missions Vavoua → FRAIS DE MISSION ; bureau → FOURNITURES DE BUREAU ; lancements : location/sono/déco → FRAIS DE REPRÉSENTATION, restauration → RESTAURATION, transport → LOGISTIQUE, impression → PUBLICITÉ ET SUPPORTS DE COMMUNICATION.
 - Mode de paiement non renseigné dans le journal : laissé vide (comme les sorties historiques du CRM), rien d'inventé. Script : `docs/data/import_journal_operations_sorties_2026-12-30.sql` (refuse de s'exécuter deux fois).
 - Harmonisation du passé (migration `20261230212745`) : 6 écritures de sortie sans lien vers leur sortie reliées ; 1 sortie à 0 F alignée sur son écriture (5 000 F) ; montant brut à 0 remis égal au net sur 30 écritures. Reste à arbitrer : un encaissement client du 30/09/2026 (net 180 000, brut 100 000), hors périmètre sorties.

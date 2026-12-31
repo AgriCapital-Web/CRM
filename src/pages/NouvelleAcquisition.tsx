@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { SyncStatusBadge, type SyncState } from "@/components/offline/SyncStatusBadge";
 import { getSafeErrorMessage } from "@/lib/safeError";
 import { calculPrixEffectif } from "@/lib/pricing";
-import { buildContractFormSnapshot } from "@/lib/contractFormSnapshot";
+import { buildContractFormSnapshot, pickOfferForContract } from "@/lib/contractFormSnapshot";
 import { usePromotionActive } from "@/hooks/usePromotionActive";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -644,7 +644,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
       const contractPresent=Boolean(formData[requiredContract.field+"_file"]||formData[requiredContract.field+"_preview"]||(requiredContract.field!=="contrat_signe_client"&&(formData.contrat_signe_client_file||formData.contrat_signe_client_preview)));
       if(supportedContractOffer||contractSignatureMode==="online"){
         const {data:currentOffer}=await (supabase as any).from("offres").select("*").eq("id",formData.offre_id).maybeSingle();
-        const currentContractSnapshot=buildContractFormSnapshot(formData,currentOffer||formData.offre,promotionActive);
+        const currentContractSnapshot=buildContractFormSnapshot(formData,pickOfferForContract(formData,currentOffer),promotionActive);
         if(!currentContractSnapshot||!formData.__generated_contract_id||formData.__generated_contract_fingerprint!==currentContractSnapshot.fingerprint){
           toast({variant:"destructive",title:"Contrat officiel à générer",description:"Générez et prévisualisez le contrat complet à partir des informations définitives avant de valider le dossier."});return false;
         }
@@ -838,7 +838,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
         ["mensualité", offer.mensualite_par_ha],
         ["durée", offer.duree_paiement_mois],
       ] as const;
-      const contractFormSnapshot = buildContractFormSnapshot(formData, baseOffer, promotionActive);
+      const contractFormSnapshot = buildContractFormSnapshot(formData, pickOfferForContract(formData, baseOffer), promotionActive);
       const offerFamilyForContract = String(offer.famille_offre || "").toUpperCase();
       const offerCodeForContract = String(offer.code || "").toUpperCase();
       const supportedOfficialContractOffer = /PALMINVEST|TERRAPALM|PALMTERROIR/.test(offerFamilyForContract + " " + offerCodeForContract);
@@ -1395,7 +1395,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
       case "parcelle":return <EtapeParcelleDynamique formData={formData} updateFormData={updateFormData}/>;
       case "cotitulaire":return <EtapeRepresentantDynamique formData={formData} updateFormData={updateFormData}/>;
       case "documents":return <EtapeDocumentsContratsDynamiques formData={formData} updateFormData={updateFormData} showIdentityAndContracts={false} showSignedContract={false} showAdditionalDocuments={true} promotionActive={promotionActive}/>;
-      case "confirmation":return <EtapeConfirmationDossier formData={formData} updateFormData={updateFormData}/>;
+      case "confirmation":return <EtapeConfirmationDossier formData={formData} updateFormData={updateFormData} promotionActive={promotionActive}/>;
       default:return <Etape0Offre formData={formData} updateFormData={updateFormData} contractReadOnly={Boolean(recordId && !editExisting)} allowPromotions={!recordId} />;
     }
   };

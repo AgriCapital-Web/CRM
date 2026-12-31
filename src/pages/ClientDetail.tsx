@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { formatStructuredPersonName, formatRecipientName, formatStructuredTablePersonName, formatTableRecipientName } from "@/lib/utils";
+import { useState, useEffect, useRef } from "react";
+import { matchesAccentInsensitive, formatStructuredPersonName, formatRecipientName, formatStructuredTablePersonName, formatTableRecipientName } from "@/lib/utils";
 import { useParams, useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -106,10 +106,10 @@ const ClientDetail = () => {
   const [attributionPage,setAttributionPage]=useState(1);
   const pageSize=useResponsivePageSize();
 
-  const filteredPlantations=plantations.filter((row:any)=>JSON.stringify(row).toLowerCase().includes(tableSearch.trim().toLowerCase()));
-  const filteredPaiements=paiements.filter((row:any)=>JSON.stringify(row).toLowerCase().includes(tableSearch.trim().toLowerCase()));
-  const filteredInterventions=interventions.filter((row:any)=>JSON.stringify(row).toLowerCase().includes(tableSearch.trim().toLowerCase()));
-  const filteredAttributions=attributions.filter((row:any)=>JSON.stringify(row).toLowerCase().includes(tableSearch.trim().toLowerCase()));
+  const filteredPlantations=plantations.filter((row:any)=>matchesAccentInsensitive(JSON.stringify(row),tableSearch.trim()));
+  const filteredPaiements=paiements.filter((row:any)=>matchesAccentInsensitive(JSON.stringify(row),tableSearch.trim()));
+  const filteredInterventions=interventions.filter((row:any)=>matchesAccentInsensitive(JSON.stringify(row),tableSearch.trim()));
+  const filteredAttributions=attributions.filter((row:any)=>matchesAccentInsensitive(JSON.stringify(row),tableSearch.trim()));
   const paginatedPlantations=filteredPlantations.slice((plantationPage-1)*pageSize,plantationPage*pageSize);
   const paginatedPaiements=filteredPaiements.slice((paymentPage-1)*pageSize,paymentPage*pageSize);
   const paginatedInterventions=filteredInterventions.slice((interventionPage-1)*pageSize,interventionPage*pageSize);
@@ -604,14 +604,22 @@ const ClientDetail = () => {
 
   // Keep this detail view synchronized in place when this Client or its linked
   // records change elsewhere in the CRM.
-  useRealtime({ table: "clients", filter: id ? `id=eq.${id}` : undefined, onChange: fetchData });
-  useRealtime({ table: "acquisitions", filter: id ? `client_id=eq.${id}` : undefined, onChange: fetchData });
-  useRealtime({ table: "paiements", filter: id ? `client_id=eq.${id}` : undefined, onChange: fetchData });
-  useRealtime({ table: "plantations", filter: id ? `client_id=eq.${id}` : undefined, onChange: fetchData });
-  useRealtime({ table: "documents_acquisition", filter: id ? `client_id=eq.${id}` : undefined, onChange: fetchData });
-  useRealtime({ table: "beneficiaire_attributions", filter: id ? `client_id=eq.${id}` : undefined, onChange: fetchData });
-  useRealtime({ table: "beneficiaire_documents", filter: id ? `client_id=eq.${id}` : undefined, onChange: fetchData });
-  useRealtime({ table: "client_cotitulaires_mandataires", filter: id ? `client_id=eq.${id}` : undefined, onChange: fetchData });
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fetchDataRef = useRef(fetchData);
+  fetchDataRef.current = fetchData;
+  const scheduleRefresh = () => {
+    if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => { void fetchDataRef.current(); }, 800);
+  };
+  useEffect(() => () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); }, []);
+  useRealtime({ table: "clients", filter: id ? `id=eq.${id}` : undefined, onChange: scheduleRefresh });
+  useRealtime({ table: "acquisitions", filter: id ? `client_id=eq.${id}` : undefined, onChange: scheduleRefresh });
+  useRealtime({ table: "paiements", filter: id ? `client_id=eq.${id}` : undefined, onChange: scheduleRefresh });
+  useRealtime({ table: "plantations", filter: id ? `client_id=eq.${id}` : undefined, onChange: scheduleRefresh });
+  useRealtime({ table: "documents_acquisition", filter: id ? `client_id=eq.${id}` : undefined, onChange: scheduleRefresh });
+  useRealtime({ table: "beneficiaire_attributions", filter: id ? `client_id=eq.${id}` : undefined, onChange: scheduleRefresh });
+  useRealtime({ table: "beneficiaire_documents", filter: id ? `client_id=eq.${id}` : undefined, onChange: scheduleRefresh });
+  useRealtime({ table: "client_cotitulaires_mandataires", filter: id ? `client_id=eq.${id}` : undefined, onChange: scheduleRefresh });
 
   const formatMontant = (montant: number) => {
     return new Intl.NumberFormat("fr-FR", {

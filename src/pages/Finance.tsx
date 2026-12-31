@@ -225,9 +225,19 @@ export default function Finance(){
     setLoading(true);
     const failed:string[]=[];
     const empty:any[]=[];
-    const safeLoad=async(label:string,request:PromiseLike<any>)=>{
+    const safeLoad=async(label:string,request:any,paged=false)=>{
       try {
-        const result=await request;
+        let result:any;
+        if(paged){
+          const rows:any[]=[];
+          for(let offset=0;;offset+=1000){
+            const page=await request.range(offset,offset+999);
+            if(page?.error)throw page.error;
+            rows.push(...(page?.data||[]));
+            if((page?.data||[]).length<1000)break;
+          }
+          result={data:rows};
+        } else result=await request;
         if(result?.error)throw result.error;
         return result?.data||empty;
       } catch(error) {
@@ -238,10 +248,10 @@ export default function Finance(){
     };
     try {
       const [t,e,a,am,p,s,r,independent,independentInvoiceRows]=await Promise.all([
-        canView?safeLoad("journal financier",(supabase as any).from("finance_transactions").select("*").order("transaction_date",{ascending:false})):Promise.resolve(empty),
-        canView?safeLoad("dépenses",(supabase as any).from("finance_expenses").select("*,finance_expense_payments(id,status,transaction_id,amount,gross_amount,fee_amount,fee_applied,paid_at,payment_method,proof_path,proof_name)").order("created_at",{ascending:false})):Promise.resolve(empty),
+        canView?safeLoad("journal financier",(supabase as any).from("finance_transactions").select("*").order("transaction_date",{ascending:false}).order("id"),true):Promise.resolve(empty),
+        canView?safeLoad("dépenses",(supabase as any).from("finance_expenses").select("*,finance_expense_payments(id,status,transaction_id,amount,gross_amount,fee_amount,fee_applied,paid_at,payment_method,proof_path,proof_name)").order("created_at",{ascending:false}).order("id"),true):Promise.resolve(empty),
         canView?safeLoad("associés",(supabase as any).from("finance_associates").select("*").order("full_name")):Promise.resolve(empty),
-        canView?safeLoad("mouvements des associés",(supabase as any).from("finance_associate_transactions").select("id,associate_id,transaction_id,movement_type,contribution_status,contribution_description,estimated_value,project_reference,notes,created_at,finance_transactions(id,transaction_date,label,amount,gross_amount,fee_applied,payment_method,notes,direction,status,reference,proof_path,proof_name)").order("created_at",{ascending:false})):Promise.resolve(empty),
+        canView?safeLoad("mouvements des associés",(supabase as any).from("finance_associate_transactions").select("id,associate_id,transaction_id,movement_type,contribution_status,contribution_description,estimated_value,project_reference,notes,created_at,finance_transactions(id,transaction_date,label,amount,gross_amount,fee_applied,payment_method,notes,direction,status,reference,proof_path,proof_name)").order("created_at",{ascending:false}).order("id"),true):Promise.resolve(empty),
         canManage?safeLoad("profils financiers",(supabase as any).rpc("workspace_list_finance_users")):Promise.resolve(empty),
         canPayroll?safeLoad("profils de paie",(supabase as any).from("finance_salary_profiles").select("*").order("created_at",{ascending:false})):Promise.resolve(empty),
         canPayroll?safeLoad("lots de paie",(supabase as any).from("finance_payroll_runs").select("*").order("period_start",{ascending:false}).limit(24)):Promise.resolve(empty),
@@ -765,7 +775,7 @@ export default function Finance(){
                   <tr className="border-b"><th className="px-2 py-1.5 text-left">DATE</th><th className="px-2 py-1.5 text-left">TYPE</th><th className="px-2 py-1.5 text-left">LIBELLÉ</th><th className="px-2 py-1.5 text-right">MONTANT</th><th className="px-2 py-1.5 text-left">SOURCE</th>{isPdg&&<th className="px-2 py-1.5 text-right">ACTIONS</th>}</tr>
                 </thead>
                 <tbody>
-                  {transactions.filter((t:any)=>JSON.stringify(t).toLowerCase().includes(tableSearch.trim().toLowerCase())).map((t:any)=>(
+                  {transactions.filter((t:any)=>matchesAccentInsensitive(JSON.stringify(t),tableSearch.trim())).map((t:any)=>(
                     <tr key={t.id} className="border-b">
                       <td className="px-2 py-1.5">{new Date(t.transaction_date).toLocaleDateString("fr-FR")}</td>
                       <td className="px-2 py-1.5">
@@ -780,7 +790,7 @@ export default function Finance(){
                       {isPdg&&<td className="px-2 py-1.5 text-right">{hasFinanceAction(t)?<DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Actions"><MoreHorizontal className="h-4 w-4"/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={()=>editFinanceTransaction(t)}><Pencil className="mr-2 h-4 w-4"/>Modifier</DropdownMenuItem><DropdownMenuSeparator/><DropdownMenuItem className="text-destructive" onClick={()=>deleteFinanceTransaction(t)}><Trash2 className="mr-2 h-4 w-4"/>Supprimer</DropdownMenuItem></DropdownMenuContent></DropdownMenu>:"—"}</td>}
                     </tr>
                   ))}
-                  {!transactions.filter((t:any)=>JSON.stringify(t).toLowerCase().includes(tableSearch.trim().toLowerCase())).length&&!loading&&(
+                  {!transactions.filter((t:any)=>matchesAccentInsensitive(JSON.stringify(t),tableSearch.trim())).length&&!loading&&(
                     <tr><td colSpan={isPdg?6:5} className="p-8 text-center text-muted-foreground">Aucune écriture.</td></tr>
                   )}
                 </tbody>

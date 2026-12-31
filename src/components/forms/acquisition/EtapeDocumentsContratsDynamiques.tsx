@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Download, FileText } from "lucide-react";
-import { buildContractFormSnapshot } from "@/lib/contractFormSnapshot";
+import { buildContractFormSnapshot, explainContractSnapshotIssue, pickOfferForContract } from "@/lib/contractFormSnapshot";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileUploadVisual } from "@/components/ui/file-upload-visual";
 import { Badge } from "@/components/ui/badge";
@@ -47,21 +47,10 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
   const contractSnapshot = useMemo(() => buildContractFormSnapshot(formData, baseOffer, promotionActive), [formData, baseOffer, promotionActive]);
   const contractFingerprint = contractSnapshot?.fingerprint || "";
   const signatureMode = String(formData.contract_signature_mode || "online");
-  const contractSnapshotIssue = useMemo(() => {
-    if (!baseOffer?.id) return "L’offre sélectionnée n’est pas encore chargée.";
-    const formulaList = Array.isArray(baseOffer.formules_configuration) ? baseOffer.formules_configuration : [];
-    const savedFormula = formData.offre_snapshot?.formula?.configuration || formData.formule_configuration || null;
-    const formula = formulaList.find((item:any) => item.code === formData.formule_code)
-      || (savedFormula?.code === formData.formule_code ? savedFormula : null);
-    if (!formData.formule_code || !formula) return "Sélectionnez une formule officielle pour cette offre.";
-    if (!(Number(formData.superficie_prevue) > 0)) return "Renseignez la superficie contractuelle.";
-    const personType = String(formData.type_personne || "personne_physique");
-    if (personType === "personne_physique" && (!formData.type_piece || !String(formData.numero_piece || "").trim())) return "Le modèle officiel est disponible. Renseignez le type et le numéro de la pièce d’identité du client.";
-    if ((personType === "personne_morale" || personType === "famille_informelle") && !String(formData.nature_organisation_code || "").trim()) return "Renseignez la nature juridique du client pour établir le contrat.";
-    if (personType === "personne_physique" && !String(formData.nom || formData.nom_complet || "").trim()) return "Renseignez le nom du client.";
-    if ((personType === "personne_morale" || personType === "famille_informelle") && !String(formData.denomination_sociale || formData.nom_complet || "").trim()) return "Renseignez la dénomination du client.";
-    return "Les tarifs historiques de cette formule sont incomplets. Vérifiez la configuration contractuelle de l’offre.";
-  }, [baseOffer, formData.formule_code, formData.formule_configuration, formData.offre_snapshot, formData.superficie_prevue, formData.type_personne, formData.type_piece, formData.numero_piece, formData.nature_organisation_code, formData.nom, formData.nom_complet, formData.prenoms, formData.denomination_sociale]);
+  const contractSnapshotIssue = useMemo(
+    () => explainContractSnapshotIssue(formData, baseOffer) || "Le contrat ne peut pas être établi avec les informations actuelles.",
+    [baseOffer, formData.formule_code, formData.formule_configuration, formData.offre_snapshot, formData.superficie_prevue, formData.type_personne, formData.nature_organisation_code, formData.nom, formData.nom_complet, formData.denomination_sociale],
+  );
   const generatedContractIsCurrent = Boolean(contractFingerprint && formData.__generated_contract_fingerprint === contractFingerprint && (signatureMode !== "online" || (formData.client_signature_data_url && formData.__generated_signature_data_url === formData.client_signature_data_url)));
 
   useEffect(() => {
@@ -83,7 +72,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
       if (!mounted) return;
       setDocuments(docsError ? [] : docs || []);
       setContracts(contractsError ? [] : ctrs || []);
-      setBaseOffer(offerError ? formData.offre || null : offerRow || formData.offre || null);
+      setBaseOffer(pickOfferForContract(formData, offerError ? null : offerRow));
       setLoading(false);
     };
     void load();
