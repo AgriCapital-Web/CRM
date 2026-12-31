@@ -14,7 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Search, DollarSign, TrendingUp, CheckCircle, Clock3, RefreshCw, ShieldCheck } from "lucide-react";
+import { Search, DollarSign, TrendingUp, CheckCircle, Clock3, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 
@@ -121,6 +121,23 @@ export default function Commissions() {
 
   const canValidate = can("commissions.validate");
   const canRecordPayment = can("commissions.manage_payouts");
+  const cancelCommission = async (commission: any) => {
+    if (!isPdg || Number(commission.paidAmount || 0) > 0 || commission.statut === "payee") {
+      toast({ title: "Annulation impossible", description: "Une commission déjà réglée ou partiellement payée doit être corrigée par une écriture de régularisation.", variant: "destructive" });
+      return;
+    }
+    if (!window.confirm("Annuler cette commission ? Elle sera conservée dans l'historique et ne sera plus présentée comme payable.")) return;
+    setValidatingId(commission.id);
+    try {
+      const { error } = await (supabase as any).from("commissions").update({ statut: "annule" }).eq("id", commission.id).in("statut", ["calculee", "en_attente", "validee"]);
+      if (error) throw error;
+      toast({ title: "Commission annulée", description: "L'opération est conservée en base avec son statut d'annulation." });
+      setSelected(null);
+      await load();
+    } catch (error: any) {
+      toast({ title: "Annulation impossible", description: error?.message || "Aucune modification n'a été appliquée.", variant: "destructive" });
+    } finally { setValidatingId(null); }
+  };
   const validateCommission = async (commissionId: string) => {
     if (validatingId) return;
     setValidatingId(commissionId);
@@ -330,7 +347,7 @@ export default function Commissions() {
                           <TableCell>{money(d.paidAmount || 0)}</TableCell>
                           <TableCell className="font-semibold">{money(d.remainingAmount || 0)}</TableCell>
                           <TableCell>{d.periode ? format(new Date(d.periode), "dd/MM/yyyy", { locale: fr }) : "—"}</TableCell>
-                          <TableCell><Badge variant={statusVariant(d.statut)}>{Number(d.paidAmount || 0) > 0 && d.statut !== "payee" ? "Partiellement payée" : statusLabel(d.statut)}</Badge></TableCell><TableCell>{canValidate && ["calculee","en_attente"].includes(d.statut) && <Button size="sm" onClick={() => void validateCommission(d.id)} disabled={!!validatingId}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{validatingId === d.id ? "Validation…" : "Valider"}</Button>}</TableCell>
+                          <TableCell><Badge variant={statusVariant(d.statut)}>{Number(d.paidAmount || 0) > 0 && d.statut !== "payee" ? "Partiellement payée" : statusLabel(d.statut)}</Badge></TableCell><TableCell><div className="flex items-center gap-1">{canValidate && ["calculee","en_attente"].includes(d.statut) && <Button size="sm" onClick={() => void validateCommission(d.id)} disabled={!!validatingId}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{validatingId === d.id ? "Validation…" : "Valider"}</Button>}{isPdg && Number(d.paidAmount || 0) === 0 && d.statut !== "payee" && <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" title="Annuler la commission" aria-label="Annuler la commission" onClick={() => void cancelCommission(d)} disabled={!!validatingId}><Trash2 className="h-4 w-4"/></Button>}</div></TableCell>
                         </TableRow>
                       )}</TableBody>
                     </Table>
