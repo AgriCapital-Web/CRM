@@ -422,7 +422,7 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
 
   return (
     <div className={embedded ? "w-full min-w-0 bg-background" : "min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary to-primary-hover p-3 sm:p-4"}>
-      <Card className={embedded ? "my-0 w-full min-w-0 rounded-none border-0 shadow-none sm:rounded-2xl" : "my-4 w-full max-w-[95%] min-w-0 shadow-strong sm:max-w-2xl"}>
+      <Card className={embedded ? "my-0 w-full min-w-0 max-w-full rounded-none border-0 shadow-none sm:rounded-2xl" : "my-4 w-full max-w-[95%] min-w-0 shadow-strong sm:max-w-2xl"}>
         <CardHeader className="px-4 pb-3 text-center sm:px-6">
           <div className="flex justify-center mb-2 sm:mb-4">
             <img src="/images/Logo%20%20AgriCapital%20-360%C2%B0.png?v=20261023-official" alt="AgriCapital Logo" className="h-16 sm:h-24 w-auto max-w-full" />

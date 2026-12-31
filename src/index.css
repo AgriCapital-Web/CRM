@@ -2658,8 +2658,8 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 }
 
 
-/* Boutons CRM : icône et libellé toujours sur une seule ligne. */
-.button-label {
+/* Boutons CRM : un seul libellé, icône et texte sur la même ligne. */
+.button-content {
   display: inline-flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
@@ -2668,14 +2668,43 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
   gap: .375rem;
   min-width: 0;
   max-width: 100%;
-  white-space: nowrap;
+  white-space: nowrap !important;
 }
-.button-label-full { display: inline; }
-.button-label-compact { display: none; }
+[data-responsive-button] {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap !important;
+}
+.button-auto-icon { flex: 0 0 1rem; }
+.button-content > * { min-width: 0; }
 
+:is(.button-group, .form-actions) {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  width: 100%;
+  min-width: 0;
+  gap: .5rem !important;
+}
+:is(.button-group, .form-actions) > * {
+  flex: 1 1 7rem !important;
+  min-width: min(100%, 7rem) !important;
+  max-width: 100%;
+}
+:is(.button-group, .form-actions) > [data-responsive-button],
+:is(.button-group, .form-actions) > * > [data-responsive-button] {
+  width: 100% !important;
+  min-width: 0 !important;
+}
 @media (max-width: 767px) {
-  /* Seuls les vrais groupes d'actions sont redistribués ; les menus gardent leur structure. */
-  :is(form, .button-group, .form-actions, .flex, .inline-flex):not(table *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
+  /* Les rangées qui ne contiennent que des boutons visibles se redistribuent sans cases vides. */
+  :is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll]):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
@@ -2686,7 +2715,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     min-width: 0;
     gap: .5rem !important;
   }
-  :is(form, .button-group, .form-actions, .flex, .inline-flex):not(table *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+  :is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll]):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
     flex: 1 1 7rem !important;
     width: auto !important;
     min-width: min(100%, 7rem) !important;
@@ -2697,75 +2726,20 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     white-space: nowrap !important;
     justify-content: center;
   }
-  .form-actions {
+  [data-sidebar-scroll] [data-responsive-button] {
     display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    align-items: stretch !important;
-    justify-content: stretch !important;
-    width: 100% !important;
-    min-width: 0;
-    gap: .5rem !important;
-  }
-  .form-actions > * {
-    flex: 1 1 7rem !important;
-    width: auto !important;
-    min-width: min(100%, 7rem) !important;
-    max-width: 100%;
-  }
-  .form-actions > button,
-  .form-actions > [data-responsive-button],
-  .form-actions > * > button,
-  .form-actions > * > [data-responsive-button] {
+    flex: 0 0 100% !important;
     width: 100% !important;
     min-width: 0 !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
     white-space: nowrap !important;
   }
-  form > [data-responsive-button]:only-of-type,
-  form > div:has(> [data-responsive-button]):not(:has(> [data-responsive-button] ~ [data-responsive-button])) > [data-responsive-button] {
-    flex: 1 1 100% !important;
-    width: 100% !important;
-    max-width: 100% !important;
+  [data-sidebar-scroll] .button-content {
+    justify-content: flex-start !important;
+    text-align: left !important;
   }
-  .button-label { flex-direction: row !important; flex-wrap: nowrap !important; }
-  .button-label-full { display: none !important; }
-  .button-label-full--icon {
-    display: inline-flex !important;
-    flex: 0 0 auto !important;
-    align-items: center;
-    justify-content: center;
-    font-size: 0 !important;
-    line-height: 0 !important;
-  }
-  .button-label-full--icon svg {
-    display: inline-block;
-    flex: 0 0 1rem;
-    width: 1rem;
-    height: 1rem;
-  }
-  .button-label-compact {
-    display: inline-block !important;
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    font-size: .8125rem;
-    line-height: 1.15;
-    white-space: nowrap !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: left;
-  }
-  /* La navigation conserve ses libellés à gauche, avec icône et texte alignés. */
-  [data-sidebar-scroll] [data-responsive-button] { justify-content: flex-start !important; text-align: left !important; }
-  [data-sidebar-scroll] .button-label { justify-content: flex-start !important; text-align: left !important; }
 }
- 
-@media (min-width: 768px) {
-  .button-label-full { display: inline; }
-  .button-label-compact { display: none !important; }
-}
-
-
 /* Indicatif téléphonique : drapeau et code pays restent sur une seule ligne. */
 .phone-country-trigger {
   flex: 0 0 112px !important;

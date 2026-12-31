@@ -202,7 +202,7 @@ const Login = ({ initialAccountRequestOpen = false }: { initialAccountRequestOpe
         </div>
       </div>
       <Dialog open={accountRequestOpen} onOpenChange={setAccountRequestOpen}>
-        <DialogContent className="w-[min(96vw,64rem)] max-w-none max-h-[92dvh] overflow-y-auto overscroll-contain p-0 sm:rounded-2xl">
+        <DialogContent className="w-[min(94vw,44rem)] max-w-[44rem] max-h-[88dvh] overflow-y-auto overscroll-contain p-0 sm:rounded-2xl">
           <AccountRequest embedded onClose={() => setAccountRequestOpen(false)} />
         </DialogContent>
       </Dialog>
