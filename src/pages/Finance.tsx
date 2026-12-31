@@ -698,6 +698,68 @@ export default function Finance(){
 
   if(!canView&&!canPayroll)return null;
 
+  const financeSummaryCards = (() => {
+    const valid = transactions.filter((t:any)=>t.status==="valide");
+    const total = (rows:any[]) => rows.reduce((sum:number,row:any)=>sum+Number(row.amount||row.total_amount||0),0);
+    const item = (label:string,value:string|number,Icon:any=Wallet,tone:string="text-primary bg-primary/10") => ({label,value:String(value),Icon,tone});
+    const income = valid.filter((t:any)=>t.direction==="entree");
+    const out = valid.filter((t:any)=>t.direction==="sortie");
+    const unpaid = expenses.filter((e:any)=>["unpaid","partial"].includes(String(e.status||"")));
+    const associatesContribution = associateMovements.filter((m:any)=>m.movement_type==="apport"&&m.finance_transactions?.status==="valide").reduce((s:number,m:any)=>s+Number(m.finance_transactions?.amount||0),0);
+    const associatesRefund = associateMovements.filter((m:any)=>m.movement_type==="remboursement"&&m.finance_transactions?.status==="valide").reduce((s:number,m:any)=>s+Number(m.finance_transactions?.amount||0),0);
+    switch(activeFinanceTab){
+      case "entrees": return [
+        item("Entrées validées",money(total(income)),ArrowDownLeft,"text-emerald-700 bg-emerald-500/10"),
+        item("Financements",money(total(income.filter((t:any)=>t.source_type==="financement"))),Banknote,"text-sky-700 bg-sky-500/10"),
+        item("Dons",money(total(income.filter((t:any)=>t.source_type==="don"))),Wallet),
+        item("Prêts reçus",money(total(income.filter((t:any)=>t.source_type==="pret"))),CreditCard),
+        item("Apports associés",money(total(income.filter((t:any)=>t.source_type==="apport_associe"||t.category==="ASSOCIE"||(t.source_type==="associate"&&t.category==="APPORT_ASSOCIE")))),Users)
+      ];
+      case "depenses": return [
+        item("Sorties validées",money(total(out)),ArrowUpRight,"text-amber-700 bg-amber-500/10"),
+        item("Dépenses suivies",expenses.length,FileText),
+        item("Dépenses réglées",money(total(expenses.filter((e:any)=>e.status==="paid"))),CheckCircle2,"text-emerald-700 bg-emerald-500/10"),
+        item("Soldes à régler",money(total(unpaid.map((e:any)=>({amount:Math.max(0,Number(e.total_amount||0)-Number(e.paid_amount||0))})))),Wallet)
+      ];
+      case "a-payer": return [
+        item("Dépenses à régler",unpaid.length,FileText),
+        item("Montant restant",money(total(unpaid.map((e:any)=>({amount:Math.max(0,Number(e.total_amount||0)-Number(e.paid_amount||0))})))),Wallet),
+        item("Montant prévu",money(total(unpaid.map((e:any)=>({amount:e.total_amount})))),Banknote),
+        item("Déjà payé",money(total(unpaid.map((e:any)=>({amount:e.paid_amount})))),CheckCircle2,"text-emerald-700 bg-emerald-500/10")
+      ];
+      case "associes": return [
+        item("Associés actifs",associates.filter((a:any)=>a.active).length,Users),
+        item("Apports cumulés",money(associatesContribution),ArrowDownLeft,"text-emerald-700 bg-emerald-500/10"),
+        item("Remboursements",money(associatesRefund),ArrowUpRight,"text-amber-700 bg-amber-500/10"),
+        item("Solde net des apports",money(associatesContribution-associatesRefund),Wallet)
+      ];
+      case "salaires": return [
+        item("Profils de paie",salaryProfiles.length,Users),
+        item("Périodes de paie",payrollRuns.length,FileText),
+        item("Paies validées",payrollRuns.filter((r:any)=>r.status==="valide"||r.status==="paye").length,CheckCircle2,"text-emerald-700 bg-emerald-500/10")
+      ];
+      case "rapports": return [
+        item("Encaissements validés",money(total(income)),ArrowDownLeft,"text-emerald-700 bg-emerald-500/10"),
+        item("Sorties validées",money(total(out)),ArrowUpRight,"text-amber-700 bg-amber-500/10"),
+        item("Solde",money(totals.balance),Wallet),
+        item("Opérations validées",valid.length,FileText)
+      ];
+      case "demandes-depenses": return [
+        item("Dépenses enregistrées",expenses.length,FileText),
+        item("Montant des dépenses",money(total(expenses.map((e:any)=>({amount:e.total_amount})))),Wallet),
+        item("En attente de règlement",unpaid.length,FileText)
+      ];
+      default: return [
+        item("Entrées",compactMoney(totals.income),ArrowDownLeft,"text-emerald-700 bg-emerald-500/10"),
+        item("Sorties",compactMoney(totals.out),ArrowUpRight,"text-amber-700 bg-amber-500/10"),
+        item("Solde",compactMoney(totals.balance),Wallet),
+        item("Devis émis",compactMoney(independentForecast),FileText,"text-slate-700 bg-slate-500/10"),
+        item("Prest. acceptées",compactMoney(independentPipeline),CheckCircle2,"text-sky-700 bg-sky-500/10"),
+        item("Prest. encaissé",compactMoney(independentCollected),Banknote,"text-emerald-700 bg-emerald-500/10")
+      ];
+    }
+  })();
+
   return <ProtectedRoute><MainLayout><div className="finance-page min-w-0 space-y-3 overflow-x-hidden">
     <div className="relative z-10 -mx-2 space-y-2 bg-background/95 px-2 pb-2 pt-1 backdrop-blur sm:-mx-3 sm:px-3 lg:-mx-4 lg:px-4">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
@@ -712,14 +774,7 @@ export default function Finance(){
       </div>
     </div>
     {canView && <div className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2 xl:grid-cols-6" aria-label="Synthèse financière">
-      {[
-        {label:"Entrées",value:totals.income,Icon:ArrowDownLeft,tone:"text-emerald-700 bg-emerald-500/10"},
-        {label:"Sorties",value:totals.out,Icon:ArrowUpRight,tone:"text-amber-700 bg-amber-500/10"},
-        {label:"Solde",value:totals.balance,Icon:Wallet,tone:"text-primary bg-primary/10"},
-        {label:"Devis émis",value:independentForecast,Icon:FileText,tone:"text-slate-700 bg-slate-500/10"},
-        {label:"Prest. acceptées",value:independentPipeline,Icon:CheckCircle2,tone:"text-sky-700 bg-sky-500/10"},
-        {label:"Prest. encaissé",value:independentCollected,Icon:Banknote,tone:"text-emerald-700 bg-emerald-500/10"},
-      ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 overflow-hidden rounded-xl border-border/70 shadow-sm md:flex-1"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-2.5 py-2.5 sm:px-3"><span className="flex min-w-0 items-center gap-1.5"><span className={"grid h-6 w-6 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-xs font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-xs font-extrabold tabular-nums sm:text-sm">{compactMoney(value)}</strong></CardContent></Card>)}
+      {financeSummaryCards.map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 overflow-hidden rounded-xl border-border/70 shadow-sm md:flex-1"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-2.5 py-2.5 sm:px-3"><span className="flex min-w-0 items-center gap-1.5"><span className={"grid h-6 w-6 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-xs font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-xs font-extrabold tabular-nums sm:text-sm">{value}</strong></CardContent></Card>)}
     </div>}
     </div>
     <Tabs key={activeInitialTab} value={activeFinanceTab} onValueChange={setActiveFinanceTab}>
@@ -736,15 +791,7 @@ export default function Finance(){
       </TabsList>
       {canView && <TabsContent value="entrees" className="mt-3 min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Entrées financières</h2></div>
-        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
-          {[
-            {label:"Entrées validées",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree").reduce((a,t)=>a+Number(t.amount||0),0)},
-            {label:"Financements",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="financement").reduce((a,t)=>a+Number(t.amount||0),0)},
-            {label:"Dons",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="don").reduce((a,t)=>a+Number(t.amount||0),0)},
-            {label:"Prêts reçus",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&t.source_type==="pret").reduce((a,t)=>a+Number(t.amount||0),0)},
-            {label:"Apports associés",value:transactions.filter((t:any)=>t.status==="valide"&&t.direction==="entree"&&(t.source_type==="apport_associe"||t.category==="ASSOCIE"||(t.source_type==="associate"&&t.category==="APPORT_ASSOCIE"))).reduce((a,t)=>a+Number(t.amount||0),0)},
-          ].map(row=><Card key={row.label} className="min-w-0 shadow-sm"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-3 py-2.5"><span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{row.label}</span><strong className="shrink-0 text-sm font-extrabold tabular-nums">{money(row.value)}</strong></CardContent></Card>)}
-        </div>
+        {/* Indicateurs d'entrées regroupés dans la synthèse supérieure. */}
         <Dialog open={entryFormOpen} onOpenChange={open=>{if(!open&&!saving){setEntryFormOpen(false);setEntryEditId(null);setEntryProof([]);}}}><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>{entryEditId?"Modifier l’entrée financière":"Nouvelle entrée financière"}</DialogTitle></DialogHeader><div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1"><Label>Type d’entrée</Label><Select value={entryForm.type} onValueChange={v=>setEntryForm({...entryForm,type:v})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="financement">Financement</SelectItem><SelectItem value="pret">Prêt reçu</SelectItem><SelectItem value="don">Don</SelectItem><SelectItem value="vente">Vente / prestation</SelectItem><SelectItem value="autre">Autre entrée</SelectItem></SelectContent></Select></div>
           <div className="space-y-1"><Label>Source ou organisme *</Label><Input value={entryForm.source} onChange={e=>setEntryForm({...entryForm,source:e.target.value})} placeholder="Nom du financeur ou organisme"/></div><div className="space-y-1"><Label>Téléphone du contact (facultatif)</Label><Input type="tel" value={entryForm.contactPhone} onChange={e=>setEntryForm({...entryForm,contactPhone:e.target.value})} placeholder="+225 07 00 00 00 00"/></div>
@@ -764,19 +811,16 @@ export default function Finance(){
         
         <Card>
           <CardHeader>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle>Journal financier</CardTitle>
-              <TableSearchInput value={tableSearch} onChange={setTableSearch} placeholder="Rechercher une écriture ou une sortie…" />
-            </div>
+<CardTitle>Journal financier</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
-              <Table searchable={false} exportable exportFileName="journal-financier" className="w-full text-sm">
+              <Table exportable exportFileName="journal-financier" searchPlaceholder="Rechercher une écriture ou une sortie…" className="w-full text-sm">
                 <TableHeader>
                   <TableRow className="border-b"><TableHead className="px-2 py-1.5 text-left">DATE</TableHead><TableHead className="px-2 py-1.5 text-left">TYPE</TableHead><TableHead className="px-2 py-1.5 text-left">LIBELLÉ</TableHead><TableHead className="px-2 py-1.5 text-right">MONTANT</TableHead><TableHead className="px-2 py-1.5 text-left">SOURCE</TableHead>{isPdg&&<TableHead className="px-2 py-1.5 text-right">ACTIONS</TableHead>}</TableRow>
                 </TableHeader>
                 <TableBody>
-                  {transactions.filter((t:any)=>matchesAccentInsensitive(JSON.stringify(t),tableSearch.trim())).map((t:any)=>(
+                  {transactions.map((t:any)=>(
                     <TableRow key={t.id} className="border-b">
                       <TableCell className="px-2 py-1.5">{new Date(t.transaction_date).toLocaleDateString("fr-FR")}</TableCell>
                       <TableCell className="px-2 py-1.5">
@@ -791,7 +835,7 @@ export default function Finance(){
                       {isPdg&&<TableCell className="px-2 py-1.5 text-right">{hasFinanceAction(t)?<DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Actions"><MoreHorizontal className="h-4 w-4"/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={()=>editFinanceTransaction(t)}><Pencil className="mr-2 h-4 w-4"/>Modifier</DropdownMenuItem><DropdownMenuSeparator/><DropdownMenuItem className="text-destructive" onClick={()=>deleteFinanceTransaction(t)}><Trash2 className="mr-2 h-4 w-4"/>Supprimer</DropdownMenuItem></DropdownMenuContent></DropdownMenu>:"—"}</TableCell>}
                     </TableRow>
                   ))}
-                  {!transactions.filter((t:any)=>matchesAccentInsensitive(JSON.stringify(t),tableSearch.trim())).length&&!loading&&(
+                  {!transactions.length&&!loading&&(
                     <TableRow><TableCell colSpan={isPdg?6:5} className="p-8 text-center text-muted-foreground">Aucune écriture.</TableCell></TableRow>
                   )}
                 </TableBody>
@@ -886,14 +930,7 @@ export default function Finance(){
             <div><CardTitle className="text-base">Associés et répartition des apports</CardTitle></div>{(can("finance.associates")||canManage)&&<Button size="sm" onClick={()=>{setAssociateMovementEditId(null);setAssociateMovement({associateId:"",type:"apport",amount:"",date:new Date().toISOString().slice(0,10),reference:"",referenceAsFile:false,notes:"",method:"mobile_money",withoutFees:false});setAssociateMovementProof([]);setAssociateMovementOpen(true);}}><Users className="mr-2 h-4 w-4"/>Mouvement</Button>}
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              {[
-                {label:"Associés actifs",value:String(associates.filter(a=>a.active).length)},
-                {label:"Apports cumulés",value:money(associateMovements.filter(m=>m.movement_type==="apport"&&m.finance_transactions?.status==="valide").reduce((s,m)=>s+Number(m.finance_transactions?.amount||0),0))},
-                {label:"Remboursements",value:money(associateMovements.filter(m=>m.movement_type==="remboursement"&&m.finance_transactions?.status==="valide").reduce((s,m)=>s+Number(m.finance_transactions?.amount||0),0))},
-                {label:"Solde net des apports",value:money(associateMovements.filter(m=>m.finance_transactions?.status==="valide").reduce((s,m)=>s+(m.movement_type==="apport"?1:m.movement_type==="remboursement"?-1:0)*Number(m.finance_transactions?.amount||0),0))},
-              ].map(item=><div key={item.label} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-2"><span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{item.label}</span><strong className="shrink-0 text-xs font-extrabold tabular-nums sm:text-sm">{item.value}</strong></div>)}
-            </div>
+            {/* Indicateurs des associés regroupés dans la synthèse supérieure. */}
             <div className="overflow-x-auto rounded-lg border">
               <Table paginate={false} searchable={false} className="w-full sm:min-w-[760px] table-fixed text-sm">
                 <colgroup><col className="w-[22%]"/><col className="w-[14%]"/><col className="w-[12%]"/><col className="w-[16%]"/><col className="w-[36%]"/></colgroup>
@@ -908,14 +945,7 @@ export default function Finance(){
         <Card><CardHeader className="pb-2"><CardTitle className="text-base">Historique des mouvements associés</CardTitle></CardHeader><CardContent><div className="w-full overflow-x-auto"><Table paginate={false} searchable={false} className="w-full sm:min-w-[640px] text-sm"><TableHeader className="bg-muted/50"><TableRow className="border-b text-left"><TableHead className="px-2 py-1.5">Date</TableHead><TableHead className="px-2 py-1.5">Associé</TableHead><TableHead className="px-2 py-1.5">Mouvement</TableHead><TableHead className="px-2 py-1.5">Référence / pièce</TableHead><TableHead className="px-2 py-1.5 text-right">Montant net</TableHead>{isPdg&&<TableHead className="px-2 py-1.5 text-right">Actions</TableHead>}</TableRow></TableHeader><TableBody>{associateMovements.map(m=><TableRow key={m.id} className="border-b last:border-0"><TableCell className="whitespace-nowrap px-2 py-1.5">{new Date(m.finance_transactions?.transaction_date||m.created_at).toLocaleDateString("fr-FR")}</TableCell><TableCell className="px-2 py-1.5">{associates.find(a=>a.id===m.associate_id)?.full_name||"—"}</TableCell><TableCell className="px-2 py-1.5">{m.movement_type==="apport"?(m.contribution_status==="nature"?"Apport en nature":m.contribution_status==="prestation"?"Prestation apportée":"Apport en numéraire"):m.movement_type==="remboursement"?"Remboursement":m.finance_transactions?.label||"Autre"}</TableCell><TableCell className="px-2 py-1.5">{m.finance_transactions?.proof_path?<Button variant="ghost" size="sm" onClick={()=>void openProofFiles(m.finance_transactions.proof_path)}><Paperclip className="mr-1 h-3.5 w-3.5"/>{proofDisplayName(m.finance_transactions?.proof_name)}</Button>:(m.finance_transactions?.reference||"—")}</TableCell><TableCell className="whitespace-nowrap px-2 py-1.5 text-right font-semibold tabular-nums">{money(Number(m.finance_transactions?.amount||m.estimated_value||0))}</TableCell>{isPdg&&<TableCell className="px-2 py-1.5 text-right"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Actions"><MoreHorizontal className="h-4 w-4"/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={()=>{const tx=m.finance_transactions||{};setAssociateMovementEditId(m.id);setAssociateMovement({associateId:m.associate_id,type:m.movement_type||"apport",amount:String(tx.amount||m.estimated_value||""),date:tx.transaction_date?new Date(tx.transaction_date).toISOString().slice(0,10):new Date().toISOString().slice(0,10),reference:tx.reference||"",referenceAsFile:!!tx.proof_path,notes:tx.notes||m.notes||"",method:tx.payment_method||"mobile_money",withoutFees:!!tx.fee_applied});setAssociateMovementOpen(true);}}><Pencil className="mr-2 h-4 w-4"/>Modifier</DropdownMenuItem><DropdownMenuSeparator/><DropdownMenuItem className="text-destructive" onClick={()=>void deleteAssociateMovement(m)}><Trash2 className="mr-2 h-4 w-4"/>Supprimer</DropdownMenuItem></DropdownMenuContent></DropdownMenu></TableCell>}</TableRow>)}{!associateMovements.length&&<TableRow><TableCell colSpan={isPdg?6:5} className="p-5 text-center text-muted-foreground">Aucun mouvement associé enregistré</TableCell></TableRow>}</TableBody></Table></div></CardContent></Card>
       </TabsContent>}
       
-      {canView && <TabsContent value="rapports" className="mt-4 min-w-0 space-y-4"><Tabs defaultValue={initialReportSection} key={initialReportSection}><TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3"><TabsTrigger value="rapport">Rapport financier</TabsTrigger><TabsTrigger value="analytique">Analytique</TabsTrigger>{canManage&&<TabsTrigger value="historique">Import historique</TabsTrigger>}</TabsList><TabsContent value="rapport" className="mt-3 space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Rapports financiers</h2><Button onClick={exportFinancialReport}><FileText className="mr-2 h-4 w-4"/>Exporter le rapport (CSV)</Button></div><div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              {label:"Encaissements validés",value:money(totals.income)},
-              {label:"Sorties validées",value:money(totals.out)},
-              {label:"Solde",value:money(totals.balance)},
-              {label:"Opérations validées",value:String(transactions.filter((t:any)=>t.status==="valide").length)},
-            ].map(item=><Card key={item.label} className="min-w-0 shadow-sm"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-3 py-2.5"><span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{item.label}</span><strong className="shrink-0 text-xs font-extrabold tabular-nums sm:text-sm">{item.value}</strong></CardContent></Card>)}
-          </div><Card><CardHeader><CardTitle>Répartition par source</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><Table paginate={false} searchable={false} className="w-full text-sm"><TableHeader><TableRow className="border-b text-left"><TableHead className="p-2">Source</TableHead><TableHead className="p-2 text-right">Entrées</TableHead><TableHead className="p-2 text-right">Sorties</TableHead><TableHead className="p-2 text-right">Opérations</TableHead></TableRow></TableHeader><TableBody>{reportSources.map(r=><TableRow key={r.source} className="border-b last:border-0"><TableCell className="p-2 font-medium">{r.source}</TableCell><TableCell className="money-value p-2 text-right">{money(r.entrees)}</TableCell><TableCell className="money-value p-2 text-right">{money(r.sorties)}</TableCell><TableCell className="p-2 text-right">{r.count}</TableCell></TableRow>)}{!reportSources.length&&<TableRow><TableCell colSpan={4} className="p-6 text-center text-muted-foreground">Aucune opération validée</TableCell></TableRow>}</TableBody></Table></div></CardContent></Card><Card><CardHeader><CardTitle>Dernières opérations validées</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><Table paginate={false} searchable={false} className="w-full text-sm"><TableHeader><TableRow className="border-b text-left"><TableHead className="p-2">Date</TableHead><TableHead className="p-2">Libellé</TableHead><TableHead className="p-2">Source</TableHead><TableHead className="p-2 text-right">Montant</TableHead></TableRow></TableHeader><TableBody>{recentValidTransactions.map((t:any)=><TableRow key={t.id} className="border-b last:border-0"><TableCell className="p-2 whitespace-nowrap">{t.transaction_date?new Date(t.transaction_date).toLocaleDateString("fr-FR"):"—"}</TableCell><TableCell className="p-2">{t.label||"—"}</TableCell><TableCell className="p-2">{String(t.source_type||"MANUEL").toUpperCase()}</TableCell><TableCell className={`money-value p-2 text-right font-semibold ${t.direction==="sortie"?"text-destructive":"text-primary"}`}>{t.direction==="sortie"?"−":"+"}{money(t.amount)}</TableCell></TableRow>)}{!recentValidTransactions.length&&<TableRow><TableCell colSpan={4} className="p-6 text-center text-muted-foreground">Aucune opération validée</TableCell></TableRow>}</TableBody></Table></div></CardContent></Card></TabsContent><TabsContent value="analytique" className="mt-3 min-w-0"><FinanceAnalytics embedded /></TabsContent>{canManage&&<TabsContent value="historique" className="mt-3 min-w-0"><FinanceHistoryImport embedded /></TabsContent>}</Tabs></TabsContent>}
+      {canView && <TabsContent value="rapports" className="mt-4 min-w-0 space-y-4"><Tabs defaultValue={initialReportSection} key={initialReportSection}><TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3"><TabsTrigger value="rapport">Rapport financier</TabsTrigger><TabsTrigger value="analytique">Analytique</TabsTrigger>{canManage&&<TabsTrigger value="historique">Import historique</TabsTrigger>}</TabsList><TabsContent value="rapport" className="mt-3 space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Rapports financiers</h2><Button onClick={exportFinancialReport}><FileText className="mr-2 h-4 w-4"/>Exporter le rapport (CSV)</Button></div>{/* Indicateurs du rapport regroupés dans la synthèse supérieure. */}<Card><CardHeader><CardTitle>Répartition par source</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><Table paginate={false} searchable={false} className="w-full text-sm"><TableHeader><TableRow className="border-b text-left"><TableHead className="p-2">Source</TableHead><TableHead className="p-2 text-right">Entrées</TableHead><TableHead className="p-2 text-right">Sorties</TableHead><TableHead className="p-2 text-right">Opérations</TableHead></TableRow></TableHeader><TableBody>{reportSources.map(r=><TableRow key={r.source} className="border-b last:border-0"><TableCell className="p-2 font-medium">{r.source}</TableCell><TableCell className="money-value p-2 text-right">{money(r.entrees)}</TableCell><TableCell className="money-value p-2 text-right">{money(r.sorties)}</TableCell><TableCell className="p-2 text-right">{r.count}</TableCell></TableRow>)}{!reportSources.length&&<TableRow><TableCell colSpan={4} className="p-6 text-center text-muted-foreground">Aucune opération validée</TableCell></TableRow>}</TableBody></Table></div></CardContent></Card><Card><CardHeader><CardTitle>Dernières opérations validées</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><Table paginate={false} searchable={false} className="w-full text-sm"><TableHeader><TableRow className="border-b text-left"><TableHead className="p-2">Date</TableHead><TableHead className="p-2">Libellé</TableHead><TableHead className="p-2">Source</TableHead><TableHead className="p-2 text-right">Montant</TableHead></TableRow></TableHeader><TableBody>{recentValidTransactions.map((t:any)=><TableRow key={t.id} className="border-b last:border-0"><TableCell className="p-2 whitespace-nowrap">{t.transaction_date?new Date(t.transaction_date).toLocaleDateString("fr-FR"):"—"}</TableCell><TableCell className="p-2">{t.label||"—"}</TableCell><TableCell className="p-2">{String(t.source_type||"MANUEL").toUpperCase()}</TableCell><TableCell className={`money-value p-2 text-right font-semibold ${t.direction==="sortie"?"text-destructive":"text-primary"}`}>{t.direction==="sortie"?"−":"+"}{money(t.amount)}</TableCell></TableRow>)}{!recentValidTransactions.length&&<TableRow><TableCell colSpan={4} className="p-6 text-center text-muted-foreground">Aucune opération validée</TableCell></TableRow>}</TableBody></Table></div></CardContent></Card></TabsContent><TabsContent value="analytique" className="mt-3 min-w-0"><FinanceAnalytics embedded /></TabsContent>{canManage&&<TabsContent value="historique" className="mt-3 min-w-0"><FinanceHistoryImport embedded /></TabsContent>}</Tabs></TabsContent>}
       {canView && <TabsContent value="agricapital-pay" className="mt-3 min-w-0"><AgriCapitalPay canManage={canManage} onRegisterCreate={registerPayoutCreate} /></TabsContent>}
     </Tabs>
   </div></MainLayout></ProtectedRoute>;

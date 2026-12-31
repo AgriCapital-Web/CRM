@@ -66,6 +66,9 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     ref,
   ) => {
     const pageSize = useResponsivePageSize();
+    // Pagination responsive appliquée uniformément à tous les tableaux du CRM.
+    const shouldPaginate = true;
+    void paginate;
     const [page, setPage] = React.useState(1);
     const [query, setQuery] = React.useState("");
     const childArray = React.Children.toArray(children);
@@ -87,7 +90,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     const totalRows = filteredRows.length;
     const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
     const safePage = Math.min(page, totalPages);
-    const visibleRows = paginate
+    const visibleRows = shouldPaginate
       ? filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize)
       : filteredRows;
 
@@ -147,9 +150,9 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     return (
       <div className="relative w-full min-w-0">
         {(searchable || exportable) && (
-          <div className="mb-3 flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
+          <div className="mb-3 flex min-w-0 flex-nowrap items-center gap-2">
             {toolbarTitle ? <h3 className="min-w-0 truncate text-sm font-bold text-foreground">{toolbarTitle}</h3> : searchable ? (
-              <div className="relative w-full sm:max-w-sm">
+              <div className="relative min-w-0 w-full flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={query}
@@ -174,9 +177,9 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
               </div>
             ) : !toolbarTitle ? <span /> : null}
             {exportable && (
-              <Button type="button" variant="outline" size="sm" onClick={exportCsv} disabled={filteredRows.length === 0}>
-                <Download className="mr-2 h-4 w-4" />
-                Exporter CSV
+              <Button type="button" variant="outline" size="sm" className="h-9 w-9 shrink-0 p-0 sm:w-auto sm:px-3" onClick={exportCsv} disabled={filteredRows.length === 0} title="Exporter CSV" aria-label="Exporter CSV">
+                <Download className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Exporter CSV</span>
               </Button>
             )}
           </div>
@@ -186,7 +189,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
             {renderedChildren}
           </table>
         </div>
-        {paginate && (
+        {shouldPaginate && (
           <ResponsiveTablePagination
             page={safePage}
             pageSize={pageSize}
