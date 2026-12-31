@@ -359,6 +359,15 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       return { error: null };
     } catch (error: any) {
       console.error('Sign in error:', error);
+      // Ne jamais laisser une session partiellement authentifiée derrière l'écran
+      // de connexion si une vérification serveur a échoué ou expiré.
+      try { await supabase.auth.signOut(); } catch { /* best effort */ }
+      loadedUserIdRef.current = null;
+      setSession(null);
+      setUser(null);
+      setProfile(null);
+      setUserRoles([]);
+      setLoading(false);
       // Last resort: try offline auth
       try {
         if (await tryOfflineAuth(usernameOrEmail)) {
