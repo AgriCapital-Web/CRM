@@ -35,6 +35,12 @@ export function pickOfferForContract(formData: AnyRecord, loadedRow: AnyRecord |
   return loadedRow || formOffer || null;
 }
 
+export function offerHasOfficialContract(offer: AnyRecord | null | undefined): boolean {
+  const family = String(offer?.famille_offre || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const code = String(offer?.code || "").toLowerCase();
+  return ["PALMINVEST", "TERRAPALM", "PALMTERROIR"].includes(family) || /palm-invest|terra-palm|palmterroir/.test(code);
+}
+
 /** Cause exacte pour laquelle le contrat ne peut pas être établi (null si aucun blocage). */
 export function explainContractSnapshotIssue(formData: AnyRecord, baseOffer: AnyRecord | null | undefined): string | null {
   if (!baseOffer?.id) return "Offre non chargée.";
@@ -59,6 +65,10 @@ export function explainContractSnapshotIssue(formData: AnyRecord, baseOffer: Any
   const orgName = personType !== "personne_physique";
   const name = orgName ? (formData.denomination_sociale || formData.nom_complet) : (formData.nom || formData.nom_complet);
   if (!String(name || "").trim()) return orgName ? "Dénomination du client manquante." : "Nom du client manquant.";
+  if (personType === "personne_physique") {
+    if (!String(formData.type_piece || formData.type_piece_identite || "").trim()) return "Type de pièce d’identité à renseigner.";
+    if (!String(formData.numero_piece || formData.numero_piece_identite || "").trim()) return "Numéro de pièce d’identité à renseigner.";
+  }
   return null;
 }
 

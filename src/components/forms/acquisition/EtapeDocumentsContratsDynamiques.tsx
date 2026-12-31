@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Download, FileText } from "lucide-react";
-import { buildContractFormSnapshot, explainContractSnapshotIssue, pickOfferForContract } from "@/lib/contractFormSnapshot";
+import { buildContractFormSnapshot, explainContractSnapshotIssue, offerHasOfficialContract, pickOfferForContract } from "@/lib/contractFormSnapshot";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileUploadVisual } from "@/components/ui/file-upload-visual";
 import { Badge } from "@/components/ui/badge";
@@ -167,7 +167,7 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
   };
   return (
     <div className="space-y-4">
-      {showSignedContract && contractItems.length > 0 && (
+      {showSignedContract && contractItems.length > 0 && offerHasOfficialContract(baseOffer || formData.offre) && (
         <Card>
           <CardHeader className="py-3"><CardTitle className="flex items-center gap-2"><FileText className="h-4 w-4"/>Génération du contrat officiel</CardTitle></CardHeader>
           <CardContent className="space-y-3">
@@ -189,7 +189,15 @@ export const EtapeDocumentsContratsDynamiques = ({ formData, updateFormData, sho
                 {!generatedContractIsCurrent && <p className="text-xs text-destructive">Les informations du dossier ont changé depuis la génération. Régénérez le contrat avant toute signature.</p>}
               </div>}
               <p className="text-xs text-muted-foreground">{signatureMode === "paper_scan" ? "Après signature papier, joignez le PDF signé dans le champ ci-dessous." : "La signature enregistrée à l’étape 2 est intégrée au PDF. Prévisualisez le document complet avant de confirmer."}</p>
-            </> : <p className="text-sm text-destructive">{contractSnapshotIssue}</p>}
+            </> : <div className="space-y-3">
+              <p className="text-sm font-medium text-destructive">{contractSnapshotIssue}</p>
+              {(formData.type_personne || "personne_physique") === "personne_physique" && (!formData.type_piece || !formData.numero_piece) && (
+                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="min-w-0"><Label>Type de pièce *</Label><PieceTypeSelect value={formData.type_piece || ""} onChange={(value) => updateFormData({ type_piece: value })} /></div>
+                  <div className="min-w-0"><Label>Numéro de pièce *</Label><Input value={formData.numero_piece || ""} onChange={(event) => updateFormData({ numero_piece: event.target.value })} /></div>
+                </div>
+              )}
+            </div>}
           </CardContent>
         </Card>
       )}

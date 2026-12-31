@@ -1,5 +1,11 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 31/12 (soir) — Contrat officiel du formulaire d'acquisition : causes de « modèle indisponible »
+- Vérifié en base : 9 modèles PDF actifs (physique, morale/groupement, PalmTerroir, convention, prestations, procuration, attestation), fichiers présents dans le stockage `contracts`. Aucun appel à `contract-workflow` / `public-acquisition` sur 24 h : le blocage était côté formulaire (instantané du contrat nul), pas à la génération.
+- Simulation de toutes les combinaisons offre × formule × type de client (physique, morale, famille) avec le vrai tarif de la base : un instantané est produit pour chacune dès que le type et le numéro de pièce (personne physique) ou la nature de l'organisation sont renseignés.
+- Corrections : le message de blocage donne la cause exacte, y compris type/numéro de pièce manquants (avec les deux champs de saisie directement dans la carte à l'étape de confirmation) ; la carte « Génération du contrat officiel » n'apparaît plus pour une offre sans modèle officiel (offre personnalisée : signature papier hors génération), au lieu d'afficher une erreur rouge.
+- Rappel : offre `EMMANUEL_PERSONNALISEE_20261024` (famille PERSONNALISEE) n'a pas de modèle automatique ; à décider si elle doit utiliser le modèle PalmTerroir.
+
 ## 31/12 (suite) — Tableaux Finance, code mort Leads, fiche client en parallèle
 - Finance : les 8 tableaux bruts utilisent le composant partagé `@/components/ui/table` ; le journal financier garde pagination et export CSV (recherche propre conservée).
 - Leads : suppression du code inatteignable (`selected` n'était jamais renseigné) : dialogue fiche, relances, réaffectation, requêtes et mutations associées.
