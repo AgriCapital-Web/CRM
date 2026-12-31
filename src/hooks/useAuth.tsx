@@ -101,10 +101,13 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         // server-side approval/profile checks. Do not start a parallel hydration
         // here: signIn() publishes the verified profile and roles before returning.
         if (event === 'SIGNED_IN' && nextSession?.user) {
-          loadedUserIdRef.current = nextSession.user.id;
-          setLoading(true);
-          setProfile(null);
-          setUserRoles([]);
+          const sameUser = loadedUserIdRef.current === nextSession.user.id;
+          if (!sameUser) {
+            loadedUserIdRef.current = nextSession.user.id;
+            setLoading(true);
+            setProfile(null);
+            setUserRoles([]);
+          }
           return;
         }
 
