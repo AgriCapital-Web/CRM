@@ -489,8 +489,8 @@ const GestionRoles = () => {
                               <span className="max-w-full truncate text-sm">{profile.nom_complet || profile.email}</span>
                               <span className="flex max-w-full flex-wrap gap-1">
                                 {getUserRoles(profile.id).length
-                                  ? <span className="max-w-full truncate rounded-sm bg-muted px-1.5 py-0.5 text-[9px] leading-tight text-muted-foreground">{roles.find((role) => role.code === getUserRoles(profile.id)[0]?.role)?.nom || roleLabel(getUserRoles(profile.id)[0]?.role)}</span>
-                                  : <span className="text-[9px] leading-tight text-muted-foreground">Aucun rôle assigné</span>}
+                                  ? <span className="max-w-full truncate rounded-sm bg-muted px-1.5 py-0.5 text-xs leading-tight text-muted-foreground">{roles.find((role) => role.code === getUserRoles(profile.id)[0]?.role)?.nom || roleLabel(getUserRoles(profile.id)[0]?.role)}</span>
+                                  : <span className="text-xs leading-tight text-muted-foreground">Aucun rôle assigné</span>}
                               </span>
                             </div>
                           </SelectItem>
@@ -849,7 +849,7 @@ const GestionRoles = () => {
                   {additional.map((permission) => (
                     <label key={permission.code} className="flex cursor-pointer items-start gap-2 text-sm">
                       <Checkbox checked={userPermissionDraft.includes(permission.code)} onCheckedChange={(checked) => setUserPermissionDraft((current) => checked === true ? [...new Set([...current, permission.code])] : current.filter((code) => code !== permission.code))} />
-                      <span>{permission.libelle}<span className="block text-[10px] text-muted-foreground">{permission.code}</span></span>
+                      <span>{permission.libelle}<span className="block text-xs text-muted-foreground">{permission.code}</span></span>
                     </label>
                   ))}
                 </div>
@@ -898,7 +898,7 @@ const GestionRoles = () => {
                         />
                         <label htmlFor={`${permDialogRole?.code}-${permission.code}`} className="text-sm cursor-pointer">
                           {permission.libelle}
-                          <span className="block text-[11px] text-muted-foreground">{permission.code}</span>
+                          <span className="block text-xs text-muted-foreground">{permission.code}</span>
                         </label>
                       </div>
                     ))}

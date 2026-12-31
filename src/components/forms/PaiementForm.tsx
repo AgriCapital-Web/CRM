@@ -848,13 +848,13 @@ const PaiementForm = ({ paiement, initialClientId, lockClient = false, onSuccess
           <div>
             <Label>Fichier justificatif *</Label>
             <Input id="paiement-proof-picker" type="file" accept="image/*,.pdf" multiple disabled={uploading} className="hidden" onChange={event => { void handleFileUpload(event.target.files); event.target.value = ""; }} />
-            <Button type="button" variant="outline" size="icon" disabled={uploading} className="h-9 w-9 rounded-full border-emerald-700 text-emerald-800 hover:bg-emerald-50" aria-label="Ajouter un fichier" title="Ajouter un fichier" onClick={() => document.getElementById("paiement-proof-picker")?.click()}>
+            <Button type="button" variant="outline" size="icon" disabled={uploading} className="rounded-full border-emerald-700 text-emerald-800 hover:bg-emerald-50" aria-label="Ajouter un fichier" title="Ajouter un fichier" onClick={() => document.getElementById("paiement-proof-picker")?.click()}>
               <Upload className="h-4 w-4" />
             </Button>
             {parsePaymentProofPaths(fileUrl).length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {parsePaymentProofPaths(fileUrl).map((path, index) => (
-                  <Button key={path} type="button" size="icon" variant="outline" className="h-9 w-9 rounded-full" title={"Ouvrir le justificatif " + (index + 1)} aria-label={"Ouvrir le justificatif " + (index + 1)} onClick={() => void openStoredProof(path)}>
+                  <Button key={path} type="button" size="icon" variant="outline" className="rounded-full" title={"Ouvrir le justificatif " + (index + 1)} aria-label={"Ouvrir le justificatif " + (index + 1)} onClick={() => void openStoredProof(path)}>
                     <FileText className="h-4 w-4" />
                   </Button>
                 ))}

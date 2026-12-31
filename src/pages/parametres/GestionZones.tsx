@@ -280,7 +280,7 @@ const GestionZones = () => {
                         <SelectContent>{zones.map(z => <SelectItem key={z.id} value={z.id}>{z.nom}</SelectItem>)}</SelectContent>
                       </Select>
                     )}
-                    {roleZoneMap[selectedRole] === "departement" && <p className="text-[11px] text-muted-foreground">{selectedZones.length} département(s) sélectionné(s) · {users.find((item: any) => item.user_id === selectedUser)?.departement || "Département d’activité non renseigné"} · {users.find((item: any) => item.user_id === selectedUser)?.poste || "Poste non renseigné"}</p>}
+                    {roleZoneMap[selectedRole] === "departement" && <p className="text-xs text-muted-foreground">{selectedZones.length} département(s) sélectionné(s) · {users.find((item: any) => item.user_id === selectedUser)?.departement || "Département d’activité non renseigné"} · {users.find((item: any) => item.user_id === selectedUser)?.poste || "Poste non renseigné"}</p>}
                   </div>
                   <Button onClick={handleAssign} disabled={!selectedUser || (roleZoneMap[selectedRole] === "departement" ? !selectedZones.length : !selectedZone)} className="w-full">
                     {editingAssignment ? "Enregistrer" : "Assigner"}

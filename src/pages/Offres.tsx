@@ -484,10 +484,10 @@ const Offres = () => {
                             <Badge variant={offer.actif ? "default" : "secondary"}>{offer.actif ? "Active" : "Inactive"}</Badge>
                           </div>
                           {family.key !== "PALMTERROIR" && <div className="grid min-w-0 grid-cols-2 gap-2 xl:grid-cols-4">
-                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Total à crédit / ha</span><b className="text-sm tabular-nums">{hasTotalDiscount && <span className="mr-1 text-muted-foreground line-through">{formatMontant(totalBase)} F</span>}{formatMontant(total)} F CFA</b></div>
-                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Comptant / ha</span><b className="text-sm tabular-nums">{formatMontant(cash)} F CFA</b></div>
-                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Durée du paiement</span><b className="text-sm tabular-nums">{duration} mois</b></div>
-                            <div className="rounded-md bg-background p-2"><span className="block text-[10px] text-muted-foreground">Mensualité / ha</span><b className="text-sm tabular-nums">{monthly < monthlyBase && <span className="mr-1 text-muted-foreground line-through">{formatMontant(monthlyBase)} F</span>}{formatMontant(monthly)} F CFA</b></div>
+                            <div className="rounded-md bg-background p-2"><span className="block text-xs text-muted-foreground">Total à crédit / ha</span><b className="text-sm tabular-nums">{hasTotalDiscount && <span className="mr-1 text-muted-foreground line-through">{formatMontant(totalBase)} F</span>}{formatMontant(total)} F CFA</b></div>
+                            <div className="rounded-md bg-background p-2"><span className="block text-xs text-muted-foreground">Comptant / ha</span><b className="text-sm tabular-nums">{formatMontant(cash)} F CFA</b></div>
+                            <div className="rounded-md bg-background p-2"><span className="block text-xs text-muted-foreground">Durée du paiement</span><b className="text-sm tabular-nums">{duration} mois</b></div>
+                            <div className="rounded-md bg-background p-2"><span className="block text-xs text-muted-foreground">Mensualité / ha</span><b className="text-sm tabular-nums">{monthly < monthlyBase && <span className="mr-1 text-muted-foreground line-through">{formatMontant(monthlyBase)} F</span>}{formatMontant(monthly)} F CFA</b></div>
                           </div>}
                           {family.key === "PALMTERROIR" && formulas.length > 0 && <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 2xl:grid-cols-2">
                             {formulas.map((formula: any) => {
@@ -506,7 +506,7 @@ const Offres = () => {
                                   <span className="text-muted-foreground">Mensualités</span><b>{formulaDuration} mois</b>
                                   <span className="text-muted-foreground">Par mensualité / ha</span><b>{formulaMonthly < formulaMonthlyBase && <span className="mr-1 text-muted-foreground line-through">{formatMontant(formulaMonthlyBase)} F</span>}{formatMontant(formulaMonthly)} F</b>
                                 </div>
-                                {formulaPrice?.promotion_nom && <p className="mt-2 text-[11px] font-medium text-green-700">{formulaPrice.promotion_nom} — réduction de {formatMontant(formulaDiscount)} F/ha.</p>}
+                                {formulaPrice?.promotion_nom && <p className="mt-2 text-xs font-medium text-green-700">{formulaPrice.promotion_nom} — réduction de {formatMontant(formulaDiscount)} F/ha.</p>}
                               </div>;
                             })}
                           </div>}
@@ -543,7 +543,7 @@ const Offres = () => {
                         <div key={formula.code} className="rounded-xl border p-3 space-y-3">
                           <p className="font-semibold">{formula.nom}</p>
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div className="space-y-1"><Label>Prix à crédit / ha (calcul automatique)</Label><div className="flex h-10 items-center rounded-md border bg-muted/40 px-3 text-sm font-semibold">{formatMontant(Number(formula.montant_pi_par_ha || 0) + Number(formula.mensualite_par_ha || 0) * Number(formula.duree_paiement_mois || 36))} F</div><p className="text-[11px] text-muted-foreground">Paiement initial + mensualité × durée.</p></div>
+                            <div className="space-y-1"><Label>Prix à crédit / ha (calcul automatique)</Label><div className="flex h-10 items-center rounded-md border bg-muted/40 px-3 text-sm font-semibold">{formatMontant(Number(formula.montant_pi_par_ha || 0) + Number(formula.mensualite_par_ha || 0) * Number(formula.duree_paiement_mois || 36))} F</div><p className="text-xs text-muted-foreground">Paiement initial + mensualité × durée.</p></div>
                             <div><Label>Paiement initial / ha (F)</Label><Input type="number" min="0" value={formula.montant_pi_par_ha ?? ""} onChange={e => {
                               const pi=Math.max(0,Number(e.target.value)||0),duration=Math.max(1,Number(formula.duree_paiement_mois||36)),monthly=Math.max(0,Number(formula.mensualite_par_ha||0));
                               const next=(editOffre as any).formules_configuration.map((item: any) => item.code===formula.code ? {...item,montant_pi_par_ha:pi,montant_total_par_ha:pi+monthly*duration} : item);

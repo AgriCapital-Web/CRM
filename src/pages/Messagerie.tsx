@@ -193,7 +193,7 @@ export default function Messagerie() {
               </div>
               <div className="relative border-b border-[#B7C8BE] p-2">
                 <Search className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un client (nom, téléphone)" className="h-9 rounded-full bg-muted/50 pl-9" aria-label="Rechercher un client" />
+                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un client (nom, téléphone)" className="rounded-full bg-muted/50 pl-9" aria-label="Rechercher un client" />
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {searching && loadingClients && clients.length === 0 ? (
@@ -211,11 +211,11 @@ export default function Messagerie() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="truncate text-sm font-semibold">{name}</span>
-                          <span className={`shrink-0 text-[11px] ${unread ? "font-semibold text-[#176B45]" : "text-muted-foreground"}`}>{shortTime(last?.created_at)}</span>
+                          <span className={`shrink-0 text-xs ${unread ? "font-semibold text-[#176B45]" : "text-muted-foreground"}`}>{shortTime(last?.created_at)}</span>
                         </span>
                         <span className="flex items-center justify-between gap-2">
                           <span className="truncate text-xs text-muted-foreground">{last ? `${last.auteur_type === "client" ? "" : "Vous : "}${last.message}` : (client.telephone || typeLabel(client))}</span>
-                          {unread > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#176B45] px-1.5 text-[11px] font-bold text-white" aria-label={`${unread} messages non lus`}>{unread}</span>}
+                          {unread > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#176B45] px-1.5 text-xs font-bold text-white" aria-label={`${unread} messages non lus`}>{unread}</span>}
                         </span>
                       </span>
                     </button>
@@ -232,7 +232,7 @@ export default function Messagerie() {
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-semibold">{initials(formatStructuredPersonName(selected.nom, selected.prenoms))}</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold leading-tight">{formatStructuredPersonName(selected.nom, selected.prenoms)}</p>
-                      <p className="truncate text-[11px] leading-tight text-white/80">{selected.telephone || typeLabel(selected)}</p>
+                      <p className="truncate text-xs leading-tight text-white/80">{selected.telephone || typeLabel(selected)}</p>
                     </div>
                   </header>
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f4f7f5] p-2">

@@ -35,17 +35,19 @@ const DialogContent = React.forwardRef<
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      data-fs={fullScreen ? "true" : "false"}
       className={cn(
-        fullScreen ? "fixed inset-0 z-[100] flex h-dvh max-h-none w-screen max-w-none flex-col overflow-hidden bg-background p-3 sm:p-6" : "fixed left-[50%] top-[50%] z-50 grid max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg translate-x-[-50%] md:left-[calc(50%+var(--app-sidebar-w,0px)/2)] md:w-[calc(100vw-var(--app-sidebar-w,0px)-2rem)] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain border bg-background p-4 shadow-lg duration-200 sm:p-6 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
+        "group/dlg",
+        fullScreen ? "fixed inset-0 z-[100] flex h-dvh max-h-none w-screen max-w-none flex-col overflow-hidden bg-background p-3 sm:p-6" : "fixed left-[50%] top-[50%] z-50 grid max-h-[92dvh] w-[calc(100vw-1rem)] max-w-lg translate-x-[-50%] md:left-[calc(50%+var(--app-sidebar-w,0px)/2)] md:w-[calc(100vw-var(--app-sidebar-w,0px)-2rem)] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain border bg-background p-4 shadow-lg duration-200 sm:p-6 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
         className,
-        !fullScreen && "left-[50%] w-[calc(100vw-2rem)] md:left-[calc(50%+var(--app-sidebar-w,0px)/2)] md:w-[calc(100vw-var(--app-sidebar-w,0px)-2rem)]",
+        !fullScreen && "left-[50%] w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] md:left-[calc(50%+var(--app-sidebar-w,0px)/2)] md:w-[calc(100vw-var(--app-sidebar-w,0px)-2rem)]",
       )}
       {...props}
       onInteractOutside={(event) => { onInteractOutside?.(event); event.preventDefault(); }}
       onEscapeKeyDown={(event) => { onEscapeKeyDown?.(event); event.preventDefault(); }}
     >
       {children}
-      {!hideClose && <DialogPrimitive.Close aria-label="Annuler et fermer le formulaire" title="Annuler et fermer" className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
+      {!hideClose && <DialogPrimitive.Close aria-label="Annuler et fermer le formulaire" title="Annuler et fermer" className="absolute right-3 top-3 rounded-sm p-1 opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
         <X className="h-4 w-4" />
         <span className="sr-only">Annuler et fermer</span>
       </DialogPrimitive.Close>}
@@ -55,12 +57,12 @@ const DialogContent = React.forwardRef<
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-1.5 text-center sm:text-left", className)} {...props} />
+  <div className={cn("flex flex-col space-y-1 pr-8 text-left", className)} {...props} />
 );
 DialogHeader.displayName = "DialogHeader";
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("form-actions flex w-full flex-row flex-nowrap items-stretch justify-stretch gap-2 [&>*]:!w-full [&>*]:min-w-0 [&>*]:max-w-full [&>*]:!flex-1", className)} {...props} />
+  <div className={cn("form-actions sticky bottom-0 z-10 -mx-4 -mb-4 px-4 sm:-mx-6 sm:-mb-6 sm:px-6 group-data-[fs=true]/dlg:-mx-3 group-data-[fs=true]/dlg:-mb-3 group-data-[fs=true]/dlg:px-3 sm:group-data-[fs=true]/dlg:-mx-6 sm:group-data-[fs=true]/dlg:-mb-6 sm:group-data-[fs=true]/dlg:px-6 flex w-full flex-row border-t bg-background py-3 flex-nowrap items-stretch justify-stretch gap-2 [&>*]:!w-full [&>*]:min-w-0 [&>*]:max-w-full [&>*]:!flex-1", className)} {...props} />
 );
 DialogFooter.displayName = "DialogFooter";
 

@@ -810,7 +810,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
               <div><Label className="text-xs">Latitude</Label><Input type="number" step="any" value={form.latitude ?? ""} onChange={e=>setField("latitude",e.target.value === "" ? null : Number(e.target.value))} placeholder="Ex. -6.2107333" /></div>
               <div><Label className="text-xs">Longitude</Label><Input type="number" step="any" value={form.longitude ?? ""} onChange={e=>setField("longitude",e.target.value === "" ? null : Number(e.target.value))} placeholder="Ex. 6.925555" /></div>
             </div>
-            <p className="text-[11px] text-muted-foreground">Coordonnées utilisées sur la carte et dans l’espace client.</p>
+            <p className="text-xs text-muted-foreground">Coordonnées utilisées sur la carte et dans l’espace client.</p>
           </div>
         </CardContent>
       </Card>
@@ -840,7 +840,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
             <div>
               <Label className="text-xs">Offre enregistrée</Label>
               <Input value={offer?.nom || "Offre personnalisée"} disabled readOnly />
-              <p className="mt-1 text-[10px] text-muted-foreground">L’offre d’origine est conservée. Seules la formule et la superficie peuvent être modifiées.</p>
+              <p className="mt-1 text-xs text-muted-foreground">L’offre d’origine est conservée. Seules la formule et la superficie peuvent être modifiées.</p>
             </div>
             <div>
               <Label className="text-xs">Formule contractuelle</Label>
@@ -888,7 +888,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
           <div className="min-w-0">{fileUpload("Photo","photo_profil",photoFile,form.photo_profil_url,photoPreview,setPhotoFile,setPhotoPreview)}</div>
           <div className="min-w-0 space-y-1">
             <Label className="text-xs">Contrat</Label>
-            {contractDocument && !contractFile && <p className="text-[11px] text-muted-foreground">Contrat déjà joint.</p>}
+            {contractDocument && !contractFile && <p className="text-xs text-muted-foreground">Contrat déjà joint.</p>}
             <FileUploadVisual
               label="Contrat signé"
               field="fiche_contrat"

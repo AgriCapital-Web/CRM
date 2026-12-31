@@ -229,7 +229,7 @@ const InteractiveMapComponent = ({
                 {marker.members?.length ? (
                   <p className="mt-1 text-xs">{marker.members.length} sites regroupés — ouvrir pour le détail</p>
                 ) : marker.info ? <p className="mt-1 text-xs">{marker.info}</p> : null}
-                {!marker.members?.length && <p className="mt-1 text-[11px] font-mono text-muted-foreground">{marker.lat.toFixed(6)}, {marker.lng.toFixed(6)}</p>}
+                {!marker.members?.length && <p className="mt-1 text-xs font-mono text-muted-foreground">{marker.lat.toFixed(6)}, {marker.lng.toFixed(6)}</p>}
               </div>
             </Tooltip>
             <Popup>
@@ -240,7 +240,7 @@ const InteractiveMapComponent = ({
                     <div key={member.id} className="border-t pt-2">
                       <p className="font-semibold">{member.label}</p>
                       {member.info && <p className="mt-1 text-xs text-muted-foreground">{member.info}</p>}
-                      <p className="mt-1 font-mono text-[11px]">{member.lat.toFixed(6)}, {member.lng.toFixed(6)}</p>
+                      <p className="mt-1 font-mono text-xs">{member.lat.toFixed(6)}, {member.lng.toFixed(6)}</p>
                     </div>
                   ))}
                 </div>

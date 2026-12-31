@@ -80,14 +80,14 @@ export default function GestionGeographie() {
     })),
   })),[data]);
 
-  const Status=({active}:{active:boolean})=><Badge variant={active?"default":"secondary"} className="shrink-0 text-[10px]">{active?"Actif":"Désactivé"}</Badge>;
+  const Status=({active}:{active:boolean})=><Badge variant={active?"default":"secondary"} className="shrink-0 text-xs">{active?"Actif":"Désactivé"}</Badge>;
   const Header=({node,level,count,disabled=false}:{node:any;level:number;count?:number;disabled?:boolean})=>{
     const meta=NODE[level]; const Icon=meta.icon;
     return <summary className="flex min-w-0 cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-2 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
       <ChevronRight className="h-4 w-4 shrink-0 transition-transform [details[open]>&]:rotate-90"/>
       <Icon className="h-4 w-4 shrink-0 text-primary"/>
       <span className="min-w-0 flex-1 truncate text-sm font-medium">{node.nom}</span>
-      {count!==undefined&&<span className="text-[10px] text-muted-foreground">{count}</span>}
+      {count!==undefined&&<span className="text-xs text-muted-foreground">{count}</span>}
       <Status active={!!node[meta.active]}/>
       <Switch checked={!!node[meta.active]} disabled={disabled || !canManageGeo} onClick={e=>e.stopPropagation()} onCheckedChange={v=>void toggle(meta.table,meta.active,node.id,v)}/>
     </summary>;

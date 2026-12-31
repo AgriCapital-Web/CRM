@@ -135,7 +135,7 @@ export default function ValidationDossiers(){
         <CardContent className="flex min-w-0 flex-col gap-1.5 p-2.5 sm:p-3">
           <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
             <FileCheck className="h-3.5 w-3.5 shrink-0 text-amber-600"/>
-            <span className="min-w-0 whitespace-nowrap text-[9px] font-semibold sm:text-xs">Ventes à valider</span>
+            <span className="min-w-0 whitespace-nowrap text-xs font-semibold sm:text-xs">Ventes à valider</span>
           </div>
           <strong className="text-lg font-extrabold leading-none tabular-nums sm:text-2xl">{pendingSales.length}</strong>
         </CardContent>
@@ -144,7 +144,7 @@ export default function ValidationDossiers(){
         <CardContent className="flex min-w-0 flex-col gap-1.5 p-2.5 sm:p-3">
           <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
             <LandPlot className="h-3.5 w-3.5 shrink-0 text-emerald-600"/>
-            <span className="min-w-0 whitespace-nowrap text-[9px] font-semibold sm:text-xs">Conventions à valider</span>
+            <span className="min-w-0 whitespace-nowrap text-xs font-semibold sm:text-xs">Conventions à valider</span>
           </div>
           <strong className="text-lg font-extrabold leading-none tabular-nums sm:text-2xl">{ownersPending.length}</strong>
         </CardContent>

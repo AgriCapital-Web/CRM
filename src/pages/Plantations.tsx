@@ -260,7 +260,7 @@ const Plantations = () => {
               {label:"Surface",value:superficieTotale.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:Ruler},
               {label:"Plantée",value:superficiePlantee.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:MapPin},
               {label:"En prod.",value:String(nombreEnProduction),Icon:CheckCircle2},
-            ].map(({label,value,Icon})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 items-center justify-between gap-2 p-2.5 sm:p-3"><span className="flex min-w-0 items-center gap-1.5"><Icon className="h-3.5 w-3.5 shrink-0 text-primary sm:h-4 sm:w-4"/><span className="truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-sm font-extrabold tabular-nums sm:text-base">{value}</strong></CardContent></Card>)}
+            ].map(({label,value,Icon})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 items-center justify-between gap-2 p-2.5 sm:p-3"><span className="flex min-w-0 items-center gap-1.5"><Icon className="h-3.5 w-3.5 shrink-0 text-primary sm:h-4 sm:w-4"/><span className="truncate text-xs font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-sm font-extrabold tabular-nums sm:text-base">{value}</strong></CardContent></Card>)}
           </div>
 
           <div className="relative">
@@ -279,28 +279,28 @@ const Plantations = () => {
                 : paginatedPlantations.map((plantation) => (
                   <TableRow key={plantation.id} role="button" tabIndex={0} aria-label={`Ouvrir la fiche plantation ${plantation.nom_plantation || plantation.nom || ""}`} onClick={() => navigate(`/plantations/${plantation.id}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/plantations/${plantation.id}`); } }} className="cursor-pointer hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <TableCell className="font-mono text-xs font-medium" onClick={(event) => event.stopPropagation()}>
-                      <Link to={`/plantations/${plantation.id}`} className="hover:underline" title={plantation.nom_plantation || plantation.nom || "Plantation"}><span className="block max-w-[9rem] truncate">{plantation.nom_plantation || plantation.nom || "Plantation"}</span><span className="text-[10px] text-muted-foreground">{plantation.id_unique || "—"}</span></Link>
+                      <Link to={`/plantations/${plantation.id}`} className="hover:underline" title={plantation.nom_plantation || plantation.nom || "Plantation"}><span className="block max-w-[9rem] truncate">{plantation.nom_plantation || plantation.nom || "Plantation"}</span><span className="text-xs text-muted-foreground">{plantation.id_unique || "—"}</span></Link>
                     </TableCell>
                     <TableCell className="font-medium">
                       {plantation.beneficiaire_profile ? (
                         <span title={formatTableRecipientName(plantation.beneficiaire_profile.nom_complet, "client", plantation.beneficiaire_profile.nom, plantation.beneficiaire_profile.prenoms)}>
                           <span className="block max-w-[12rem] truncate">{formatTableRecipientName(plantation.beneficiaire_profile.nom_complet, "client", plantation.beneficiaire_profile.nom, plantation.beneficiaire_profile.prenoms)}</span>
-                          <span className="text-[10px] text-muted-foreground">Associé AgriCapital</span>
+                          <span className="text-xs text-muted-foreground">Associé AgriCapital</span>
                         </span>
                       ) : plantation.clients ? (
                         <Link to={"/acquisitions/" + plantation.clients.id} className="hover:underline" title={formatTableRecipientName(plantation.clients.nom_complet, "client", plantation.clients.nom, plantation.clients.prenoms)}>
                           <span className="block max-w-[12rem] truncate">{formatTableRecipientName(plantation.clients.nom_complet, "client", plantation.clients.nom, plantation.clients.prenoms)}</span>
-                          <span className="text-[10px] text-muted-foreground">{plantation.clients.id_unique || "Dossier"}</span>
+                          <span className="text-xs text-muted-foreground">{plantation.clients.id_unique || "Dossier"}</span>
                         </Link>
                       ) : plantation.lots_hectares?.clients ? (
                         <span title={formatTableRecipientName(plantation.lots_hectares.clients.nom_complet, "client", plantation.lots_hectares.clients.nom, plantation.lots_hectares.clients.prenoms)}>
                           <span className="block max-w-[12rem] truncate">{formatTableRecipientName(plantation.lots_hectares.clients.nom_complet, "client", plantation.lots_hectares.clients.nom, plantation.lots_hectares.clients.prenoms)}</span>
-                          <span className="text-[10px] text-muted-foreground">{plantation.lots_hectares.clients.id_unique || "Bénéficiaire"}</span>
+                          <span className="text-xs text-muted-foreground">{plantation.lots_hectares.clients.id_unique || "Bénéficiaire"}</span>
                         </span>
                       ) : plantation.parcelles?.proprietaires_terres ? (
                         <span title={formatTableRecipientName(plantation.parcelles.proprietaires_terres.nom_complet || plantation.parcelles.proprietaires_terres.denomination_sociale, "client", plantation.parcelles.proprietaires_terres.nom, plantation.parcelles.proprietaires_terres.prenoms)}>
                           <span className="block max-w-[12rem] truncate">{formatTableRecipientName(plantation.parcelles.proprietaires_terres.nom_complet || plantation.parcelles.proprietaires_terres.denomination_sociale, "client", plantation.parcelles.proprietaires_terres.nom, plantation.parcelles.proprietaires_terres.prenoms)}</span>
-                          <span className="text-[10px] text-muted-foreground">Propriétaire foncier</span>
+                          <span className="text-xs text-muted-foreground">Propriétaire foncier</span>
                         </span>
                       ) : "—"}
                     </TableCell>
@@ -314,7 +314,7 @@ const Plantations = () => {
                     </TableCell>
                     <TableCell className="font-semibold tabular-nums">{Number(plantation.surface_reellement_plantee ?? plantation.superficie_activee ?? plantation.superficie_ha ?? 0).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})} ha</TableCell>
                     <TableCell><div className="flex items-center gap-1 whitespace-nowrap"><MapPin className="h-3 w-3 shrink-0 text-muted-foreground" /><span className="text-xs">{plantation.regions?.nom || "—"}</span></div></TableCell>
-                    <TableCell><Badge className={"whitespace-nowrap text-[10px] px-1.5 py-0 " + getStatutBadge(plantation.statut_global || plantation.statut)}>{formatStatut(plantation.statut_global || plantation.statut || "actif")}</Badge></TableCell>
+                    <TableCell><Badge className={"whitespace-nowrap text-xs px-1.5 py-0 " + getStatutBadge(plantation.statut_global || plantation.statut)}>{formatStatut(plantation.statut_global || plantation.statut || "actif")}</Badge></TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <Button variant="ghost" size="sm" asChild><Link to={`/plantations/${plantation.id}`} title="Voir la fiche"><Eye className="h-4 w-4" /></Link></Button>

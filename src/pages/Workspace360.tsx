@@ -182,10 +182,10 @@ function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
       </header>
       {renderPeople(root)}
       {levels.map((level, index) => <div key={index} className="mt-3 border-l-2 border-primary/20 pl-3">
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Niveau {index + 2}</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Niveau {index + 2}</p>
         <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
           {level.map(code => <div key={code} className="min-w-0">
-            <p className="mb-1 truncate text-[11px] font-semibold uppercase text-primary">{roleLabel(code)}</p>
+            <p className="mb-1 truncate text-xs font-semibold uppercase text-primary">{roleLabel(code)}</p>
             {renderPeople(code)}
           </div>)}
         </div>
@@ -195,12 +195,12 @@ function OrganizationTree({ items, jobs }: { items: Row[]; jobs: Row[] }) {
   return <div className="w-full min-w-0 space-y-5 py-2">
     <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2">
       <div className="w-full">
-        <p className="mb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Gouvernance</p>
+        <p className="mb-1 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">Gouvernance</p>
         {renderPeople("pdg")}
       </div>
       <div className="h-5 w-px bg-border" />
       <div className="w-full">
-        <p className="mb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Direction générale</p>
+        <p className="mb-1 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">Direction générale</p>
         {renderPeople("dg")}
       </div>
     </div>

@@ -95,7 +95,7 @@ export function MetricProgressList({ items, className = "" }: MetricProgressList
         const variant = getVariant(item, index);
         const content = (
           <div className={`metric-progress-item metric-progress-item--${variant} min-w-0 rounded-xl border border-border/70 bg-card px-3 py-2.5 shadow-sm transition-colors hover:border-primary/30`}>
-            <span className="metric-label block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="metric-label block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <span className="metric-label-desktop">{item.label}</span>
               <span className="metric-label-mobile">{item.mobileLabel || compactMetricLabel(item.label)}</span>
             </span>

@@ -714,7 +714,7 @@ const ProprietairesTerres = () => {
               <h1 className="text-2xl sm:text-3xl font-bold">Conventions foncières</h1>
             </div>
             <div className="flex w-full flex-row items-stretch gap-1.5 sm:w-auto sm:items-center sm:justify-end">
-            {isFoncierRole && <div className="flex min-w-0 flex-1 items-stretch gap-1.5 sm:flex-none sm:gap-2"><Button type="button" className="min-w-0 px-1.5 text-[10px] leading-tight sm:px-3 sm:text-sm" onClick={() => setFoncierLeadOpen(true)}><MapPin className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" /><span className="truncate">Lead foncier</span></Button><Button type="button" variant="outline" className="min-w-0 px-1.5 text-[10px] leading-tight sm:px-3 sm:text-sm" onClick={() => setMobilizerReferralOpen(true)}><span className="truncate">Recommander</span></Button></div>}
+            {isFoncierRole && <div className="flex min-w-0 flex-1 items-stretch gap-1.5 sm:flex-none sm:gap-2"><Button type="button" className="min-w-0 px-1.5 text-xs leading-tight sm:px-3 sm:text-sm" onClick={() => setFoncierLeadOpen(true)}><MapPin className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" /><span className="truncate">Lead foncier</span></Button><Button type="button" variant="outline" className="min-w-0 px-1.5 text-xs leading-tight sm:px-3 sm:text-sm" onClick={() => setMobilizerReferralOpen(true)}><span className="truncate">Recommander</span></Button></div>}
             <div className="flex min-w-0 flex-1 items-stretch gap-1.5 sm:flex-none">
             <Dialog open={isFormOpen} onOpenChange={(open) => { setIsFormOpen(open); if (!open) { resetForm(); setEditingOwner(null); setOwnerReadOnly(false); } }}>
               {canCreateProprietaire && <DialogTrigger asChild>
@@ -741,7 +741,7 @@ const ProprietairesTerres = () => {
                     <TabsList className="flex h-auto w-full justify-start gap-2 overflow-x-auto rounded-xl bg-muted/70 p-1">
                       {formSteps.map((step, index) => (
                         <TabsTrigger type="button" key={step.value} value={step.value} onClick={() => setActiveFormTab(step.value)} className="min-w-0 shrink-0 rounded-lg px-3 py-2 text-xs sm:text-sm">
-                          <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full border text-[10px]">{index + 1}</span>
+                          <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full border text-xs">{index + 1}</span>
                           <span>{step.short}</span>
                         </TabsTrigger>
                       ))}
@@ -1128,7 +1128,7 @@ const ProprietairesTerres = () => {
               { label: "Parcelles litigieuses", value: litigationParcelCount, color: "text-rose-700", icon: Flag },
             ].map((item) => <Card key={item.label} className="min-w-0 border-border/80 shadow-sm"><CardContent className="flex min-w-0 items-center gap-2 p-2.5 sm:p-3">
               <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted ${item.color}`}><item.icon className="h-4 w-4" /></div>
-              <div className="min-w-0"><p className="truncate text-[10px] font-medium text-muted-foreground sm:text-xs">{item.label}</p><p className={`truncate text-base font-extrabold tabular-nums sm:text-lg ${item.color}`}>{item.value}</p></div>
+              <div className="min-w-0"><p className="truncate text-xs font-medium text-muted-foreground sm:text-xs">{item.label}</p><p className={`truncate text-base font-extrabold tabular-nums sm:text-lg ${item.color}`}>{item.value}</p></div>
             </CardContent></Card>)}
           </div>
 
@@ -1160,7 +1160,7 @@ const ProprietairesTerres = () => {
                       const openDispute = litiges.filter((item: any) => item.parcelle_id === parcel.id && item.statut === "ouvert");
                       const location = [parcel.village, parcel.localite, owner?.regions?.nom, owner?.departements?.nom].filter(Boolean).join(" · ") || "—";
                       return <TableRow key={parcel.id} role="button" tabIndex={0} onClick={() => owner?.id && navigate(`/proprietaires-terres/${owner.id}`)} onKeyDown={(event) => { if (event.key === "Enter" && owner?.id) navigate(`/proprietaires-terres/${owner.id}`); }} className="cursor-pointer hover:bg-muted/50">
-                        <TableCell className="whitespace-nowrap"><div className="font-semibold">{parcel.id_unique || parcel.nom || "Parcelle"}</div><div className="text-[10px] text-muted-foreground">{parcel.reference_convention || "Convention foncière"}</div></TableCell>
+                        <TableCell className="whitespace-nowrap"><div className="font-semibold">{parcel.id_unique || parcel.nom || "Parcelle"}</div><div className="text-xs text-muted-foreground">{parcel.reference_convention || "Convention foncière"}</div></TableCell>
                         <TableCell className="whitespace-nowrap">{owner ? displayOwnerTableName(owner) : "Propriétaire non renseigné"}</TableCell>
                         <TableCell className="text-xs">{location}</TableCell>
                         <TableCell className="whitespace-nowrap font-semibold tabular-nums">{Number(parcel.surface_totale_ha || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ha</TableCell>

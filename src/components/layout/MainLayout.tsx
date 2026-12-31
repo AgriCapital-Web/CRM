@@ -149,7 +149,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
           <span className="sr-only">AgriCapital 360 — La plateforme métier intelligente d’AgriCapital</span>
         </button>
         <div className={cn("mt-2 flex items-center", compact ? "justify-center" : "relative justify-center")}>
-          {!compact && <p className="w-full min-w-0 max-w-full whitespace-nowrap px-0 pr-8 text-center text-[9px] font-medium leading-none tracking-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>}
+          {!compact && <p className="w-full min-w-0 max-w-full whitespace-nowrap px-0 pr-8 text-center text-xs font-medium leading-none tracking-tight text-muted-foreground">La plateforme métier intelligente d’AgriCapital.</p>}
           <Button type="button" size="icon" variant="ghost" className={cn("h-7 w-7 shrink-0 text-[#00643C] hover:bg-[#00643C]/10", !compact && "absolute right-0 top-1/2 -translate-y-1/2")} title={compact ? "Épingler le menu" : "Désépingler le menu"} aria-label={compact ? "Épingler le menu" : "Désépingler le menu"} onClick={() => setSidebarPinned(value => !value)}>{compact ? <Pin className="h-4 w-4"/> : <PinOff className="h-4 w-4"/>}</Button>
         </div>
       </div>
@@ -163,7 +163,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
         )}
         {navigationGroups.map((group) => (
           <div key={group.label} className="mb-1">
-            {!compact && <p className="px-2 pb-0 pt-2 text-[9px] font-bold tracking-[0.16em] text-[#E89C31]/90">{group.label}</p>}
+            {!compact && <p className="px-2 pb-0 pt-2 text-xs font-bold tracking-[0.16em] text-[#E89C31]/90">{group.label}</p>}
             {group.items.map((item) => {
               const active = location.pathname === item.path.split("?")[0];
               return (
@@ -208,7 +208,7 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
             <LogOut className="h-4 w-4 shrink-0" />{!compact && <span className="text-sm font-medium">Déconnexion</span>}
           </Button>
         </div>
-        {!compact && <p className="mt-2 px-2 text-center text-[9px] font-medium tracking-wide text-white/55">AgriCapital 360 · Version {APP_BUILD_VERSION}</p>}
+        {!compact && <p className="mt-2 px-2 text-center text-xs font-medium tracking-wide text-white/55">AgriCapital 360 · Version {APP_BUILD_VERSION}</p>}
       </div>
     </div>
   );
@@ -230,10 +230,10 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
             </div>
             <div className="flex min-w-0 shrink-0 flex-col items-end leading-none">
               <div className="flex items-center gap-1.5">
-                <Avatar className="h-8 w-8 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon espace" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-[10px]">{getInitials(profileDisplayName)}</AvatarFallback></Avatar>
-                <span className="whitespace-nowrap text-[10px] font-semibold text-muted-foreground">Connecté à {connectionTime}</span>
+                <Avatar className="h-8 w-8 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon espace" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-xs">{getInitials(profileDisplayName)}</AvatarFallback></Avatar>
+                <span className="whitespace-nowrap text-xs font-semibold text-muted-foreground">Connecté à {connectionTime}</span>
               </div>
-              <p className="mt-1 flex max-w-[min(58vw,230px)] items-baseline justify-end gap-1 whitespace-nowrap text-right text-[12px] leading-none text-[#036E35]"><span className="min-w-0 truncate font-black">{profileGivenName}{profileLastName ? ` ${profileLastName.toLocaleUpperCase("fr-FR")}` : ""}</span><span className="shrink-0 text-[9px] font-medium text-muted-foreground">• {(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</span></p>
+              <p className="mt-1 flex max-w-[min(58vw,230px)] items-baseline justify-end gap-1 whitespace-nowrap text-right text-xs leading-none text-[#036E35]"><span className="min-w-0 truncate font-black">{profileGivenName}{profileLastName ? ` ${profileLastName.toLocaleUpperCase("fr-FR")}` : ""}</span><span className="shrink-0 text-xs font-medium text-muted-foreground">• {(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</span></p>
             </div>
           </div>
           <InspirationTicker compact />
@@ -256,9 +256,9 @@ const MainLayout = ({ children, immersive = false }: MainLayoutProps) => {
             <div className="flex min-w-0 max-w-[230px] shrink-0 flex-col items-end leading-none">
               <div className="flex items-center gap-2">
                 <Avatar className="h-8 w-8 shrink-0 cursor-pointer" role="button" tabIndex={0} aria-label="Ouvrir mon profil" onClick={() => navigate('/profil')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/profil'); } }}><AvatarImage src={photoUrl || ''} /><AvatarFallback className="bg-primary text-primary-foreground text-sm">{getInitials(profileDisplayName)}</AvatarFallback></Avatar>
-                <span className="whitespace-nowrap text-[11px] font-semibold text-muted-foreground">Connecté à {connectionTime}</span>
+                <span className="whitespace-nowrap text-xs font-semibold text-muted-foreground">Connecté à {connectionTime}</span>
               </div>
-              <p className="mt-1 flex max-w-[min(30vw,320px)] items-baseline justify-end gap-1 whitespace-nowrap text-right text-[15px] leading-none text-[#036E35]"><span className="min-w-0 truncate font-black">{profileGivenName}{profileLastName ? ` ${profileLastName.toLocaleUpperCase("fr-FR")}` : ""}</span><span className="shrink-0 text-[10px] font-medium text-muted-foreground">• {(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</span></p>
+              <p className="mt-1 flex max-w-[min(30vw,320px)] items-baseline justify-end gap-1 whitespace-nowrap text-right text-[15px] leading-none text-[#036E35]"><span className="min-w-0 truncate font-black">{profileGivenName}{profileLastName ? ` ${profileLastName.toLocaleUpperCase("fr-FR")}` : ""}</span><span className="shrink-0 text-xs font-medium text-muted-foreground">• {(ROLE_SHORT_LABELS[userRoles[0]] || userRoles[0]) || "Compte actif"}</span></p>
             </div>
           </div>
           <InspirationTicker compact />

@@ -79,8 +79,8 @@ export default function SchemaExplorer() {
     return <g key={name + x} transform={`translate(${x},${y})`} className="cursor-pointer" onClick={() => setSelected(name)}>
       <rect width={NODE_W} height={h} rx={10} className={accent ? "fill-primary/10 stroke-primary" : "fill-card stroke-border"} strokeWidth={accent ? 2 : 1} />
       <rect width={NODE_W} height={HEAD_H} rx={10} className={accent ? "fill-primary" : "fill-muted"} />
-      <text x={10} y={18} className={accent ? "fill-primary-foreground text-[12px] font-semibold" : "fill-foreground text-[12px] font-semibold"}>{name.length > 26 ? name.slice(0, 25) + "…" : name}</text>
-      {cols.map((c, i) => <text key={c.name} x={12} y={HEAD_H + 16 + i * ROW_H} className="fill-muted-foreground text-[11px]">{c.pk ? "🔑 " : "↗ "}{c.name.length > 26 ? c.name.slice(0, 25) + "…" : c.name}</text>)}
+      <text x={10} y={18} className={accent ? "fill-primary-foreground text-xs font-semibold" : "fill-foreground text-xs font-semibold"}>{name.length > 26 ? name.slice(0, 25) + "…" : name}</text>
+      {cols.map((c, i) => <text key={c.name} x={12} y={HEAD_H + 16 + i * ROW_H} className="fill-muted-foreground text-xs">{c.pk ? "🔑 " : "↗ "}{c.name.length > 26 ? c.name.slice(0, 25) + "…" : c.name}</text>)}
     </g>;
   };
 
@@ -90,7 +90,7 @@ export default function SchemaExplorer() {
       <p className="text-xs text-muted-foreground">{tables.length} tables · {relations.length} liens</p>
       <ul className="max-h-[60vh] space-y-1 overflow-y-auto pr-1">
         {loading && <li className="py-6 text-center text-sm text-muted-foreground">Chargement…</li>}
-        {filtered.map(t => <li key={t.name}><button type="button" onClick={() => setSelected(t.name)} className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${t.name === selected ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}><span className="flex min-w-0 items-center gap-2"><Table2 className="h-4 w-4 shrink-0" /><span className="truncate">{t.name}</span></span><span className="text-[11px] opacity-70">{degree.get(t.name) || 0}</span></button></li>)}
+        {filtered.map(t => <li key={t.name}><button type="button" onClick={() => setSelected(t.name)} className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${t.name === selected ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}><span className="flex min-w-0 items-center gap-2"><Table2 className="h-4 w-4 shrink-0" /><span className="truncate">{t.name}</span></span><span className="text-xs opacity-70">{degree.get(t.name) || 0}</span></button></li>)}
       </ul>
     </div>
 

@@ -56,7 +56,7 @@ export default function Agri360Overview({ profileId, meetings }: { profileId?: s
           <CardContent className="flex min-w-0 items-center gap-2 px-2.5 py-2 sm:px-3">
             <k.icon className={`h-4 w-4 shrink-0 ${k.tone === "bad" ? "text-destructive" : "text-muted-foreground"}`} />
             <div className="min-w-0">
-              <p className="truncate text-[10px] leading-tight text-muted-foreground sm:text-[11px]">{k.label}</p>
+              <p className="truncate text-xs leading-tight text-muted-foreground sm:text-xs">{k.label}</p>
               <p className="text-base font-semibold leading-tight tabular-nums sm:text-lg">{k.value}</p>
             </div>
           </CardContent>

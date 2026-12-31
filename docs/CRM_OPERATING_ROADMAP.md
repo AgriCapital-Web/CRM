@@ -1,5 +1,12 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 01/01 — Harmonisation UI lots 1 et 2 (échelle compacte)
+- Composants communs : champs, listes et boutons à 40 px sur mobile / 36 px sur ordinateur (boutons `sm` 36/32), texte des champs 16 px sur mobile (pas de zoom iOS), padding 12 px ; zone de texte 80 px mini ; boutons-icônes 40/36 px.
+- Modales : largeur `100vw − 1 rem` sur mobile, hauteur max 92 % ; en-tête avec marge pour la croix ; pied d'actions collant en bas (aussi en plein écran) ; croix agrandie.
+- Texte minimum 12 px : 199 tailles `text-[7..12px]` remplacées par `text-xs` (hors Dashboard, non touché).
+- Formulaires : forçages `h-7/8/9`, `w-7/8/9`, `min-h-0`, `py-0` retirés sur 62 champs/listes (hors barres d'outils dense Mail et Agenda) pour que la taille vienne des composants communs ; grilles de champs à 2 ou 3 colonnes passées à 1 colonne sur mobile.
+- Reste (lots 3 et 4) : tableaux en cartes sur mobile, libellés `*`/(facultatif) systématiques, boutons HTML natifs (80), pages de liste/détail, Workspace/360, mail, paramètres, pages publiques ; contrôle visuel réel à faire avec captures.
+
 ## 31/12 (soir) — Contrat officiel du formulaire d'acquisition : causes de « modèle indisponible »
 - Vérifié en base : 9 modèles PDF actifs (physique, morale/groupement, PalmTerroir, convention, prestations, procuration, attestation), fichiers présents dans le stockage `contracts`. Aucun appel à `contract-workflow` / `public-acquisition` sur 24 h : le blocage était côté formulaire (instantané du contrat nul), pas à la génération.
 - Simulation de toutes les combinaisons offre × formule × type de client (physique, morale, famille) avec le vrai tarif de la base : un instantané est produit pour chacune dès que le type et le numéro de pièce (personne physique) ou la nature de l'organisation sont renseignés.

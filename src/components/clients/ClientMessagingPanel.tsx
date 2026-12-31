@@ -359,17 +359,17 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
               const mine = m.auteur_type !== "client";
               return <div key={m.id} className={`flex min-w-0 ${mine ? "justify-end" : "justify-start"}`}>
                 <div className={`min-w-0 max-w-[92%] overflow-hidden rounded-2xl px-3 py-2 ${mine ? "bg-primary text-primary-foreground" : "bg-background border"}`} onContextMenu={(event) => { event.preventDefault(); openActions(m); }} onTouchStart={() => { clearPressTimer(); pressTimer.current = setTimeout(() => openActions(m), 550); }} onTouchEnd={clearPressTimer} onTouchMove={clearPressTimer} onTouchCancel={clearPressTimer}>
-                  <div className="mb-1 flex flex-wrap items-center gap-2"><span className="text-[10px] font-semibold text-inherit">{m.auteur_nom || (m.auteur_type === "client" ? "Client" : "Collaborateur")}</span></div>
+                  <div className="mb-1 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-inherit">{m.auteur_nom || (m.auteur_type === "client" ? "Client" : "Collaborateur")}</span></div>
                   <RichMessageContent value={m.message} className="whitespace-pre-wrap text-sm" />
                   {m.piece_jointe_signed_url && (
                     m.piece_jointe_type?.startsWith("audio/") ? <div className="mt-2 flex min-w-0 items-center gap-2 rounded-lg bg-black/10 p-2"><audio src={m.piece_jointe_signed_url} controls className="min-w-0 flex-1" /><Button type="button" size="icon" variant="ghost" onClick={() => setPreviewAttachment(m)} aria-label="Aperçu audio"><Play className="h-4 w-4" /></Button></div> :
                     <button type="button" onClick={() => setPreviewAttachment(m)} className="mt-2 flex w-full max-w-full min-w-0 items-center gap-2 rounded-lg bg-black/10 p-2 text-left text-xs underline">
                       {m.piece_jointe_type?.startsWith("image/") ? <img src={m.piece_jointe_signed_url} alt={m.piece_jointe_nom || "Image partagée"} className="h-16 w-16 shrink-0 rounded-md object-cover" /> : m.piece_jointe_type?.startsWith("video/") ? <video src={m.piece_jointe_signed_url} muted preload="metadata" className="h-16 w-16 shrink-0 rounded-md object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-background/70">{attachmentIcon(m.piece_jointe_type)}</span>}
                       <span className="min-w-0 flex-1 truncate">{m.piece_jointe_nom || "Fichier partagé"}</span>
-                      <span className="shrink-0 rounded-md bg-background/70 px-2 py-1 text-[10px] font-semibold no-underline">Aperçu</span>
+                      <span className="shrink-0 rounded-md bg-background/70 px-2 py-1 text-xs font-semibold no-underline">Aperçu</span>
                     </button>
                   )}
-                  <div className={`mt-1 flex items-center gap-2 text-[9px] ${mine?"text-primary-foreground/60":"text-muted-foreground"}`}><span>{new Date(m.created_at).toLocaleString("fr-FR")}</span>{m.edited_at&&<span>Modifié</span>}{mine&&<span>{m.lu?"✓✓ Lu":m.recu_at?"✓ Reçu":"✓ Envoyé"}</span>}</div>
+                  <div className={`mt-1 flex items-center gap-2 text-xs ${mine?"text-primary-foreground/60":"text-muted-foreground"}`}><span>{new Date(m.created_at).toLocaleString("fr-FR")}</span>{m.edited_at&&<span>Modifié</span>}{mine&&<span>{m.lu?"✓✓ Lu":m.recu_at?"✓ Reçu":"✓ Envoyé"}</span>}</div>
                 </div>
               </div>;
             })}
@@ -385,8 +385,8 @@ export default function ClientMessagingPanel({ clientId, plantationId }: { clien
 
         {canSend && <div className="flex w-full min-w-0 shrink-0 items-end gap-2 border-t pt-2">
           <input ref={inputRef} type="file" className="hidden" accept="image/*,video/*,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e=>{void chooseFile(e.currentTarget.files?.[0]);e.currentTarget.value="";}} />
-          <RichTextComposer className="min-w-0 flex-1" leadingAction={<Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => inputRef.current?.click()} disabled={sending || optimizing} title={optimizing ? "Optimisation du fichier…" : "Ajouter un fichier"} aria-label="Ajouter un fichier">{optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>} value={draft} onChange={setDraft} placeholder="Écrire un message…" disabled={sending||optimizing} />
-          <Button type="button" size="icon" className="h-9 w-9 shrink-0" onClick={send} disabled={sending||optimizing||(!draft.trim()&&!attachment)} title="Envoyer" aria-label="Envoyer">{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button>
+          <RichTextComposer className="min-w-0 flex-1" leadingAction={<Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={() => inputRef.current?.click()} disabled={sending || optimizing} title={optimizing ? "Optimisation du fichier…" : "Ajouter un fichier"} aria-label="Ajouter un fichier">{optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>} value={draft} onChange={setDraft} placeholder="Écrire un message…" disabled={sending||optimizing} />
+          <Button type="button" size="icon" className="shrink-0" onClick={send} disabled={sending||optimizing||(!draft.trim()&&!attachment)} title="Envoyer" aria-label="Envoyer">{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button>
         </div>}
       </CardContent>
       <Dialog open={!!previewAttachment} onOpenChange={open => { if (!open) setPreviewAttachment(null); }}>

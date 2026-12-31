@@ -25,15 +25,15 @@ const Card = ({ title, children, className = "" }: { title?: string; children: R
 );
 const Tile = ({ label, value, sub, dark = false }: { label: string; value: string; sub?: string; dark?: boolean }) => (
   <div className={`min-w-0 overflow-hidden rounded-2xl p-3 sm:p-4 ${dark ? "bg-gradient-to-br from-[#073f30] via-[#00643C] to-[#12805c] text-white shadow-lg" : "border border-slate-200 bg-white"}`}>
-    <p className={`truncate whitespace-nowrap text-[9px] font-bold uppercase leading-tight tracking-[.08em] sm:text-[10px] ${dark ? "text-emerald-100" : "text-slate-500"}`}>{label}</p>
+    <p className={`truncate whitespace-nowrap text-xs font-bold uppercase leading-tight tracking-[.08em] sm:text-xs ${dark ? "text-emerald-100" : "text-slate-500"}`}>{label}</p>
     <p className={`mt-1.5 break-words text-lg font-black tabular-nums sm:text-xl ${dark ? "" : "text-[#00643C]"}`}>{value}</p>
-    {sub && <p className={`mt-0.5 text-[11px] ${dark ? "text-emerald-100" : "text-slate-400"}`}>{sub}</p>}
+    {sub && <p className={`mt-0.5 text-xs ${dark ? "text-emerald-100" : "text-slate-400"}`}>{sub}</p>}
   </div>
 );
 function Num({ label, value, onChange, unit, max }: { label: string; value: number; onChange: (v: number) => void; unit: string; max?: number }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 flex min-w-0 items-center justify-between gap-2 text-[11px] font-semibold leading-tight text-slate-600"><span className="min-w-0 truncate" title={label}>{label}</span><span className="shrink-0 whitespace-nowrap text-[10px] font-bold text-[#00643C]">{value} {unit}</span></span>
+      <span className="mb-1 flex min-w-0 items-center justify-between gap-2 text-xs font-semibold leading-tight text-slate-600"><span className="min-w-0 truncate" title={label}>{label}</span><span className="shrink-0 whitespace-nowrap text-xs font-bold text-[#00643C]">{value} {unit}</span></span>
       {max ? <input type="range" min={0} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-2 w-full cursor-pointer accent-[#00643C]" aria-label={label} /> : null}
       <input type="number" min={0} inputMode="decimal" value={value} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
         className="mt-1.5 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-bold tabular-nums outline-none focus:border-[#00643C] focus:ring-4 focus:ring-[#00643C]/10" />

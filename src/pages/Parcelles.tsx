@@ -170,7 +170,7 @@ const Parcelles = () => {
               {label:"Parcelles",value:String(parcelles.length),Icon:Layers},
               {label:"Surface",value:totalSurface.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:MapPin},
               {label:"Attribuée",value:totalAttributed.toLocaleString("fr-FR",{maximumFractionDigits:2})+" ha",Icon:Sprout},
-            ].map(({label,value,Icon})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 items-center justify-between gap-1.5 p-2.5 sm:p-3"><span className="flex min-w-0 items-center gap-1.5"><Icon className="h-4 w-4 shrink-0 text-primary"/><span className="truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-xs tabular-nums sm:text-sm">{value}</strong></CardContent></Card>)}
+            ].map(({label,value,Icon})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm"><CardContent className="flex min-w-0 items-center justify-between gap-1.5 p-2.5 sm:p-3"><span className="flex min-w-0 items-center gap-1.5"><Icon className="h-4 w-4 shrink-0 text-primary"/><span className="truncate text-xs font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-xs tabular-nums sm:text-sm">{value}</strong></CardContent></Card>)}
           </div>
 
           <div className="relative">

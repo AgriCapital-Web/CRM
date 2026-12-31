@@ -645,7 +645,7 @@ export default function MediaUploadVisual({
             <div key={item.id} className="relative overflow-hidden rounded-lg border bg-muted">
               {item.type === "video" ? <video src={item.url} controls playsInline className="h-32 w-full object-contain" /> : <img src={item.url} alt={item.name} className="h-32 w-full object-contain" loading="lazy" />}
               <p className="truncate px-2 py-1 text-xs" title={item.name}>{item.name}</p>
-              <span className="absolute left-1 top-1 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-semibold">Déjà enregistré</span>
+              <span className="absolute left-1 top-1 rounded bg-background/90 px-1.5 py-0.5 text-xs font-semibold">Déjà enregistré</span>
             </div>
           ))}
         </div>
@@ -668,7 +668,7 @@ export default function MediaUploadVisual({
                 <X className="h-4 w-4" />
               </button>
               <p className="truncate text-xs p-1">{file.name}</p>
-              <p className="px-1 pb-1 text-[11px] text-muted-foreground">{(file.size / (1024 * 1024)).toFixed(1)} Mo</p>
+              <p className="px-1 pb-1 text-xs text-muted-foreground">{(file.size / (1024 * 1024)).toFixed(1)} Mo</p>
             </div>
           ))}
         </div>

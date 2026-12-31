@@ -287,10 +287,10 @@ const Profil = () => {
           </div>
           <Tabs defaultValue="profil" className="space-y-4">
             <TabsList className={`grid h-auto min-h-10 w-full ${canSeeExpenseApprovals ? "grid-cols-4 sm:w-[680px]" : "grid-cols-3 sm:w-[520px]"} gap-1 p-1 sm:h-10`}>
-              <TabsTrigger value="profil" className="min-w-0 whitespace-normal px-1 text-[11px] leading-tight sm:text-sm">Profil</TabsTrigger>
-              <TabsTrigger value="depenses" className="min-w-0 whitespace-normal px-1 text-[11px] leading-tight sm:text-sm">Mon budget</TabsTrigger>
-              {canSeeExpenseApprovals && <TabsTrigger value="validations" className="min-w-0 whitespace-normal px-1 text-[11px] leading-tight sm:text-sm">Dépenses à valider</TabsTrigger>}
-              <TabsTrigger value="carte" className="min-w-0 whitespace-normal px-1 text-[11px] leading-tight sm:text-sm">Carte pro</TabsTrigger>
+              <TabsTrigger value="profil" className="min-w-0 whitespace-normal px-1 text-xs leading-tight sm:text-sm">Profil</TabsTrigger>
+              <TabsTrigger value="depenses" className="min-w-0 whitespace-normal px-1 text-xs leading-tight sm:text-sm">Mon budget</TabsTrigger>
+              {canSeeExpenseApprovals && <TabsTrigger value="validations" className="min-w-0 whitespace-normal px-1 text-xs leading-tight sm:text-sm">Dépenses à valider</TabsTrigger>}
+              <TabsTrigger value="carte" className="min-w-0 whitespace-normal px-1 text-xs leading-tight sm:text-sm">Carte pro</TabsTrigger>
             </TabsList>
             <TabsContent value="profil" className="mt-0 space-y-4">
           <Card>

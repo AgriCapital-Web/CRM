@@ -481,7 +481,7 @@ const Clients = () => {
             <div className="grid w-full min-w-0 grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:gap-2">
               {can("beneficiaires.create") && (
                 <Link to="/beneficiaire-particulier" className="min-w-0">
-                  <Button variant="outline" className="h-10 min-h-10 w-full min-w-0 whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm">
+                  <Button variant="outline" className="h-10 min-h-10 w-full min-w-0 whitespace-nowrap px-1 text-xs sm:w-auto sm:px-4 sm:text-sm">
                     <UserRound className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
                     <span className="sm:hidden">Bénéficiaire</span><span className="hidden sm:inline">Nouveau bénéficiaire</span>
                   </Button>
@@ -489,7 +489,7 @@ const Clients = () => {
               )}
               {can("clients.create") && (
                 <div className="min-w-0">
-                  <Button onClick={() => { setSelectedClient(null); setFormMode("new"); setClientFormInstance(value => value + 1); setIsFormOpen(true); }} className="h-10 min-h-10 w-full min-w-0 whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm bg-primary hover:bg-primary-hover">
+                  <Button onClick={() => { setSelectedClient(null); setFormMode("new"); setClientFormInstance(value => value + 1); setIsFormOpen(true); }} className="h-10 min-h-10 w-full min-w-0 whitespace-nowrap px-1 text-xs sm:w-auto sm:px-4 sm:text-sm bg-primary hover:bg-primary-hover">
                     <UsersRound className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
                     <span className="sm:hidden">Client</span><span className="hidden sm:inline">Nouveau client</span>
                   </Button>
@@ -497,7 +497,7 @@ const Clients = () => {
               )}
               {can("acquisitions.validate") && (
                 <Link to="/acquisitions/validation" className="min-w-0">
-                  <Button variant="outline" className="h-10 min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-1 text-[10px] sm:w-auto sm:px-4 sm:text-sm">
+                  <Button variant="outline" className="h-10 min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-1 text-xs sm:w-auto sm:px-4 sm:text-sm">
                     <CheckCircle className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
                     <span className="sm:hidden">À valider</span><span className="hidden sm:inline">Souscription à valider</span><span className="ml-1 hidden rounded-full bg-muted px-1.5 py-0.5 font-bold tabular-nums !text-[#036E35] hover:!text-[#036E35] sm:inline-flex" style={{ color: "#036E35" }}>{stats.salesPendingValidation}</span>
                   </Button>
@@ -607,7 +607,7 @@ const Clients = () => {
                       <>
                       {orderedAcquisitionClients.map((client) => (
                         <TableRow key={client.id} role="button" tabIndex={0} aria-label={`Ouvrir la fiche ${String(client.id_unique || "").startsWith("AC_B") ? "bénéficiaire" : "client"} ${formatStructuredTablePersonName(client.nom, client.prenoms, client.nom_complet)}`} onClick={() => navigate(getRecordPath(client))} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(getRecordPath(client)); } }} className={"cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&>td]:px-2 [&>td]:py-1 " + (getClientLateDays(client) > 0 ? "border-l-4 border-l-rose-700 bg-rose-100/90 text-rose-950 hover:bg-rose-200 [&>td]:border-y-rose-300 [&>td]:text-rose-950 dark:bg-rose-950/60 dark:text-rose-100 dark:[&>td]:border-y-rose-800 dark:[&>td]:text-rose-100" : "hover:bg-muted/60")} style={getClientLateDays(client) > 0 ? { backgroundColor: "rgba(239, 68, 68, 0.24)" } : undefined}>
-                          <TableCell className="font-mono text-[11px] font-medium whitespace-nowrap">
+                          <TableCell className="font-mono text-xs font-medium whitespace-nowrap">
                             {client.id_unique}
                           </TableCell>
                           <TableCell className="font-medium text-xs whitespace-nowrap">
@@ -639,11 +639,11 @@ const Clients = () => {
                           </TableCell>
                           <TableCell className="whitespace-nowrap">
                             <div className="font-medium">{formatHectares(clientSurface(client))} ha contractuels</div>
-                            <div className="mt-0.5 text-[10px] text-muted-foreground">
+                            <div className="mt-0.5 text-xs text-muted-foreground">
                               Planté : {formatHectares(client.surface_plantee_ha)} ha · À planter : {formatHectares(Math.max(0, clientSurface(client) - Number(client.surface_plantee_ha || 0)))} ha
                             </div>
                             {client.land_allocation?.shouldDisplay && (
-                              <div className="text-[10px] text-muted-foreground">
+                              <div className="text-xs text-muted-foreground">
                                 Foncier affecté : {formatHectares(client.land_allocation.allocatedHa)} ha · À affecter : {formatHectares(client.land_allocation.remainingHa)} ha
                               </div>
                             )}
@@ -653,7 +653,7 @@ const Clients = () => {
                               {client.statut || client.statut_global || 'actif'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-[11px] text-muted-foreground whitespace-nowrap">
+                          <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                             {format(new Date(client.created_at), "dd MMM yyyy", { locale: fr })}
                           </TableCell>
                           <TableCell className="whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
@@ -715,7 +715,7 @@ const Clients = () => {
                           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate("/finance"); } }}
                           className="cursor-pointer bg-muted/20 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&>td]:px-2 [&>td]:py-1"
                         >
-                          <TableCell className="font-mono text-[11px] font-medium whitespace-nowrap">ASSOCIÉ</TableCell>
+                          <TableCell className="font-mono text-xs font-medium whitespace-nowrap">ASSOCIÉ</TableCell>
                           <TableCell className="font-medium text-xs whitespace-nowrap">{formatTablePersonName(associate.full_name)}</TableCell>
                           <TableCell className="whitespace-nowrap text-xs" onClick={(event) => event.stopPropagation()}>
                             <ContactLauncher phone={associate.telephone} name={associate.full_name || "Associé"} kind="client" status={associate.active ? "actif" : "inactif"} />
@@ -725,10 +725,10 @@ const Clients = () => {
                           <TableCell className="text-muted-foreground">—</TableCell>
                           <TableCell className="whitespace-nowrap">
                             <div>{formatHectares(associate.superficie_beneficiaire_ha)} ha</div>
-                            <div className="text-[10px] text-muted-foreground">Surface bénéficiaire</div>
+                            <div className="text-xs text-muted-foreground">Surface bénéficiaire</div>
                           </TableCell>
                           <TableCell><Badge variant="outline" className="whitespace-nowrap">Actif</Badge></TableCell>
-                          <TableCell className="text-[11px] text-muted-foreground whitespace-nowrap">
+                          <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                             {associate.created_at ? format(new Date(associate.created_at), "dd MMM yyyy", { locale: fr }) : "—"}
                           </TableCell>
                           <TableCell className="whitespace-nowrap" onClick={(event) => event.stopPropagation()}>

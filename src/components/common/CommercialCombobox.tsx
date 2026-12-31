@@ -128,7 +128,7 @@ const CommercialCombobox = ({
                   <Check className={cn("mr-2 h-4 w-4", value === o.id ? "opacity-100" : "opacity-0")} />
                   <span className="flex-1 truncate">{o.nom}</span>
                   {o.roles[0] && (
-                    <Badge variant="outline" className="ml-2 text-[10px]">
+                    <Badge variant="outline" className="ml-2 text-xs">
                       {roleLabel(o.roles[0])}
                     </Badge>
                   )}

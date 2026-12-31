@@ -468,7 +468,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
 
   const Chip = ({ it, compact }: { it: Item; compact?: boolean }) => (
     <button type="button" data-preserve-label="true" onClick={(ev) => { ev.stopPropagation(); setSelected(it); }} onContextMenu={(ev) => { ev.preventDefault(); ev.stopPropagation(); setSelected(it); }}
-      className={`block w-full truncate rounded border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight hover:opacity-80 ${styleForItem(it)} ${it.status === "done" ? "line-through opacity-60" : ""}`}>
+      className={`block w-full truncate rounded border-l-4 px-1.5 py-0.5 text-left text-xs leading-tight hover:opacity-80 ${styleForItem(it)} ${it.status === "done" ? "line-through opacity-60" : ""}`}>
       {!compact && !it.all_day && <span className="mr-1 font-semibold tabular-nums">{time(it.starts_at)}</span>}{it.title}
     </button>
   );
@@ -481,20 +481,20 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
       <div className="grid border-b bg-muted/40" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(120px,1fr))` }}>
         <div />
         {days.map(d => <button key={dayKey(d)} type="button" onClick={() => { setCursor(d); setView("day"); }} className="flex min-w-0 flex-col items-center py-1 hover:bg-muted">
-          <span className="text-[11px] uppercase text-muted-foreground">{fr(d,{weekday:"short"})}</span>
+          <span className="text-xs uppercase text-muted-foreground">{fr(d,{weekday:"short"})}</span>
           <span className={`mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${sameDay(d, now) ? "bg-primary text-primary-foreground" : ""}`}>{d.getDate()}</span>
           <span className="mt-1 flex h-1.5 max-w-full items-center justify-center gap-0.5">{[...new Map(itemsOn(d).map(item => [item.kind + ":" + item.subtype, item])).values()].map(item => <span key={item.kind + ":" + item.subtype} className={`h-1.5 w-2 rounded-full ${dotForItem(item)}`} title={labelForItem(item)} />)}</span>
         </button>)}
       </div>
       <div className="grid border-b" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(120px,1fr))` }}>
-        <div className="p-0.5 text-right text-[9px] text-muted-foreground">Journée</div>
+        <div className="p-0.5 text-right text-xs text-muted-foreground">Journée</div>
         {days.map(d => <div key={dayKey(d)} className="min-h-7 space-y-0.5 border-l p-0.5 cursor-pointer hover:bg-muted/30" onClick={() => { setCursor(d); setView("day"); }}>
           {itemsOn(d).filter(i => i.all_day).map(i => <Chip key={i.id} it={i} compact />)}
         </div>)}
       </div>
       <div ref={gridRef} className="min-h-0 flex-1 w-full min-w-0 touch-pan-y overflow-y-auto overscroll-contain">
         <div className="relative grid" style={{ gridTemplateColumns: `2.25rem repeat(${days.length}, minmax(120px,1fr))` }}>
-          <div className="sticky left-0 z-10 bg-background">{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ height: hourPx }} className="pr-1 text-right text-[10px] text-muted-foreground">{h ? `${String(h).padStart(2,"0")}:00` : ""}</div>)}</div>
+          <div className="sticky left-0 z-10 bg-background">{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ height: hourPx }} className="pr-1 text-right text-xs text-muted-foreground">{h ? `${String(h).padStart(2,"0")}:00` : ""}</div>)}</div>
           {days.map(d => {
             const dayStart = startOfDay(d).getTime();
             const timed = itemsOn(d).filter(i => !i.all_day);
@@ -507,7 +507,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
                 const overlaps = timed.filter(o => new Date(o.starts_at) < new Date(it.ends_at) && new Date(o.ends_at) > new Date(it.starts_at));
                 const col = overlaps.indexOf(it), cols = overlaps.length;
                 return <button key={it.id + idx} type="button" onClick={() => setSelected(it)}
-                  className={`absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-sm hover:z-10 hover:opacity-90 ${styleForItem(it)}`}
+                  className={`absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs leading-tight shadow-sm hover:z-10 hover:opacity-90 ${styleForItem(it)}`}
                   style={{ top, height, left: `calc(${(col/cols)*100}% + 2px)`, width: `calc(${100/cols}% - 4px)` }}>
                   <div className="truncate font-semibold">{it.title}</div>
                   {height > 30 && <div className="truncate tabular-nums opacity-80">{time(it.starts_at)} – {time(it.ends_at)}</div>}
@@ -528,21 +528,21 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
     const start = startOfWeek(first);
     const days = Array.from({ length: 42 }, (_, i) => plusDays(start, i));
     return <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border">
-      <div className="grid shrink-0 grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-0.5 text-center text-[8px] font-semibold uppercase leading-none text-muted-foreground sm:py-1 sm:text-[10px]">{d}</div>)}</div>
+      <div className="grid shrink-0 grid-cols-7 bg-muted/40">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(d => <div key={d} className="border-b py-0.5 text-center text-xs font-semibold uppercase leading-none text-muted-foreground sm:py-1 sm:text-xs">{d}</div>)}</div>
       <div className="grid min-h-0 flex-1 grid-cols-7 overflow-y-auto" style={{ gridTemplateRows: "repeat(6, minmax(0, 1fr))" }}>{days.map(d => {
         const list = itemsOn(d); const inMonth = d.getMonth() === cursor.getMonth();
         return <div key={dayKey(d)} onClick={() => { setCursor(d); setView("day"); }}
           className={`relative flex min-h-0 flex-col items-center overflow-hidden cursor-pointer border-b border-r px-1 py-1 hover:bg-muted/30 sm:px-1.5 ${inMonth ? "" : "bg-muted/20 text-muted-foreground"}`}>
           <button type="button" data-preserve-label="true" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}
             aria-label={`${fr(d, { weekday: "long", day: "numeric", month: "long" })} : ${list.length} élément(s)`}
-             className={`mb-px flex h-3.5 w-3.5 items-center justify-center rounded-full text-[7px] hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
+             className={`mb-px flex h-3.5 w-3.5 items-center justify-center rounded-full text-xs hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground hover:bg-primary" : ""}`}>{d.getDate()}</button>
           <div className="flex min-h-0 flex-1 w-full min-w-0 flex-wrap items-center justify-center gap-1 px-0.5 sm:hidden" aria-label={list.map(i => labelForItem(i) + ": " + i.title).join(", ")}>
             {list.slice(0, 5).map(item => <span key={item.id} title={`${labelForItem(item)} : ${item.title}`} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}
-            {list.length > 5 && <span className="text-[8px] font-semibold leading-none text-muted-foreground">+{list.length - 5}</span>}
+            {list.length > 5 && <span className="text-xs font-semibold leading-none text-muted-foreground">+{list.length - 5}</span>}
           </div>
           <div className="hidden space-y-px overflow-hidden sm:block">
             {list.slice(0, 3).map(i => <Chip key={i.id} it={i} compact />)}
-            {list.length > 3 && <button type="button" data-preserve-label="true" className="block max-w-full truncate text-[8px] font-medium leading-tight text-primary sm:text-[9px]" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}>+{list.length - 3} autres</button>}
+            {list.length > 3 && <button type="button" data-preserve-label="true" className="block max-w-full truncate text-xs font-medium leading-tight text-primary sm:text-xs" onClick={(ev) => { ev.stopPropagation(); setCursor(d); setView("day"); }}>+{list.length - 3} autres</button>}
           </div>
         </div>;
       })}</div>
@@ -561,7 +561,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
             <button type="button" data-preserve-label="true" className="font-semibold capitalize hover:text-primary" onClick={() => { setCursor(month); setView("month"); }}>{fr(month,{month:"long"})}</button>
             <span className="text-xs text-muted-foreground">{monthCount} élément(s)</span>
           </div>
-          <div className="grid grid-cols-7 gap-0.5 text-center text-[11px]">
+          <div className="grid grid-cols-7 gap-0.5 text-center text-xs">
             {["L","M","M","J","V","S","D"].map((x,i) => <span key={i} className="text-muted-foreground">{x}</span>)}
             {Array.from({ length: lead }, (_, i) => <span key={"b"+i} />)}
             {Array.from({ length: total }, (_, i) => {
@@ -569,7 +569,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
               return <button key={i} type="button" data-preserve-label="true" title={list.map(x => x.title).join(" · ")} onClick={() => { setCursor(d); setView("day"); }}
                 className={`flex h-9 min-w-0 flex-col items-center justify-center rounded-full hover:bg-muted ${sameDay(d, new Date()) ? "bg-primary font-bold text-primary-foreground" : list.length ? "font-semibold text-primary" : ""}`}>
                 <span>{i+1}</span>
-                <span className="mt-0.5 flex min-h-[10px] max-w-full flex-wrap items-center justify-center gap-[2px]">{list.slice(0, 4).map(item => <span key={item.id} title={labelForItem(item)} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}{list.length > 4 && <span className="text-[8px] leading-none text-muted-foreground">+{list.length - 4}</span>}</span>
+                <span className="mt-0.5 flex min-h-[10px] max-w-full flex-wrap items-center justify-center gap-[2px]">{list.slice(0, 4).map(item => <span key={item.id} title={labelForItem(item)} className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForItem(item)}`} />)}{list.length > 4 && <span className="text-xs leading-none text-muted-foreground">+{list.length - 4}</span>}</span>
               </button>;
             })}
           </div>
@@ -579,13 +579,13 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
   };
 
   return <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
-    <div className="grid shrink-0 grid-cols-3 gap-x-2 gap-y-1 rounded-lg border bg-card px-2 py-2 text-[10px] text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1 sm:px-3 sm:py-1.5 sm:text-[11px]" aria-label="Légende de l’agenda">{AGENDA_LEGEND.map(item=><span key={item.label} className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap"><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.color}`} />{item.label}</span>)}</div>
+    <div className="grid shrink-0 grid-cols-3 gap-x-2 gap-y-1 rounded-lg border bg-card px-2 py-2 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1 sm:px-3 sm:py-1.5 sm:text-xs" aria-label="Légende de l’agenda">{AGENDA_LEGEND.map(item=><span key={item.label} className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap"><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.color}`} />{item.label}</span>)}</div>
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
       <div className="sticky top-0 z-20 flex min-w-0 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-lg border bg-card p-1 sm:gap-2">
         <Button size="icon" className="h-7 w-7 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-2.5" onClick={() => openCreate("event")} aria-label="Créer"><CalendarPlus className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">Créer</span></Button>
         <Button variant="outline" size="sm" className="h-7 shrink-0 px-2 text-xs sm:h-8 sm:px-2.5" onClick={() => setCursor(new Date())}>Aujourd’hui</Button>
         <Select value={view} onValueChange={v => { userSelectedView.current = true; setView(v as ViewMode); }}>
-          <SelectTrigger className="h-7 w-[5.6rem] shrink-0 px-1.5 text-[10px] sm:h-8 sm:w-36 sm:text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-7 w-[5.6rem] shrink-0 px-1.5 text-xs sm:h-8 sm:w-36 sm:text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>{VIEWS.map(v => <SelectItem key={v.id} value={v.id}>{v.label}</SelectItem>)}</SelectContent>
         </Select>
         <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 p-0 sm:h-8 sm:w-8" onClick={() => navigate(-1)} aria-label="Période précédente"><ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" /></Button>
@@ -609,7 +609,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           <Input autoFocus value={title} onChange={e => setTitle(e.target.value)} placeholder={kind === "availability" ? "Note (facultatif)" : "Ajouter un titre"} className="h-9 text-sm" />
           {!editingId && <Tabs value={kind} onValueChange={v => setKind(v as Kind)}>
             <TabsList className="grid h-9 w-full grid-cols-4">
-              <TabsTrigger value="event" className="gap-1 px-1 text-[11px] sm:text-xs"><CalendarDays className="hidden h-4 w-4 sm:block" />Événement</TabsTrigger>
+              <TabsTrigger value="event" className="gap-1 px-1 text-xs sm:text-xs"><CalendarDays className="hidden h-4 w-4 sm:block" />Événement</TabsTrigger>
               <TabsTrigger value="task" className="gap-1 text-xs sm:text-sm"><CheckSquare className="hidden h-4 w-4 sm:block" />Tâche</TabsTrigger>
               <TabsTrigger value="meeting" className="gap-1 text-xs sm:text-sm"><Video className="hidden h-4 w-4 sm:block" />Réunion</TabsTrigger>
               <TabsTrigger value="availability" className="gap-1 text-xs sm:text-sm"><UserX className="hidden h-4 w-4 sm:block" />Dispo.</TabsTrigger>

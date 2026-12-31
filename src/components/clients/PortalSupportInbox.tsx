@@ -94,10 +94,10 @@ export default function PortalSupportInbox({ onOpenClient }: { onOpenClient: (cl
                   <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{request.nom_complet}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">{request.telephone}</p>
+                    <p className="truncate text-xs text-muted-foreground">{request.telephone}</p>
                     <div className="mt-1 flex items-center gap-1">
-                      <Badge variant={request.statut === "ouvert" ? "default" : "outline"} className="text-[9px]">{statusLabel[request.statut]}</Badge>
-                      <span className="text-[9px] text-muted-foreground">{new Date(request.created_at).toLocaleString("fr-FR")}</span>
+                      <Badge variant={request.statut === "ouvert" ? "default" : "outline"} className="text-xs">{statusLabel[request.statut]}</Badge>
+                      <span className="text-xs text-muted-foreground">{new Date(request.created_at).toLocaleString("fr-FR")}</span>
                     </div>
                   </div>
                 </div>

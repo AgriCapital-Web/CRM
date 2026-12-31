@@ -101,7 +101,7 @@ export function SyncQueueContent() {
           <Card key={metric.label} className={`min-w-0 border shadow-sm ${metric.surface}`}>
             <CardContent className="flex min-h-[76px] flex-col justify-center gap-1.5 px-2.5 py-2.5 sm:min-h-[88px] sm:px-3.5 sm:py-3">
               <div className={`text-xl font-bold leading-none tabular-nums sm:text-2xl ${metric.tone}`}>{metric.value}</div>
-              <div className="truncate whitespace-nowrap text-[10px] font-medium leading-tight text-muted-foreground sm:text-xs" title={metric.label}>{metric.label}</div>
+              <div className="truncate whitespace-nowrap text-xs font-medium leading-tight text-muted-foreground sm:text-xs" title={metric.label}>{metric.label}</div>
             </CardContent>
           </Card>
         ))}
@@ -121,7 +121,7 @@ export function SyncQueueContent() {
                   return <TableRow key={m.id}>
                     <TableCell><span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold">{m.method}</span></TableCell>
                     <TableCell className="max-w-[14rem] break-all font-mono text-xs">{endpoint}</TableCell>
-                    <TableCell><SyncStatusBadge state={stateOf(m.status)} /><span className="mt-1 block text-[10px] text-muted-foreground">{m.retries || 0} reprise(s)</span></TableCell>
+                    <TableCell><SyncStatusBadge state={stateOf(m.status)} /><span className="mt-1 block text-xs text-muted-foreground">{m.retries || 0} reprise(s)</span></TableCell>
                     <TableCell className="text-xs">{m.createdAt ? new Date(m.createdAt).toLocaleString("fr-FR") : "—"}</TableCell>
                     <TableCell className="max-w-[16rem] break-words text-xs text-destructive">{m.error || "—"}</TableCell>
                     <TableCell className="whitespace-nowrap text-right"><div className="flex justify-end gap-1">

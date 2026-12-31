@@ -337,7 +337,7 @@ const OfflineMapComponent = ({ position: initialPosition, onPositionChange, heig
             onChange={(e) => setManualLat(e.target.value)}
             onBlur={handleManualSubmit}
             placeholder="Ex: 6.877"
-            className="h-8 text-sm"
+            className="text-sm"
           />
         </div>
         <div className="space-y-1">
@@ -349,7 +349,7 @@ const OfflineMapComponent = ({ position: initialPosition, onPositionChange, heig
             onChange={(e) => setManualLng(e.target.value)}
             onBlur={handleManualSubmit}
             placeholder="Ex: -6.450"
-            className="h-8 text-sm"
+            className="text-sm"
           />
         </div>
       </div>

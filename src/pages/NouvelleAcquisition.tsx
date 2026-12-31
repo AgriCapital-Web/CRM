@@ -1408,7 +1408,7 @@ const NouvelleAcquisition = ({ publicMode = false }: { publicMode?: boolean } = 
       <div className="grid min-w-0 gap-1" style={{gridTemplateColumns:`repeat(${activeSteps.length}, minmax(0, 1fr))`}}>
         {activeSteps.map((s,i)=>{const Icon=STEP_ICONS[s.code]||FileText;const active=i===current;return <button key={s.code} type="button" className={`flex min-h-11 min-w-0 w-full items-center justify-center gap-2 rounded-lg border px-1 py-1.5 text-center transition-colors sm:min-h-[58px] sm:justify-start sm:px-2 sm:py-2 sm:text-left ${active?"border-primary bg-primary/10 text-primary shadow-sm":"border-border bg-muted/20 text-foreground hover:bg-muted/50"}`} title={s.titre} aria-label={`Étape ${i+1}: ${s.titre}`} aria-current={active?"step":undefined} onClick={()=>{if(recordId||i<=current)setCurrent(i);}}>
           <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${active?"bg-primary text-primary-foreground":"bg-background text-muted-foreground"}`}><Icon className="h-4 w-4"/></span>
-          <span className="hidden min-w-0 flex-1 sm:block"><span className="block text-[9px] font-semibold uppercase tracking-wide opacity-70">Étape {i+1}</span><span className="block line-clamp-2 break-words text-xs font-semibold leading-tight">{s.titre}</span></span>
+          <span className="hidden min-w-0 flex-1 sm:block"><span className="block text-xs font-semibold uppercase tracking-wide opacity-70">Étape {i+1}</span><span className="block line-clamp-2 break-words text-xs font-semibold leading-tight">{s.titre}</span></span>
         </button>})}
       </div>
       </nav>

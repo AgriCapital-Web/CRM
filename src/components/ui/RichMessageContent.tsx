@@ -45,9 +45,9 @@ export default function RichMessageContent({ value, className = "" }: { value: s
         return <a key={url} href={url} target="_blank" rel="noreferrer noopener" className="mt-2 flex min-w-0 overflow-hidden rounded-xl border border-current/10 bg-background/70 text-inherit no-underline">
           {preview.image && <img src={preview.image} alt="" loading="lazy" className="h-20 w-24 shrink-0 object-cover" />}
           <span className="min-w-0 flex-1 p-2">
-            <span className="block truncate text-[10px] font-semibold uppercase tracking-wide opacity-60">{preview.siteName}</span>
+            <span className="block truncate text-xs font-semibold uppercase tracking-wide opacity-60">{preview.siteName}</span>
             <span className="mt-0.5 block line-clamp-2 text-xs font-bold">{preview.title || url}</span>
-            {preview.description && <span className="mt-0.5 block line-clamp-2 text-[11px] opacity-70">{preview.description}</span>}
+            {preview.description && <span className="mt-0.5 block line-clamp-2 text-xs opacity-70">{preview.description}</span>}
           </span>
         </a>;
       })}

@@ -262,8 +262,8 @@ export default function Commissions() {
           <div className="flex min-w-0 items-center gap-1.5">
             <h1 className="shrink-0 text-sm font-bold sm:text-xl">Rémunération</h1>
             <nav aria-label="Rémunérations" className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto">
-              <span aria-current="page" className="shrink-0 whitespace-nowrap rounded-md bg-primary px-1.5 py-1 text-[9px] font-semibold text-primary-foreground sm:px-2 sm:text-xs">Calcul et validation</span>
-              {(can("portefeuilles.view") || can("portefeuilles.manage_payouts")) && <Link to="/portefeuilles" className="shrink-0 whitespace-nowrap rounded-md px-1.5 py-1 text-[9px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground sm:px-2 sm:text-xs">Portefeuille et paiements</Link>}
+              <span aria-current="page" className="shrink-0 whitespace-nowrap rounded-md bg-primary px-1.5 py-1 text-xs font-semibold text-primary-foreground sm:px-2 sm:text-xs">Calcul et validation</span>
+              {(can("portefeuilles.view") || can("portefeuilles.manage_payouts")) && <Link to="/portefeuilles" className="shrink-0 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground sm:px-2 sm:text-xs">Portefeuille et paiements</Link>}
             </nav>
             <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 sm:w-auto sm:px-3" onClick={() => void load()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Actualiser</span></Button>
           </div>
@@ -274,7 +274,7 @@ export default function Commissions() {
               {label:"À valider",value:stats.aValider,Icon:Clock3,tone:"text-amber-700 bg-amber-500/10"},
               {label:"À payer",value:stats.aPayer,Icon:TrendingUp,tone:"text-sky-700 bg-sky-500/10"},
               {label:"Payées",value:stats.payees,Icon:CheckCircle,tone:"text-emerald-700 bg-emerald-500/10"},
-            ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm md:flex-1"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-2.5 py-2.5 sm:px-3"><span className="flex min-w-0 items-center gap-1.5"><span className={"grid h-6 w-6 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-[10px] font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-xs font-extrabold tabular-nums sm:text-sm">{compactCommissionMoney(value)}</strong></CardContent></Card>)}
+            ].map(({label,value,Icon,tone})=><Card key={label} className="min-w-0 rounded-xl border-border/70 shadow-sm md:flex-1"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-2.5 py-2.5 sm:px-3"><span className="flex min-w-0 items-center gap-1.5"><span className={"grid h-6 w-6 shrink-0 place-items-center rounded-lg " + tone}><Icon className="h-3.5 w-3.5"/></span><span className="min-w-0 truncate text-xs font-semibold text-muted-foreground sm:text-xs">{label}</span></span><strong className="shrink-0 text-xs font-extrabold tabular-nums sm:text-sm">{compactCommissionMoney(value)}</strong></CardContent></Card>)}
           </div>
           
 

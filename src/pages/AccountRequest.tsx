@@ -459,14 +459,14 @@ const AccountRequest = ({ embedded = false, onClose }: { embedded?: boolean; onC
                   <button type="button" aria-label="Ajouter ou modifier le recto" title="Recto" onClick={() => identityFrontInputRef.current?.click()} disabled={identityFrontUploading} className="flex aspect-[1.55] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     {identityFrontPreview ? <img src={identityFrontPreview} alt="Recto de la pièce" className="h-full w-full object-contain"/> : identityFrontUploading ? <Loader2 className="h-7 w-7 animate-spin text-primary"/> : <FileImage className="h-8 w-8 text-muted-foreground"/>}
                   </button>
-                  <span className="block truncate text-center text-[11px] text-muted-foreground">Recto</span>
+                  <span className="block truncate text-center text-xs text-muted-foreground">Recto</span>
                 </div>
                 <div className="min-w-0 space-y-1">
                   <input ref={identityBackInputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => { void handleIdentityPhoto(e.target.files?.[0], "back"); e.currentTarget.value = ""; }}/>
                   <button type="button" aria-label="Ajouter ou modifier le verso" title="Verso" onClick={() => identityBackInputRef.current?.click()} disabled={identityBackUploading} className="flex aspect-[1.55] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     {identityBackPreview ? <img src={identityBackPreview} alt="Verso de la pièce" className="h-full w-full object-contain"/> : identityBackUploading ? <Loader2 className="h-7 w-7 animate-spin text-primary"/> : <FileImage className="h-8 w-8 text-muted-foreground"/>}
                   </button>
-                  <span className="block truncate text-center text-[11px] text-muted-foreground">Verso</span>
+                  <span className="block truncate text-center text-xs text-muted-foreground">Verso</span>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

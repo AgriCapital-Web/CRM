@@ -460,7 +460,7 @@ function WorkspaceSpreadsheet({ value, onChange, disabled }: { value: string; on
           const numeric = Number(formatted(cell, style).replace(/[^\d,.-]/g, "").replace(",", "."));
           const autoColor = active.conditionalFormatting && cell.trim() !== "" && Number.isFinite(numeric) ? (numeric < 0 ? "#fee2e2" : numeric > 0 ? "#dcfce7" : "#fef3c7") : undefined;
           const selectedCell = activeCell.r === r && activeCell.c === c;
-          return <td key={c} className={"border p-0 " + (selectedCell ? "outline outline-2 outline-primary outline-offset-[-2px]" : "")}><div className="flex min-w-28 flex-col"><input aria-label={spreadsheetColumn(c) + (r + 1)} value={cell} onFocus={() => { setActiveCell({ r, c }); setFormulaInput(cell); }} onChange={(e) => updateCell(r, c, e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { setActiveCell({ r: Math.min(rowCount - 1, r + 1), c }); } if (e.key === "Tab") { e.preventDefault(); setActiveCell({ r, c: Math.min(colCount - 1, c + 1) }); } }} disabled={disabled} className="w-full min-w-28 bg-transparent px-2 py-1.5 outline-none focus:bg-primary/5" style={{ backgroundColor: autoColor || style.background, color: style.color, fontWeight: style.bold ? 700 : undefined, textAlign: style.align || "left" }} /><span className="min-h-4 truncate px-2 pb-1 text-[11px] text-muted-foreground" title={cell.trim().startsWith("=") ? formatted(cell, style) : ""}>{cell.trim().startsWith("=") ? formatted(cell, style) : ""}</span></div></td>;
+          return <td key={c} className={"border p-0 " + (selectedCell ? "outline outline-2 outline-primary outline-offset-[-2px]" : "")}><div className="flex min-w-28 flex-col"><input aria-label={spreadsheetColumn(c) + (r + 1)} value={cell} onFocus={() => { setActiveCell({ r, c }); setFormulaInput(cell); }} onChange={(e) => updateCell(r, c, e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { setActiveCell({ r: Math.min(rowCount - 1, r + 1), c }); } if (e.key === "Tab") { e.preventDefault(); setActiveCell({ r, c: Math.min(colCount - 1, c + 1) }); } }} disabled={disabled} className="w-full min-w-28 bg-transparent px-2 py-1.5 outline-none focus:bg-primary/5" style={{ backgroundColor: autoColor || style.background, color: style.color, fontWeight: style.bold ? 700 : undefined, textAlign: style.align || "left" }} /><span className="min-h-4 truncate px-2 pb-1 text-xs text-muted-foreground" title={cell.trim().startsWith("=") ? formatted(cell, style) : ""}>{cell.trim().startsWith("=") ? formatted(cell, style) : ""}</span></div></td>;
         })}</tr>)}</tbody>
       </table>
     </div>
@@ -527,7 +527,7 @@ function WorkspaceSlidesEditor({ value, onChange, disabled }: { value: string; o
         {slides.map((item, i) => <button type="button" key={i} onClick={() => setActive(i)} className={"min-w-[150px] rounded-lg border p-2 text-left lg:min-w-0 " + (i === index ? "border-primary bg-primary/5" : "hover:bg-muted/50")}>
           <div className="mb-2 flex aspect-video items-center justify-center rounded border bg-background p-2 text-center text-xs font-semibold">{item.title || "Diapositive " + (i + 1)}</div>
           <p className="truncate text-xs font-medium">{i + 1}. {item.title || "Sans titre"}</p>
-          <p className="line-clamp-2 text-[11px] text-muted-foreground">{item.body || "—"}</p>
+          <p className="line-clamp-2 text-xs text-muted-foreground">{item.body || "—"}</p>
         </button>)}
       </div>
       <div className="space-y-3">

@@ -77,7 +77,7 @@ export default function InspirationTicker({compact=false}:{compact?:boolean}){
  // Défilement volontairement lent : environ 3 caractères par seconde, avec un minimum de 40 s.
  const tickerDuration=Math.max(40,Math.ceil((item.content.length+ending.length+24)/3));
  return <div className={"inspiration-ticker flex min-w-0 items-center overflow-hidden rounded-md border border-[#D99A22]/55 bg-[#FBE7BD] px-3 "+(compact?"h-7":"h-8 w-full")} aria-label="Message AgriCapital" title={item.content}>
-  <div className="min-w-0 flex-1 overflow-hidden"><div key={item.id+"-"+cycle} onAnimationIteration={()=>nextRef.current()} className="inspiration-marquee whitespace-nowrap text-[11px] font-medium text-[#50370A]" style={{animationDuration:`${tickerDuration}s`}}><span>{item.content}{ending}</span></div></div>
+  <div className="min-w-0 flex-1 overflow-hidden"><div key={item.id+"-"+cycle} onAnimationIteration={()=>nextRef.current()} className="inspiration-marquee whitespace-nowrap text-xs font-medium text-[#50370A]" style={{animationDuration:`${tickerDuration}s`}}><span>{item.content}{ending}</span></div></div>
   <style>{"@keyframes inspiration-marquee{from{transform:translateX(100%)}to{transform:translateX(-100%)}}.inspiration-marquee{display:inline-flex;align-items:center;width:max-content;animation-name:inspiration-marquee;animation-timing-function:linear;animation-iteration-count:infinite}.inspiration-ticker:hover .inspiration-marquee{animation-play-state:paused}@media(prefers-reduced-motion:reduce){.inspiration-marquee{animation:none;white-space:normal;width:auto}}"}</style>
  </div>;
 }
