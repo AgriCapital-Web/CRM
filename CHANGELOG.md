@@ -1,3 +1,11 @@
+## 4.1.0 — 31 décembre 2026
+
+- Extension des commandes du PDG dans Finance et Comptabilité : annulation contrôlée des demandes de dépenses et des mouvements budgétaires en attente.
+- Gestion des budgets stratégiques : modification et suppression des actions, suppression des lignes budgétaires uniquement lorsqu'elles ne sont pas liées à des écritures.
+- Annulation des commissions non payées sans effacer leur trace ; les commissions réglées ou partiellement réglées restent protégées.
+- Annulation des décaissements et des lots non exécutés avec journal d'audit ; les paiements en cours ou déjà exécutés ne peuvent pas être effacés.
+- Synchronisation de la version applicative, du paquet, du manifeste et du cache PWA.
+
 ## 4.0.5 — 31 décembre 2026
 
 - Correction de la course entre la connexion Supabase et la redirection : l'utilisateur, le profil actif et les rôles validés sont publiés dans l'état global avant de quitter l'écran de connexion.

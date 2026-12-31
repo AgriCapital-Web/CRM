@@ -1,3 +1,14 @@
+# Livraison 4.1.0 — Contrôle global du PDG en Finance et Comptabilité
+
+- [x] Accès PDG complet côté base sur les sous-ensembles financiers protégés par RLS.
+- [x] Actions de modification et suppression des actions de planification budgétaire.
+- [x] Suppression contrôlée des lignes budgétaires non affectées à des écritures.
+- [x] Annulation traçable des commissions non payées.
+- [x] Annulation des demandes de dépenses sans écriture comptable liée, en conservant les étapes de validation.
+- [x] Annulation des allocations et transferts budgétaires en attente, en conservant leur historique.
+- [x] Annulation sécurisée des décaissements et lots non exécutés avec événement d'audit.
+- [x] Version 4.1.0 ; manifeste 20261231-v410 ; cache PWA agricapital-crm-v168.
+
 # Livraison 4.0.5 — Fiabilisation de la connexion
 
 - [x] Publier l'état de session, le profil actif et les rôles après validation serveur, avant la navigation.
