@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { ChevronsUpDown, Check, Paperclip, Upload, CheckCircle2, Clock, RefreshCw, XCircle, UserRound, History, Receipt } from "lucide-react";
+import { ChevronsUpDown, Check, Paperclip, Upload, CheckCircle2, Clock, RefreshCw, XCircle, UserRound, History, Receipt, Trash2 } from "lucide-react";
 import { FINANCE_EXPENSE_CATEGORIES, FINANCE_EXPENSE_CATEGORY_GROUPS } from "@/lib/finance-categories";
 
 type ExpenseApprovalsMode = "mine" | "approvals" | "accounting";
@@ -210,6 +210,24 @@ export default function ExpenseApprovals({ mode = "mine" }: Props) {
     } finally { setSaving(false); }
   };
 
+  const cancelRequest = async (row: any) => {
+    if (!isPdg || !["pending", "rejected"].includes(row.status) || row.accounting_expense_id || row.accounting_transaction_id) return;
+    if (!window.confirm("Annuler cette demande de dépense ? Son historique de validation sera conservé.")) return;
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any).from("finance_expense_requests")
+        .update({ status: "cancelled", updated_at: new Date().toISOString(), decided_at: new Date().toISOString() })
+        .eq("id", row.id).in("status", ["pending", "rejected"])
+        .is("accounting_expense_id", null).is("accounting_transaction_id", null);
+      if (error) throw error;
+      toast({ title: "Demande annulée", description: "La demande et ses étapes de validation restent consultables." });
+      setSelected(current => current.filter(id => id !== row.id));
+      await load();
+    } catch (error: any) {
+      toast({ title: "Annulation impossible", description: error?.message || "Aucune modification n'a été appliquée.", variant: "destructive" });
+    } finally { setSaving(false); }
+  };
+
   const decide = async (ids: string[], decision: "approve" | "reject", comment?: string) => {
     setSaving(true);
     try {
@@ -351,6 +369,7 @@ export default function ExpenseApprovals({ mode = "mine" }: Props) {
             </div>
             {row.rejection_comment && <p className="text-sm text-destructive">Motif du rejet : {row.rejection_comment}</p>}
             {Array.isArray(row.proof_paths) && row.proof_paths.length > 0 && <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">{row.proof_paths.length} justificatif(s)</span><Button type="button" size="sm" variant="outline" onClick={() => void openRequestProofs(row.proof_paths)}><Paperclip className="mr-1 h-3.5 w-3.5"/>Consulter</Button></div>}
+            {isPdg && mode !== "mine" && ["pending", "rejected"].includes(row.status) && !row.accounting_expense_id && !row.accounting_transaction_id && <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive" title="Annuler la demande" aria-label="Annuler la demande" onClick={() => void cancelRequest(row)} disabled={saving}><Trash2 className="h-4 w-4"/></Button>}
             {actionable && <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
               <Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" title="Valider" aria-label="Valider" onClick={() => void decide([row.id], "approve")} disabled={saving}><CheckCircle2 className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Valider</span></Button>
               <Button size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" variant="destructive" title="Rejeter" aria-label="Rejeter" onClick={() => { setRejectId(row.id); setRejectComment(""); }} disabled={saving}><XCircle className="h-4 w-4 sm:mr-1"/><span className="hidden sm:inline">Rejeter</span></Button>
