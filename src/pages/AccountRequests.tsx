@@ -150,7 +150,7 @@ const AccountRequests = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-3xl font-bold">Demandes de compte</h1>
+        <h1 className="text-xl sm:text-2xl font-bold">Demandes de compte</h1>
       </div>
 
       <Card>
@@ -159,7 +159,7 @@ const AccountRequests = () => {
           <TableSearchInput value={search} onChange={setSearch} placeholder="Rechercher une demande" />
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto"><Table searchable={false} className="min-w-[940px]">
+          <div className="overflow-x-auto"><Table searchable={false} className="sm:min-w-[940px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>

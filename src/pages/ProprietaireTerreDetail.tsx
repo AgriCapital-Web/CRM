@@ -277,7 +277,7 @@ const ProprietaireTerreDetail = () => {
             <div className="flex items-center gap-3">
               <Button variant="ghost" size="sm" onClick={() => navigate("/proprietaires-terres")}><ArrowLeft className="mr-2 h-4 w-4" />Retour</Button>
               <div>
-                <h1 className="text-2xl font-bold">{displayOwnerName(owner)}</h1>
+                <h1 className="text-xl sm:text-2xl font-bold">{displayOwnerName(owner)}</h1>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -371,7 +371,7 @@ const ProprietaireTerreDetail = () => {
                   <form onSubmit={submit} className="space-y-4">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className="space-y-2"><Label>Nom</Label><Input value={form.nom} onChange={e => setForm(f => ({ ...f, nom: e.target.value.toLocaleUpperCase("fr-FR") }))} /></div>
-                      <div className="space-y-2"><Label>Surface totale (ha)</Label><Input type="number" min="2" step="0.1" required value={form.surface_totale_ha} onChange={e => setForm(f => ({ ...f, surface_totale_ha: e.target.value }))} /></div>
+                      <div className="space-y-2"><Label>Surface totale (ha) *</Label><Input type="number" min="2" step="0.1" required value={form.surface_totale_ha} onChange={e => setForm(f => ({ ...f, surface_totale_ha: e.target.value }))} /></div>
                     </div>
                     <GeographieCascade districtId={form.district_id} regionId={form.region_id} departementId={form.departement_id} sousPrefectureId={form.sous_prefecture_id} onChange={g => setForm(f => ({ ...f, district_id: g.districtId || "", region_id: g.regionId || "", departement_id: g.departementId || "", sous_prefecture_id: g.sousPrefectureId || "", village: g.villageName || "", village_id: g.villageId || "" } as any))} villageId={(form as any).village_id || null} />
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -384,7 +384,7 @@ const ProprietaireTerreDetail = () => {
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <Table className="min-w-[820px]">
+                <Table className="sm:min-w-[820px]">
                   <TableHeader><TableRow><TableHead>Localisation</TableHead><TableHead>Total</TableHead><TableHead>Part AgriCapital</TableHead><TableHead>Attribuée</TableHead><TableHead>Disponible</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {parcelles.length === 0 ? <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">Aucune parcelle.</TableCell></TableRow> :

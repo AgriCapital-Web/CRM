@@ -104,7 +104,7 @@ const Documents = () => {
         <Dialog open={!!preview} onOpenChange={open => { if (!open) setPreview(null); }}><DialogContent className="flex h-[88dvh] max-h-[88dvh] w-[96vw] max-w-5xl flex-col gap-3"><DialogHeader><DialogTitle className="truncate">{preview?.title || "Aperçu du document"}</DialogTitle></DialogHeader>{preview && <iframe title={preview.title} src={preview.url} className="min-h-0 flex-1 rounded-lg border bg-white" />}</DialogContent></Dialog>
         <div className="w-full max-w-7xl mx-auto min-w-0 space-y-6">
           <div>
-            <h1 className="text-3xl font-bold flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
               <FileCheck className="h-7 w-7 text-primary" /> Documents
             </h1>
               <MetricProgressList items={[
@@ -136,7 +136,7 @@ const Documents = () => {
                     <p className="text-center text-muted-foreground py-8">Aucun document</p>
                   ) : (
                     <div className="overflow-x-auto rounded-lg">
-                      <Table searchable={false} className="min-w-[760px]">
+                      <Table searchable={false} className="sm:min-w-[760px]">
                         <TableHeader>
                           <TableRow>
                             <TableHead>Client</TableHead>

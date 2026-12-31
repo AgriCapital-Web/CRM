@@ -67,11 +67,11 @@ export default function ClientContracts(){
   finally{setBusy(s=>({...s,[key]:false}));}
  };
  if(authLoading)return <main className="min-h-screen grid place-items-center text-sm text-muted-foreground">Chargement de votre session…</main>;
- if(!user)return <main className="min-h-screen grid place-items-center bg-muted/30 px-4"><Card className="w-full max-w-md"><CardContent className="space-y-3 p-6 text-center"><h1 className="text-xl font-semibold">Espace contrats AgriCapital</h1><p className="text-sm text-muted-foreground">Connectez-vous avec le compte associé à votre dossier client pour consulter et signer vos contrats.</p><Button className="w-full" onClick={()=>navigate("/login",{state:{from:{pathname:"/mes-contrats"}}})}>Se connecter</Button></CardContent></Card></main>;
+ if(!user)return <main className="min-h-screen grid place-items-center bg-muted/30 px-4"><Card className="w-full max-w-md"><CardContent className="space-y-3 p-6 text-center"><h1 className="text-xl sm:text-2xl font-semibold">Espace contrats AgriCapital</h1><p className="text-sm text-muted-foreground">Connectez-vous avec le compte associé à votre dossier client pour consulter et signer vos contrats.</p><Button className="w-full" onClick={()=>navigate("/login",{state:{from:{pathname:"/mes-contrats"}}})}>Se connecter</Button></CardContent></Card></main>;
  return <main className="min-h-screen bg-muted/30 px-3 py-5 sm:px-6">
   <div className="mx-auto max-w-4xl space-y-5">
    <header className="flex items-center justify-between gap-3">
-    <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">AgriCapital</p><h1 className="text-2xl font-bold">Mes contrats</h1></div>
+    <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">AgriCapital</p><h1 className="text-xl sm:text-2xl font-bold">Mes contrats</h1></div>
     <Button variant="outline" size="icon" onClick={()=>void load()} disabled={loading}><RefreshCw className="h-4 w-4"/></Button>
    </header>
    {loading?<Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Chargement de vos contrats…</CardContent></Card>:records.length===0?<Card><CardContent className="py-10 text-center"><FileCheck2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground"/><p className="font-medium">Aucun contrat disponible</p><p className="mt-1 text-sm text-muted-foreground">Les contrats qui vous sont personnellement liés apparaîtront ici.</p></CardContent></Card>:records.map(r=>{

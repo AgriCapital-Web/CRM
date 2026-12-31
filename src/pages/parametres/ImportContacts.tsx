@@ -311,7 +311,7 @@ export default function ImportContacts() {
     } finally { setLoading(false); }
   };
   return <div className="mx-auto w-full max-w-7xl min-w-0 space-y-4 overflow-x-hidden px-0 sm:space-y-5">
-    <div><h1 className="text-2xl font-bold">Importer les contacts</h1></div>
+    <div><h1 className="text-xl sm:text-2xl font-bold">Importer les contacts</h1></div>
     <div className="grid min-w-0 grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2">
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><Contact className="h-5 w-5"/>Répertoire du téléphone</CardTitle></CardHeader><CardContent className="space-y-3"><Button onClick={() => void pickPhoneContacts()} className="w-full"><Users className="mr-2 h-4 w-4"/>Choisir des contacts</Button></CardContent></Card>
       <Dialog open={fileDialogOpen} onOpenChange={setFileDialogOpen}><DialogTrigger asChild><Button variant="outline" className="w-full"><FileUp className="mr-2 h-4 w-4"/>Importer un fichier</Button></DialogTrigger><DialogContent className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:max-w-xl sm:p-6"><Card><CardHeader><CardTitle className="flex items-center gap-2"><FileUp className="h-5 w-5"/>Importer un fichier</CardTitle></CardHeader><CardContent className="space-y-3"><input ref={fileRef} type="file" accept=".vcf,.csv,text/vcard,text/csv" className="block w-full text-sm" onChange={(event) => void importFile(event.target.files?.[0])}/><a className="text-xs underline" href="data:text/csv;charset=utf-8,nom%2Cprenom%2Ctelephone%2Ctelephone_secondaire%2Cemail%0AKONAN%2CJean%2BMarie%2C0700000000%2C0500000000%2Cjean%40exemple.ci" download="modele-contacts.csv">Télécharger le modèle CSV</a></CardContent></Card></DialogContent></Dialog>

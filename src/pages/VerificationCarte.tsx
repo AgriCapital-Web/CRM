@@ -122,7 +122,7 @@ const VerificationCarte = () => {
           <div className="rounded-xl bg-white px-3 py-2 shadow-sm"><img src="/logo-agricapital.png?v=20261217-canonical" alt="AgriCapital" className="h-12 max-w-[min(80vw,18rem)] object-contain sm:h-16" /></div>
           <div className="space-y-1">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-foreground/75">Sécurité & authenticité</p>
-            <h1 className="text-xl font-extrabold tracking-tight text-primary-foreground sm:text-3xl">Vérification de carte professionnelle</h1>
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-primary-foreground">Vérification de carte professionnelle</h1>
             
           </div>
         </header>

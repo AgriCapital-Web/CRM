@@ -91,7 +91,7 @@ const Tickets = () => {
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <AlertCircle className="h-6 w-6 shrink-0 text-primary sm:h-8 sm:w-8" />
-              <h1 className="whitespace-nowrap text-2xl font-bold tracking-tight sm:text-3xl">Support</h1>
+              <h1 className="text-xl sm:text-2xl whitespace-nowrap font-bold tracking-tight">Support</h1>
             </div>
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               {canCreate && (
@@ -131,7 +131,7 @@ const Tickets = () => {
             </CardHeader>
             <CardContent className="min-w-0">
               <div className="w-full min-w-0 overflow-x-auto">
-              <Table searchable={false} className="min-w-[820px] responsive-data-table">
+              <Table searchable={false} className="sm:min-w-[820px] responsive-data-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Date</TableHead>

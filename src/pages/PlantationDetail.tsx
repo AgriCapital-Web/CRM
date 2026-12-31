@@ -131,7 +131,7 @@ const PlantationDetail = () => {
               <Button variant="ghost" size="sm" onClick={() => navigate("/plantations")}><ArrowLeft className="mr-2 h-4 w-4" />Retour</Button>
               <div className="min-w-0">
                 <p className="text-xs font-mono text-muted-foreground">{plantation.id_unique}</p>
-                <h1 className="truncate text-2xl font-bold">{plantation.nom_plantation || plantation.nom}</h1>
+                <h1 className="text-xl sm:text-2xl truncate font-bold">{plantation.nom_plantation || plantation.nom}</h1>
               </div>
             </div>
             <Badge>{formatStatus(plantation.statut_global || plantation.statut)}</Badge>
@@ -212,7 +212,7 @@ const PlantationDetail = () => {
               <CardHeader><CardTitle className="flex items-center gap-2"><CreditCard className="h-4 w-4" />Paiements réalisés</CardTitle></CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <Table className="min-w-[650px]"><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Type</TableHead><TableHead>Montant</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
+                  <Table className="sm:min-w-[650px]"><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Type</TableHead><TableHead>Montant</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
                     <TableBody>{paginatedPayments.map((p: any) => <TableRow key={p.id}><TableCell>{p.date_paiement ? new Date(p.date_paiement).toLocaleDateString("fr-FR") : new Date(p.created_at).toLocaleDateString("fr-FR")}</TableCell><TableCell>{p.type_paiement || "—"}</TableCell><TableCell>{formatMoney(p.montant_paye ?? p.montant)}</TableCell><TableCell><Badge>{formatStatus(p.statut)}</Badge></TableCell></TableRow>)}</TableBody>
                   </Table>
                 </div>

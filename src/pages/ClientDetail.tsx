@@ -678,7 +678,7 @@ const ClientDetail = () => {
                 </div>
               )}
               <div className="min-w-0">
-                <h1 className="truncate text-2xl font-bold sm:text-3xl">{formatStructuredPersonName(client.nom, client.prenoms)}</h1>
+                <h1 className="text-xl sm:text-2xl truncate font-bold">{formatStructuredPersonName(client.nom, client.prenoms)}</h1>
                 <p className="truncate text-sm text-muted-foreground">{client.id_unique}</p>
                 {(clientMedia.recto || clientMedia.verso) && (
                   <div className="mt-1 flex flex-wrap gap-3 text-xs">

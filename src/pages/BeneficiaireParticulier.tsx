@@ -307,7 +307,7 @@ const BeneficiaireParticulier = () => {
           <ArrowLeft className="h-4 w-4 mr-2" /> Retour
         </Button>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">{isEditing ? "Fiche bénéficiaire" : "Bénéficiaire particulier"}</h1>
+          <h1 className="text-xl sm:text-2xl font-bold">{isEditing ? "Fiche bénéficiaire" : "Bénéficiaire particulier"}</h1>
   
         </div>
       </div>

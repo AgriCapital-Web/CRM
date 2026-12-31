@@ -161,7 +161,7 @@ const Parcelles = () => {
       <MainLayout>
         <div className="space-y-6">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Parcelles</h1>
+            <h1 className="text-xl sm:text-2xl font-bold">Parcelles</h1>
             
           </div>
 

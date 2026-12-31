@@ -82,7 +82,7 @@ export default function IdentitesCentrales() {
         <div className="space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-bold">Identités centrales</h1>
+              <h1 className="text-xl sm:text-2xl font-bold">Identités centrales</h1>
               
             </div>
             <Badge variant="outline">{parties.length} fiche(s)</Badge>

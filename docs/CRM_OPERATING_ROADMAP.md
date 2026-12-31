@@ -1,5 +1,12 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 01/01 (suite) — Harmonisation UI lot 3 et fin du lot 2
+- Tableaux partagés : sur mobile (< 640 px) chaque ligne devient une carte « libellé / valeur » (libellés pris dans l'en-tête, en-tête masqué) ; désactivable par `mobileCards={false}` ; 32 largeurs minimales fixes `min-w-[NNNpx]` limitées aux écrans ≥ 640 px.
+- Titres de page (`h1`) harmonisés : `text-xl` mobile, `text-2xl` à partir de 640 px.
+- Libellés : `*` ajouté quand le champ porte l'attribut `required` (9). Les champs obligatoires contrôlés en JavaScript et les « (facultatif) » restent à rendre systématiques formulaire par formulaire.
+- Les 80 `<button>` natifs restants sont des lignes de liste cliquables (Mail, Agenda, 360, Espace de travail), conservés.
+- Reste : contrôle visuel sur captures, lot 4 (Workspace/360, mail, paramètres, pages publiques).
+
 ## 01/01 — Harmonisation UI lots 1 et 2 (échelle compacte)
 - Composants communs : champs, listes et boutons à 40 px sur mobile / 36 px sur ordinateur (boutons `sm` 36/32), texte des champs 16 px sur mobile (pas de zoom iOS), padding 12 px ; zone de texte 80 px mini ; boutons-icônes 40/36 px.
 - Modales : largeur `100vw − 1 rem` sur mobile, hauteur max 92 % ; en-tête avec marge pour la croix ; pied d'actions collant en bas (aussi en plein écran) ; croix agrandie.

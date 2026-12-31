@@ -70,7 +70,7 @@ export default function ReinitialiserCodesAcces() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><KeyRound className="h-7 w-7" /> Réinitialiser les codes d'accès</h1>
+            <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><KeyRound className="h-7 w-7" /> Réinitialiser les codes d'accès</h1>
             
           </div>
 

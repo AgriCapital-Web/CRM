@@ -111,7 +111,7 @@ const RelancesLeadsProspects = () => {
 
   return <ProtectedRoute><MainLayout><div className="space-y-5 p-1 sm:p-2">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><Button variant="ghost" size="sm" onClick={() => navigate("/leads")} className="-ml-2 mb-2"><ArrowLeft className="mr-2 h-4 w-4"/>Retour aux leads et prospects</Button><h1 className="flex items-center gap-2 text-2xl font-bold"><CalendarClock className="h-6 w-6 text-primary"/>Suivi des leads et prospects</h1></div>
+      <div><Button variant="ghost" size="sm" onClick={() => navigate("/leads")} className="-ml-2 mb-2"><ArrowLeft className="mr-2 h-4 w-4"/>Retour aux leads et prospects</Button><h1 className="text-xl sm:text-2xl flex items-center gap-2 font-bold"><CalendarClock className="h-6 w-6 text-primary"/>Suivi des leads et prospects</h1></div>
       <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 sm:w-auto sm:px-3" onClick={() => refetch()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2"/><span className="hidden sm:inline">Actualiser</span></Button>
     </div>
     <MetricProgressList items={[

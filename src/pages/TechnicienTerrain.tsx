@@ -654,7 +654,7 @@ const TechnicienTerrain=()=>{
   if(!allowed)return <ProtectedRoute><MainLayout><Card><CardHeader><CardTitle>Accès technicien</CardTitle></CardHeader></Card></MainLayout></ProtectedRoute>;
 
   return <ProtectedRoute><MainLayout><div className="technique-page min-w-0 w-full max-w-full space-y-3 overflow-hidden">
-    <div><h1 className="text-3xl font-bold">Technique — suivi des plantations</h1></div>
+    <div><h1 className="text-xl sm:text-2xl font-bold">Technique — suivi des plantations</h1></div>
 
     <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0 w-full">
       <div className="w-full min-w-0 overflow-x-auto pb-1"><TabsList className="inline-flex min-w-max whitespace-nowrap"><TabsTrigger value="demandes">Demandes à traiter {tickets.length>0&&<Badge className="ml-2">{tickets.length}</Badge>}</TabsTrigger><TabsTrigger value="rapport">Rapport de visite</TabsTrigger><TabsTrigger value="intervention">Intervention</TabsTrigger><TabsTrigger value="prestations-independantes">Prestations indépendantes</TabsTrigger></TabsList></div>

@@ -583,7 +583,7 @@ export default function Contracts() {
             <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Tous les statuts</SelectItem>{Object.entries(STATUS_LABEL).map(([value,label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
           </div>
           {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Chargement…</p> : filtered.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Aucun dossier contractuel.</p> :
-            <div className="w-full overflow-x-auto"><Table className="min-w-[820px]" exportFileName="agricapital-contrats"><TableHeader><TableRow><TableHead>Référence</TableHead><TableHead>Signataire</TableHead><TableHead>Type</TableHead><TableHead>Statut</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>
+            <div className="w-full overflow-x-auto"><Table className="sm:min-w-[820px]" exportFileName="agricapital-contrats"><TableHeader><TableRow><TableHead>Référence</TableHead><TableHead>Signataire</TableHead><TableHead>Type</TableHead><TableHead>Statut</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>
               {filtered.map(record => <TableRow key={record.id}>
                 <TableCell className="font-mono text-xs">{record.reference}</TableCell>
                 <TableCell>{record.subject_name || "—"}</TableCell>

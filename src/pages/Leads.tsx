@@ -627,7 +627,7 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
       <div className="space-y-6">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-2xl font-bold flex items-center gap-2"><Target className="h-6 w-6 text-primary" />Leads et prospects</h1>
+            <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><Target className="h-6 w-6 text-primary" />Leads et prospects</h1>
           </div>
           <div className="flex w-full flex-nowrap gap-1.5 sm:w-auto sm:gap-2">
             {canCreateLeads && <Button aria-label="Nouveau lead" title="Nouveau lead" className="h-10 min-w-0 flex-1 justify-center gap-1 px-1.5 text-xs sm:flex-none sm:gap-2 sm:px-3 sm:text-sm" variant="outline" onClick={() => { setFormStage("lead"); setEditingLead(null); setConversionLeadId(null); setFormReadOnly(false); setLeadForm({ ...emptyLead, statut: "nouveau", etape_pipeline: "lead", assigned_to: "" }); setCreateOpen(true); }}><Target className="h-4 w-4 shrink-0 sm:mr-2" /><span className="sm:inline">Lead</span></Button>}

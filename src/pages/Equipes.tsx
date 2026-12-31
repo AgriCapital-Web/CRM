@@ -417,7 +417,7 @@ const Equipes = () => {
   return (
     <div className="space-y-6">
       <div className="flex w-full min-w-0 flex-row items-center justify-between gap-2">
-        <h1 className="min-w-0 whitespace-nowrap text-base font-bold sm:text-3xl">Gestion des Équipes</h1>
+        <h1 className="text-xl sm:text-2xl min-w-0 whitespace-nowrap text-base font-bold">Gestion des Équipes</h1>
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           {canManageTeams && <DialogTrigger asChild>
             <Button size="sm" className="shrink-0 whitespace-nowrap px-2 text-xs sm:px-3 sm:text-sm" aria-label="Nouvelle Équipe" title="Nouvelle Équipe" onClick={() => {

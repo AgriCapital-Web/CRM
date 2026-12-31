@@ -60,7 +60,7 @@ export function SyncQueueContent() {
     <div className="min-w-0 space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold">Synchronisation</h1>
+          <h1 className="text-xl sm:text-2xl font-bold">Synchronisation</h1>
           <p className="text-sm text-muted-foreground break-words">
             {pendingCount} opération(s), {pendingFiles} fichier(s) et {httpStats.total} requête(s) réseau en attente
             {lastSync ? ` • dernière synchro : ${new Date(lastSync).toLocaleString("fr-FR")}` : ""}
@@ -143,7 +143,7 @@ export function SyncQueueContent() {
             <p className="text-sm text-muted-foreground">Aucune opération en attente.</p>
           ) : visibleOps.length === 0 ? <p className="text-sm text-muted-foreground">Aucun résultat.</p> : (
             <div className="w-full overflow-x-auto">
-              <Table searchable={false} className="min-w-[720px]">
+              <Table searchable={false} className="sm:min-w-[720px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Table</TableHead>
@@ -183,7 +183,7 @@ export function SyncQueueContent() {
             <p className="text-sm text-muted-foreground">Aucun fichier en attente.</p>
           ) : visibleFiles.length === 0 ? <p className="text-sm text-muted-foreground">Aucun résultat.</p> : (
             <div className="w-full overflow-x-auto">
-              <Table searchable={false} className="min-w-[920px]">
+              <Table searchable={false} className="sm:min-w-[920px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Bucket</TableHead>

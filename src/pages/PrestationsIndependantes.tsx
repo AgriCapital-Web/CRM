@@ -157,7 +157,7 @@ export default function PrestationsIndependantes({embedded=false}:{embedded?:boo
  };
  const setLine=(i:number,patch:Partial<Line>)=>setLines(v=>v.map((x,j)=>j===i?{...x,...patch}:x));
  const content = <div className="mx-auto max-w-7xl space-y-5 p-3 sm:p-6">
-  <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">Prestations indépendantes</h1></div><div className="flex gap-2"><Button variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>{canWrite&&<Button onClick={()=>setDialogOpen(true)}><FilePlus className="mr-2 h-4 w-4"/>Nouveau devis</Button>}</div></div>
+  <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-xl sm:text-2xl font-bold">Prestations indépendantes</h1></div><div className="flex gap-2"><Button variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>{canWrite&&<Button onClick={()=>setDialogOpen(true)}><FilePlus className="mr-2 h-4 w-4"/>Nouveau devis</Button>}</div></div>
   <div className="space-y-4">
    <MetricProgressList items={[
     { label: "Devis", value: rows.length, color: "bg-emerald-600" },

@@ -282,7 +282,7 @@ const Profil = () => {
       <MainLayout>
         <div className="mx-auto w-full max-w-5xl min-w-0 space-y-4 px-0 sm:space-y-5">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Mon espace</h1>
+            <h1 className="text-xl sm:text-2xl font-bold">Mon espace</h1>
             
           </div>
           <Tabs defaultValue="profil" className="space-y-4">

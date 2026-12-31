@@ -98,7 +98,7 @@ const HistoriqueComplet = () => {
   return <ProtectedRoute>
     <MainLayout>
       <div className="space-y-4 sm:space-y-6">
-        <div><h1 className="text-2xl font-bold sm:text-3xl">Historique du client</h1></div>
+        <div><h1 className="text-xl sm:text-2xl font-bold">Historique du client</h1></div>
         <Card>
           <CardHeader>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

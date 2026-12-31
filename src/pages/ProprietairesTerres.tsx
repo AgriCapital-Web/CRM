@@ -711,7 +711,7 @@ const ProprietairesTerres = () => {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold">Conventions foncières</h1>
+              <h1 className="text-xl sm:text-2xl font-bold">Conventions foncières</h1>
             </div>
             <div className="flex w-full flex-row items-stretch gap-1.5 sm:w-auto sm:items-center sm:justify-end">
             {isFoncierRole && <div className="flex min-w-0 flex-1 items-stretch gap-1.5 sm:flex-none sm:gap-2"><Button type="button" className="min-w-0 px-1.5 text-xs leading-tight sm:px-3 sm:text-sm" onClick={() => setFoncierLeadOpen(true)}><MapPin className="mr-1 h-3.5 w-3.5 shrink-0 sm:mr-2 sm:h-4 sm:w-4" /><span className="truncate">Lead foncier</span></Button><Button type="button" variant="outline" className="min-w-0 px-1.5 text-xs leading-tight sm:px-3 sm:text-sm" onClick={() => setMobilizerReferralOpen(true)}><span className="truncate">Recommander</span></Button></div>}

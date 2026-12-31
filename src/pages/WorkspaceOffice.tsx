@@ -280,7 +280,7 @@ export default function WorkspaceOffice({ embedded = false }: { embedded?: boole
         <div data-workspace-ui="true" className={"office-workspace " + (embedded ? "w-full min-w-0 space-y-2" : "mx-auto w-full max-w-7xl min-w-0 space-y-2 p-2 pt-14 sm:p-3 md:p-5 md:pt-5")}>
           <header className="flex flex-row flex-wrap items-center justify-between gap-1">
             <div className="space-y-1">
-              <div>{!editorMode && <h1 className="text-base font-semibold">Drive</h1>}</div>
+              <div>{!editorMode && <h1 className="text-xl sm:text-2xl text-base font-semibold">Drive</h1>}</div>
               
             </div>
             <div className="flex flex-nowrap items-center gap-1">

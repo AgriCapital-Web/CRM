@@ -188,7 +188,7 @@ export default function Messagerie() {
             <aside className={`messaging-contacts min-h-0 min-w-0 flex-col border-r border-[#B7C8BE] ${mobileConversation ? "hidden lg:flex" : "flex"}`}>
               <div className="flex items-center gap-2 bg-[#176B45] px-3 py-2.5 text-white">
                 <MessageSquare className="h-5 w-5 shrink-0" />
-                <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Messagerie</h1>
+                <h1 className="text-xl sm:text-2xl min-w-0 flex-1 truncate text-base font-semibold">Messagerie</h1>
                 {unreadCount > 0 && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-[#176B45]" aria-label={`${unreadCount} messages non lus`}>{unreadCount}</span>}
               </div>
               <div className="relative border-b border-[#B7C8BE] p-2">
