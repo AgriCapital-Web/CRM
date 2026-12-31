@@ -2658,21 +2658,24 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 }
 
 
-/* Règle commune CRM : boutons fluides et libellés concis sur mobile. */
+/* Boutons CRM : icône et libellé toujours sur une seule ligne. */
 .button-label {
-  display: inline-flex;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: .375rem;
   min-width: 0;
   max-width: 100%;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  white-space: nowrap;
 }
 .button-label-full { display: inline; }
 .button-label-compact { display: none; }
 
 @media (max-width: 767px) {
-  /* Chaque rangée ne contient que ses boutons : elle s'étire et s'enveloppe naturellement. */
-  :is(form, div, section, footer, nav, .flex, .inline-flex):not(table *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
+  /* Seuls les vrais groupes d'actions sont redistribués ; les menus gardent leur structure. */
+  :is(form, .button-group, .form-actions, .flex, .inline-flex):not(table *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
@@ -2683,20 +2686,17 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     min-width: 0;
     gap: .5rem !important;
   }
-  :is(div, section, footer, nav, .flex, .inline-flex):not(table *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
-    flex: 1 1 5.5rem !important;
+  :is(form, .button-group, .form-actions, .flex, .inline-flex):not(table *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+    flex: 1 1 7rem !important;
     width: auto !important;
-    min-width: min(100%, 5.5rem) !important;
+    min-width: min(100%, 7rem) !important;
     max-width: none !important;
     min-height: 44px;
     height: auto !important;
     padding-inline: .5rem;
-    white-space: normal !important;
-    text-align: center;
+    white-space: nowrap !important;
     justify-content: center;
   }
-
-  /* Actions des formulaires : une seule action remplit la ligne ; plusieurs se partagent l'espace. */
   .form-actions {
     display: flex !important;
     flex-direction: row !important;
@@ -2708,9 +2708,9 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     gap: .5rem !important;
   }
   .form-actions > * {
-    flex: 1 1 5.5rem !important;
+    flex: 1 1 7rem !important;
     width: auto !important;
-    min-width: min(100%, 5.5rem) !important;
+    min-width: min(100%, 7rem) !important;
     max-width: 100%;
   }
   .form-actions > button,
@@ -2719,7 +2719,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
   .form-actions > * > [data-responsive-button] {
     width: 100% !important;
     min-width: 0 !important;
-    white-space: normal !important;
+    white-space: nowrap !important;
   }
   form > [data-responsive-button]:only-of-type,
   form > div:has(> [data-responsive-button]):not(:has(> [data-responsive-button] ~ [data-responsive-button])) > [data-responsive-button] {
@@ -2727,15 +2727,13 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     width: 100% !important;
     max-width: 100% !important;
   }
-
-  .button-label { flex: 0 1 auto; white-space: normal; }
+  .button-label { flex-direction: row !important; flex-wrap: nowrap !important; }
   .button-label-full { display: none !important; }
-  /* Garder les icônes fournies par les pages, sans conserver leurs longs textes sur mobile. */
   .button-label-full--icon {
     display: inline-flex !important;
+    flex: 0 0 auto !important;
     align-items: center;
     justify-content: center;
-    gap: 0 !important;
     font-size: 0 !important;
     line-height: 0 !important;
   }
@@ -2746,16 +2744,22 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     height: 1rem;
   }
   .button-label-compact {
-    display: inline !important;
+    display: inline-block !important;
+    flex: 0 1 auto;
+    min-width: 0;
     max-width: 100%;
     font-size: .8125rem;
     line-height: 1.15;
-    white-space: normal;
-    overflow-wrap: break-word;
-    text-align: center;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
   }
+  /* La navigation conserve ses libellés à gauche, avec icône et texte alignés. */
+  [data-sidebar-scroll] [data-responsive-button] { justify-content: flex-start !important; text-align: left !important; }
+  [data-sidebar-scroll] .button-label { justify-content: flex-start !important; text-align: left !important; }
 }
-
+ 
 @media (min-width: 768px) {
   .button-label-full { display: inline; }
   .button-label-compact { display: none !important; }
