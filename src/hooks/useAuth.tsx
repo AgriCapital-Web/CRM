@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
 import { useToast } from '@/hooks/use-toast';
@@ -33,6 +33,8 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
   const [profile, setProfile] = useState<any | null>(null);
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  // Shared between the auth listener and signIn to close the redirect race.
+  const loadedUserIdRef = useRef<string | null>(null);
   const { toast } = useToast();
   useGlobalRealtime(Boolean(user?.id));
 
@@ -69,11 +71,9 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
 
   useEffect(() => {
     let disposed = false;
-    let loadedUserId: string | null = null;
-
     const hydrateUser = async (userId: string, showLoading: boolean, force = false) => {
-      if (loadedUserId === userId && !force) return;
-      loadedUserId = userId;
+      if (loadedUserIdRef.current === userId && !force) return;
+      loadedUserIdRef.current = userId;
       if (showLoading && !disposed) setLoading(true);
       try {
         const authorized = await loadProfileAndRoles(userId);
@@ -100,7 +100,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         if (nextSession?.user) {
           // Au retour sur l'onglet ou l'application, Supabase renvoie SIGNED_IN pour la même
           // session : aucun écran de chargement, aucun rechargement du profil dans ce cas.
-          const sameUser = loadedUserId === nextSession.user.id;
+          const sameUser = loadedUserIdRef.current === nextSession.user.id;
           const shouldHydrate = !sameUser || event === 'USER_UPDATED';
           if (shouldHydrate) {
             // Close the race between publishing the authenticated user and
@@ -122,7 +122,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
             }, 0);
           }
         } else {
-          loadedUserId = null;
+          loadedUserIdRef.current = null;
           setProfile(null);
           setUserRoles([]);
           setLoading(false);
@@ -137,7 +137,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       if (error && /refresh.*token/i.test(error.message || '')) {
         try { await supabase.auth.signOut(); } catch { /* best effort */ }
         if (disposed) return;
-        loadedUserId = null;
+        loadedUserIdRef.current = null;
         setSession(null);
         setUser(null);
         setProfile(null);
@@ -148,7 +148,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
       if (currentSession?.user) {
-        await hydrateUser(currentSession.user.id, loadedUserId !== currentSession.user.id);
+        await hydrateUser(currentSession.user.id, loadedUserIdRef.current !== currentSession.user.id);
       } else {
         setLoading(false);
       }
@@ -299,19 +299,41 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         await supabase.auth.signOut();
         return { error: { message: "La connexion a été acceptée, mais la vérification du profil ou des autorisations n’a pas abouti. Réessayez dans quelques instants." } };
       }
-      const requestApprovalCheck = await (supabase as any).rpc("crm_user_account_request_approved");
+      const requestApprovalCheck = await withTimeout<any>((supabase as any).rpc("crm_user_account_request_approved"), 8000, "La vérification de l’approbation prend trop de temps.");
       if (requestApprovalCheck.error || requestApprovalCheck.data !== true) {
         await supabase.auth.signOut();
         return { error: { message: "Votre demande de compte n’a pas encore été approuvée. L’accès à AgriCapital 360 reste bloqué jusqu’à validation par l’administrateur." } };
       }
-      const portalCheck = await (supabase as any).rpc("crm_user_is_client_portal_user");
+      const portalCheck = await withTimeout<any>((supabase as any).rpc("crm_user_is_client_portal_user"), 8000, "La vérification du type de compte prend trop de temps.");
       const clientPortalAuthorized = portalCheck.data === true && (!activeProfile || activeProfile.actif === true);
       if (!clientPortalAuthorized && (activeProfile?.actif !== true || !(activeRoles || []).some((row: any) => Boolean(row.role)))) {
         await supabase.auth.signOut();
         return { error: { message: "Ce compte n’est pas encore validé et activé par une personne autorisée." } };
       }
 
-       // Le cache hors ligne est préparé en arrière-plan : il ne doit jamais retarder
+ 
+      // Publier immédiatement l'état authentifié et son profil validé AVANT
+      // de retourner à Login : sinon ProtectedRoute peut lire user=null/loading=false
+      // pendant le court délai du listener Supabase et rediriger vers /login.
+      const resolvedRoles = (activeRoles || [])
+        .map((row: any) => row.role)
+        .filter((role: unknown): role is string => typeof role === "string" && Boolean(role))
+        .slice(0, 1);
+      const resolvedProfile = activeProfile || (clientPortalAuthorized
+        ? { user_id: userId, actif: true, client_portal: true }
+        : null);
+      if (!resolvedProfile || (!clientPortalAuthorized && resolvedRoles.length === 0)) {
+        await supabase.auth.signOut();
+        return { error: { message: "Le profil autorisé n’a pas pu être chargé. Réessayez dans quelques instants." } };
+      }
+      loadedUserIdRef.current = userId;
+      setSession(authData.session ?? null);
+      setUser(authData.user);
+      setProfile(resolvedProfile);
+      setUserRoles(resolvedRoles);
+      setLoading(false);
+
+      // Le cache hors ligne est préparé en arrière-plan : il ne doit jamais retarder
       // la connexion ni maintenir le formulaire bloqué après une authentification réussie.
       if (activeProfile && (activeRoles || []).length > 0) void (async () => {
         const salt = generateAuthSalt();
