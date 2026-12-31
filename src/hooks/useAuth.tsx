@@ -35,6 +35,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
   const [loading, setLoading] = useState(true);
   // Shared between the auth listener and signIn to close the redirect race.
   const loadedUserIdRef = useRef<string | null>(null);
+  const signInInProgressRef = useRef(false);
   const { toast } = useToast();
   useGlobalRealtime(Boolean(user?.id));
 
@@ -100,7 +101,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         // SIGNED_IN is emitted while signIn() is still performing the mandatory
         // server-side approval/profile checks. Do not start a parallel hydration
         // here: signIn() publishes the verified profile and roles before returning.
-        if (event === 'SIGNED_IN' && nextSession?.user) {
+        if (event === 'SIGNED_IN' && nextSession?.user && signInInProgressRef.current) {
           const sameUser = loadedUserIdRef.current === nextSession.user.id;
           if (!sameUser) {
             loadedUserIdRef.current = nextSession.user.id;
@@ -184,6 +185,8 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
   }, [user?.id, loadProfileAndRoles]);
 
   const signIn = async (usernameOrEmail: string, password: string) => {
+    signInInProgressRef.current = true;
+    try {
     // Authentification hors ligne : comparaison PBKDF2 avec le sel unique mis en cache.
     const tryOfflineAuth = async (identifier?: string) => {
       const cached = await getCachedAuth();
@@ -376,6 +379,9 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         }
       } catch { /* best effort */ }
       return { error: { message: getSafeErrorMessage(error, 'Connexion temporairement indisponible. Réessayez dans quelques instants.') } };
+    }
+    } finally {
+      signInInProgressRef.current = false;
     }
   };
 
