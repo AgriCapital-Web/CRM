@@ -1,3 +1,9 @@
+## 4.0.5 — 31 décembre 2026
+
+- Correction de la course entre la connexion Supabase et la redirection : l'utilisateur, le profil actif et les rôles validés sont publiés dans l'état global avant de quitter l'écran de connexion.
+- Synchronisation de l'identifiant de session hydraté entre le listener Supabase et la fonction de connexion afin d'éviter une redirection prématurée vers /login.
+- Délais de sécurité sur les vérifications serveur d'approbation et de type de compte ; aucun accès accordé sans validation serveur.
+
 ## 4.0.4 — 30 décembre 2026
 
 - Correction des champs téléphoniques : l'indicatif pays et le drapeau restent sur une seule ligne, sans coupure des chiffres.
