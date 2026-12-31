@@ -97,6 +97,17 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
         if (event === 'SIGNED_OUT') clearOnlineReadCache();
         if (event === 'TOKEN_REFRESHED') return;
 
+        // SIGNED_IN is emitted while signIn() is still performing the mandatory
+        // server-side approval/profile checks. Do not start a parallel hydration
+        // here: signIn() publishes the verified profile and roles before returning.
+        if (event === 'SIGNED_IN' && nextSession?.user) {
+          loadedUserIdRef.current = nextSession.user.id;
+          setLoading(true);
+          setProfile(null);
+          setUserRoles([]);
+          return;
+        }
+
         if (nextSession?.user) {
           // Au retour sur l'onglet ou l'application, Supabase renvoie SIGNED_IN pour la même
           // session : aucun écran de chargement, aucun rechargement du profil dans ce cas.
