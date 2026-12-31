@@ -1,5 +1,11 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 31/12 (suite) — Tableaux Finance, code mort Leads, fiche client en parallèle
+- Finance : les 8 tableaux bruts utilisent le composant partagé `@/components/ui/table` ; le journal financier garde pagination et export CSV (recherche propre conservée).
+- Leads : suppression du code inatteignable (`selected` n'était jamais renseigné) : dialogue fiche, relances, réaffectation, requêtes et mutations associées.
+- Fiche client : 11 requêtes indépendantes lancées en parallèle (clients/parcelle/documents/attributions/plantations/acquisitions/lots/paiements/interventions/monnaie/préférences) ; parcelle remise à null quand le client n'en a plus.
+- Toujours en attente : contrôle visuel mobile (hôte `app.agricapital.ci` bloqué pour l'agent), serveur TURN interne (VPS), test d'appel sur deux appareils.
+
 ## 31/12 — Contrat à l'étape de confirmation, Finance > 1 000 lignes, fiche client
 - Étape de confirmation de l'acquisition : la génération du contrat recevait l'offre sans la promotion active (empreinte différente de celle contrôlée à la validation) et pouvait prendre une ligne d'offre sans la formule choisie. Elle reçoit maintenant la promotion et l'offre qui contient réellement la formule (`pickOfferForContract`), et le message de blocage donne la cause exacte (`explainContractSnapshotIssue`).
 - Finance : journal, dépenses et mouvements associés sont lus par pages de 1 000 lignes (les totaux ne sont plus tronqués). Recherche du journal insensible aux accents.

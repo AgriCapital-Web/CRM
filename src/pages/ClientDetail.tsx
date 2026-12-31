@@ -279,6 +279,18 @@ const ClientDetail = () => {
         navigate(`/beneficiaire-particulier/${encodeURIComponent(clientData.id)}`, { replace: true });
         return;
       }
+      const start = (request: any): Promise<any> => Promise.resolve(request);
+      const qEmail = start((supabase as any).from("notification_client_preferences").select("email_notifications_enabled,email_consent_at").eq("client_id", id).maybeSingle());
+      const qMoney = canViewClientMoney ? start((supabase as any).from("v_monnaie_clients").select("monnaie_client").eq("client_id", id).maybeSingle()) : null;
+      const qParcelle = clientData.parcelle_id ? start((supabase as any).from("parcelles").select("*, proprietaires_terres(*)").eq("id", clientData.parcelle_id).maybeSingle()) : null;
+      const qBenefDocs = start((supabase as any).from("beneficiaire_documents").select("*").eq("client_id",id).order("created_at",{ascending:false}));
+      const qAcqDocs = start((supabase as any).from("documents_acquisition").select("*").eq("client_id",id).order("created_at",{ascending:false}));
+      const qAttributions = start((supabase as any).from("beneficiaire_attributions").select("*, parcelles(id_unique,nom,village), plantations(id_unique,nom_plantation,superficie_ha,statut_global)").eq("client_id", id).eq("statut", "active").order("created_at", { ascending: false }));
+      const qPlantations = start((supabase as any).from("plantations").select("*, regions (nom), departements (nom)").eq("client_id", id));
+      const qAcquisitions = start((supabase as any).from("acquisitions").select("*").eq("client_id", id).order("created_at", { ascending: false }));
+      const qLots = start((supabase as any).from("acquisition_lots").select("id,lot_id,acquisition_id,date_attribution,surface_ha,notes").eq("client_id", id).order("created_at", { ascending: false }));
+      const qPaiements = start((supabase as any).from("paiements").select("*").eq("client_id", id).neq("statut", "planifie").order("created_at", { ascending: false }));
+      const qInterventions = start((supabase as any).from("interventions_techniques").select("*, agent_technique:profiles!interventions_techniques_agent_technique_id_fkey(nom_complet,nom,prenoms)").eq("client_id", id).order("date_intervention", { ascending: false }));
       const [{ data: campementInfo }, { data: villageInfo }] = await Promise.all([
         clientData.campement_id
           ? (supabase as any).from("campements").select("id,nom").eq("id", clientData.campement_id).maybeSingle()
@@ -290,7 +302,7 @@ const ClientDetail = () => {
       clientData.campement = campementInfo;
       clientData.village = villageInfo;
       setClient(clientData);
-      const { data: emailPreference } = await (supabase as any).from("notification_client_preferences").select("email_notifications_enabled,email_consent_at").eq("client_id", id).maybeSingle();
+      const { data: emailPreference } = await qEmail;
       setEmailNotificationsEnabled(emailPreference?.email_notifications_enabled === true);
       setEmailConsentAt(emailPreference?.email_consent_at || null);
 
@@ -307,67 +319,42 @@ const ClientDetail = () => {
       ]);
       setClientMedia({ photo, recto, verso });
 
-      if (canViewClientMoney) {
-        const { data: monnaieData } = await (supabase as any).from("v_monnaie_clients").select("monnaie_client").eq("client_id", id).maybeSingle();
+      if (qMoney) {
+        const { data: monnaieData } = await qMoney;
         setMonnaieClient(Number(monnaieData?.monnaie_client || 0));
       } else {
         setMonnaieClient(0);
       }
 
-      if (clientData.parcelle_id) {
-        const { data: parcelleData } = await (supabase as any)
-          .from("parcelles")
-          .select("*, proprietaires_terres(*)")
-          .eq("id", clientData.parcelle_id)
-          .maybeSingle();
+      if (qParcelle) {
+        const { data: parcelleData } = await qParcelle;
         setParcelle(parcelleData || null);
+      } else {
+        setParcelle(null);
       }
 
-      const [{data:benefDocs},{data:acqDocs}] = await Promise.all([
-        (supabase as any).from("beneficiaire_documents").select("*").eq("client_id",id).order("created_at",{ascending:false}),
-        (supabase as any).from("documents_acquisition").select("*").eq("client_id",id).order("created_at",{ascending:false})
-      ]);
+      const [{data:benefDocs},{data:acqDocs}] = await Promise.all([qBenefDocs, qAcqDocs]);
       const normalized=[...(benefDocs||[]).map((x:any)=>({...x,libelle:x.libelle||x.document_type,categorie:x.categorie||"Bénéficiaire"})),...(acqDocs||[]).map((x:any)=>({...x,libelle:x.libelle||x.type_document,categorie:x.categorie||"Acquisition"}))];
       const docsWithUrls=await Promise.all(normalized.map(async(doc:any)=>{const metadata=doc.metadata&&typeof doc.metadata==="object"?doc.metadata:{};const bucket=metadata.storage_bucket||doc.storage_bucket||(doc.categorie==="souscription"?"documents-fonciers":"documents");return {...doc,displayUrl:doc.fichier_url?await resolveStorageUrl(bucket,doc.storage_path||doc.fichier_url):null};}));
       setDocuments(docsWithUrls);
 
-      const { data: attributionsData } = await (supabase as any)
-        .from("beneficiaire_attributions")
-        .select("*, parcelles(id_unique,nom,village), plantations(id_unique,nom_plantation,superficie_ha,statut_global)")
-        .eq("client_id", id)
-        .eq("statut", "active")
-        .order("created_at", { ascending: false });
+      const { data: attributionsData } = await qAttributions;
       setAttributions(attributionsData || []);
 
       // Une plantation appartient toujours à un client/dossier.
       // La parcelle peut, elle, rattacher plusieurs personnes/dossiers.
-      const { data: plantationsData, error: plantationsError } = await (supabase as any)
-        .from("plantations")
-        .select(`
-          *,
-          regions (nom),
-          departements (nom)
-        `)
-        .eq("client_id", id);
+      const { data: plantationsData, error: plantationsError } = await qPlantations;
 
       if (plantationsError) throw plantationsError;
 
       const allPlantations = plantationsData || [];
       setPlantations(allPlantations);
 
-      const { data: acquisitionsData, error: acquisitionsError } = await (supabase as any)
-        .from("acquisitions")
-        .select("*")
-        .eq("client_id", id)
-        .order("created_at", { ascending: false });
+      const { data: acquisitionsData, error: acquisitionsError } = await qAcquisitions;
       if (acquisitionsError) throw acquisitionsError;
       setClientAcquisitions(acquisitionsData || []);
 
-      const { data: acquisitionLotRows } = await (supabase as any)
-        .from("acquisition_lots")
-        .select("id,lot_id,acquisition_id,date_attribution,surface_ha,notes")
-        .eq("client_id", id)
-        .order("created_at", { ascending: false });
+      const { data: acquisitionLotRows } = await qLots;
       const acquiredLotIds = (acquisitionLotRows || []).map((row: any) => row.lot_id).filter(Boolean);
       const lotMetaResult = acquiredLotIds.length
         ? await (supabase as any).from("lots_hectares").select("id,reference,numero_h,parcelle_id").in("id", acquiredLotIds)
@@ -407,23 +394,11 @@ const ClientDetail = () => {
 
       // Paiements liés au client ou à l'une de ses acquisitions, même avant la création physique d'une plantation.
       const plantationIds = allPlantations.map((p: any) => p.id);
-      const { data: paiementsData, error: paiementsError } = await (supabase as any)
-        .from("paiements")
-        .select("*")
-        .eq("client_id", id)
-        .neq("statut", "planifie")
-        .order("created_at", { ascending: false });
+      const { data: paiementsData, error: paiementsError } = await qPaiements;
       if (paiementsError) throw paiementsError;
       setPaiements(paiementsData || []);
 
-      const { data: interventionsData, error: interventionsError } = await (supabase as any)
-        .from("interventions_techniques")
-        .select(`
-          *,
-          agent_technique:profiles!interventions_techniques_agent_technique_id_fkey(nom_complet,nom,prenoms)
-        `)
-        .eq("client_id", id)
-        .order("date_intervention", { ascending: false });
+      const { data: interventionsData, error: interventionsError } = await qInterventions;
       if (interventionsError) throw interventionsError;
       setInterventions(interventionsData || []);
 

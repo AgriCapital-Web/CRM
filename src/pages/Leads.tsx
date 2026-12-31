@@ -17,7 +17,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Download } from "lucide-react";
 import { offlineInsert, offlineUpdate } from "@/lib/offlineWrite";
@@ -118,7 +117,6 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
   const isServiceClient = capabilities.serviceClient;
   const hasCommercialAccess = capabilities.commercialAssignable;
   const { data: offers = [] } = useQuery({ queryKey: ["offres-actives"], queryFn: async () => { const { data, error } = await (supabase as any).from("offres").select("*").eq("actif", true).order("nom"); if (error) throw error; return (data || []).filter((offer: any) => Boolean(offer.code && offer.nom)); }, staleTime: 0, refetchOnMount: "always" });
-  const [selected, setSelected] = useState<any>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [formReadOnly, setFormReadOnly] = useState(false);
   const [convertOpen, setConvertOpen] = useState(false);
@@ -145,7 +143,6 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
   const [leadForm, setLeadForm] = useState<Record<string, any>>({ ...emptyLead, assigned_to: "" });
 
   const openOfficialLeadForm = (lead: any, mode: "view" | "edit") => {
-    setSelected(null);
     setEditingLead(lead);
     setFormStage(lead.etape_pipeline === "prospect" || lead._record_type === "prospect" ? "prospect" : "lead");
     setLeadForm({
@@ -188,11 +185,6 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
       active = false;
     };
   }, [user?.id, hasCommercialAccess, leadForm.assigned_to]);
-  const [relanceOpen, setRelanceOpen] = useState(false);
-  const [relance, setRelance] = useState<any>({ canal: "appel", resultat: "interesse", commentaire: "", prochaine_relance: "" });
-  const [reassignOpen, setReassignOpen] = useState(false);
-  const [reassignTo, setReassignTo] = useState("");
-  const [reassignMotif, setReassignMotif] = useState("");
   const [tableSearch, setTableSearch] = useState("");
   // Aucun type coché = vue globale ; un seul coché = filtrage dédié ; les deux = les deux types.
   const [showLeads, setShowLeads] = useState(false);
@@ -228,63 +220,6 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
       if (!navigator.onLine) return [];
       return fetchAllLeadRows((supabase as any).from("prospects").select("*").order("created_at", { ascending: false }));
     },
-  });
-
-  const { data: relances = [] } = useQuery({
-    queryKey: ["lead_relances", selected?.id],
-    enabled: !!selected?.id,
-    queryFn: async () => {
-      if (!navigator.onLine) {
-        const cached = await getCachedItems(STORES.LEAD_RELANCES);
-        return cached.filter((r: any) => r.lead_id === selected.id);
-      }
-      const { data } = await (supabase as any).from("lead_relances").select("*").eq("lead_id", selected.id).order("date_relance", { ascending: false });
-      return data || [];
-    },
-  });
-
-  // Traçabilité complète du lead (création, modifications, conversion, réaffectations)
-  const { data: historique = [] } = useQuery({
-    queryKey: ["lead_historique", selected?.id],
-    enabled: !!selected?.id && navigator.onLine,
-    queryFn: async () => {
-      const { data } = await (supabase as any)
-        .from("lead_historique").select("*").eq("lead_id", selected.id)
-        .order("created_at", { ascending: false });
-      return data || [];
-    },
-  });
-
-  // Annuaire des acteurs (auteur / affectation / historique)
-  const { data: acteurs = [] } = useQuery({
-    queryKey: ["profiles_acteurs"],
-    enabled: navigator.onLine,
-    queryFn: async () => {
-      const { data } = await (supabase as any).from("profils_annuaire").select("id,user_id,nom_complet").eq("actif", true);
-      return data || [];
-    },
-  });
-  const nameOf = (id?: string | null) => {
-    if (!id) return "—";
-    const raw = acteurs.find((a: any) => a.user_id === id || a.id === id)?.nom_complet;
-    return raw ? formatUserShortName(raw) : String(id).slice(0, 8) + "…";
-  };
-
-  const reassign = useMutation({
-    mutationFn: async () => {
-      const { error } = await (supabase as any).rpc("reassign_lead", {
-        _lead_id: selected.id, _new_owner: reassignTo, _motif: reassignMotif || null,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["leads"] });
-      qc.invalidateQueries({ queryKey: ["prospects"] });
-      qc.invalidateQueries({ queryKey: ["lead_historique", selected?.id] });
-      setReassignOpen(false); setReassignTo(""); setReassignMotif("");
-      toast({ title: "Prospect réaffecté" });
-    },
-    onError: (e: any) => toast({ variant: "destructive", title: "Réaffectation refusée", description: getSafeErrorMessage(e) }),
   });
 
   const updateStatus = useMutation({
@@ -475,34 +410,9 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
       qc.invalidateQueries({ queryKey: ["prospects"] });
       qc.invalidateQueries({ queryKey: ["lead_historique"] });
       qc.invalidateQueries({ queryKey: ["lead_relances"] });
-      setSelected(null);
       toast({ title: "Dossier supprimé" });
     },
     onError: (e: any) => toast({ variant: "destructive", title: "Suppression impossible", description: getSafeErrorMessage(e) }),
-  });
-
-  const addRelance = useMutation({
-    mutationFn: async () => {
-      const user = (await supabase.auth.getUser()).data.user;
-      const { error } = await offlineInsert("lead_relances", {
-        lead_id: selected.id,
-        commercial_id: selected.assigned_to || null,
-        ...relance,
-        prochaine_relance: relance.prochaine_relance || null,
-      });
-      if (error) throw error;
-      if (relance.prochaine_relance) {
-        await offlineUpdate("leads", selected.id, { prochaine_relance_at: relance.prochaine_relance });
-      }
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["lead_relances", selected?.id] });
-      qc.invalidateQueries({ queryKey: ["leads"] });
-      setRelanceOpen(false);
-      setRelance({ canal: "appel", resultat: "interesse", commentaire: "", prochaine_relance: "" });
-      toast({ title: "Relance enregistrée" });
-    },
-    onError: (e: any) => toast({ variant: "destructive", title: "Erreur", description: getSafeErrorMessage(e) }),
   });
 
   const convertToProspect = async (lead: any) => {
@@ -798,89 +708,6 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
           </CardContent>
         </Card>
 
-        <Dialog open={!!selected} onOpenChange={o => !o && setSelected(null)}>
-          <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
-            {selected && (
-              <>
-                <DialogHeader><DialogTitle>{selected.nom} {selected.prenoms} — {selected.id_unique}</DialogTitle></DialogHeader>
-                <Tabs defaultValue="info">
-                  <TabsList>
-                    <TabsTrigger value="info">Informations</TabsTrigger>
-                    <TabsTrigger value="relances">Relances ({relances.length})</TabsTrigger>
-                    <TabsTrigger value="historique">Historique ({historique.length})</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="info" className="space-y-2 text-sm">
-                    <p><b>Téléphone:</b> {selected.telephone} • <b>WhatsApp:</b> {selected.whatsapp || "—"}</p>
-                    <p><b>Email:</b> {selected.email || "—"}</p>
-                    <p><b>Région:</b> {selected.region_residence || "—"}</p>
-                    <p><b>Type:</b> {selected.type_lead === "proprietaire_foncier" ? "Propriétaire foncier" : "Client"}</p>
-                    {selected.type_lead === "client" && <p><b>Offre / formule:</b> {selected.offre_code || "—"} / {selected.formule_code || "—"}</p>}
-                    <p><b>Terrain:</b> {selected.type_lead === "proprietaire_foncier" ? `${selected.superficie_disponible_ha || 0} ha disponibles, ${selected.superficie_a_valoriser_ha || 0} ha à valoriser` : selected.dispose_terrain ? `Oui — ${selected.superficie_disponible_ha || 0} ha disponibles, ${selected.superficie_a_valoriser_ha || 0} ha à valoriser` : `Non — souhaite ${selected.superficie_souhaitee_ha || 0} ha`}</p>
-                    <p><b>Délai:</b> {selected.delai_demarrage || "—"} • <b>Créneau:</b> {selected.creneau_prefere || "—"} • <b>Mode:</b> {selected.mode_contact_prefere}</p>
-                    <p><b>Source:</b> {selected.source}</p>
-                    <p><b>Message:</b> {selected.commentaire || "—"}</p>
-                    <p><b>Créé par:</b> {nameOf(selected.created_by)} • <b>Commercial affecté:</b> {nameOf(selected.assigned_to)}</p>
-                    {canSupervise && (
-                      <Button size="sm" variant="outline" onClick={() => setReassignOpen(true)}>Réaffecter à un commercial</Button>
-                    )}
-                  </TabsContent>
-                  <TabsContent value="relances" className="space-y-3">
-                    <Button size="sm" onClick={() => setRelanceOpen(true)}>+ Nouvelle relance</Button>
-                    {relances.map((r: any) => (
-                      <Card key={r.id}><CardContent className="p-3 text-sm">
-                        <div className="flex justify-between"><b>{CANAUX.find(c=>c.v===r.canal)?.l}</b><span className="text-xs text-muted-foreground">{format(new Date(r.date_relance),"dd/MM HH:mm",{locale:fr})}</span></div>
-                        <Badge className="mt-1">{RESULTATS.find(x=>x.v===r.resultat)?.l}</Badge>
-                        <p className="mt-2">{r.commentaire}</p>
-                        {r.prochaine_relance && <p className="text-xs text-muted-foreground mt-1">Prochaine: {format(new Date(r.prochaine_relance),"dd/MM/yyyy")}</p>}
-                      </CardContent></Card>
-                    ))}
-                  </TabsContent>
-                  <TabsContent value="historique" className="space-y-2">
-                    {historique.length === 0 && <p className="text-sm text-muted-foreground">Aucun événement enregistré.</p>}
-                    {historique.map((h: any) => (
-                      <Card key={h.id}><CardContent className="p-3 text-sm">
-                        <div className="flex justify-between gap-3">
-                          <Badge variant="outline">{h.action}</Badge>
-                          <span className="text-xs text-muted-foreground">{format(new Date(h.created_at), "dd/MM/yyyy HH:mm", { locale: fr })}</span>
-                        </div>
-                        <p className="mt-1"><b>Par:</b> {nameOf(h.acteur_id)}</p>
-                        {h.champ && (
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {h.champ} : {h.champ === "assigned_to" ? nameOf(h.ancienne_valeur) : (h.ancienne_valeur || "—")}
-                            {" → "}
-                            {h.champ === "assigned_to" ? nameOf(h.nouvelle_valeur) : (h.nouvelle_valeur || "—")}
-                          </p>
-                        )}
-                        {h.commentaire && <p className="text-xs mt-1">{h.commentaire}</p>}
-                      </CardContent></Card>
-                    ))}
-                  </TabsContent>
-                </Tabs>
-              </>
-            )}
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={reassignOpen} onOpenChange={setReassignOpen}>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Réaffecter le prospect</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <div>
-                <Label>Nouveau commercial</Label>
-                <CommercialCombobox
-                  value={reassignTo || null}
-                  onChange={(value) => setReassignTo(value || "")}
-                  placeholder="Sélectionner un commercial de votre périmètre"
-                />
-              </div>
-              <div><Label>Motif</Label><Textarea value={reassignMotif} onChange={(e) => setReassignMotif(e.target.value)} /></div>
-            </div>
-            <DialogFooter>
-              <Button onClick={() => reassign.mutate()} disabled={!reassignTo || reassign.isPending}>Réaffecter</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
         <Dialog open={convertOpen} onOpenChange={setConvertOpen}>
           <DialogContent>
             <DialogHeader><DialogTitle>{convertLead?.type_lead === "proprietaire_foncier" ? "Convertir en propriétaire foncier" : "Convertir le lead"}</DialogTitle></DialogHeader>
@@ -1037,18 +864,6 @@ export default function Leads({ view = "leads" }: { view?: "leads" | "prospects"
           </DialogContent>
         </Dialog>
 
-        <Dialog open={relanceOpen} onOpenChange={setRelanceOpen}>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Nouvelle relance</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <div><Label>Canal</Label><Select value={relance.canal} onValueChange={v=>setRelance({...relance,canal:v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CANAUX.map(c=><SelectItem key={c.v} value={c.v}>{c.l}</SelectItem>)}</SelectContent></Select></div>
-              <div><Label>Résultat</Label><Select value={relance.resultat} onValueChange={v=>setRelance({...relance,resultat:v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{RESULTATS.map(r=><SelectItem key={r.v} value={r.v}>{r.l}</SelectItem>)}</SelectContent></Select></div>
-              <div><Label>Commentaire</Label><Textarea value={relance.commentaire} onChange={e=>setRelance({...relance,commentaire:e.target.value})} /></div>
-              <div><Label>Prochaine relance</Label><Input type="date" value={relance.prochaine_relance} onChange={e=>setRelance({...relance,prochaine_relance:e.target.value})} /></div>
-            </div>
-            <DialogFooter><Button onClick={()=>addRelance.mutate()} disabled={addRelance.isPending}>Enregistrer</Button></DialogFooter>
-          </DialogContent>
-        </Dialog>
       </div>
     </MainLayout>
   );
