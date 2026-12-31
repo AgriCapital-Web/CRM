@@ -449,7 +449,7 @@ const Equipes = () => {
                 </Select>
               </div>
               <div>
-                <Label>Nom de l'équipe</Label>
+                <Label>Nom de l'équipe *</Label>
                 <Input value={formData.nom} onChange={(e) => setFormData({ ...formData, nom: e.target.value })} required />
               </div>
               <div>
@@ -464,7 +464,7 @@ const Equipes = () => {
                 </Select>
               </div>
               <div>
-                <Label>Région</Label>
+                <Label>Région *</Label>
                 <Select value={formData.region_id} onValueChange={(v) => { setFormData({ ...formData, region_id: v, zone_couverture: "" }); setSelectedDepartmentNames([]); }}>
                   <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
                   <SelectContent>

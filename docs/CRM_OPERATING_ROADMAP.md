@@ -1,5 +1,11 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 01/01 (fin) — Harmonisation UI : finalisation lots 1-3 et lot 4
+- Lot 1 : alertes (AlertDialog) à 92 % de hauteur max avec défilement et largeur `100vw − 1 rem` ; onglets (`TabsList`) défilables horizontalement sur mobile.
+- Lot 2/3 : `*` ajouté aux libellés dont le champ est contrôlé à l'enregistrement (21), « (facultatif) » sur les seuls champs e-mail, notes, observations, commentaires, sigle (22) ; les autres champs ne sont pas étiquetés tant que leur règle n'est pas établie (aucune règle devinée).
+- Lot 4 : grilles de formulaires 1 colonne sur mobile dans toutes les pages (9 de plus : Workspace, paramètres, mail, publiques) ; tailles forcées de champs/boutons retirées sur paramètres, pages publiques, 360, foncier, technique, contrats, paiements, parcelles, documents, commissions, portefeuilles (30). Mail, Agenda et salles d'appel/réunion gardent leurs barres compactes.
+- Reste : contrôle visuel sur captures (ordinateur et mobile) ; règles d'obligation des champs restants à confirmer formulaire par formulaire.
+
 ## 01/01 (suite) — Harmonisation UI lot 3 et fin du lot 2
 - Tableaux partagés : sur mobile (< 640 px) chaque ligne devient une carte « libellé / valeur » (libellés pris dans l'en-tête, en-tête masqué) ; désactivable par `mobileCards={false}` ; 32 largeurs minimales fixes `min-w-[NNNpx]` limitées aux écrans ≥ 640 px.
 - Titres de page (`h1`) harmonisés : `text-xl` mobile, `text-2xl` à partir de 640 px.

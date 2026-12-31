@@ -84,7 +84,7 @@ export const NoteDialog = ({
             <p className="text-sm text-muted-foreground mt-1">{action}</p>
           </div>
           <div>
-            <Label htmlFor="note">Note</Label>
+            <Label htmlFor="note">Note (facultatif)</Label>
             <Textarea
               id="note"
               value={note}

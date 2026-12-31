@@ -920,7 +920,7 @@ const ProprietairesTerres = () => {
                           <Input type="number" min="0" max="100" step="1" disabled value={formData.type_convention === "achat" ? "100" : "50"} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Lots AgriCapital (1 lot = 1 ha)</Label>
+                          <Label>Lots AgriCapital (1 lot = 1 ha) *</Label>
                           <Input type="number" min="0" step="0.01" disabled value={formData.surface_totale_declaree_ha ? (Number(formData.surface_totale_declaree_ha) * (formData.type_convention === "achat" ? 1 : 0.5)).toFixed(2) : "0"} />
                           
                         </div>

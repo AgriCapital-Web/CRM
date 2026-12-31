@@ -371,12 +371,12 @@ const Profil = () => {
               <div><Label>Prénom(s)</Label><Input className="text-sm" value={profile.prenoms || String(profile.nom_complet || "").trim().split(/\\s+/).slice(1).join(" ") || ""} onChange={(e) => set("prenoms", e.target.value)} /></div>
               <div className="min-w-0 space-y-1.5"><Label>Genre</Label><Select value={profile.genre || ""} onValueChange={(value) => set("genre", value)}><SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Sélectionner le genre" /></SelectTrigger><SelectContent><SelectItem value="F">Féminin (F)</SelectItem><SelectItem value="M">Masculin (M)</SelectItem></SelectContent></Select></div>
               <div><Label>Nom d'utilisateur</Label><Input className="text-sm" value={profile.username || ""} disabled={!isAdmin} title={lockHint} onChange={(e) => set("username", e.target.value)} /></div>
-              <div><Label>Email principal</Label><Input className="text-sm" type="email" value={profile.email || user?.email || ""} disabled={!isAdmin} title={lockHint} onChange={(e) => set("email", e.target.value)} /></div>
+              <div><Label>Email principal (facultatif)</Label><Input className="text-sm" type="email" value={profile.email || user?.email || ""} disabled={!isAdmin} title={lockHint} onChange={(e) => set("email", e.target.value)} /></div>
               <div className="min-w-0 w-full space-y-2">
                 <CountryPhoneInput label="Téléphone principal" compact countryCode={profile.telephone_indicatif || undefined} localValue={profile.telephone_local || profile.telephone || ""} onChange={(v) => { set("telephone_indicatif", v.callingCode); set("telephone_local", v.localValue); set("telephone", v.internationalValue); }} />
                 <label className="flex items-center gap-2 text-xs"><Checkbox checked={!!profile.telephone_principal_whatsapp} onCheckedChange={(v) => set("telephone_principal_whatsapp",v===true)} />Dispose d'un compte WhatsApp !</label>
               </div>
-              <div><Label>Email secondaire</Label><Input className="text-sm" type="email" value={profile.adresse_mail_secondaire || ""} onChange={(e) => set("adresse_mail_secondaire", e.target.value)} /></div>
+              <div><Label>Email secondaire (facultatif)</Label><Input className="text-sm" type="email" value={profile.adresse_mail_secondaire || ""} onChange={(e) => set("adresse_mail_secondaire", e.target.value)} /></div>
               <div className="min-w-0 w-full space-y-2">
                 <CountryPhoneInput
                   label="Téléphone secondaire"
@@ -387,7 +387,7 @@ const Profil = () => {
                 />
                 <label className="flex items-center gap-2 text-xs"><Checkbox checked={!!profile.telephone_secondaire_whatsapp} onCheckedChange={(v) => set("telephone_secondaire_whatsapp",v===true)} />Dispose d'un compte WhatsApp !</label>
               </div>
-              <div className="col-span-1 grid min-w-0 grid-cols-2 gap-2">
+              <div className="col-span-1 grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="min-w-0"><Label>Ville</Label><Input className="min-w-0 text-sm" value={profile.ville || ""} onChange={(e) => set("ville", e.target.value)} /></div>
                 <div className="min-w-0"><Label>Quartier</Label><Input className="min-w-0 text-sm" value={profile.quartier || ""} onChange={(e) => set("quartier", e.target.value)} /></div>
               </div>

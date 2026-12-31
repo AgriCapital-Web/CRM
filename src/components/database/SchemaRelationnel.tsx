@@ -90,7 +90,7 @@ export default function SchemaRelationnel() {
         <div className="flex items-center gap-2"><div className="rounded-xl bg-[#036E35]/10 p-2 text-[#036E35]"><Database className="h-5 w-5"/></div><div><h2 className="font-semibold">Cartographie relationnelle</h2><p className="text-xs text-muted-foreground">Structure réelle de PostgreSQL · schéma public</p></div></div>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={exportSvg} disabled={!schema}><Download className="mr-1.5 h-4 w-4"/>SVG</Button><Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`}/>Actualiser</Button></div>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         {[["Tables",stats.tables],["Colonnes",stats.columns],["Relations FK",stats.relations]].map(([label,value])=><div key={label} className="rounded-xl bg-muted/60 px-3 py-2"><div className="text-xl font-bold tabular-nums text-[#036E35]">{schema ? value : "—"}</div><div className="text-xs text-muted-foreground">{label}</div></div>)}
       </div>
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_260px_auto]">

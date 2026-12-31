@@ -191,7 +191,7 @@ export default function JournalAudit() {
           <select aria-label="Module" value={module} onChange={e => { setModule(e.target.value); setPage(0); }} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
             <option value="">Tous les modules</option>{Object.keys(MODULE_TONE).map(name => <option key={name} value={name}>{name}</option>)}
           </select>
-          <div className="grid grid-cols-2 gap-2"><Input type="date" aria-label="Depuis le" value={from} onChange={e => { setFrom(e.target.value); setPage(0); }} /><Input type="date" aria-label="Jusqu'au" value={to} onChange={e => { setTo(e.target.value); setPage(0); }} /></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><Input type="date" aria-label="Depuis le" value={from} onChange={e => { setFrom(e.target.value); setPage(0); }} /><Input type="date" aria-label="Jusqu'au" value={to} onChange={e => { setTo(e.target.value); setPage(0); }} /></div>
         </div>
         {loading && rows.length === 0 && <div className="space-y-2">{[0, 1, 2, 3].map(i => <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />)}</div>}
         {!loading && rows.length === 0 && <div className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">Aucune action</div>}

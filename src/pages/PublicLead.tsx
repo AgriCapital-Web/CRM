@@ -105,7 +105,7 @@ export default function PublicLead() {
               <div><Label>Prénom *</Label><Input value={f.prenoms} onChange={e=>set("prenoms",e.target.value)} required /></div>
               <CountryPhoneInput label="Téléphone principal" required countryCode={f.telephone_indicatif||undefined} localValue={f.telephone_local||""} onChange={v=>setF(x=>({...x,telephone_indicatif:v.callingCode,telephone_local:v.localValue,telephone:v.internationalValue}))}/>
               <CountryPhoneInput label="WhatsApp" countryCode={f.whatsapp_indicatif||undefined} localValue={f.whatsapp_local||""} onChange={v=>setF(x=>({...x,whatsapp_indicatif:v.callingCode,whatsapp_local:v.localValue,whatsapp:v.internationalValue}))}/>
-              <div className="md:col-span-2"><Label>Email</Label><Input type="email" value={f.email} onChange={e=>set("email",e.target.value)} /></div>
+              <div className="md:col-span-2"><Label>Email (facultatif)</Label><Input type="email" value={f.email} onChange={e=>set("email",e.target.value)} /></div>
             </CardContent>
           </Card>
 

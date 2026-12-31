@@ -641,16 +641,16 @@ const GestionRoles = () => {
                       <span className="text-sm text-muted-foreground">{role.description}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      {canManageRoles && <Button variant="ghost" size="icon" className="h-7 w-7" title={`Gérer les permissions (${(matrix[role.code] || []).length})`} aria-label={`Gérer les permissions de ${role.nom}`} onClick={() => openPermissions(role)}>
+                      {canManageRoles && <Button variant="ghost" size="icon" className="" title={`Gérer les permissions (${(matrix[role.code] || []).length})`} aria-label={`Gérer les permissions de ${role.nom}`} onClick={() => openPermissions(role)}>
                         <ShieldCheck className="h-4 w-4" />
                       </Button>}
                     </TableCell>
                     <TableCell className="text-right space-x-1">
-                      {canUpdateRole && <Button variant="ghost" size="icon" className="h-8 w-8" title={`Modifier ${role.nom}`} aria-label={`Modifier ${role.nom}`} onClick={() => openEditRole(role)}>
+                      {canUpdateRole && <Button variant="ghost" size="icon" className="" title={`Modifier ${role.nom}`} aria-label={`Modifier ${role.nom}`} onClick={() => openEditRole(role)}>
                             <Pencil className="h-4 w-4" />
                           </Button>}
                           {canUpdateRole && role.code !== APP_ROLES.PDG && (
-                            <Button variant="ghost" size="icon" className="h-8 w-8" title={`Désactiver ${role.nom}`} aria-label={`Désactiver ${role.nom}`} onClick={() => setRoleToDelete(role)}>
+                            <Button variant="ghost" size="icon" className="" title={`Désactiver ${role.nom}`} aria-label={`Désactiver ${role.nom}`} onClick={() => setRoleToDelete(role)}>
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           )}
@@ -677,7 +677,7 @@ const GestionRoles = () => {
                   <TableCell className="font-medium">{role.nom}<p className="text-xs text-muted-foreground">{role.code}</p></TableCell>
                   <TableCell><Badge variant="outline">{role.niveauLabel} ({role.niveau})</Badge></TableCell>
                   <TableCell><span className="text-sm text-muted-foreground">{role.description}</span></TableCell>
-                  <TableCell className="text-center">{canManageRoles && <Button variant="ghost" size="icon" className="h-7 w-7" title={`Configurer les permissions (${(matrix[role.code] || []).length})`} aria-label={`Configurer les permissions de ${role.nom}`} onClick={() => openPermissions(role)}><ShieldCheck className="h-4 w-4" /></Button>}<span className="ml-1 text-xs text-muted-foreground">{(matrix[role.code] || []).length}</span></TableCell>
+                  <TableCell className="text-center">{canManageRoles && <Button variant="ghost" size="icon" className="" title={`Configurer les permissions (${(matrix[role.code] || []).length})`} aria-label={`Configurer les permissions de ${role.nom}`} onClick={() => openPermissions(role)}><ShieldCheck className="h-4 w-4" /></Button>}<span className="ml-1 text-xs text-muted-foreground">{(matrix[role.code] || []).length}</span></TableCell>
                   <TableCell><Badge variant="secondary">{role.actif ? "Disponible · non attribué" : "Inactif"}</Badge></TableCell>
                 </TableRow>)}
               </TableBody>

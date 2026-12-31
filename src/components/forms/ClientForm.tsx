@@ -771,7 +771,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
             <div className="min-w-0 sm:col-span-2"><Label className="text-xs">Nom du groupe ou de la famille *</Label><Input value={form.denomination_sociale||""} onChange={e=>{const v=e.target.value.trimStart();setForm((x:any)=>({...x,denomination_sociale:v,nom:v.toLocaleUpperCase("fr-FR"),nom_complet:v.toLocaleUpperCase("fr-FR")}));}}/></div>
             <div className="min-w-0"><Label className="text-xs">Nombre de membres</Label><Input type="number" min="2" value={form.nombre_membres??""} onChange={e=>setField("nombre_membres",e.target.value?Number(e.target.value):null)}/></div>
           </div>
-          <div className="min-w-0"><Label className="text-xs">Nature du groupement</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).filter((r:any)=>["communaute","autre"].includes(r.code)).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
+          <div className="min-w-0"><Label className="text-xs">Nature du groupement *</Label><Select value={form.nature_organisation_code||""} onValueChange={v=>setField("nature_organisation_code",v)}><SelectTrigger><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{(refs("nature_organisation") as any[]).filter((r:any)=>["communaute","autre"].includes(r.code)).map((r:any)=><SelectItem key={r.id} value={r.code}>{r.libelle}</SelectItem>)}</SelectContent></Select></div>
         </CardContent>
       </Card>)}
       {isPhysical && <Card className="overflow-hidden">
@@ -799,7 +799,7 @@ const ClientForm = ({ client, onSuccess, onCancel, createMode = false, readOnly 
             <div className="min-w-0"><CountryPhoneInput compact label="WhatsApp" countryCode={form.whatsapp_indicatif || undefined} localValue={form.whatsapp_local || form.whatsapp || ""} onChange={v=>{setField("whatsapp_indicatif",v.callingCode);setField("whatsapp_local",v.localValue);setField("whatsapp",v.internationalValue)}}/></div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-          <div className="min-w-0"><Label className="text-xs">Email</Label><Input type="email" value={form.email || ""} onChange={e=>setField("email",e.target.value)}/></div>
+          <div className="min-w-0"><Label className="text-xs">Email (facultatif)</Label><Input type="email" value={form.email || ""} onChange={e=>setField("email",e.target.value)}/></div>
           <GeographieCascade className="grid grid-cols-1 gap-2" districtId={form.district_id} regionId={form.region_id} showRegion={false} showDepartement={false} showSousPrefecture={false} showVillage={false} required onChange={(g)=>setForm((x:any)=>({...x,district_id:g.districtId||null,region_id:g.regionId||null,departement_id:null,sous_prefecture_id:null,village_id:null}))}/>
           <div className="min-w-0"><Label className="text-xs">Adresse complète</Label><Input value={form.domicile_residence || form.domicile || ""} onChange={e=>{setField("domicile_residence",e.target.value);setField("domicile",e.target.value);}} /></div>
           </div>

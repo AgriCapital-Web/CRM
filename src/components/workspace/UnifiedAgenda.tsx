@@ -626,7 +626,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           </div>
           {kind !== "meeting" && <label className="flex items-center gap-2 text-sm"><Switch checked={allDay} onCheckedChange={setAllDay} />Toute la journée</label>}
 
-          {kind === "event" && <div className="grid grid-cols-2 gap-3">
+          {kind === "event" && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1"><Label>Type</Label><Select value={subtype} onValueChange={setSubtype}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{EVENT_TYPES.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-1"><Label>Visible par</Label><Select value={visibility} onValueChange={setVisibility}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="private">Moi seul</SelectItem><SelectItem value="team">Mon équipe</SelectItem></SelectContent></Select></div>
             <div className="space-y-1"><Label>Répétition</Label><Select value={repeat} onValueChange={setRepeat}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{REPEATS.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
@@ -644,7 +644,7 @@ export default function UnifiedAgenda({ profileId, meetings, onScheduleMeeting, 
           {kind === "availability" && <div className="space-y-1"><Label>Statut</Label><Select value={availabilityType} onValueChange={setAvailabilityType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{AVAILABILITY_TYPES.map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>}
           
           {kind !== "availability" && <div className="space-y-1"><Label>Description</Label><Textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} placeholder="Ajouter une description" /></div>}
-          {kind === "availability" && <div className="space-y-1"><Label>Note</Label><Textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} /></div>}
+          {kind === "availability" && <div className="space-y-1"><Label>Note (facultatif)</Label><Textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} /></div>}
 
           <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background pt-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>

@@ -386,7 +386,7 @@ export default function ExpenseApprovals({ mode = "mine" }: Props) {
         <div className="grid gap-3">
           <div className="space-y-1"><Label>Catégorie</Label><ExpenseCategoryPicker value={form.category} onChange={(category) => setForm({...form,category})}/></div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="space-y-1"><Label>Montant (FCFA)</Label><Input type="number" min="1" value={form.amount} onChange={(e) => setForm({...form,amount:e.target.value})}/></div>
+            <div className="space-y-1"><Label>Montant (FCFA) *</Label><Input type="number" min="1" value={form.amount} onChange={(e) => setForm({...form,amount:e.target.value})}/></div>
             <div className="space-y-1"><Label>Date de sortie</Label><Input type="date" value={form.date} onChange={(e) => setForm({...form,date:e.target.value})}/></div>
           </div>
           <div className="space-y-1"><Label>Moyen de paiement</Label><Select value={form.paymentMethod} onValueChange={(value) => setForm({...form,amount:form.paymentMethod!=="especes"&&form.withFees&&value==="especes"?changeDisplayedAmount(form.amount,false,"add"):form.amount,paymentMethod:value,withFees:value==="especes"?false:form.withFees})}><SelectTrigger><SelectValue placeholder="Choisir un mode"/></SelectTrigger><SelectContent><SelectItem value="especes">Espèces</SelectItem><SelectItem value="mobile_money">Mobile Money</SelectItem><SelectItem value="virement">Virement bancaire</SelectItem></SelectContent></Select></div>

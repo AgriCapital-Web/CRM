@@ -534,7 +534,7 @@ const Offres = () => {
               {editOffre && (
                 <div className="space-y-4">
                   <div>
-                    <Label>Nom de l'offre</Label>
+                    <Label>Nom de l'offre *</Label>
                     <Input value={editOffre.nom || ""} onChange={e => setEditOffre({...editOffre, nom:e.target.value})} />
                   </div>
                   {String((editOffre as any).famille_offre || "").toUpperCase() === "PALMTERROIR" ? (

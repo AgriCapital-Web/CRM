@@ -64,7 +64,7 @@ export default function FoncierLeadDialog({ open, onOpenChange, userId, onCreate
           <Label>Village / localité précisée</Label><Input value={localite} onChange={(e) => setLocalite(e.target.value)} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2"><div><Label>Superficie disponible (ha) *</Label><Input type="number" min="0.01" step="0.01" value={surface} onChange={(e) => setSurface(e.target.value)} required /></div><div><Label>Superficie à valoriser (ha)</Label><Input type="number" min="0" step="0.01" value={surfaceAgri} onChange={(e) => setSurfaceAgri(e.target.value)} /></div></div>
-        <div><Label>Observation</Label><Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></div>
+        <div><Label>Observation (facultatif)</Label><Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></div>
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Annuler</Button><Button type="submit" disabled={saving}>{saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Enregistrement…</> : "Enregistrer le contact foncier"}</Button></div>
       </form>
     </DialogContent>

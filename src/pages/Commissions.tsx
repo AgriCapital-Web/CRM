@@ -265,7 +265,7 @@ export default function Commissions() {
               <span aria-current="page" className="shrink-0 whitespace-nowrap rounded-md bg-primary px-1.5 py-1 text-xs font-semibold text-primary-foreground sm:px-2 sm:text-xs">Calcul et validation</span>
               {(can("portefeuilles.view") || can("portefeuilles.manage_payouts")) && <Link to="/portefeuilles" className="shrink-0 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground sm:px-2 sm:text-xs">Portefeuille et paiements</Link>}
             </nav>
-            <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 sm:w-auto sm:px-3" onClick={() => void load()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Actualiser</span></Button>
+            <Button variant="outline" size="icon" className="shrink-0 sm:w-auto sm:px-3" onClick={() => void load()} title="Actualiser" aria-label="Actualiser"><RefreshCw className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Actualiser</span></Button>
           </div>
 
           <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label="Synthèse des rémunérations">
@@ -347,7 +347,7 @@ export default function Commissions() {
                           <TableCell>{money(d.paidAmount || 0)}</TableCell>
                           <TableCell className="font-semibold">{money(d.remainingAmount || 0)}</TableCell>
                           <TableCell>{d.periode ? format(new Date(d.periode), "dd/MM/yyyy", { locale: fr }) : "—"}</TableCell>
-                          <TableCell><Badge variant={statusVariant(d.statut)}>{Number(d.paidAmount || 0) > 0 && d.statut !== "payee" ? "Partiellement payée" : statusLabel(d.statut)}</Badge></TableCell><TableCell><div className="flex items-center gap-1">{canValidate && ["calculee","en_attente"].includes(d.statut) && <Button size="sm" onClick={() => void validateCommission(d.id)} disabled={!!validatingId}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{validatingId === d.id ? "Validation…" : "Valider"}</Button>}{isPdg && Number(d.paidAmount || 0) === 0 && d.statut !== "payee" && <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" title="Annuler la commission" aria-label="Annuler la commission" onClick={() => void cancelCommission(d)} disabled={!!validatingId}><Trash2 className="h-4 w-4"/></Button>}</div></TableCell>
+                          <TableCell><Badge variant={statusVariant(d.statut)}>{Number(d.paidAmount || 0) > 0 && d.statut !== "payee" ? "Partiellement payée" : statusLabel(d.statut)}</Badge></TableCell><TableCell><div className="flex items-center gap-1">{canValidate && ["calculee","en_attente"].includes(d.statut) && <Button size="sm" onClick={() => void validateCommission(d.id)} disabled={!!validatingId}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{validatingId === d.id ? "Validation…" : "Valider"}</Button>}{isPdg && Number(d.paidAmount || 0) === 0 && d.statut !== "payee" && <Button size="icon" variant="ghost" className="text-destructive" title="Annuler la commission" aria-label="Annuler la commission" onClick={() => void cancelCommission(d)} disabled={!!validatingId}><Trash2 className="h-4 w-4"/></Button>}</div></TableCell>
                         </TableRow>
                       )}</TableBody>
                     </Table>
