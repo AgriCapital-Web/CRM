@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
-import { CheckCircle2, RefreshCw, Send, Users, Wallet } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { CheckCircle2, RefreshCw, Send, Users, Wallet, Trash2 } from "lucide-react";
 
 type Profile = { id: string; prenoms?: string | null; nom?: string | null; nom_complet?: string | null; telephone?: string | null; email?: string | null; poste?: string | null; actif?: boolean | null };
 type Beneficiary = { id: string; profile_id?: string | null; beneficiary_type: string; first_names?: string | null; last_name?: string | null; display_name: string; phone?: string | null; email?: string | null; active: boolean };
@@ -42,6 +43,8 @@ const normalizedName = (firstNames?: string | null, lastName?: string | null, fu
 };
 export default function AgriCapitalPay({ canManage, onRegisterCreate }: { canManage: boolean; onRegisterCreate?: (handler: (() => void) | null) => void }) {
   const { toast } = useToast();
+  const { userRoles = [] } = useAuth();
+  const isPdg = userRoles.includes("pdg");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
   const [payouts, setPayouts] = useState<Payout[]>([]);
@@ -229,6 +232,34 @@ export default function AgriCapitalPay({ canManage, onRegisterCreate }: { canMan
     } finally { setSaving(false); }
   };
 
+  const cancelPayout = async (payout: Payout) => {
+    if (!isPdg || !["pending_approval", "approved"].includes(payout.status)) return;
+    if (!window.confirm("Annuler ce décaissement non exécuté ? L'annulation sera inscrite dans le journal d'audit.")) return;
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any).rpc("finance_pdg_cancel_payout", { p_payout_id: payout.id });
+      if (error) throw error;
+      toast({ title: "Décaissement annulé", description: payout.reference });
+      await load();
+    } catch (error: any) {
+      toast({ title: "Annulation impossible", description: error?.message || "Aucune modification n'a été appliquée.", variant: "destructive" });
+    } finally { setSaving(false); }
+  };
+
+  const cancelBatch = async (batch: PayoutBatch) => {
+    if (!isPdg || !["pending_approval", "approved"].includes(batch.status)) return;
+    if (!window.confirm("Annuler tout ce lot ? Cette action est autorisée uniquement si aucun paiement du lot n'a été exécuté.")) return;
+    setSaving(true);
+    try {
+      const { data, error } = await (supabase as any).rpc("finance_pdg_cancel_payout_batch", { p_batch_id: batch.id });
+      if (error) throw error;
+      toast({ title: "Lot annulé", description: String(data || 0) + " décaissement(s) annulé(s), journal d'audit mis à jour." });
+      await load();
+    } catch (error: any) {
+      toast({ title: "Annulation du lot impossible", description: error?.message || "Le lot contient peut-être un paiement déjà exécuté.", variant: "destructive" });
+    } finally { setSaving(false); }
+  };
+
   const reconcile = async () => {
     if (!reconcilePayout) return;
     if (!providerReference.trim()) {
@@ -285,12 +316,12 @@ export default function AgriCapitalPay({ canManage, onRegisterCreate }: { canMan
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Décaissements récents</h3><Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4" />Actualiser</Button></div>
           <Card><CardHeader className="pb-2"><CardTitle className="text-base">Lots de décaissement récents</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><Table exportFileName="lots-decaissement">
             <TableHeader><TableRow><TableHead>Référence</TableHead><TableHead>Créé le</TableHead><TableHead className="text-right">Bénéficiaires</TableHead><TableHead className="text-right">Total</TableHead><TableHead>Statut</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
-            <TableBody>{batches.map((batch) => <TableRow key={batch.id}><TableCell className="font-medium">{batch.reference}</TableCell><TableCell>{new Date(batch.created_at).toLocaleDateString("fr-FR")}</TableCell><TableCell className="text-right">{batch.payout_count}</TableCell><TableCell className="text-right font-semibold">{money(batch.total_amount)}</TableCell><TableCell><Badge className={statusClass[batch.status] || ""}>{statusLabel[batch.status] || batch.status}</Badge></TableCell><TableCell>{batch.status === "pending_approval" && canManage && <Button size="sm" variant="outline" disabled={saving} onClick={() => void approveBatch(batch)}>Approuver le lot</Button>}</TableCell></TableRow>)}{!batches.length && <TableRow><TableCell colSpan={6} className="p-4 text-center text-muted-foreground">Aucun lot créé.</TableCell></TableRow>}</TableBody>
+            <TableBody>{batches.map((batch) => <TableRow key={batch.id}><TableCell className="font-medium">{batch.reference}</TableCell><TableCell>{new Date(batch.created_at).toLocaleDateString("fr-FR")}</TableCell><TableCell className="text-right">{batch.payout_count}</TableCell><TableCell className="text-right font-semibold">{money(batch.total_amount)}</TableCell><TableCell><Badge className={statusClass[batch.status] || ""}>{statusLabel[batch.status] || batch.status}</Badge></TableCell><TableCell><div className="flex flex-wrap items-center gap-1">{batch.status === "pending_approval" && canManage && <Button size="sm" variant="outline" disabled={saving} onClick={() => void approveBatch(batch)}>Approuver le lot</Button>}{isPdg && ["pending_approval","approved"].includes(batch.status) && <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive" title="Annuler le lot" aria-label="Annuler le lot" disabled={saving} onClick={() => void cancelBatch(batch)}><Trash2 className="h-4 w-4"/></Button>}</div></TableCell></TableRow>)}{!batches.length && <TableRow><TableCell colSpan={6} className="p-4 text-center text-muted-foreground">Aucun lot créé.</TableCell></TableRow>}</TableBody>
           </Table></div></CardContent></Card>
           <div className="overflow-x-auto rounded-lg border">
             <Table exportFileName="historique-decaissements">
               <TableHeader><TableRow><TableHead>Bénéficiaire</TableHead><TableHead>Motif</TableHead><TableHead className="text-right">Montant</TableHead><TableHead>Référence</TableHead><TableHead>Statut</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
-              <TableBody>{payouts.map((p) => <TableRow key={p.id}><TableCell className="font-medium">{getBeneficiaryName(p)}<span className="block text-xs text-muted-foreground">{categoryLabel(p.category)}</span></TableCell><TableCell className="max-w-[220px]"><span className="block truncate">{p.reason}</span><span className="text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString("fr-FR")}</span></TableCell><TableCell className="text-right font-semibold tabular-nums">{money(p.amount)}</TableCell><TableCell><span className="block">{p.reference}</span><span className="text-xs text-muted-foreground">{p.provider_code === "kkiapay_push_up" ? "Kkiapay Push Up" : "Hors ligne"}{p.source_kind ? " · " + p.source_kind : ""}</span></TableCell><TableCell><Badge className={statusClass[p.status] || ""}>{statusLabel[p.status] || p.status}</Badge>{p.notification_status === "queued" && <span className="mt-1 block text-xs text-muted-foreground">Notification en file</span>}{p.notification_status === "blocked_too_long" && <span className="mt-1 block text-xs text-destructive">SMS bloqué (&gt;155)</span>}</TableCell><TableCell><div className="flex flex-wrap gap-1">{p.status === "pending_approval" && canManage && <Button size="sm" variant="outline" disabled={saving} onClick={() => void approve(p)}>Approuver</Button>}{p.status === "approved" && canManage && <Button size="sm" disabled={saving} onClick={() => { setReconcilePayout(p); setProviderReference(""); setProviderTransactionId(""); setReconcileMethod(p.payment_method || "mobile_money"); }}>{p.provider_code === "kkiapay_push_up" ? "Rapprocher Push Up" : "Confirmer paiement"}</Button>}</div></TableCell></TableRow>)}{!payouts.length && <TableRow><TableCell colSpan={6} className="p-8 text-center text-muted-foreground">{loading ? "Chargement…" : "Aucun décaissement enregistré."}</TableCell></TableRow>}</TableBody>
+              <TableBody>{payouts.map((p) => <TableRow key={p.id}><TableCell className="font-medium">{getBeneficiaryName(p)}<span className="block text-xs text-muted-foreground">{categoryLabel(p.category)}</span></TableCell><TableCell className="max-w-[220px]"><span className="block truncate">{p.reason}</span><span className="text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString("fr-FR")}</span></TableCell><TableCell className="text-right font-semibold tabular-nums">{money(p.amount)}</TableCell><TableCell><span className="block">{p.reference}</span><span className="text-xs text-muted-foreground">{p.provider_code === "kkiapay_push_up" ? "Kkiapay Push Up" : "Hors ligne"}{p.source_kind ? " · " + p.source_kind : ""}</span></TableCell><TableCell><Badge className={statusClass[p.status] || ""}>{statusLabel[p.status] || p.status}</Badge>{p.notification_status === "queued" && <span className="mt-1 block text-xs text-muted-foreground">Notification en file</span>}{p.notification_status === "blocked_too_long" && <span className="mt-1 block text-xs text-destructive">SMS bloqué (&gt;155)</span>}</TableCell><TableCell><div className="flex flex-wrap gap-1">{p.status === "pending_approval" && canManage && <Button size="sm" variant="outline" disabled={saving} onClick={() => void approve(p)}>Approuver</Button>}{p.status === "approved" && canManage && <Button size="sm" disabled={saving} onClick={() => { setReconcilePayout(p); setProviderReference(""); setProviderTransactionId(""); setReconcileMethod(p.payment_method || "mobile_money"); }}>{p.provider_code === "kkiapay_push_up" ? "Rapprocher Push Up" : "Confirmer paiement"}</Button>}{isPdg && ["pending_approval","approved"].includes(p.status) && <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive" title="Annuler le décaissement" aria-label="Annuler le décaissement" disabled={saving} onClick={() => void cancelPayout(p)}><Trash2 className="h-4 w-4"/></Button>}</div></TableCell></TableRow>)}{!payouts.length && <TableRow><TableCell colSpan={6} className="p-8 text-center text-muted-foreground">{loading ? "Chargement…" : "Aucun décaissement enregistré."}</TableCell></TableRow>}</TableBody>
             </Table>
           </div>
         </TabsContent>
