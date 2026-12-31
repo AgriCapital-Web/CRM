@@ -1,3 +1,11 @@
+# Livraison 4.0.5 — Fiabilisation de la connexion
+
+- [x] Publier l'état de session, le profil actif et les rôles après validation serveur, avant la navigation.
+- [x] Partager l'identifiant hydraté entre signIn et le listener Supabase.
+- [x] Éviter la redirection vers /login pendant l'initialisation du contexte.
+- [x] Conserver les vérifications serveur d'approbation de compte et d'activation.
+- [x] Ajouter un délai maximal aux vérifications RPC post-authentification.
+
 # Livraison 4.0.4 — Affichage des indicatifs téléphoniques
 
 - [x] Drapeau et indicatif sur une seule ligne.
