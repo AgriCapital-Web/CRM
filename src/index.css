@@ -2704,7 +2704,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
 }
 @media (max-width: 767px) {
   /* Les rangées qui ne contiennent que des boutons visibles se redistribuent sans cases vides. */
-  :is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll]):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
+  :is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll]):not(.finance-page-header-actions):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
@@ -2715,7 +2715,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     min-width: 0;
     gap: .5rem !important;
   }
-  :is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll]):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+  :is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll]):not(.finance-page-header-actions):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
     flex: 1 1 7rem !important;
     width: auto !important;
     min-width: min(100%, 7rem) !important;
@@ -2783,25 +2783,84 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
   max-width: 100%;
 }
 
-/* Répartition automatique des rangées constituées uniquement de boutons.
-   Les boutons masqués ne participent pas au calcul et les menus latéraux
-   restent verticaux. Cette règle s'applique sur mobile et ordinateur. */
-:is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll] *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: wrap !important;
-  align-items: stretch !important;
-  justify-content: stretch !important;
-  width: 100%;
-  max-width: 100%;
+/* Synthèses financières compactes : les cartes de fin de rangée s'étirent automatiquement. */
+.finance-summary-grid, .finance-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  gap: .45rem;
   min-width: 0;
-  gap: .5rem !important;
 }
-:is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll] *):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
-  flex: 1 1 7rem !important;
-  width: auto !important;
-  min-width: min(100%, 7rem) !important;
-  max-width: 100% !important;
-  min-height: 2.75rem;
-  white-space: nowrap !important;
+.finance-summary-grid .finance-summary-label, .finance-kpi-grid .finance-kpi-label { display: none; }
+@media (min-width: 640px) {
+  .finance-summary-grid, .finance-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .55rem; }
+  .finance-summary-grid .finance-summary-label, .finance-kpi-grid .finance-kpi-label { display: inline; }
+}
+@media (min-width: 1280px) {
+  .finance-summary-grid, .finance-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); }
+}
+.finance-page-header { display:flex; flex-wrap:nowrap !important; align-items:center; justify-content:space-between; gap:.5rem; min-width:0; }
+.finance-page-header > :first-child { flex:1 1 auto; min-width:0; }
+.finance-page-header-actions { display:flex !important; flex:0 0 auto !important; flex-wrap:nowrap !important; align-items:center; justify-content:flex-end; gap:.4rem; width:auto !important; min-width:0; }
+.finance-page-header-actions > [data-responsive-button] { flex:0 0 auto !important; width:auto !important; min-width:2.5rem; }
+@media (max-width:380px) { .finance-page-header { gap:.3rem; } .finance-page-header h1 { font-size:.95rem; } }
+
+/* Mobile tables: one compact card per record, with each column named once per value. */
+@media (max-width: 639px) {
+  .overflow-x-auto:has(table[data-cards="true"]) { overflow-x: visible !important; }
+  table[data-cards="true"] {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto !important;
+  }
+  table[data-cards="true"] thead { display: none !important; }
+  table[data-cards="true"] tbody { display: block !important; width: 100% !important; }
+  table[data-cards="true"] tbody tr {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 0 .5rem !important;
+    padding: .5rem !important;
+    border: 1px solid hsl(var(--border)) !important;
+    border-radius: .75rem !important;
+    background: hsl(var(--card)) !important;
+  }
+  table[data-cards="true"] tbody td[data-label] {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: .75rem !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: .28rem .12rem !important;
+    text-align: right !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    overflow-wrap: anywhere !important;
+    text-overflow: clip !important;
+  }
+  table[data-cards="true"] tbody td[data-label]::before {
+    content: attr(data-label) !important;
+    display: block;
+    flex: 0 1 42%;
+    max-width: 42%;
+    color: hsl(var(--muted-foreground));
+    font-size: .7rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  table[data-cards="true"] tbody td[data-label] > * {
+    min-width: 0;
+    max-width: 58%;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  table[data-cards="true"] tbody td:not([data-label]) {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: .25rem .1rem !important;
+  }
 }

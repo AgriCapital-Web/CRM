@@ -41,7 +41,7 @@ const normalizedName = (firstNames?: string | null, lastName?: string | null, fu
   const parts = combined.split(/\s+/).filter(Boolean);
   return parts.length > 1 ? parts.slice(-2).join(" ") : (parts[0] || "");
 };
-export default function AgriCapitalPay({ canManage, onRegisterCreate }: { canManage: boolean; onRegisterCreate?: (handler: (() => void) | null) => void }) {
+export default function AgriCapitalPay({ canManage, onRegisterCreate, onSummaryChange }: { canManage: boolean; onRegisterCreate?: (handler: (() => void) | null) => void; onSummaryChange?: (summary: {waiting:number;pending:number;paid:number}) => void }) {
   const { toast } = useToast();
   const { userRoles = [] } = useAuth();
   const isPdg = userRoles.includes("pdg");
@@ -122,6 +122,7 @@ export default function AgriCapitalPay({ canManage, onRegisterCreate }: { canMan
     paid: payouts.filter((p) => p.status === "succeeded").reduce((sum, p) => sum + Number(p.amount || 0), 0),
     waiting: payouts.filter((p) => p.status === "pending_approval").length,
   }), [payouts]);
+  useEffect(() => { onSummaryChange?.({waiting:totals.waiting,pending:totals.pending,paid:totals.paid}); }, [totals.waiting,totals.pending,totals.paid,onSummaryChange]);
 
   const createPayout = async () => {
     if (!canManage) return;
@@ -293,14 +294,6 @@ export default function AgriCapitalPay({ canManage, onRegisterCreate }: { canMan
 
   return (
     <div className="space-y-4">
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-        {[
-          {label:"À approuver",value:String(totals.waiting)},
-          {label:"En cours",value:String(totals.pending)},
-          {label:"Décaissements confirmés",value:money(totals.paid)},
-        ].map(item=><Card key={item.label} className="min-w-0"><CardContent className="flex min-w-0 items-center justify-between gap-2 px-3 py-2.5"><span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{item.label}</span><strong className="shrink-0 text-sm font-extrabold tabular-nums">{item.value}</strong></CardContent></Card>)}
-      </div>
-
       <Tabs defaultValue="operations">
         <TabsList className="flex h-11 w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <TabsTrigger value="operations" title="Opérations" className="min-w-0 flex-1 gap-1.5 px-2"><Wallet className="h-4 w-4 shrink-0"/><span className="hidden sm:inline">Opérations</span></TabsTrigger>
