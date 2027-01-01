@@ -1,3 +1,14 @@
+# Livraison 4.1.1 — Harmonisation responsive globale
+
+- [x] Afficher les tableaux en cartes compactes sur mobile, sans défilement horizontal.
+- [x] Conserver les tableaux classiques sur tablette et ordinateur.
+- [x] Appliquer la pagination responsive : 5 lignes mobile, 8 tablette et 10 ordinateur.
+- [x] Répartir automatiquement les cartes et groupes de boutons selon la largeur disponible.
+- [x] Harmoniser les sous-pages Finance : résumés contextualisés, montants compacts et actions sans doublons.
+- [x] Simplifier la navigation des dossiers Mail sur mobile.
+- [x] Version 4.1.1 ; manifeste 20270101-v411 ; cache PWA agricapital-crm-v169.
+- [x] Aucune migration Supabase requise pour cette livraison.
+
 # Livraison 4.1.0 — Contrôle global du PDG en Finance et Comptabilité
 
 - [x] Accès PDG complet côté base sur les sous-ensembles financiers protégés par RLS.

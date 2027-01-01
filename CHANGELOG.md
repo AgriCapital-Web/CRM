@@ -1,3 +1,11 @@
+## 4.1.1 — 1er janvier 2027
+
+- Harmonisation de l’affichage des tableaux sur mobile en cartes compactes, avec pagination responsive.
+- Répartition adaptative des cartes et groupes de boutons selon la largeur disponible.
+- Ajustements des actions et des indicateurs de Finance et Comptabilité, avec montants compacts et suppression des doublons.
+- Navigation Mail simplifiée sur mobile avec affichage des icônes.
+- Synchronisation de la version applicative, du paquet npm, du manifeste et du cache PWA.
+
 ## 4.1.0 — 31 décembre 2026
 
 - Extension des commandes du PDG dans Finance et Comptabilité : annulation contrôlée des demandes de dépenses et des mouvements budgétaires en attente.
