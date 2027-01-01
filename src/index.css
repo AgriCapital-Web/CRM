@@ -2715,7 +2715,7 @@ form .form-actions > * > button, [role="dialog"] .form-actions > * > button,
     min-width: 0;
     gap: .5rem !important;
   }
-  :is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll]):not(.finance-page-header-actions):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
+  :is(form, .flex, .inline-flex):not(table *):not([data-sidebar-scroll]):not(.finance-page-header-actions):not(.finance-payroll-actions):has(> [data-responsive-button]):not(:has(> :not([data-responsive-button]))) > [data-responsive-button] {
     flex: 1 1 7rem !important;
     width: auto !important;
     min-width: min(100%, 7rem) !important;
