@@ -1258,23 +1258,23 @@ const EmailProfessional = ({ embedded = false, onHeaderActionsChange }: { embedd
         <aside className="flex min-h-0 min-w-0 flex-col gap-1 border-b bg-card p-2 lg:w-48 lg:overflow-y-auto lg:border-b-0 lg:border-r">
 
           <nav aria-label="Dossiers de messagerie" className="flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
-            <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Boîte" aria-label="Boîte" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
-              <Inbox className="h-4 w-4" /><span>Boîte</span>
+            <Button variant={tab === "inbox" && folder === "INBOX" ? "secondary" : "ghost"} className="h-9 w-9 shrink-0 justify-center gap-1 px-0 lg:h-9 lg:w-auto lg:justify-start lg:gap-2 lg:px-3" title="Boîte" aria-label="Boîte" onClick={() => { setTab("inbox"); setFolder("INBOX"); }}>
+              <Inbox className="h-4 w-4" /><span className="hidden lg:inline">Boîte</span>
             </Button>
-            <Button variant={tab === "sent" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Envoyés" aria-label="Envoyés" onClick={() => { setTab("sent"); setFolder(sentFolder?.path || "Sent"); }}><Send className="h-4 w-4"/><span>Envoyés</span><Badge variant="outline">{Number(sentFolder?.total || 0)}</Badge></Button>
-            <Button variant={(tab === "drafts" || (tab === "inbox" && Boolean(draftsFolder) && folder === draftsFolder.path)) ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Brouillons" aria-label="Brouillons" onClick={() => { if (draftsFolder) { setFolder(draftsFolder.path); setTab("inbox"); } else { setTab("drafts"); void loadQueues(); } }}>
-              <FileText className="h-4 w-4" /><span>Brouillons</span><Badge variant="outline">{Number(draftsFolder?.total || drafts.length)}</Badge>
+            <Button variant={tab === "sent" ? "secondary" : "ghost"} className="h-9 w-9 shrink-0 justify-center gap-1 px-0 lg:h-9 lg:w-auto lg:justify-start lg:gap-2 lg:px-3" title="Envoyés" aria-label="Envoyés" onClick={() => { setTab("sent"); setFolder(sentFolder?.path || "Sent"); }}><Send className="h-4 w-4"/><span className="hidden lg:inline">Envoyés</span><Badge className="hidden lg:inline-flex" variant="outline">{Number(sentFolder?.total || 0)}</Badge></Button>
+            <Button variant={(tab === "drafts" || (tab === "inbox" && Boolean(draftsFolder) && folder === draftsFolder.path)) ? "secondary" : "ghost"} className="h-9 w-9 shrink-0 justify-center gap-1 px-0 lg:h-9 lg:w-auto lg:justify-start lg:gap-2 lg:px-3" title="Brouillons" aria-label="Brouillons" onClick={() => { if (draftsFolder) { setFolder(draftsFolder.path); setTab("inbox"); } else { setTab("drafts"); void loadQueues(); } }}>
+              <FileText className="h-4 w-4" /><span className="hidden lg:inline">Brouillons</span><Badge className="hidden lg:inline-flex" variant="outline">{Number(draftsFolder?.total || drafts.length)}</Badge>
             </Button>
-            <Button variant={tab === "scheduled" || (tab === "inbox" && Boolean(outboxFolder) && folder === outboxFolder.path) ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="En attente" aria-label="En attente" onClick={() => { if (outboxFolder) { setFolder(outboxFolder.path); setTab("inbox"); } else { setTab("scheduled"); void loadQueues(); } }}>
-              <Clock3 className="h-4 w-4" /><span>En attente</span><Badge variant="outline">{Number(outboxFolder?.total || scheduled.length)}</Badge>
+            <Button variant={tab === "scheduled" || (tab === "inbox" && Boolean(outboxFolder) && folder === outboxFolder.path) ? "secondary" : "ghost"} className="h-9 w-9 shrink-0 justify-center gap-1 px-0 lg:h-9 lg:w-auto lg:justify-start lg:gap-2 lg:px-3" title="En attente" aria-label="En attente" onClick={() => { if (outboxFolder) { setFolder(outboxFolder.path); setTab("inbox"); } else { setTab("scheduled"); void loadQueues(); } }}>
+              <Clock3 className="h-4 w-4" /><span className="hidden lg:inline">En attente</span><Badge className="hidden lg:inline-flex" variant="outline">{Number(outboxFolder?.total || scheduled.length)}</Badge>
             </Button>
-            <Button variant={tab === "failed" ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title="Échecs" aria-label="Échecs" onClick={() => { setTab("failed"); setFolder("INBOX"); }}>
-              <AlertCircle className="h-4 w-4" /><span>Échecs</span><Badge variant="outline">{serverFailureMessages.length}</Badge>
+            <Button variant={tab === "failed" ? "secondary" : "ghost"} className="h-9 w-9 shrink-0 justify-center gap-1 px-0 lg:h-9 lg:w-auto lg:justify-start lg:gap-2 lg:px-3" title="Échecs" aria-label="Échecs" onClick={() => { setTab("failed"); setFolder("INBOX"); }}>
+              <AlertCircle className="h-4 w-4" /><span className="hidden lg:inline">Échecs</span><Badge className="hidden lg:inline-flex" variant="outline">{serverFailureMessages.length}</Badge>
             </Button>
             {orderedFolders.filter(f => !["Boîte", "Envoyés", "Brouillons"].includes(folderLabel(f))).map(f => (
-              <Button key={f.path} variant={tab === "inbox" && folder === f.path ? "secondary" : "ghost"} className="h-9 shrink-0 justify-center gap-2 px-2 lg:justify-start lg:px-3" title={folderLabel(f)} aria-label={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}>
+              <Button key={f.path} variant={tab === "inbox" && folder === f.path ? "secondary" : "ghost"} className="h-9 w-9 shrink-0 justify-center gap-1 px-0 lg:h-9 lg:w-auto lg:justify-start lg:gap-2 lg:px-3" title={folderLabel(f)} aria-label={folderLabel(f)} onClick={() => { setFolder(f.path); setTab("inbox"); }}>
                 {folderLabel(f) === "Corbeille" ? <Trash2 className="h-4 w-4" /> : folderLabel(f) === "Indésirables" ? <AlertCircle className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
-                <span>{folderLabel(f)}</span><Badge variant="outline">{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>
+                <span className="hidden lg:inline">{folderLabel(f)}</span><Badge className="hidden lg:inline-flex" variant="outline">{Number(f.unread || 0) > 0 ? f.unread : f.total}</Badge>
               </Button>
             ))}
           </nav>
