@@ -1,0 +1,4 @@
+-- Voir migration appliquée "protege_contrats_valides_recompute_pending_pi".
+-- recompute_pending_pi() ne re-tarife plus les clients validés (validation_statut='valide') ni ceux ayant un paiement validé.
+-- Rétablit DJAHA KOUAME (2 ha : PI 181 400 / mens. 113 200 / total 4 935 800) et KOUAME KOMENAN SIMEON (10 ha : PI 907 000 / mens. 566 000 / total 24 679 000)
+-- re-tarifiés à tort le 01/01/2027 00:00 par le cron activer_tarifs_agricapital_2027.

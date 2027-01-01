@@ -1,5 +1,10 @@
 # Relecture intégrale de la feuille de route et points ouverts consolidés — 27 décembre 2026
 
+## 01/01/2027 (soir) — Audit logique métier : re-tarification des contrats validés
+- Constat : au passage aux tarifs 2027 (cron du 01/01 00:00), `recompute_pending_pi()` a recalculé tous les clients non activés, y compris DJAHA KOUAME et KOUAME KOMENAN SIMEON dont le contrat 2026 était validé et partiellement payé.
+- Correction : la fonction ignore désormais les clients validés ou ayant un paiement validé ; les deux contrats sont rétablis (DJAHA 181 400 / 113 200 / 4 935 800 ; SIMEON 907 000 / 566 000 / 24 679 000), client et acquisition. Aucun paiement modifié. Aucun changement d'interface.
+- Reste à décider : instantané « 2026 » PalmInvest de `offre_tarif_versions` (56 900 au lieu de 56 600), arrondi du contrat GNAORE (promotion 90 %), ligne ENCAISSEMENT_CLIENT du 30/09/2026 (net 180 000 / brut 100 000).
+
 ## 01/01 (fin) — Harmonisation UI : finalisation lots 1-3 et lot 4
 - Lot 1 : alertes (AlertDialog) à 92 % de hauteur max avec défilement et largeur `100vw − 1 rem` ; onglets (`TabsList`) défilables horizontalement sur mobile.
 - Lot 2/3 : `*` ajouté aux libellés dont le champ est contrôlé à l'enregistrement (21), « (facultatif) » sur les seuls champs e-mail, notes, observations, commentaires, sigle (22) ; les autres champs ne sont pas étiquetés tant que leur règle n'est pas établie (aucune règle devinée).
