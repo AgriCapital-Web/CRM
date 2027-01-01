@@ -1,0 +1,4 @@
+-- Appliquée dans Supabase sous le nom "tarifs_2026_figes_pour_clients_2026".
+-- 1) Instantané PalmInvest 2026 corrigé : 56 600 F/ha/mois, total 2 467 900, tranche 2 377 200, cash 2 467 900 (et non 56 900).
+-- 2) recompute_pending_pi() ne re-tarife que les clients créés à compter du 01/01/2027, non validés et sans paiement validé.
+--    Tout client enregistré en 2026 garde définitivement les tarifs 2026, même en attente.
