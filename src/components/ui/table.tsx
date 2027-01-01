@@ -13,7 +13,6 @@ interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   searchPlaceholder?: string;
   exportFileName?: string;
   toolbarTitle?: string;
-  mobileCards?: boolean;
 }
 
 function flattenRows(nodes: React.ReactNode): React.ReactNode[] {
@@ -60,7 +59,6 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
       searchPlaceholder = "Rechercher dans ce tableau…",
       exportFileName = "agricapital-export",
       toolbarTitle,
-      mobileCards = true,
       ...props
     },
     ref,
@@ -98,30 +96,11 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
       setPage((current) => Math.min(current, Math.max(1, Math.ceil(totalRows / pageSize))));
     }, [totalRows, pageSize]);
 
-    const headerLabels = header && React.isValidElement(header)
-      ? (() => {
-          const headerRow = flattenRows((header.props as { children?: React.ReactNode }).children)[0];
-          return headerRow ? rowCells(headerRow) : [];
-        })()
-      : [];
-    const cardsEnabled = mobileCards && headerLabels.length > 1;
-    const labelRow = (row: React.ReactNode): React.ReactNode => {
-      if (!cardsEnabled || !React.isValidElement(row)) return row;
-      const cells = flattenRows((row.props as { children?: React.ReactNode }).children);
-      if (cells.length !== headerLabels.length) return row;
-      return React.cloneElement(row as React.ReactElement<any>, {
-        children: cells.map((cell, index) =>
-          React.isValidElement(cell) && headerLabels[index]
-            ? React.cloneElement(cell as React.ReactElement<any>, { "data-label": headerLabels[index] })
-            : cell,
-        ),
-      });
-    };
     const renderedChildren = body && React.isValidElement(body)
       ? childArray.map((child, index) =>
           index === bodyIndex
             ? React.cloneElement(child as React.ReactElement, {
-                children: cardsEnabled ? visibleRows.map(labelRow) : visibleRows,
+                children: visibleRows,
               })
             : child,
         )
@@ -184,8 +163,8 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
             )}
           </div>
         )}
-        <div className="relative w-full min-w-0 overflow-x-auto overscroll-x-contain max-sm:overflow-x-visible">
-          <table ref={ref} data-cards={cardsEnabled ? "true" : "false"} className={cn("group/tbl w-max min-w-full caption-bottom text-sm max-sm:data-[cards=true]:block max-sm:data-[cards=true]:w-full", className)} {...props}>
+        <div className="relative w-full min-w-0 overflow-x-auto overscroll-x-contain">
+          <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props}>
             {renderedChildren}
           </table>
         </div>
@@ -207,13 +186,13 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
 Table.displayName = "Table";
 
 const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
-  ({ className, ...props }, ref) => <thead ref={ref} className={cn("[&_tr]:border-b max-sm:group-data-[cards=true]/tbl:hidden", className)} {...props} />,
+  ({ className, ...props }, ref) => <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />,
 );
 TableHeader.displayName = "TableHeader";
 
 const TableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className, ...props }, ref) => (
-    <tbody ref={ref} className={cn("[&_tr:last-child]:border-0 max-sm:group-data-[cards=true]/tbl:block", className)} {...props} />
+    <tbody ref={ref} className={cn("[&_tr:last-child]:border-0", className)} {...props} />
   ),
 );
 TableBody.displayName = "TableBody";
@@ -229,7 +208,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
   ({ className, ...props }, ref) => (
     <tr
       ref={ref}
-      className={cn("border-b transition-colors data-[state=selected]:bg-muted hover:bg-muted/50 max-sm:group-data-[cards=true]/tbl:mb-2 max-sm:group-data-[cards=true]/tbl:block max-sm:group-data-[cards=true]/tbl:rounded-lg max-sm:group-data-[cards=true]/tbl:border max-sm:group-data-[cards=true]/tbl:bg-card max-sm:group-data-[cards=true]/tbl:p-2 max-sm:group-data-[cards=true]/tbl:shadow-sm", className)}
+      className={cn("border-b transition-colors data-[state=selected]:bg-muted hover:bg-muted/50", className)}
       {...props}
     />
   ),
@@ -252,7 +231,7 @@ TableHead.displayName = "TableHead";
 
 const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
   ({ className, ...props }, ref) => (
-    <td ref={ref} className={cn("px-2 py-1.5 align-middle [&:has([role=checkbox])]:pr-0 max-sm:group-data-[cards=true]/tbl:flex max-sm:group-data-[cards=true]/tbl:min-w-0 max-sm:group-data-[cards=true]/tbl:items-start max-sm:group-data-[cards=true]/tbl:justify-between max-sm:group-data-[cards=true]/tbl:gap-3 max-sm:group-data-[cards=true]/tbl:px-1 max-sm:group-data-[cards=true]/tbl:py-1 max-sm:group-data-[cards=true]/tbl:text-right max-sm:group-data-[cards=true]/tbl:before:shrink-0 max-sm:group-data-[cards=true]/tbl:before:max-w-[42%] max-sm:group-data-[cards=true]/tbl:before:text-left max-sm:group-data-[cards=true]/tbl:before:text-xs max-sm:group-data-[cards=true]/tbl:before:font-medium max-sm:group-data-[cards=true]/tbl:before:text-muted-foreground max-sm:group-data-[cards=true]/tbl:before:content-[attr(data-label)]", className)} {...props} />
+    <td ref={ref} className={cn("px-2 py-1.5 align-middle [&:has([role=checkbox])]:pr-0", className)} {...props} />
   ),
 );
 TableCell.displayName = "TableCell";

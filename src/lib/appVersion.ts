@@ -1,4 +1,4 @@
-export const APP_BUILD_VERSION = "4.1.1";
+export const APP_BUILD_VERSION = "4.1.2";
 
 export type AgriCapitalVersionBump = "major" | "minor" | "patch";
 

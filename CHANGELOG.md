@@ -1,3 +1,11 @@
+## 4.1.2 — 1er janvier 2027
+
+- Retour aux tableaux classiques du CRM sur mobile : en-têtes et colonnes conservés, suppression des cartes avec libellés répétés verticalement.
+- Conservation de la pagination responsive sans transformation du tableau.
+- Correction des actions du bloc Cycles de paie : « Paramétrer un salaire » et « Préparer une paie » restent côte à côte, y compris sur mobile.
+- Synchronisation de la version applicative, du paquet npm, du manifeste et du cache PWA.
+- Aucune migration Supabase nécessaire.
+
 ## 4.1.1 — 1er janvier 2027
 
 - Harmonisation de l’affichage des tableaux sur mobile en cartes compactes, avec pagination responsive.
