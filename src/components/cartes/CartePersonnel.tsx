@@ -117,7 +117,7 @@ export const validiteTexte = (carte: CarteData) => {
 };
 
 export const verificationUrl = (code: string) =>
-  `https://verify.agricapital.ci/verify/${encodeURIComponent(code)}`;
+  `https://app.agricapital.ci/verify/${encodeURIComponent(code)}`;
 
 const initials = (nom: string) =>
   nom
@@ -649,7 +649,7 @@ export const CarteVerso = forwardRef<HTMLDivElement, { carte: CarteData }>(({ ca
                   lineHeight: "17px",
                 }}
               >
-                verify.agricapital.ci/verify
+                app.agricapital.ci/verify
               </p>
               <p style={{ margin: "4px 0 0", color: GRIS_MOYEN, fontSize: 9, lineHeight: "12px" }}>
                 Adresse officielle de vérification
