@@ -103,7 +103,7 @@ const VerificationCarte = () => {
       carte.email ? "EMAIL;TYPE=INTERNET:" + escapeVCard(carte.email) : "",
       carte.telephone ? "TEL;TYPE=CELL:" + escapeVCard(carte.telephone) : "",
       photoLine,
-      "URL:" + (typeof window !== "undefined" ? window.location.href : "https://verify.agricapital.ci"),
+      "URL:" + (typeof window !== "undefined" ? window.location.href : "https://app.agricapital.ci"),
       "END:VCARD",
     ].filter(Boolean);
     const blob = new Blob([lines.join("\r\n") + "\r\n"], { type: "text/vcard;charset=utf-8" });
