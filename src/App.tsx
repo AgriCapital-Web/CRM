@@ -98,16 +98,6 @@ const NotFound = lazyPage(() => import("./pages/NotFound"));
 
 const ClientPathRouter = () => { const { id = "" } = useParams(); if (/^\d{8,15}$/.test(id)) return <NouvelleAcquisition publicMode />; return <ProtectedRoute requiredPermission={PERMISSIONS.VIEW_CLIENTS}><ClientDetail /></ProtectedRoute>; };
 
-const IS_CARD_VERIFICATION_HOST = typeof window !== "undefined" && window.location.hostname.toLowerCase() === "verify.agricapital.ci";
-
-const LegacyVerificationRedirect = () => {
-  const location = useLocation();
-  useEffect(() => {
-    window.location.replace(`https://verify.agricapital.ci${location.pathname}${location.search}${location.hash}`);
-  }, [location.pathname, location.search, location.hash]);
-  return null;
-};
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -135,7 +125,7 @@ const DomainRouter = () => {
     <Suspense fallback={<div className="flex min-h-[45vh] items-center justify-center text-sm text-muted-foreground"><span className="animate-pulse">Chargement…</span></div>}>
       <Routes>
       {/* Page d'accueil = Login */}
-      <Route path="/" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <Index />} />
+      <Route path="/" element={<Index />} />
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
@@ -150,10 +140,9 @@ const DomainRouter = () => {
       <Route path="/rejoindre-reunion" element={<ExternalMeetingGuest />} />
       <Route path="/r/:roomId" element={<ExternalMeetingGuest />} />
 
-      {/* Vérification publique d'une carte du personnel (QR code) */}
-      {/* Le QR ouvre verify.agricapital.ci hors du périmètre PWA, directement dans le navigateur. */}
-      <Route path="/verify" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <LegacyVerificationRedirect />} />
-      <Route path="/verify/:code" element={IS_CARD_VERIFICATION_HOST ? <VerificationCarte /> : <LegacyVerificationRedirect />} />
+      {/* Vérification publique d'une carte du personnel, sur le domaine principal. */}
+      <Route path="/verify" element={<VerificationCarte />} />
+      <Route path="/verify/:code" element={<VerificationCarte />} />
       <Route path="/verification-contrat" element={<ContractVerification />} />
       <Route path="/document-partage" element={<DocumentShare />} />
       <Route path="/mes-contrats" element={<ClientContracts />} />
@@ -245,8 +234,8 @@ const App = () => (
         <Sonner />
         <AppErrorBoundary>
           <BrowserRouter>
-            {!IS_CARD_VERIFICATION_HOST && <InstallPrompt />}
-            {!IS_CARD_VERIFICATION_HOST && <SeasonalCelebration />}
+            <InstallPrompt />
+            <SeasonalCelebration />
             <DomainRouter />
           </BrowserRouter>
         </AppErrorBoundary>
